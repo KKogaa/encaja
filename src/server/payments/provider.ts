@@ -27,6 +27,13 @@ export interface PaymentProvider {
   }): Promise<void>;
 }
 
+export class RefundRefusedError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = "RefundRefusedError";
+  }
+}
+
 export class InvalidNoticeError extends Error {
   constructor(reason: string) {
     super(reason);

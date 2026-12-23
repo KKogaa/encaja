@@ -9,7 +9,10 @@ import { balanceText } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import { packOnSale } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
-import { OwnPurchases } from "@/modules/purchases/own-purchases";
+import {
+  OwnPurchases,
+  RefundInProcess,
+} from "@/modules/purchases/own-purchases";
 import { optionalUser } from "@/server/auth";
 import { isClerkConfigured } from "@/server/auth/config";
 
@@ -28,6 +31,7 @@ async function Credits({ ownerId }: { ownerId: string }) {
         {balanceText(balance)}{" "}
         {(onSale || balance < resultPrice) && <BuyCredits onSale={onSale} />}
       </p>
+      <RefundInProcess purchases={purchases} />
       <BalanceHistory changes={changes} />
       <OwnPurchases purchases={purchases} />
     </>

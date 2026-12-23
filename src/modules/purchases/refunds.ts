@@ -5,14 +5,19 @@ import {
   removeRefundedCredits,
 } from "@/modules/credits/ledger";
 import { getDb } from "@/server/db";
-import type { PaymentProvider, RefundResult } from "@/server/payments/provider";
+import {
+  RefundRefusedError,
+  type PaymentProvider,
+  type RefundResult,
+} from "@/server/payments/provider";
 import { lockPurchase, type LockedPurchase } from "./lock-purchase";
 import type { RefundState } from "./schema";
 
 export type RefundRefusal =
   "not_found" | "not_paid" | "already_refunded" | "spent";
 
-export type RefundOutcome = "requested" | "failed" | RefundRefusal;
+export type RefundOutcome =
+  "requested" | "unconfirmed" | "failed" | RefundRefusal;
 
 type Opened =
   { status: "open"; providerReference: string } | { status: RefundRefusal };
@@ -54,6 +59,7 @@ export async function approveRefund(
     return "requested";
   } catch (error) {
     console.error("The refund cannot be requested", purchaseId, error);
+    if (!(error instanceof RefundRefusedError)) return "unconfirmed";
     await getDb().refund.updateMany({
       where: { purchaseId, status: "pending" },
       data: { status: "failed" },

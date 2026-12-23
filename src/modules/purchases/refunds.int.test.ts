@@ -16,7 +16,7 @@ import {
 } from "@/modules/credits/data";
 import { getDb } from "@/server/db";
 import { fakeNotice, fakeProvider } from "@/server/payments/fake";
-import type { Notice } from "@/server/payments/provider";
+import { RefundRefusedError, type Notice } from "@/server/payments/provider";
 import { findOwnPurchase } from "./data";
 import { approveRefund } from "./refunds";
 import { runRefundsCommand } from "./refunds-command";
@@ -123,9 +123,24 @@ describe("refunds", () => {
     expect(lines.join()).toContain(`${id} · Devolución fallida · 10 créditos`);
   });
 
-  it("flags the case when the provider doesn't take the request", async () => {
+  it("keeps holding the credits when the provider's answer is unknown", async () => {
     const id = await buy();
-    const refund = vi.fn().mockRejectedValue(new Error("offline"));
+    const refund = vi.fn().mockRejectedValueOnce(new Error("timeout"));
+    const unstable = { ...provider, refund };
+
+    expect(await approveRefund(id, unstable)).toBe("unconfirmed");
+    expect(await statusOf(id)).toBe("refund_pending");
+    expect(await spend("a")).toEqual({ status: "no_credits" });
+
+    expect(await approveRefund(id, unstable)).toBe("requested");
+    expect(refund).toHaveBeenCalledTimes(2);
+    await notify(id, "refunded");
+    expect(await amounts()).toEqual([-10, 10]);
+  });
+
+  it("flags the case when the provider refuses the request", async () => {
+    const id = await buy();
+    const refund = vi.fn().mockRejectedValue(new RefundRefusedError("closed"));
 
     expect(await approveRefund(id, { ...provider, refund })).toBe("failed");
     expect(await getBalance(owner)).toBe(10);
@@ -151,6 +166,18 @@ describe("refunds", () => {
 
     expect(await amounts()).toEqual([-9, -1, 10]);
     expect(await getBalance(owner)).toBe(0);
+  });
+
+  it("removes nothing when it completes after everything was spent", async () => {
+    const id = await buy(1);
+    await approveRefund(id, provider);
+    await notify(id, "refund_failed");
+    await spend("a");
+    await notify(id, "refunded");
+
+    expect(await amounts()).toEqual([-1, 1]);
+    expect(await getBalance(owner)).toBe(0);
+    expect(await statusOf(id)).toBe("refund_completed");
   });
 
   it("returns only credits that nobody spent or is spending", async () => {

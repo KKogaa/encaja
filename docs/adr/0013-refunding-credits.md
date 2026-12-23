@@ -27,9 +27,11 @@ Option 2.
 - **While a refund is in process** its credits can't be spent and don't count in the balance shown.
 - **Only a verified notice completes it.** The purchase and the account are locked, and the ledger entry has
   the key `refund:<purchase id>`, so repeated, simultaneous or different notices remove credits once.
-- **A refund fails** when the provider refuses the request or sends `refund_failed`, a status this ADR adds to
-  ADR 0007. The credits are released, the purchase page says so, and `pnpm refunds list` shows the case until
-  it completes. The owner can approve it again.
+- **An unknown answer is not a failure.** If the request times out or breaks, the refund stays in process and
+  its credits stay held. The owner approves it again to repeat the request.
+- **A refund fails** when the provider refuses the request (`RefundRefusedError`) or sends
+  `refund_failed`, a status this ADR adds to ADR 0007. The credits are released, the purchase page says so,
+  and `pnpm refunds list` shows the case until it completes. The owner can approve it again.
 - **Completed after failing:** the money went back, so the credits go too, down to a balance of zero at most.
 - **A refund nobody approved** changes nothing and is logged. Refund with the command, not in the provider's
   site.
@@ -37,6 +39,7 @@ Option 2.
 ## Consequences
 
 - `refund()` in a real adapter must return the money once even if it is called again for the same purchase.
-  Approving a refund in process repeats the request, in case the first one was lost.
+  Approving a refund in process repeats the request, in case the first one was lost. The adapter treats
+  "already refunded" and "already in process" as accepted, and throws `RefundRefusedError` only for a refusal.
 - The refund policy in the terms stays to be written by the owner.
 - Deleting an account deletes its refunds. If one was in process, the provider still finishes it.

@@ -14,11 +14,13 @@ const usage = [
 
 const outcomes: Record<RefundOutcome, string> = {
   requested: "Devolución pedida. Se completa cuando el proveedor la confirme.",
+  unconfirmed:
+    "No sabemos si el proveedor recibió el pedido. Apruébala de nuevo.",
   failed: "El proveedor no aceptó la devolución. Quedó como caso por revisar.",
   not_found: "No hay una compra con ese número.",
   not_paid: "Esa compra no está pagada.",
   already_refunded: "Esa compra ya fue devuelta.",
-  spent: "No se puede devolver: ya se usaron créditos de esa compra.",
+  spent: "No se puede devolver: la cuenta no tiene tantos créditos libres.",
 };
 
 async function list(): Promise<Report> {

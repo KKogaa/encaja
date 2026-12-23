@@ -131,7 +131,8 @@ pnpm refunds approve <purchase number>
 pnpm refunds list   # in process or failed
 ```
 
-A failed refund stays in the list. Solve it with the provider, then approve it again.
+If the command says that the provider's answer is unknown, approve the refund again. A failed
+refund stays in the list. Solve it with the provider, then approve it again.
 
 To try it on your machine, buy a pack, run `NODE_ENV=development pnpm refunds approve <purchase number>` and
 open `/pago-de-prueba?compra=<purchase number>` to complete or refuse it.

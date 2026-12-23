@@ -19,6 +19,11 @@ export function UnfinishedPurchase({
   );
 }
 
+export function RefundInProcess({ purchases }: { purchases: Purchase[] }) {
+  if (!purchases.some(({ status }) => status === "refund_pending")) return null;
+  return <p>Tu saldo no incluye los créditos de la devolución en curso.</p>;
+}
+
 export function OwnPurchases({ purchases }: { purchases: Purchase[] }) {
   if (purchases.length === 0) return null;
   return (

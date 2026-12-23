@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BuyPack } from "./buy-pack";
-import { OwnPurchases, UnfinishedPurchase } from "./own-purchases";
+import {
+  OwnPurchases,
+  UnfinishedPurchase,
+  RefundInProcess,
+} from "./own-purchases";
 import { PurchaseDetails } from "./purchase-details";
 import type { Purchase } from "./schema";
 
@@ -92,6 +96,22 @@ describe("a refunded purchase", () => {
     expect(screen.getByRole("heading").textContent).toBe(title);
     expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByText(receipt)).toBeTruthy();
+  });
+});
+
+describe("the balance during a refund", () => {
+  const note = /Tu saldo no incluye/;
+
+  it("says that it leaves out the credits being refunded", () => {
+    render(
+      <RefundInProcess purchases={[{ ...paid, status: "refund_pending" }]} />,
+    );
+    expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  it("says nothing without a refund in process", () => {
+    render(<RefundInProcess purchases={[paid]} />);
+    expect(screen.queryByText(note)).toBeNull();
   });
 });
 
