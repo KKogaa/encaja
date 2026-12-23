@@ -5,18 +5,21 @@ const email = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
  */
 const digitRun = /\+?\(?\d+(?:(?:\.|\s{0,3}[-–/_()]\s{0,3}|\s{1,3})\d+)*/;
 const separator = /[\s./_()–-]{0,4}/.source;
-const peruvianMobile = `(?:\\+?51${separator})?9(?:${separator}\\d){8}`;
+const currencySign = /(?:(?<!\p{L})S\/\.?|\$)\s{0,2}/u.source;
+/** "950" before a phone, "900 - 1200" and "950.00" are prices, not a mobile. */
+const priceFirst = `9\\d0(?:[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)|\\s{0,3}[-–]\\s{0,3}[1-9][ .]?\\d[05]0(?!\\d)|\\.00(?!\\d))`;
+const peruvianMobile = `(?:\\+?51${separator})?(?!${priceFirst})9(?:${separator}\\d){8}`;
 const limaLandline = `(?:0|\\+?51${separator})1(?:${separator}\\d){7}`;
+const regionalLandline = `0[4-8]\\d(?:${separator}\\d){6}`;
+const priceEndingItsLine = `(?<=${currencySign})\\d\\d0[^\\S\\n]*\\n`;
 const peruvianPhone = new RegExp(
-  `(?<!\\d)\\(?(?:${peruvianMobile}|${limaLandline})(?!\\d)`,
-  "g",
+  `(?<!\\d[.,]?)(?!${priceEndingItsLine}|51\\d\\d(?!\\d))\\(?(?:${peruvianMobile}|${limaLandline}|${regionalLandline})(?!\\d)`,
+  "giu",
 );
-const landlineWithoutCode = /\d{3}[ ./_()–-]{1,3}\d{4}(?!\d)/.source;
-const priceAfterCurrencySign =
-  /(?<=(?:(?<!\p{L})S\/\.?|\$)\s{0,2})(?:\d{1,3}[,.]\d{3}|\d{3,5})(?:\.\d\d)?(?!\.?\d)/u
-    .source;
+const landlineWithoutCode = /[2-7]\d{2}[ .\/_()–\-]{1,3}\d{4}(?!\d)/u.source;
+const amount = /(?:\d{1,3}[,.]\d{3}|\d{3,5})(?:\.\d\d)?(?!\.?\d)/u.source;
 const priceOrDigits = new RegExp(
-  `((?!${landlineWithoutCode})${priceAfterCurrencySign})|${digitRun.source}`,
+  `((?<=${currencySign})(?!${landlineWithoutCode})${amount})|${digitRun.source}`,
   "giu",
 );
 /**
@@ -28,7 +31,7 @@ const priceRange =
 
 const roundPrices = /\d[05]0\s+\d\d[05]0(?!\d)/.source;
 const wrappedLandline = new RegExp(
-  `(?<!\\d)(?!${roundPrices})\\d{3}\\s+\\d{4}(?!\\d)`,
+  `(?<!\\d)(?!${roundPrices})[2-7]\\d{2}\\s+\\d{4}(?!\\d)`,
   "g",
 );
 
@@ -51,5 +54,5 @@ export function redactContacts(text: string): string {
   return text
     .replace(email, "[correo]")
     .replace(peruvianPhone, "[teléfono]")
-    .replace(priceOrDigits, (run, amount) => amount ?? redactRun(run));
+    .replace(priceOrDigits, (run, price) => price ?? redactRun(run));
 }
