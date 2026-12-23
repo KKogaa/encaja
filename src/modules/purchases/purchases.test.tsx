@@ -84,6 +84,7 @@ describe("the renter's purchases", () => {
   it("links to each one", () => {
     render(<OwnPurchases purchases={[paid]} />);
     expect(link("10 créditos, 5 ene. 2027")).toBe("/compras/compra1");
+    expect(screen.getByText("Pagada")).toBeTruthy();
   });
 
   it("points to the latest one only while it is unfinished", () => {

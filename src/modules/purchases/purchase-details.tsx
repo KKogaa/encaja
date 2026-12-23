@@ -31,7 +31,7 @@ export function PurchaseDetails({ purchase }: { purchase: Purchase }) {
     ["Créditos", String(credits)],
     ["Total, con IGV", formatPrice(priceInCentimos)],
     ["Fecha", formatDay(paidAt ?? createdAt)],
-    ["N.º de compra", id],
+    ["Número", id],
   ] as const;
   return (
     <>

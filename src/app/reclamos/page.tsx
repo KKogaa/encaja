@@ -10,7 +10,7 @@ const questions = [
   "¿Reclamo (por la compra) o queja (por la atención)?",
   "Nombre y documento:",
   "Domicilio y teléfono:",
-  "N.º de compra:",
+  "Número de compra:",
   "Qué pasó:",
   "Qué pides:",
 ];

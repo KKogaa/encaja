@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { creditCount } from "@/modules/credits/labels";
-import { formatDay, statusTitles } from "./labels";
+import { formatDay, statusLabels, statusTitles } from "./labels";
 import type { Purchase } from "./schema";
 
 export function UnfinishedPurchase({
@@ -30,7 +30,7 @@ export function OwnPurchases({ purchases }: { purchases: Purchase[] }) {
             <Link href={`/compras/${id}`} className="underline">
               {creditCount(credits)}, {formatDay(createdAt)}
             </Link>
-            <span className="text-right">{statusTitles[status]}</span>
+            <span>{statusLabels[status]}</span>
           </li>
         ))}
       </ul>

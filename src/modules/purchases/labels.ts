@@ -21,6 +21,12 @@ export const statusTitles: Record<PurchaseStatus, string> = {
   paid: "Compra completada",
 };
 
+export const statusLabels: Record<PurchaseStatus, string> = {
+  pending: "Pendiente",
+  failed: "No completada",
+  paid: "Pagada",
+};
+
 export const buyProblems: Record<BuyProblem, string> = {
   not_for_sale: "Ya no se pueden comprar créditos.",
   price_changed: "El precio cambió. Actualiza la página.",
