@@ -4,7 +4,13 @@ import { hasVerifiedEmail } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { creditsConfig } from "./config";
 import { coverage } from "./coverage";
-import { balanceOf, lockAccount, reservedCredits, type Db } from "./ledger";
+import {
+  balanceOf,
+  lockAccount,
+  reservedCredits,
+  spentByAssistantToday,
+  type Db,
+} from "./ledger";
 import {
   changeReasonSchema,
   resultPrice,
@@ -19,6 +25,14 @@ export type ResultRequest = {
   request: string;
   pay: boolean;
 };
+
+export type AssistantCall<Result> = {
+  dailyLimit: (db: Db) => Promise<number>;
+  findSaved: (db: Db) => Promise<Result | undefined>;
+  save: (db: Db, result: Result) => Promise<void>;
+};
+
+type Spender = Pick<AssistantCall<never>, "dailyLimit"> | undefined;
 
 export type Delivery<Result> =
   | { status: "delivered"; result: Result }
@@ -67,30 +81,49 @@ async function coverageOf(
   return coverage(paid, request, creditsConfig().refinements[kind]);
 }
 
+async function assistantRefusal(
+  db: Db,
+  ownerId: string,
+  assistant: NonNullable<Spender>,
+): Promise<Refusal | undefined> {
+  const spent = await spentByAssistantToday(db, ownerId);
+  const left = (await assistant.dailyLimit(db)) - spent;
+  if (left < resultPrice) return "daily_limit";
+  const reserved = await reservedCredits(db, ownerId, true);
+  return left - reserved < resultPrice ? "busy" : undefined;
+}
+
 async function refusal(
   db: Db,
   ownerId: string,
   { pay }: ResultRequest,
+  assistant: Spender,
 ): Promise<Refusal | undefined> {
   if (!pay) return "needs_credit";
+  const limited = assistant && (await assistantRefusal(db, ownerId, assistant));
+  if (limited) return limited;
   const balance = await balanceOf(db, ownerId);
   if (balance < resultPrice) return "no_credits";
   const reserved = await reservedCredits(db, ownerId);
   return balance - reserved < resultPrice ? "busy" : undefined;
 }
 
-async function start(ownerId: string, request: ResultRequest): Promise<Start> {
+async function start(
+  ownerId: string,
+  request: ResultRequest,
+  assistant: Spender,
+): Promise<Start> {
   return withAccountLock(ownerId, async (db) => {
     await db.creditReservation.deleteMany({
       where: { ownerId, expiresAt: { lte: new Date() } },
     });
     const { entryId } = await coverageOf(db, ownerId, request);
     if (entryId) return { status: "ready" };
-    const refused = await refusal(db, ownerId, request);
+    const refused = await refusal(db, ownerId, request, assistant);
     if (refused) return { status: refused };
     const expiresAt = new Date(Date.now() + creditsConfig().reservationMs);
     const { id } = await db.creditReservation.create({
-      data: { ownerId, expiresAt },
+      data: { ownerId, expiresAt, byAssistant: assistant !== undefined },
     });
     return { status: "ready", reservationId: id };
   });
@@ -101,36 +134,53 @@ async function release(ownerId: string, id: string | undefined) {
     await getDb().creditReservation.deleteMany({ where: { id, ownerId } });
 }
 
-async function settle(
+async function charge(
+  db: Db,
+  ownerId: string,
+  request: ResultRequest,
+  assistant: Spender,
+): Promise<Refusal | undefined> {
+  const { kind, request: text } = request;
+  const { entryId } = await coverageOf(db, ownerId, request);
+  if (entryId) {
+    await db.creditResult.createMany({
+      data: [{ ownerId, kind, request: text, entryId }],
+      skipDuplicates: true,
+    });
+    return undefined;
+  }
+  const refused = await refusal(db, ownerId, request, assistant);
+  if (refused) return refused;
+  await db.creditEntry.create({
+    data: {
+      ownerId,
+      key: `${kind}:${text}`,
+      amount: -resultPrice,
+      byAssistant: assistant !== undefined,
+      results: { create: { ownerId, kind, request: text } },
+    },
+  });
+  return undefined;
+}
+
+async function settle<Result>(
   ownerId: string,
   request: ResultRequest,
   reservationId: string | undefined,
-): Promise<Refusal | undefined> {
-  const { kind, request: text } = request;
+  result: Result,
+  assistant: AssistantCall<Result> | undefined,
+): Promise<Delivery<Result>> {
   return withAccountLock(ownerId, async (db) => {
     if (reservationId)
       await db.creditReservation.deleteMany({
         where: { id: reservationId, ownerId },
       });
-    const { entryId } = await coverageOf(db, ownerId, request);
-    if (entryId) {
-      await db.creditResult.createMany({
-        data: [{ ownerId, kind, request: text, entryId }],
-        skipDuplicates: true,
-      });
-      return undefined;
-    }
-    const refused = await refusal(db, ownerId, request);
-    if (refused) return refused;
-    await db.creditEntry.create({
-      data: {
-        ownerId,
-        key: `${kind}:${text}`,
-        amount: -resultPrice,
-        results: { create: { ownerId, kind, request: text } },
-      },
-    });
-    return undefined;
+    const saved = await assistant?.findSaved(db);
+    if (saved !== undefined) return { status: "delivered", result: saved };
+    const refused = await charge(db, ownerId, request, assistant);
+    if (refused) return { status: refused };
+    await assistant?.save(db, result);
+    return { status: "delivered", result };
   });
 }
 
@@ -191,9 +241,10 @@ export async function deliverResult<Result>(
   ownerId: string,
   request: ResultRequest,
   produce: () => Promise<Result | null>,
+  assistant?: AssistantCall<Result>,
 ): Promise<Delivery<Result>> {
   await grantStartingCredits(ownerId);
-  const started = await start(ownerId, request);
+  const started = await start(ownerId, request, assistant);
   if (started.status !== "ready") return started;
   const { reservationId } = started;
   try {
@@ -202,8 +253,7 @@ export async function deliverResult<Result>(
       await release(ownerId, reservationId);
       return { status: "no_match" };
     }
-    const refused = await settle(ownerId, request, reservationId);
-    return refused ? { status: refused } : { status: "delivered", result };
+    return await settle(ownerId, request, reservationId, result, assistant);
   } catch (error) {
     await release(ownerId, reservationId);
     throw error;

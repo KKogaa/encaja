@@ -81,12 +81,13 @@ model SharedListing {
 }
 
 model CreditEntry {
-  id        String         @id @default(cuid())
-  ownerId   String
-  key       String
-  amount    Int
-  createdAt DateTime       @default(now())
-  results   CreditResult[]
+  id          String         @id @default(cuid())
+  ownerId     String
+  key         String
+  amount      Int
+  byAssistant Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  results     CreditResult[]
 
   @@unique([ownerId, key])
   @@map("credit_entries")
@@ -107,9 +108,10 @@ model CreditResult {
 }
 
 model CreditReservation {
-  id        String   @id @default(cuid())
-  ownerId   String
-  expiresAt DateTime
+  id          String   @id @default(cuid())
+  ownerId     String
+  byAssistant Boolean  @default(false)
+  expiresAt   DateTime
 
   @@index([ownerId])
   @@map("credit_reservations")
@@ -168,6 +170,26 @@ model AssistantToken {
   expiresAt DateTime
 
   @@map("assistant_tokens")
+}
+
+model AssistantLimit {
+  ownerId      String @id
+  dailyCredits Int
+
+  @@map("assistant_limits")
+}
+
+model AssistantResult {
+  id          String   @id @default(cuid())
+  ownerId     String
+  operationId String?
+  request     String
+  answer      String
+  homeIds     String[]
+  createdAt   DateTime @default(now())
+
+  @@unique([ownerId, operationId])
+  @@map("assistant_results")
 }
 
 model ExchangeRate {

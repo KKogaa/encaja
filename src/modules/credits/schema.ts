@@ -19,7 +19,7 @@ export type BalanceChange = {
   createdAt: Date;
 };
 
-export type Refusal = "needs_credit" | "no_credits" | "busy";
+export type Refusal = "needs_credit" | "no_credits" | "daily_limit" | "busy";
 
 export type Credits = {
   balance: number;

@@ -1,6 +1,6 @@
 # 0014. How a renter's AI assistant gets access
 
-- **Status:** accepted
+- **Status:** accepted; [ADR 0015](0015-assistant-spending.md) adds a tool that can pay, within a daily limit
 - **Date:** 2026-12-23
 - **Deciders:** Andrés (gate, authorisation, paid calls); the developer agent, unattended, for the rest;
   Andrés confirms or reverts it

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { creditCount } from "@/modules/credits/labels";
 import { formatDay } from "@/modules/purchases/labels";
-import type { Connection, NewToken } from "./schema";
+import { DailyLimitForm } from "./daily-limit";
+import type { Connection, DailyLimit, NewToken } from "./schema";
 
 const copyLabels = {
   idle: "Copiar",
@@ -58,12 +60,16 @@ function NewConnection({ token }: { token: string }) {
 
 export function ConnectAssistant({
   connection,
+  dailyLimit,
   connect,
   disconnect,
+  saveDailyLimit,
 }: {
   connection: Connection;
+  dailyLimit: DailyLimit;
   connect: () => Promise<NewToken>;
   disconnect: () => Promise<void>;
+  saveDailyLimit: (limit: DailyLimit) => Promise<void>;
 }) {
   const [created, setCreated] = useState<NewToken>();
   const [working, setWorking] = useState(false);
@@ -95,6 +101,7 @@ export function ConnectAssistant({
         <>
           {created && <NewConnection token={created.token} />}
           <p>Conectado hasta el {formatDay(active.expiresAt)}.</p>
+          <DailyLimitForm limit={dailyLimit} save={saveDailyLimit} />
           <button
             type="button"
             onClick={() => change(end)}
@@ -109,7 +116,7 @@ export function ConnectAssistant({
           <p>
             {connection.status === "expired"
               ? "La conexión venció."
-              : "Podrá ver tus opciones, sin gastar créditos."}
+              : `Podrá ver tus opciones y gastar hasta ${creditCount(dailyLimit)} al día.`}
           </p>
           <button
             type="button"

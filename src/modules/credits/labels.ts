@@ -34,6 +34,7 @@ export function priced(action: string): string {
 export const refusals: Record<Refusal, string> = {
   needs_credit: `Esto cuesta ${creditCount(resultPrice)}. Actualiza la página.`,
   no_credits: noCredits,
+  daily_limit: "Tu asistente no puede gastar más créditos hoy.",
   busy: "Tienes otro pedido en curso. Inténtalo en un momento.",
 };
 

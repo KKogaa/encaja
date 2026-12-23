@@ -1,9 +1,11 @@
+import { creditCount, refusals } from "@/modules/credits/labels";
+import { resultPrice, type Refusal } from "@/modules/credits/schema";
 import type { FactRow } from "@/modules/listings/fact-rows";
 import type { Currency } from "@/modules/needs/schema";
 import { matchRows, otherRows } from "@/modules/shortlist/match-rows";
-import type { AssistantShortlist } from "@/modules/shortlist/own-shortlist";
 import { mostExcluding, rateText } from "@/modules/shortlist/result-text";
 import type { Claim, Match, ShortlistResult } from "@/modules/shortlist/schema";
+import type { SavedResult } from "./spending";
 
 function claimLines(title: string, claims: Claim[]): string[] {
   if (claims.length === 0) return [];
@@ -48,20 +50,56 @@ function resultText(
   }
 }
 
+function page(path: string, siteUrl: string): string {
+  return new URL(path, siteUrl).href;
+}
+
 export function shortlistText(
-  answer: AssistantShortlist,
+  { rate, result }: ShortlistResult,
+  currency: Currency,
   siteUrl: string,
 ): string {
-  const options = new URL("/opciones", siteUrl).href;
-  switch (answer.status) {
-    case "needs_missing":
-      return `Primero, indica lo que necesitas en ${new URL("/necesidades", siteUrl).href}`;
-    case "needs_credit":
-      return `Hay avisos que encajan. Aquí no se gastan créditos: ábrelos primero en ${options}`;
-    case "shown":
-      return [
-        ...resultText(answer.shortlist, answer.needs.budget.currency),
-        `Los avisos compartidos que no permiten asistentes solo se ven en ${options}`,
-      ].join("\n\n");
+  return [
+    ...resultText({ rate, result }, currency),
+    `Los avisos compartidos que no permiten asistentes solo se ven en ${page("/opciones", siteUrl)}`,
+  ].join("\n\n");
+}
+
+export function needsMissingText(siteUrl: string): string {
+  return `Primero, indica lo que necesitas en ${page("/necesidades", siteUrl)}`;
+}
+
+export function refusalText(
+  refusal: Refusal,
+  dailyLimit: number,
+  siteUrl: string,
+): string {
+  const options = page("/opciones", siteUrl);
+  const account = page("/cuenta", siteUrl);
+  switch (refusal) {
+    case "needs_credit": {
+      const open = `Hay avisos que encajan. Verlos cuesta ${creditCount(resultPrice)}: ábrelos en ${options}`;
+      return dailyLimit < resultPrice
+        ? open
+        : `${open} o permite que tu asistente use abrir_opciones.`;
+    }
+    case "daily_limit":
+      return `${refusals.daily_limit} Su límite es de ${creditCount(dailyLimit)} al día. Puedes cambiarlo en ${account} o abrir tus opciones en ${options}. Lo que ya pagaste sigue gratis en ver_opciones.`;
+    case "no_credits":
+      return `${refusals.no_credits} Revisa tu saldo en ${account}`;
+    case "busy":
+      return refusals.busy;
   }
 }
+
+export function savedText({ answer, createdAt }: SavedResult): string {
+  const time = createdAt.toLocaleString("es-PE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/Lima",
+  });
+  return `Resultado guardado el ${time}, sin otro cobro. No incluye cambios posteriores en tus necesidades o avisos.\n\n${answer}`;
+}
+
+export const savedHidden =
+  "Ese resultado guardado tiene avisos que ya no se pueden mostrar. No se cobró nada. Usa ver_opciones.";
