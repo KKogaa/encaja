@@ -41,7 +41,11 @@ export async function openShortlistAction(
 export async function adjustShortlistAction(input: unknown): Promise<void> {
   const user = await requireUser();
   await saveSearch(user.id, needsSchema.parse(input));
-  await openOwnShortlist(user.id, false);
+  try {
+    await openOwnShortlist(user.id, false);
+  } catch (error) {
+    console.error("The adjusted shortlist was not opened", error);
+  }
   revalidatePath("/necesidades");
   revalidatePath("/opciones");
 }

@@ -111,6 +111,11 @@ describe("Shortlist paid with credits", () => {
       "No tienes créditos. Aún no se pueden comprar.",
     );
     expect(screen.queryByRole("button")).toBeNull();
+    expect(
+      screen
+        .getByRole("link", { name: "Cambiar mis necesidades" })
+        .getAttribute("href"),
+    ).toBe("/necesidades");
   });
 
   it("says that nothing is paid when nothing fits", () => {

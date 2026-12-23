@@ -14,6 +14,7 @@ import {
   type Credits,
   type Refusal,
 } from "@/modules/credits/schema";
+import { NextStep } from "./needs-gate";
 
 export type OpenShortlist = (input: {
   pay: boolean;
@@ -48,9 +49,12 @@ export function Offer({
 
   if (!free && balance < resultPrice)
     return (
-      <div role="status">
-        <p className="font-semibold">Hay avisos que encajan.</p>
-        <p>{noCredits}</p>
+      <div className="space-y-4">
+        <div role="status">
+          <p className="font-semibold">Hay avisos que encajan.</p>
+          <p>{noCredits}</p>
+        </div>
+        <NextStep href="/necesidades" label="Cambiar mis necesidades" />
       </div>
     );
   return (

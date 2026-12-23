@@ -137,6 +137,21 @@ describe("spending credits", () => {
     expect(await getBalance(owner)).toBe(1);
   });
 
+  it("keeps an adjustment whose shortlist could not be opened", async () => {
+    await openShortlistAction({ pay: true });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(getDb(), "$transaction").mockRejectedValueOnce(
+      new Error("no database"),
+    );
+
+    await adjustShortlistAction(upTo(2900));
+
+    expect(await costs()).toBeUndefined();
+    expect(await openShortlistAction({ pay: false })).toBe("delivered");
+    expect(await costs()).toEqual([2000, 2500]);
+    expect(await getBalance(owner)).toBe(1);
+  });
+
   it("shows that nothing fits without charging", async () => {
     await saveNeedsAction(upTo(1000));
 
