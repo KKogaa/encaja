@@ -50,7 +50,7 @@ function Editor({ initial }: { initial: StoredNeeds }) {
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
-      {initial.status === "unreadable" && (
+      {initial.status === "unreadable" && !saved && (
         <p role="alert">No pudimos leer lo guardado. Llénalo de nuevo.</p>
       )}
       <div className="divide-y divide-current/15">

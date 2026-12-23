@@ -11,9 +11,9 @@ type Row = { label: string; priority: Priority };
 
 function rows(needs: Needs, districts: District[]): Row[] {
   const { budget, bedrooms, areaM2 } = needs;
+  const namesBySlug = new Map(districts.map(({ slug, name }) => [slug, name]));
   const names = needs.districts.slugs.map(
-    (slug) =>
-      districts.find((district) => district.slug === slug)?.name ?? slug,
+    (slug) => namesBySlug.get(slug) ?? slug,
   );
   return [
     {

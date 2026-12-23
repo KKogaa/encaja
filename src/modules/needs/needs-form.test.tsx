@@ -28,6 +28,7 @@ function listed(priority: string) {
 
 describe("NeedsForm", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.clear();
     vi.stubGlobal(
       "fetch",
@@ -106,5 +107,33 @@ describe("NeedsForm", () => {
     await openForm();
 
     expect(screen.getByRole("alert").textContent).toContain("No pudimos leer");
+  });
+
+  it("says when the browser does not let it save", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    await openForm();
+    type("Presupuesto máximo", "2500");
+    choose("Miraflores");
+    save();
+
+    expect(screen.getByRole("alert").textContent).toContain("no permite");
+    expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
+      "value",
+      "2500",
+    );
+  });
+
+  it("drops the unreadable warning once needs are saved", async () => {
+    window.localStorage.setItem("encaja:needs:v1", "not json");
+    await openForm();
+    type("Presupuesto máximo", "2500");
+    choose("Miraflores");
+    save();
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
