@@ -28,6 +28,7 @@ pnpm test
 ## Documentation
 
 - [Technical decisions](docs/adr)
+- [Screens](docs/design.md)
 - [Deploy](docs/deploy.md)
 - [Guide for coding agents](AGENTS.md)
 

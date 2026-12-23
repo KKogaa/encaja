@@ -1,0 +1,80 @@
+# Screens
+
+What each screen is for, so it stays simple. Read this before an interface story. **Built** screens exist
+today; **not built** names the story that adds them. The story that builds a screen updates its status here.
+
+## Promises
+
+- **A must-have is never silently broken.** A home known to break one is not in the shortlist. A home that
+  might is marked "por confirmar", with the must-have named.
+- **A missing fact is shown as missing.** It reads "no indicado". It is never guessed or counted as zero.
+- **People pay only for useful results.** No match or a failure costs nothing, and the screen says so.
+
+## The screens
+
+### Start: built, `/`
+
+- **Matters most:** one action, saying what you need.
+- **Leave out:** feature lists, a tour, anything about credits.
+
+### Needs: built, `/necesidades`
+
+- **Matters most:** what is a must-have and what is a nice-to-have. A new search starts with one text box,
+  with the form one tap away. Both end in the same editable list.
+- **Leave out:** a chat history, more than one clarifying question, the form and the saved list together.
+
+### Add a listing: not built (#10, #11, #12)
+
+- **Matters most:** one box to paste the text. Then the facts we read, with missing ones first and each one
+  editable. A likely duplicate asks "merge or keep both" before anything else.
+- **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
+  not a second form on the page.
+
+### Shortlist: not built (#13, #16)
+
+- **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
+  main reason and anything "por confirmar". A cost without maintenance says it is incomplete; a converted one
+  shows the original price. If nothing fits, the must-have that excluded the most homes and a
+  way to change it. After an adjustment, what changed comes first.
+- **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
+
+### Why a home fits: not built (#14, #18)
+
+- **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
+  link, and one question: would you visit it? It opens from the shortlist.
+- **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
+  introduction that repeats the shortlist.
+
+### Compare: not built (#17)
+
+- **Matters most:** what is different between 2 to 5 homes. Must-haves that are broken or unconfirmed come
+  first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
+  when every home is the same.
+- **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
+  table, a declared winner.
+
+### Credits: not built (#23, #24, #25)
+
+- **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
+  taxes. A pending or failed payment comes first.
+- **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions.
+  History and receipts open on request.
+
+### Account: built, `/cuenta`
+
+- **Matters most:** deleting your account and data, with a clear confirmation.
+- **Leave out:** a profile, statistics, settings nobody asked for.
+
+## Rules
+
+1. **Phone first.** Design at 390x844, then check desktop. With usual content, a screen is at most two phone
+   screens long.
+2. **Whatever needs the person comes first:** a question, an error or a fact to confirm, visible without
+   scrolling.
+3. **One main action** per screen. Others look secondary.
+4. **Each fact appears once** per screen. No summary of what is already visible.
+5. **Short, plain Spanish.** A label or one sentence, no paragraphs. If a screen needs instructions, simplify
+   the screen.
+6. **Details stay hidden until asked for,** except a broken or unconfirmed must-have, a missing fact that
+   affects the result, and a cost.
+7. **Adding means removing.** An interface story says what it replaces or removes, or that it is a new screen.
