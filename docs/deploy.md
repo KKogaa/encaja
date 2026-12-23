@@ -120,3 +120,18 @@ The four `SELLER_` variables alone show `/terminos` and `/reclamos`, linked in t
 
 To try a purchase on your machine, set all of them to invented values in `.env`, with
 `PAYMENT_PROVIDER=fake`, run `pnpm dev` and open `/creditos`. No money moves.
+
+### Refund a purchase
+
+A renter gives you the number on their purchase page. Run these with the `DATABASE_URL` and payment variables
+of the environment where the purchase was made ([ADR 0013](adr/0013-refunding-credits.md)):
+
+```bash
+pnpm refunds approve <purchase number>
+pnpm refunds list   # in process or failed
+```
+
+A failed refund stays in the list. Solve it with the provider, then approve it again.
+
+To try it on your machine, buy a pack, run `NODE_ENV=development pnpm refunds approve <purchase number>` and
+open `/pago-de-prueba?compra=<purchase number>` to complete or refuse it.

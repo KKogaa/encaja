@@ -18,6 +18,7 @@ Spanish (Peru); code, docs, commits and issues in English.
 | One test file                   | `pnpm vitest run <path>`                       |
 | Match quality (needs `db:up`)   | `pnpm eval`; paid: `pnpm eval:live`            |
 | Import a shared CSV             | `pnpm sources` (docs/shared-listings.md)       |
+| Refund a purchase               | `pnpm refunds` (docs/deploy.md)                |
 | Build, then check the built app | `pnpm build && pnpm smoke`                     |
 
 First run: `cp .env.example .env`. No accounts or keys are needed. To run a second
