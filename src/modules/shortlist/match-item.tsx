@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
 import type { Currency } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
@@ -18,7 +19,15 @@ function Claims({ title, claims }: { title: string; claims: Claim[] }) {
   );
 }
 
-function WhyItFits({ match, currency }: { match: Match; currency: Currency }) {
+function WhyItFits({
+  match,
+  currency,
+  question,
+}: {
+  match: Match;
+  currency: Currency;
+  question: ReactNode;
+}) {
   const { unknowns, tradeoffs, reasons } = match.explanation;
   const { url } = match.listing.source;
   const others = otherRows(match, currency);
@@ -30,6 +39,7 @@ function WhyItFits({ match, currency }: { match: Match; currency: Currency }) {
         <Claims title="Lo que cedes" claims={tradeoffs} />
         <Claims title="Por qué encaja" claims={reasons} />
         {url && <SourceLink url={url} />}
+        {question}
         {others.length > 0 && (
           <details>
             <summary className="cursor-pointer py-2">Ver más datos</summary>
@@ -45,10 +55,12 @@ export function MatchItem({
   match,
   currency,
   explaining,
+  question,
 }: {
   match: Match;
   currency: Currency;
   explaining: boolean;
+  question: ReactNode;
 }) {
   const { listing, explanation } = match;
   const toConfirm = explanation.unknowns
@@ -71,7 +83,7 @@ export function MatchItem({
           {explaining ? "…" : mainReason.text}
         </p>
       )}
-      <WhyItFits match={match} currency={currency} />
+      <WhyItFits match={match} currency={currency} question={question} />
     </li>
   );
 }

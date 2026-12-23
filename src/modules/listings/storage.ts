@@ -6,6 +6,7 @@ import {
   type Stored,
   type StoredText,
 } from "@/lib/browser-storage";
+import { forgetStoredVisits } from "@/modules/visits/storage";
 import { listingSchema, listingsSchema, type Listing } from "./schema";
 
 const storageKey = "encaja:listings:v1";
@@ -42,4 +43,5 @@ export function replaceStoredListingIfUnchanged(
 
 export function forgetStoredListings(): void {
   removeStored(storageKey);
+  forgetStoredVisits();
 }

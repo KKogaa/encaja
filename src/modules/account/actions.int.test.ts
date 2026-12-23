@@ -90,6 +90,7 @@ describe("deleteAccountAction", () => {
     expect(tables).toEqual([
       { table_name: "listings" },
       { table_name: "searches" },
+      { table_name: "visits" },
     ]);
   });
 });

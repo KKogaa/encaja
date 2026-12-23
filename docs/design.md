@@ -43,11 +43,13 @@ today; **not built** names the story that adds them. The story that builds a scr
   cost before incomplete, lowest monthly cost.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
-### Why a home fits: built, inside `/opciones`; the visit question not built (#18)
+### Why a home fits: built, inside `/opciones`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
   link, and one question: would you visit it? It opens under the home in the shortlist, in place of its main
   reason and its "por confirmar" line.
+- **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
+  was chosen and typed. The answer never changes the ranking.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
   introduction that repeats the shortlist.
 
