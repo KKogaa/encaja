@@ -42,6 +42,7 @@ describe("redactContacts", () => {
     ["S/ 950 987 654 321", "S/ 950 [teléfono]"],
     ["S/ 5190.00\n(01) 748 3776", "S/ 5190.00\n[teléfono]"],
     ["S/ 1260 - 968 985 166 - 350", "S/ 1260 - [teléfono] - 350"],
+    ["Cel 980 912 345 / 987 654 321", "Cel [teléfono] / [teléfono]"],
     ["Fijo 044\n223344\n70 m2", "Fijo [teléfono]\n70 m2"],
     ["Fijo 445\n2233\n70 m2", "Fijo [teléfono]\n70 m2"],
     ["S/. 482 3473", "S/. [teléfono]"],

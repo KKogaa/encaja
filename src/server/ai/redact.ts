@@ -6,8 +6,9 @@ const email = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
 const digitRun = /\+?\(?\d+(?:(?:\.|\s{0,3}[-–/_()]\s{0,3}|\s{1,3})\d+)*/;
 const separator = /[\s./_()–-]{0,4}/.source;
 const currencySign = /(?:(?<!\p{L})S\/\.?|\$)\s{0,2}/u.source;
+const twoMobiles = `9(?:${separator}\\d){8}[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)`;
 /** "950" before a phone, "900 - 1200" and "950.00" are prices, not a mobile. */
-const priceFirst = `9\\d0(?:[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)|\\s{0,3}[-–]\\s{0,3}[1-9][ .]?\\d[05]0(?!\\d)|\\.00(?!\\d))`;
+const priceFirst = `(?!${twoMobiles})9\\d0(?:[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)|\\s{0,3}[-–]\\s{0,3}[1-9][ .]?\\d[05]0(?!\\d)|\\.00(?!\\d))`;
 const peruvianMobile = `(?:\\+?51${separator})?(?!${priceFirst})9(?:${separator}\\d){8}`;
 const limaLandline = `(?:0|\\+?51${separator})1(?:${separator}\\d){7}`;
 const regionalLandline = `0[4-8]\\d(?:${separator}\\d){6}`;
