@@ -77,8 +77,12 @@ export function refusalText(
   const options = page("/opciones", siteUrl);
   const account = page("/cuenta", siteUrl);
   switch (refusal) {
-    case "needs_credit":
-      return `Hay avisos que encajan. Verlos cuesta ${creditCount(resultPrice)}: ábrelos en ${options} o permite que tu asistente use abrir_opciones.`;
+    case "needs_credit": {
+      const open = `Hay avisos que encajan. Verlos cuesta ${creditCount(resultPrice)}: ábrelos en ${options}`;
+      return dailyLimit < resultPrice
+        ? open
+        : `${open} o permite que tu asistente use abrir_opciones.`;
+    }
     case "daily_limit":
       return `${refusals.daily_limit} Su límite es de ${creditCount(dailyLimit)} al día. Puedes cambiarlo en ${account} o abrir tus opciones en ${options}. Lo que ya pagaste sigue gratis en ver_opciones.`;
     case "no_credits":

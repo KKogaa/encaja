@@ -350,8 +350,11 @@ describe("connecting an assistant", () => {
     });
 
     it("follows the renter's own limit", async () => {
-      await setDailyLimitAction(0);
       const { token } = await connectAssistantAction();
+      expect(await ask(token)).toContain("use abrir_opciones");
+
+      await setDailyLimitAction(0);
+      expect(await ask(token)).not.toContain("abrir_opciones");
       expect(await open(token)).toContain("0 créditos al día");
 
       await setDailyLimitAction(2);

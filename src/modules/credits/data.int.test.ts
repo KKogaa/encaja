@@ -227,4 +227,34 @@ describe("credits", () => {
     expect(save).toHaveBeenCalledOnce();
     expect(await getBalance(owner)).toBe(4);
   });
+
+  it("withholds the result when the assistant's limit was spent elsewhere", async () => {
+    vi.stubEnv("CREDITS_STARTING", "5");
+    const assistant = {
+      dailyLimit: async () => 1,
+      findSaved: async () => undefined,
+      save: async () => {},
+    };
+    const slow = await deliverResult(
+      owner,
+      { kind: "shortlist", request: "a", pay: true },
+      async () => {
+        await getDb().creditReservation.updateMany({
+          where: owners,
+          data: { expiresAt: new Date(Date.now() - 1) },
+        });
+        await deliverResult(
+          owner,
+          { kind: "comparison", request: "b", pay: true },
+          async () => "b",
+          assistant,
+        );
+        return "a";
+      },
+      assistant,
+    );
+
+    expect(slow).toEqual({ status: "daily_limit" });
+    expect(await getBalance(owner)).toBe(4);
+  });
 });
