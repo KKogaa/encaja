@@ -37,6 +37,7 @@
     "eval": "EVAL_MODE=gate vitest run src/modules/evaluation/evaluation",
     "eval:live": "EVAL_MODE=live vitest run src/modules/evaluation/evaluation",
     "smoke": "node scripts/smoke.mjs",
+    "sources": "tsx --conditions=react-server --env-file-if-exists=.env scripts/sources.mts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate dev",
@@ -68,6 +69,7 @@
     "prettier": "3.10.3",
     "prisma": "7.10.1",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

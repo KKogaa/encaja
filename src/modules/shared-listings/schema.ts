@@ -1,0 +1,31 @@
+import { z } from "zod";
+import type { Facts } from "@/modules/listings/schema";
+import { redactContacts } from "@/server/ai/redact";
+
+export const sourceRecordSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  name: z.string().trim().min(1).max(80).transform(redactContacts),
+  evidence: z.string().trim().min(1).max(200),
+  grantedOn: z.iso.date(),
+  allowPhotos: z.boolean().default(false),
+  allowPaidUse: z.boolean().default(false),
+  allowAssistant: z.boolean().default(false),
+});
+
+export type SourceRecord = z.infer<typeof sourceRecordSchema>;
+
+export type ImportedListing = {
+  code: string;
+  facts: Facts;
+  url: string | null;
+};
+
+export type SharedListing = ImportedListing & {
+  source: {
+    name: string;
+    allows: { photos: boolean; paidUse: boolean; assistant: boolean };
+  };
+  importedAt: Date;
+};
+
+export type RowError = { row: number; message: string };

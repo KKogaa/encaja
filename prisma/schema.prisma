@@ -51,6 +51,33 @@ model Visit {
   @@map("visits")
 }
 
+model ListingSource {
+  id             String          @id
+  name           String
+  evidence       String
+  grantedOn      DateTime        @db.Date
+  allowPhotos    Boolean         @default(false)
+  allowPaidUse   Boolean         @default(false)
+  allowAssistant Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  listings       SharedListing[]
+
+  @@map("listing_sources")
+}
+
+model SharedListing {
+  id         String        @id @default(cuid())
+  sourceId   String
+  source     ListingSource @relation(fields: [sourceId], references: [id])
+  code       String
+  facts      Json
+  sourceUrl  String?
+  importedAt DateTime
+
+  @@unique([sourceId, code])
+  @@map("shared_listings")
+}
+
 model ExchangeRate {
   date           DateTime @id @db.Date
   solesPerDollar Decimal  @db.Decimal(8, 4)
