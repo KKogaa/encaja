@@ -77,20 +77,20 @@ function rank(options: Match[]): ShortlistResult["result"] {
     : { status: "no_listings" };
 }
 
-export function rankListings({
-  needs,
-  listings,
-  districts,
-  rate,
-}: {
+type Search = {
   needs: Needs;
   listings: Match["listing"][];
   districts: District[];
   rate: ExchangeRate | null;
-}): ShortlistResult {
+};
+
+export function assessListings({ needs, listings, districts, rate }: Search): {
+  rate: ShortlistResult["rate"];
+  homes: Match[];
+} {
   const { currency } = needs.budget;
   const findDistrict = districtFinder(districts);
-  const options = listings.map((listing) => {
+  const homes = listings.map((listing) => {
     const { facts } = listing;
     const cost = monthlyCost(facts, currency, rate);
     const checks = checkNeeds(needs, facts, cost, findDistrict);
@@ -100,6 +100,11 @@ export function rankListings({
   const converts = listings.some(({ facts }) => needsRate(facts, currency));
   return {
     rate: converts ? (rate ?? "unavailable") : "not_needed",
-    result: rank(options),
+    homes,
   };
+}
+
+export function rankListings(search: Search): ShortlistResult {
+  const { rate, homes } = assessListings(search);
+  return { rate, result: rank(homes) };
 }

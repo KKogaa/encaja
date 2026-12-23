@@ -7,7 +7,12 @@ import {
   type StoredText,
 } from "@/lib/browser-storage";
 import { forgetStoredVisits } from "@/modules/visits/storage";
-import { listingSchema, listingsSchema, type Listing } from "./schema";
+import {
+  listingSchema,
+  listingsSchema,
+  type Listing,
+  type SavedListing,
+} from "./schema";
 
 const storageKey = "encaja:listings:v1";
 
@@ -21,6 +26,17 @@ export function parseStoredListings(text: StoredText): Stored<Listing[]> {
 
 export function listingsIn(stored: Stored<Listing[]>): Listing[] {
   return stored.status === "saved" ? stored.value : [];
+}
+
+export function numberedListings(
+  stored: Stored<Listing[]>,
+): Stored<SavedListing[]> {
+  if (stored.status !== "saved") return stored;
+  const value = stored.value.map((listing, position) => ({
+    ...listing,
+    id: String(position),
+  }));
+  return { status: "saved", value };
 }
 
 export function storeListing(listing: Listing): Listing[] | undefined {

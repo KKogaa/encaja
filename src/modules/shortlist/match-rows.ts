@@ -9,7 +9,7 @@ import type { Currency } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import type { Match, MonthlyCost } from "./schema";
 
-function costRow(cost: MonthlyCost): FactRow {
+export function costRow(cost: MonthlyCost): FactRow {
   const label = "Costo al mes";
   if (cost.status === "unknown")
     return { label, value: "sin calcular", missing: true };

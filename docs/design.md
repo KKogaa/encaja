@@ -59,9 +59,9 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
   introduction that repeats the shortlist.
 
-### Compare: not built (#17)
+### Compare: built, `/comparar`
 
-- **Matters most:** what is different between 2 to 5 homes. Must-haves that are broken or unconfirmed come
+- **Matters most:** what is different between 2 to 5 homes, picked from every saved listing. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
