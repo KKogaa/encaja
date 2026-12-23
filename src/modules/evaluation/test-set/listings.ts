@@ -179,4 +179,118 @@ export const listings: TestListing[] = [
     "Miraflores, monoambiente de 30 m2 a US$ 450, mantenimiento S/ 150.",
     [usd(450), pen(150), 30, 0, "Miraflores"],
   ),
+  listing(
+    "L31",
+    "Lince, departamento de 2 dormitorios, 62 m2, S/ 2,120 con mantenimiento incluido.",
+    [pen(2120), "included", 62, 2, "Lince"],
+  ),
+  listing(
+    "L32",
+    "Se alquila en Lince: 2 habitaciones, 58 m2. S/ 2,140, incluye mantenimiento.",
+    [pen(2140), "included", 58, 2, "Lince"],
+  ),
+  listing(
+    "L34",
+    "Lince, 3 dormitorios, 88 m2, S/ 3,050 con mantenimiento incluido.",
+    [pen(3050), "included", 88, 3, "Lince"],
+  ),
+  listing(
+    "L35",
+    "Jesús María: 3 dormitorios, 92 m2, S/ 3,250, incluye mantenimiento.",
+    [pen(3250), "included", 92, 3, "Jesús María"],
+  ),
+  listing(
+    "L36",
+    "Jesús María, 2 dormitorios, 61 m2, S/ 2,200 incluido mantenimiento.",
+    [pen(2200), "included", 61, 2, "Jesús María"],
+  ),
+  listing(
+    "L37",
+    "Depa en Jesús María de 2 cuartos y 59 m2, S/ 2,250 con todo mantenimiento incluido.",
+    [pen(2250), "included", 59, 2, "Jesús María"],
+  ),
+  listing(
+    "L38",
+    "Jesús María, 1 dormitorio, 38 m2, S/ 1,590 incluido mantenimiento.",
+    [pen(1590), "included", 38, 1, "Jesús María"],
+  ),
+  listing(
+    "L40",
+    "Miraflores, 2 dormitorios, 78 m2, S/ 3,700 con mantenimiento incluido.",
+    [pen(3700), "included", 78, 2, "Miraflores"],
+  ),
+  listing(
+    "L41",
+    "Miraflores, 1 dormitorio, 42 m2, S/ 2,500 incluye mantenimiento.",
+    [pen(2500), "included", 42, 1, "Miraflores"],
+  ),
+  listing(
+    "L42",
+    "En Miraflores, depa de 1 dormitorio y 46 m2 a S/ 2,300 al mes.",
+    [pen(2300), null, 46, 1, "Miraflores"],
+  ),
+  listing(
+    "L43",
+    "Miraflores: 1 dormitorio amoblado, 40 m2, S/ 2,550 con mantenimiento incluido.",
+    [pen(2550), "included", 40, 1, "Miraflores"],
+  ),
+  listing(
+    "L44",
+    "Miraflores, monoambiente de 26 m2, S/ 1,790 incluye mantenimiento.",
+    [pen(1790), "included", 26, 0, "Miraflores"],
+  ),
+  listing("L45", "Miraflores, 1 dormitorio, 35 m2. Alquiler S/ 1,600.", [
+    pen(1600),
+    null,
+    35,
+    1,
+    "Miraflores",
+  ]),
+  listing(
+    "L46",
+    "Miraflores, 2 dormitorios, 65 m2, S/ 3,300, mantenimiento incluido.",
+    [pen(3300), "included", 65, 2, "Miraflores"],
+  ),
+  listing(
+    "L47",
+    "Departamento en Miraflores: 1 dormitorio, 47 m2, S/ 2,550 incluido mantenimiento.",
+    [pen(2550), "included", 47, 1, "Miraflores"],
+  ),
+  listing(
+    "L48",
+    "San Isidro, 2 dormitorios, 80 m2, S/ 3,900 con mantenimiento incluido.",
+    [pen(3900), "included", 80, 2, "San Isidro"],
+  ),
+  listing(
+    "L49",
+    "San Isidro, departamento de 2 dormitorios y 72 m2, S/ 3,500 mensuales.",
+    [pen(3500), null, 72, 2, "San Isidro"],
+  ),
+  listing(
+    "L50",
+    "San Isidro, 2 dormitorios, 75 m2, con cochera. S/ 3,950 incluido mantenimiento.",
+    [pen(3950), "included", 75, 2, "San Isidro"],
+  ),
+  listing(
+    "L51",
+    "San Isidro, 3 dormitorios, 105 m2, S/ 5,200 con mantenimiento incluido.",
+    [pen(5200), "included", 105, 3, "San Isidro"],
+  ),
+  listing(
+    "L52",
+    "Miraflores, 3 dormitorios, 100 m2, S/ 5,100 incluye mantenimiento.",
+    [pen(5100), "included", 100, 3, "Miraflores"],
+  ),
+  listing("L53", "San Isidro, 3 habitaciones, 110 m2, S/ 4,800 al mes.", [
+    pen(4800),
+    null,
+    110,
+    3,
+    "San Isidro",
+  ]),
+  listing(
+    "L54",
+    "Jesús María, 1 dormitorio, 36 m2, S/ 1,580 incluido mantenimiento.",
+    [pen(1580), "included", 36, 1, "Jesús María"],
+  ),
 ];

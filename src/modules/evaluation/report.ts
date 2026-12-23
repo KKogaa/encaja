@@ -11,7 +11,8 @@ export function targets(evaluation: Evaluation) {
   const { hits, of } = evaluation.top3;
   const invented = count(evaluation, "invented");
   const violations = count(evaluation, "must_have");
-  const unread = count(evaluation, "not_read");
+  const unread =
+    count(evaluation, "not_read") + count(evaluation, "no_question");
   return [
     {
       name: "Model answers that could not be used (target 0)",

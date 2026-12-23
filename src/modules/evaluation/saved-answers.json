@@ -372,6 +372,248 @@
       "areaM2": 30,
       "bedrooms": 0,
       "district": "Miraflores"
+    },
+    "L31": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2120,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 62,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L32": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2140,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 58,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L34": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3050,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 88,
+      "bedrooms": 3,
+      "district": "Lince"
+    },
+    "L35": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3250,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 92,
+      "bedrooms": 3,
+      "district": "Jesús María"
+    },
+    "L36": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2200,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 61,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L37": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2250,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 59,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L38": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1590,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 38,
+      "bedrooms": 1,
+      "district": "Jesús María"
+    },
+    "L40": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3700,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 78,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L41": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2500,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 42,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L42": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2300,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 46,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L43": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2550,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 40,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L44": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1790,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 26,
+      "bedrooms": 0,
+      "district": "Miraflores"
+    },
+    "L45": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1600,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 35,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L46": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3300,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 65,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L47": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2550,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 47,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L48": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3900,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 80,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L49": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3500,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 72,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L50": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3950,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 75,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L51": {
+      "offer": "rental",
+      "rent": {
+        "amount": 5200,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 105,
+      "bedrooms": 3,
+      "district": "San Isidro"
+    },
+    "L52": {
+      "offer": "rental",
+      "rent": {
+        "amount": 5100,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 100,
+      "bedrooms": 3,
+      "district": "Miraflores"
+    },
+    "L53": {
+      "offer": "rental",
+      "rent": {
+        "amount": 4800,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 110,
+      "bedrooms": 3,
+      "district": "San Isidro"
+    },
+    "L54": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1580,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 36,
+      "bedrooms": 1,
+      "district": "Jesús María"
     }
   },
   "requests": {

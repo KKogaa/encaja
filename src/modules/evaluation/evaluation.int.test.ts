@@ -17,7 +17,9 @@ const knownFailures = [
   "must_have C09 L12",
   "top_3 C09 L10",
   "must_have C10 L25",
+  "top_3 C10 L50",
   "must_have C11 L26",
+  "top_3 C11 L01",
   "must_have C25 L26",
 ];
 

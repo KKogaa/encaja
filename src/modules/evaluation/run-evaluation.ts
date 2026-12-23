@@ -205,19 +205,25 @@ async function evaluateCase(
   };
 }
 
-export async function runEvaluation(
-  testSet: TestSet,
-  ai: Ai,
-): Promise<Evaluation> {
+async function readListings(listings: TestListing[], ai: Ai) {
   const read = new Map<string, Listing>();
   const failures: Failure[] = [];
-  const explained: Explained[] = [];
-  let hits = 0;
-  for (const item of testSet.listings) {
+  // One call at a time: the replay swaps the global fetch for each.
+  for (const item of listings) {
     const result = await readListing(item, ai);
     if (result.listing) read.set(item.id, result.listing);
     failures.push(...result.failures);
   }
+  return { read, failures };
+}
+
+export async function runEvaluation(
+  testSet: TestSet,
+  ai: Ai,
+): Promise<Evaluation> {
+  const { read, failures } = await readListings(testSet.listings, ai);
+  const explained: Explained[] = [];
+  let hits = 0;
   for (const testCase of testSet.cases) {
     const result = await evaluateCase(testCase, testSet, read, ai);
     failures.push(...result.failures);

@@ -84,6 +84,8 @@ export function liveAi(into: SavedAnswers): Ai {
   const realFetch = globalThis.fetch;
   return (key, call) => {
     const recording: typeof fetch = async (input, init) => {
+      // A failed call is recorded too, so that a replay reports it.
+      record(into, key, null);
       const response = await realFetch(input, init);
       if (!response.ok) return response;
       const answer = await answerOf(response);
