@@ -6,7 +6,7 @@
 
 ## Context
 
-We store accounts' needs, pasted listings, evaluations and later a credit ledger: relational data that
+We store accounts' needs, facts read from pasted listings, evaluations and later a credit ledger: relational data that
 needs transactions. Traffic starts near zero, so a fixed monthly cost is waste. [Product brief and backlog](https://github.com/users/KKogaa/projects/10) (private board).
 
 ## Options

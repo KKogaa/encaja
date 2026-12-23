@@ -1,0 +1,71 @@
+# Deploy
+
+GitHub Actions checks the code. Vercel builds and deploys it: every pull request gets a preview with its
+own database, and merging to `master` deploys to production. Migrations run inside the Vercel build
+(`vercel-build` in `package.json`).
+
+CI needs no secrets. Never paste a key into an issue, a pull request, a chat or a file in this repo.
+
+## First setup
+
+The account owner does this once, in this order.
+
+### 1. Vercel project
+
+1. In Vercel, choose **Add New → Project** and import `KKogaa/encaja`. Keep the detected Next.js settings
+   and leave the build command empty so Vercel uses `vercel-build`.
+2. Deploy. **The first deployment fails** because there is no database yet.
+3. In the project settings check: Node.js **26.x**, function region **Washington, D.C. (iad1)**,
+   production branch **master**.
+4. Keep **Deployment Protection** and **Git Fork Protection** on, so previews stay private and a fork
+   can't read the variables without approval.
+
+### 2. Neon database
+
+1. Open [Neon in the Vercel Marketplace](https://vercel.com/marketplace/neon), choose **Install**, then
+   **Create New Neon Account**.
+2. Region **US East (N. Virginia)**, plan **Free**. Turn **Auth off** (we use Clerk) and leave Realtime off.
+3. On **Connect a Project** pick `encaja` with **Production** and **Preview**. Under **Create database
+   branch for deployment** select **Preview** and leave **Production** unchecked. Set no prefix.
+4. Redeploy production. The home page should list three districts.
+
+Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. The Free plan allows 10 database branches, and a
+preview's branch lives until Vercel deletes that deployment (after 30 days by default), so shorten the
+retention of preview deployments in the Vercel project settings.
+
+### 3. Clerk
+
+Needed when #9 starts. Until then private features deny access and public pages work.
+
+1. In [Clerk](https://dashboard.clerk.com), create an application named `encaja` with email and Google.
+2. In Vercel, add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` for Production and Preview.
+   Add both before redeploying: with only one, the build fails on purpose.
+3. Redeploy.
+
+### 4. Anthropic
+
+Needed when the first AI story starts. Create an account in the
+[Claude Console](https://platform.claude.com), set a monthly spend limit, then create a key and add it to
+Vercel as `ANTHROPIC_API_KEY`, marked sensitive.
+
+## Check a deployment
+
+```bash
+pnpm smoke https://<production-domain>
+```
+
+## Roll back
+
+In Vercel, open the last good production deployment and choose **Instant Rollback**. This restores the
+code, not the database, so every migration has to work with the previous version of the code.
+
+## Before real users
+
+- A domain, connected to Vercel.
+- A Clerk production instance on that domain, with our own Google OAuth credentials.
+- Preview databases that don't copy user data. By default a preview starts as a copy of production.
+
+## Before selling or promoting
+
+- Vercel Pro: the Hobby plan is for non-commercial use.
+- A payment provider ([ADR 0007](adr/0007-payments-boundary.md)).
