@@ -1,6 +1,6 @@
 import type { District } from "@/modules/districts/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
-import { features, priorityLabels } from "@/modules/needs/labels";
+import { priorityLabels, type Feature } from "@/modules/needs/labels";
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import { needKeySchema, type Match, type NeedKey } from "./schema";
@@ -13,10 +13,17 @@ function prioritized(text: string, priority: Priority): string {
   return `${text} (${priorityLabels[priority].toLowerCase()})`;
 }
 
-function values(needs: Needs, districts: District[]) {
+function values(
+  needs: Needs,
+  districts: District[],
+): Record<NeedKey, string | undefined> {
   const { budget, bedrooms, areaM2 } = needs;
   const names = new Map(districts.map(({ slug, name }) => [slug, name]));
-  const asked: Partial<Record<NeedKey, string>> = {
+  const feature = (name: Feature) => {
+    const need = needs[name];
+    return need && prioritized("sí", need.priority);
+  };
+  return {
     budget: prioritized(
       formatMoney({ amount: budget.maxMonthly, currency: budget.currency }),
       budget.priority,
@@ -28,15 +35,13 @@ function values(needs: Needs, districts: District[]) {
     bedrooms:
       bedrooms && prioritized(`${bedrooms.min} o más`, bedrooms.priority),
     areaM2: areaM2 && prioritized(`${areaM2.min} m²`, areaM2.priority),
+    balcony: feature("balcony"),
+    parking: feature("parking"),
+    petsAllowed: feature("petsAllowed"),
+    furnished: feature("furnished"),
   };
-  features.forEach((feature) => {
-    const need = needs[feature];
-    asked[feature] = need && prioritized("sí", need.priority);
-  });
-  return asked;
 }
 
-/** Every need that differs, so that no change goes unsaid. */
 export function changedNeeds(
   before: Needs,
   after: Needs,
@@ -60,7 +65,6 @@ export function homeName({ listing, cost }: Match): string {
   return `${district} · ${formatMoney({ amount: Math.round(amount), currency })}`;
 }
 
-/** What to say under a home whose place changed; nothing if it did not. */
 export function movement(
   before: Match[],
   match: Match,

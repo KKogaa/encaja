@@ -7,8 +7,7 @@ import type { AdjustRequest, NeedChange } from "./adjust-request";
 type Step = { needs: Needs; note?: string };
 type Minimum = "areaM2" | "bedrooms";
 
-/** How far "more" or "less" moves a need when the renter gives no number. */
-const share = 0.1;
+const defaultStepShare = 0.1;
 
 const directions = { lower: -1, higher: 1 };
 
@@ -25,7 +24,9 @@ function changeBudget(needs: Needs, change: NeedChange): Step {
     };
   const { budget } = needs;
   const moved =
-    Math.round((budget.maxMonthly * (1 + direction(change) * share)) / 10) * 10;
+    Math.round(
+      (budget.maxMonthly * (1 + direction(change) * defaultStepShare)) / 10,
+    ) * 10;
   return {
     needs: {
       ...needs,
@@ -45,7 +46,8 @@ const minimums = {
   areaM2: {
     missing: "No pediste un área mínima. Dinos cuántos m².",
     lowest: "",
-    move: (min: number, way: number) => Math.round(min * (1 + way * share)),
+    move: (min: number, way: number) =>
+      Math.round(min * (1 + way * defaultStepShare)),
   },
   bedrooms: {
     missing: "No pediste dormitorios. Dinos cuántos.",

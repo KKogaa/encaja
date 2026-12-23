@@ -12,7 +12,6 @@ export function AdjustmentSummary({
 }: {
   changed: ChangedNeed[];
   notes: string[];
-  /** Homes that left the list, each with why. */
   dropped: string[];
   sameOrder: boolean;
   undo: () => Promise<void>;

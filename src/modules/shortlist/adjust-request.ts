@@ -5,7 +5,6 @@ import {
   prioritySchema,
 } from "@/modules/needs/schema";
 
-/** What the model reads in a follow-up; code decides what it does to the needs. */
 export const adjustRequestSchema = z.object({
   changes: z.array(
     z.object({
@@ -17,7 +16,6 @@ export const adjustRequestSchema = z.object({
       districts: z.array(z.string()),
     }),
   ),
-  /** Places the renter wants to be close to. */
   near: z.array(z.string()),
   other: z.array(z.string()),
 });

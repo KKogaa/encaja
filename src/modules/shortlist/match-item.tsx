@@ -62,7 +62,6 @@ export function MatchItem({
   currency: Currency;
   explaining: boolean;
   question: ReactNode;
-  /** How its place changed with the last adjustment. */
   moved?: string;
 }) {
   const { listing, explanation } = match;

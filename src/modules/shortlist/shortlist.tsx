@@ -139,7 +139,6 @@ function Matches({
   answers,
 }: {
   matches: Match[];
-  /** The list before the last adjustment. */
   previous: Match[] | undefined;
   currency: Currency;
   explain: Explain;
