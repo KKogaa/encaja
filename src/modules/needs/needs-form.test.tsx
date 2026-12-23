@@ -16,11 +16,12 @@ function save() {
   fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
 }
 
-function summaryRows() {
-  const summary = screen.getByRole("region", {
-    name: "Tus necesidades guardadas",
-  });
-  return within(summary)
+function choose(label: string) {
+  fireEvent.click(screen.getByLabelText(label));
+}
+
+function listed(priority: string) {
+  return within(screen.getByRole("list", { name: priority }))
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 }
@@ -42,46 +43,48 @@ describe("NeedsForm", () => {
     await openForm();
     type("Presupuesto máximo", "2500");
     fireEvent.click(screen.getByLabelText("Miraflores"));
-    type("Dormitorios (mínimo)", "2");
-    type("Balcón", "nice");
+    type("Dormitorios, mínimo", "2");
+    choose("Balcón: Deseable");
     save();
 
-    expect(summaryRows()).toEqual([
-      "Presupuesto: hasta S/ 2,500 al mesImprescindible",
-      "Distrito: MirafloresImprescindible",
-      "Dormitorios: 2 o másImprescindible",
-      "BalcónDeseable",
+    expect(listed("Obligatorio")).toEqual([
+      "Hasta S/ 2,500 al mes",
+      "Miraflores",
+      "Dormitorios: 2 o más",
     ]);
+    expect(listed("Deseable")).toEqual(["Balcón"]);
   });
 
   it("keeps saved needs after a reload", async () => {
     const first = await openForm();
     type("Presupuesto máximo", "900");
     type("Moneda", "USD");
-    type("Prioridad de presupuesto", "nice");
+    choose("Presupuesto: Deseable");
     fireEvent.click(screen.getByLabelText("Miraflores"));
     save();
     first.unmount();
 
-    await openForm();
+    render(<NeedsForm />);
+    expect(await screen.findByText("Miraflores")).toBeDefined();
+    expect(listed("Deseable")).toEqual(["Hasta US$ 900 al mes"]);
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
 
     expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
       "value",
       "900",
     );
     expect(screen.getByLabelText("Miraflores")).toHaveProperty("checked", true);
-    expect(summaryRows()[0]).toBe("Presupuesto: hasta US$ 900 al mesDeseable");
   });
 
   it("says what is missing and keeps the entries", async () => {
     await openForm();
-    type("Dormitorios (mínimo)", "2");
+    type("Dormitorios, mínimo", "2");
     save();
 
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("Falta tu presupuesto máximo.");
+    expect(alert.textContent).toContain("Falta el presupuesto.");
     expect(alert.textContent).toContain("Falta el distrito");
-    expect(screen.getByLabelText("Dormitorios (mínimo)")).toHaveProperty(
+    expect(screen.getByLabelText("Dormitorios, mínimo")).toHaveProperty(
       "value",
       "2",
     );
@@ -94,7 +97,7 @@ describe("NeedsForm", () => {
     fireEvent.click(screen.getByLabelText("Miraflores"));
     save();
 
-    expect(screen.getByRole("alert").textContent).toContain("sin comas");
+    expect(screen.getByRole("alert").textContent).toContain("solo números");
     expect(window.localStorage.length).toBe(0);
   });
 

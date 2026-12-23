@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { DistrictsState } from "@/modules/districts/use-districts";
 import {
   currencyLabels,
@@ -7,66 +8,98 @@ import {
 } from "./labels";
 import type { Needs, Priority } from "./schema";
 
-const fieldClass = "rounded border border-current/30 bg-transparent px-2 py-1";
+const columns =
+  "grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_4.25rem] items-center gap-y-2";
+const inputClass = "rounded border border-current/30 bg-transparent px-2 py-1";
 
-function Options({ labels }: { labels: Record<string, string> }) {
-  return Object.entries(labels).map(([value, label]) => (
-    <option key={value} value={value} className="text-black">
-      {label}
-    </option>
-  ));
+type Choice = Priority | "";
+
+const choiceLabels: Record<Choice, string> = {
+  "": "No importa",
+  nice: priorityLabels.nice,
+  must: priorityLabels.must,
+};
+
+const choices: Choice[] = ["", "nice", "must"];
+
+export function ColumnHeadings() {
+  return (
+    <div aria-hidden className={`${columns} text-center text-xs`}>
+      <span />
+      {choices.map((choice) => (
+        <span key={choice}>{choiceLabels[choice]}</span>
+      ))}
+    </div>
+  );
 }
 
-function PrioritySelect({
+function NeedRow({
   name,
-  need,
-  priority = "must",
+  label,
+  selected,
+  required = false,
+  children,
 }: {
   name: string;
-  need: string;
-  priority?: Priority;
+  label: string;
+  selected: Choice;
+  required?: boolean;
+  children?: ReactNode;
 }) {
   return (
-    <select
-      name={name}
-      aria-label={`Prioridad de ${need}`}
-      defaultValue={priority}
-      className={fieldClass}
-    >
-      <Options labels={priorityLabels} />
-    </select>
+    <div role="group" aria-label={label} className={`${columns} py-3`}>
+      <span className="font-medium">{label}</span>
+      {choices.map((choice) =>
+        required && !choice ? (
+          <span key={choice} />
+        ) : (
+          <input
+            key={choice}
+            type="radio"
+            name={name}
+            value={choice}
+            aria-label={`${label}: ${choiceLabels[choice]}`}
+            defaultChecked={choice === selected}
+            className="mx-auto size-5"
+          />
+        ),
+      )}
+      {children && <div className="col-span-full">{children}</div>}
+    </div>
   );
 }
 
 export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="font-medium">
-        Presupuesto máximo al mes (alquiler y mantenimiento)
-      </legend>
-      <div className="flex flex-wrap gap-2">
+    <NeedRow
+      name="budgetPriority"
+      label="Presupuesto"
+      selected={budget?.priority ?? "must"}
+      required
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          name="currency"
+          aria-label="Moneda"
+          defaultValue={budget?.currency ?? "PEN"}
+          className={inputClass}
+        >
+          {Object.entries(currencyLabels).map(([value, label]) => (
+            <option key={value} value={value} className="text-black">
+              {label}
+            </option>
+          ))}
+        </select>
         <input
           name="budget"
           aria-label="Presupuesto máximo"
           inputMode="numeric"
           defaultValue={budget?.maxMonthly}
-          className={fieldClass}
+          className={`w-28 ${inputClass}`}
         />
-        <select
-          name="currency"
-          aria-label="Moneda"
-          defaultValue={budget?.currency ?? "PEN"}
-          className={fieldClass}
-        >
-          <Options labels={currencyLabels} />
-        </select>
-        <PrioritySelect
-          name="budgetPriority"
-          need="presupuesto"
-          priority={budget?.priority}
-        />
+        <span className="text-sm">al mes, con mantenimiento</span>
       </div>
-    </fieldset>
+    </NeedRow>
   );
 }
 
@@ -79,24 +112,23 @@ function DistrictChoices({
 }) {
   if (state.status === "loading")
     return <p role="status">Cargando distritos…</p>;
-  if (state.status === "error") {
-    return (
-      <p role="alert">
-        No pudimos cargar los distritos. Recarga la página para reintentar.
-      </p>
-    );
-  }
-  return state.districts.map(({ slug, name }) => (
-    <label key={slug} className="flex gap-2">
-      <input
-        type="checkbox"
-        name="districts"
-        value={slug}
-        defaultChecked={selected.includes(slug)}
-      />
-      {name}
-    </label>
-  ));
+  if (state.status === "error")
+    return <p role="alert">No cargaron los distritos. Recarga la página.</p>;
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-2">
+      {state.districts.map(({ slug, name }) => (
+        <label key={slug} className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            name="districts"
+            value={slug}
+            defaultChecked={selected.includes(slug)}
+          />
+          {name}
+        </label>
+      ))}
+    </div>
+  );
 }
 
 export function DistrictsField({
@@ -107,15 +139,14 @@ export function DistrictsField({
   districts?: Needs["districts"];
 }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="font-medium">Distritos</legend>
+    <NeedRow
+      name="districtsPriority"
+      label="Distrito"
+      selected={districts?.priority ?? "must"}
+      required
+    >
       <DistrictChoices state={state} selected={districts?.slugs ?? []} />
-      <PrioritySelect
-        name="districtsPriority"
-        need="distritos"
-        priority={districts?.priority}
-      />
-    </fieldset>
+    </NeedRow>
   );
 }
 
@@ -129,44 +160,31 @@ export function MinimumField({
   need?: Needs["bedrooms"];
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="flex flex-wrap items-center gap-2">
-        {label}
-        <input
-          name={name}
-          inputMode="numeric"
-          defaultValue={need?.min}
-          className={fieldClass}
-        />
-      </label>
-      <PrioritySelect
-        name={`${name}Priority`}
-        need={label.toLowerCase()}
-        priority={need?.priority}
+    <NeedRow
+      name={`${name}Priority`}
+      label={label}
+      selected={need?.priority ?? "must"}
+      required
+    >
+      <input
+        name={name}
+        aria-label={`${label}, mínimo`}
+        placeholder="Mínimo"
+        inputMode="numeric"
+        defaultValue={need?.min}
+        className={`w-28 ${inputClass}`}
       />
-    </div>
+    </NeedRow>
   );
 }
 
 export function FeatureFields({ needs }: { needs?: Needs }) {
-  return (
-    <fieldset className="space-y-2">
-      <legend className="font-medium">Características</legend>
-      {features.map((feature) => (
-        <label key={feature} className="flex justify-between gap-2">
-          {featureLabels[feature]}
-          <select
-            name={feature}
-            defaultValue={needs?.[feature]?.priority ?? ""}
-            className={fieldClass}
-          >
-            <option value="" className="text-black">
-              No importa
-            </option>
-            <Options labels={priorityLabels} />
-          </select>
-        </label>
-      ))}
-    </fieldset>
-  );
+  return features.map((feature) => (
+    <NeedRow
+      key={feature}
+      name={feature}
+      label={featureLabels[feature]}
+      selected={needs?.[feature]?.priority ?? ""}
+    />
+  ));
 }

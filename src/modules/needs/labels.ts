@@ -1,16 +1,11 @@
 import type { Currency, Priority } from "./schema";
 
 export const priorityLabels: Record<Priority, string> = {
-  must: "Imprescindible",
+  must: "Obligatorio",
   nice: "Deseable",
 };
 
 export const currencyLabels: Record<Currency, string> = {
-  PEN: "Soles (S/)",
-  USD: "Dólares (US$)",
-};
-
-export const currencySymbols: Record<Currency, string> = {
   PEN: "S/",
   USD: "US$",
 };
@@ -18,7 +13,7 @@ export const currencySymbols: Record<Currency, string> = {
 export const featureLabels = {
   balcony: "Balcón",
   parking: "Estacionamiento",
-  petsAllowed: "Acepta mascotas",
+  petsAllowed: "Mascotas",
   furnished: "Amoblado",
 } as const;
 

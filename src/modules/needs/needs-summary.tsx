@@ -1,11 +1,11 @@
 import type { District } from "@/modules/districts/schema";
 import {
-  currencySymbols,
+  currencyLabels,
   featureLabels,
   features,
   priorityLabels,
 } from "./labels";
-import type { Needs, Priority } from "./schema";
+import { prioritySchema, type Needs, type Priority } from "./schema";
 
 type Row = { label: string; priority: Priority };
 
@@ -17,13 +17,10 @@ function rows(needs: Needs, districts: District[]): Row[] {
   );
   return [
     {
-      label: `Presupuesto: hasta ${currencySymbols[budget.currency]} ${budget.maxMonthly.toLocaleString("es-PE")} al mes`,
+      label: `Hasta ${currencyLabels[budget.currency]} ${budget.maxMonthly.toLocaleString("es-PE")} al mes`,
       priority: budget.priority,
     },
-    {
-      label: `Distrito: ${names.join(" o ")}`,
-      priority: needs.districts.priority,
-    },
+    { label: names.join(" o "), priority: needs.districts.priority },
     ...(bedrooms
       ? [
           {
@@ -33,7 +30,7 @@ function rows(needs: Needs, districts: District[]): Row[] {
         ]
       : []),
     ...(areaM2
-      ? [{ label: `Área: ${areaM2.min} m² o más`, priority: areaM2.priority }]
+      ? [{ label: `${areaM2.min} m² o más`, priority: areaM2.priority }]
       : []),
     ...features.flatMap((feature) => {
       const need = needs[feature];
@@ -44,27 +41,47 @@ function rows(needs: Needs, districts: District[]): Row[] {
   ];
 }
 
+function Group({ priority, items }: { priority: Priority; items: Row[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <h2 className="font-semibold">{priorityLabels[priority]}</h2>
+      <ul aria-label={priorityLabels[priority]} className="list-disc pl-5">
+        {items.map(({ label }) => (
+          <li key={label}>{label}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function NeedsSummary({
   needs,
   districts,
+  onEdit,
 }: {
   needs: Needs;
   districts: District[];
+  onEdit: () => void;
 }) {
+  const all = rows(needs, districts);
   return (
-    <section aria-labelledby="saved-needs" className="space-y-3">
-      <h2 id="saved-needs" className="font-medium">
-        Tus necesidades guardadas
-      </h2>
-      <ul className="space-y-2">
-        {rows(needs, districts).map(({ label, priority }) => (
-          <li key={label} className="flex flex-wrap justify-between gap-2">
-            <span>{label}</span>
-            <strong>{priorityLabels[priority]}</strong>
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm">Se guardan solo en este navegador.</p>
+    <section aria-label="Tus necesidades guardadas" className="space-y-6">
+      {prioritySchema.options.map((priority) => (
+        <Group
+          key={priority}
+          priority={priority}
+          items={all.filter((row) => row.priority === priority)}
+        />
+      ))}
+      <p className="text-sm">Guardado solo en este navegador.</p>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold"
+      >
+        Editar
+      </button>
     </section>
   );
 }

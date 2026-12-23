@@ -6,22 +6,15 @@ export type NeedsFormResult =
 
 const messages = {
   budget: {
-    missing: "Falta tu presupuesto máximo.",
-    invalid:
-      "El presupuesto debe ser un número entero mayor que cero, sin comas ni puntos (por ejemplo, 2500).",
+    missing: "Falta el presupuesto.",
+    invalid: "Presupuesto: solo números, por ejemplo 2500.",
   },
   districts: {
-    missing: "Falta el distrito: elige al menos uno.",
-    invalid: "Elige al menos un distrito de la lista.",
+    missing: "Falta el distrito.",
+    invalid: "Elige un distrito de la lista.",
   },
-  bedrooms: {
-    missing: "",
-    invalid: "Los dormitorios deben ser un número entero mayor que cero.",
-  },
-  areaM2: {
-    missing: "",
-    invalid: "El área debe ser un número entero de m² mayor que cero.",
-  },
+  bedrooms: { missing: "", invalid: "Dormitorios: un número mayor que cero." },
+  areaM2: { missing: "", invalid: "Área: un número mayor que cero." },
 };
 
 type CheckedField = keyof typeof messages;

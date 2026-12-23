@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useDistricts } from "@/modules/districts/use-districts";
 import {
   BudgetField,
+  ColumnHeadings,
   DistrictsField,
   FeatureFields,
   MinimumField,
@@ -20,9 +21,9 @@ import {
 const subscribeToNothing = () => () => {};
 
 function Editor({ initial }: { initial: StoredNeeds }) {
-  const [start] = useState(initial);
-  const initialNeeds = start.status === "saved" ? start.needs : undefined;
+  const initialNeeds = initial.status === "saved" ? initial.needs : undefined;
   const [saved, setSaved] = useState(initialNeeds);
+  const [editing, setEditing] = useState(!initialNeeds);
   const [errors, setErrors] = useState<string[]>([]);
   const districts = useDistricts();
 
@@ -30,54 +31,54 @@ function Editor({ initial }: { initial: StoredNeeds }) {
     event.preventDefault();
     const result = readNeedsForm(new FormData(event.currentTarget));
     if (!result.ok) return setErrors(result.errors);
-    if (!storeNeeds(result.needs)) {
-      return setErrors([
-        "No pudimos guardar en este navegador. Revisa que permita almacenar datos.",
-      ]);
-    }
+    if (!storeNeeds(result.needs))
+      return setErrors(["Tu navegador no permite guardar."]);
     setErrors([]);
     setSaved(result.needs);
+    setEditing(false);
+  }
+
+  if (saved && !editing) {
+    return (
+      <NeedsSummary
+        needs={saved}
+        districts={districts.status === "ready" ? districts.districts : []}
+        onEdit={() => setEditing(true)}
+      />
+    );
   }
 
   return (
-    <div className="space-y-8">
-      {start.status === "unreadable" && !saved && (
-        <p role="alert">
-          No pudimos leer tus necesidades guardadas. Vuelve a indicarlas.
-        </p>
+    <form onSubmit={save} noValidate className="space-y-4">
+      {initial.status === "unreadable" && (
+        <p role="alert">No pudimos leer lo guardado. Llénalo de nuevo.</p>
       )}
-      <form onSubmit={save} noValidate className="space-y-6">
-        <BudgetField budget={initialNeeds?.budget} />
-        <DistrictsField state={districts} districts={initialNeeds?.districts} />
+      <div className="divide-y divide-current/15">
+        <ColumnHeadings />
+        <BudgetField budget={saved?.budget} />
+        <DistrictsField state={districts} districts={saved?.districts} />
         <MinimumField
           name="bedrooms"
-          label="Dormitorios (mínimo)"
-          need={initialNeeds?.bedrooms}
+          label="Dormitorios"
+          need={saved?.bedrooms}
         />
-        <MinimumField
-          name="areaM2"
-          label="Área en m² (mínimo)"
-          need={initialNeeds?.areaM2}
-        />
-        <FeatureFields needs={initialNeeds} />
-        {errors.length > 0 && (
-          <ul role="alert" className="list-disc pl-5">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
-        <button type="submit" className="rounded border px-4 py-2 font-medium">
-          Guardar
-        </button>
-      </form>
-      {saved && (
-        <NeedsSummary
-          needs={saved}
-          districts={districts.status === "ready" ? districts.districts : []}
-        />
+        <MinimumField name="areaM2" label="Área (m²)" need={saved?.areaM2} />
+        <FeatureFields needs={saved} />
+      </div>
+      {errors.length > 0 && (
+        <ul role="alert" className="list-disc pl-5">
+          {errors.map((error) => (
+            <li key={error}>{error}</li>
+          ))}
+        </ul>
       )}
-    </div>
+      <button
+        type="submit"
+        className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold"
+      >
+        Guardar
+      </button>
+    </form>
   );
 }
 
