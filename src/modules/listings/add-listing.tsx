@@ -166,12 +166,12 @@ function Workspace({
     const after = mergeListings(saved, added);
     const outcome = replaceStoredListingIfUnchanged(position, saved, after);
     setInBrowser(listingsIn(parseStoredListings(readStoredListings())));
-    const notices = {
+    const outcomes = {
       saved: "merged",
       changed: "not_merged",
       browser_blocked: "browser_blocked",
     } as const;
-    setNotice(notices[outcome]);
+    setNotice(outcomes[outcome]);
     return outcome === "saved";
   }
 

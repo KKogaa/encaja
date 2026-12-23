@@ -35,9 +35,10 @@ export function mergeListings(saved: Listing, added: Listing): Listing {
   const merged = factKeySchema.options.map((key) => {
     const bySaved = saved.providedByRenter.includes(key);
     const byAdded = added.providedByRenter.includes(key);
-    const useAdded = bySaved === byAdded ? saved.facts[key] === null : byAdded;
-    const { facts } = useAdded ? added : saved;
-    return { key, value: facts[key], provided: bySaved || byAdded };
+    const preferred = bySaved === byAdded ? saved.facts[key] === null : byAdded;
+    const from = preferred && added.facts[key] !== null ? added : saved;
+    const provided = from.providedByRenter.includes(key);
+    return { key, value: from.facts[key], provided };
   });
   return {
     facts: factsSchema.parse(

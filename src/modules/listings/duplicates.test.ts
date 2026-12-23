@@ -87,6 +87,27 @@ describe("mergeListings", () => {
     expect(merged.facts.maintenance).toBeNull();
   });
 
+  it("never replaces a saved value with a blank one", () => {
+    const saved = listing({ maintenance: soles(200) });
+    const added = listing();
+    added.providedByRenter = ["maintenance"];
+
+    const merged = mergeListings(saved, added);
+
+    expect(merged.facts.maintenance).toEqual(soles(200));
+    expect(merged.providedByRenter).toEqual([]);
+  });
+
+  it("keeps blank what the renter cleared on the saved one", () => {
+    const saved = listing();
+    saved.providedByRenter = ["maintenance"];
+
+    const merged = mergeListings(saved, listing({ maintenance: soles(200) }));
+
+    expect(merged.facts.maintenance).toBeNull();
+    expect(merged.providedByRenter).toEqual(["maintenance"]);
+  });
+
   it("prefers what the renter provided over what was read", () => {
     const added = listing({ rent: soles(2100), areaM2: 62 });
     added.providedByRenter = ["rent"];
