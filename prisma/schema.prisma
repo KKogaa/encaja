@@ -162,6 +162,14 @@ model PaymentNotice {
   @@map("payment_notices")
 }
 
+model AssistantToken {
+  ownerId   String   @id
+  tokenHash String   @unique
+  expiresAt DateTime
+
+  @@map("assistant_tokens")
+}
+
 model ExchangeRate {
   date           DateTime @id @db.Date
   solesPerDollar Decimal  @db.Decimal(8, 4)
