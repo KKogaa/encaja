@@ -31,7 +31,7 @@ repository secrets; keep it that way.
 ```text
 src/app/                 routes and pages; thin, they call modules
 src/modules/<feature>/   schema.ts (Zod), data.ts (database), UI, tests
-src/server/              server-only shared code: db.ts, auth/
+src/server/              server-only shared code: db.ts, auth/, ai/
 src/components/, src/lib/ shared UI and helpers
 src/proxy.ts             Clerk wiring
 prisma/                  schema and migrations
@@ -78,7 +78,7 @@ level.
 | ------------------------ | ---------------------------------------------------- | -------------------------------- |
 | Vercel, Neon             | Hosting (`iad1`), Postgres                           | ADR 0004, ADR 0002               |
 | Clerk                    | Sign-in; optional locally                            | ADR 0003                         |
-| Claude API               | Reads needs; explaining not wired yet                | ADR 0005, evaluation in ADR 0006 |
+| Claude API               | Reads needs and listings; explaining not wired yet   | ADR 0005, evaluation in ADR 0006 |
 | Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`; not wired yet | ADR 0001                         |
 
 ## Git
