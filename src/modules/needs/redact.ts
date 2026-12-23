@@ -9,7 +9,7 @@ const digitRun = /\+?\(?\d+(?:(?:\.|\s{0,3}[-–/_()]\s{0,3}|\s{1,3})\d+)*/g;
  * groups before it, or another dash after it, is part of a phone number.
  */
 const priceRange =
-  /(?<!\d\)?[\s./_–-]{0,3})(?:\d{1,2}[ .]?)?\d[05]0\s{0,3}[-–/]\s{0,3}(?:\d{1,2}[ .]?)?\d[05]0(?!\d|\s{0,3}[-–/]\s{0,3}\d)/g;
+  /(?<!\d\)?[\s./_–-]{0,3})(?:[1-9]\d?[ .]?)?\d[05]0\s{0,3}[-–/]\s{0,3}(?:[1-9]\d?[ .]?)?\d[05]0(?!\d|\s{0,3}[-–/]\s{0,3}\d)/g;
 
 function isPhone(run: string): boolean {
   return run.replace(priceRange, "").replace(/\D/g, "").length >= 7;

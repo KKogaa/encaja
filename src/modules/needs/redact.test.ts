@@ -19,6 +19,7 @@ describe("redactContacts", () => {
     "950 100-200",
     "987-650-300",
     "950-100-200",
+    "01 250-1500",
   ])("removes the phone number %s", (phone) => {
     expect(redactContacts(`Llámame al ${phone} hoy`)).toBe(
       "Llámame al [teléfono] hoy",
