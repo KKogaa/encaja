@@ -16,6 +16,9 @@ describe("redactContacts", () => {
     "987  654  321",
     "987–654–321",
     "987 - 654 - 321",
+    "950 100-200",
+    "987-650-300",
+    "950-100-200",
   ])("removes the phone number %s", (phone) => {
     expect(redactContacts(`Llámame al ${phone} hoy`)).toBe(
       "Llámame al [teléfono] hoy",
@@ -36,6 +39,9 @@ describe("redactContacts", () => {
     "2.400 - 2.600",
     "entre 2000 - 2500 2 cuartos",
     "2500 – 3000",
+    "900 - 1200",
+    "800-1500 soles",
+    "de 500 - 900",
     "máximo 2500. 100 m2",
   ])("keeps the amounts in %s", (text) => {
     expect(redactContacts(text)).toBe(text);
