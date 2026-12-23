@@ -39,6 +39,7 @@
     "smoke": "node scripts/smoke.mjs",
     "sources": "tsx --conditions=react-server --env-file-if-exists=.env scripts/sources.mts",
     "refunds": "tsx --conditions=react-server --env-file-if-exists=.env scripts/refunds.mts",
+    "alerts": "tsx --tsconfig scripts/tsconfig.json --env-file-if-exists=.env scripts/alerts.mts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate dev",

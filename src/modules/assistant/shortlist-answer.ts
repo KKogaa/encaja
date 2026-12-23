@@ -1,5 +1,9 @@
 import "server-only";
-import { deliverResult, type AssistantCall } from "@/modules/credits/data";
+import {
+  assistantRefusal,
+  deliverResult,
+  type LimitedCall,
+} from "@/modules/credits/data";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { rankOwn, requestFor } from "@/modules/shortlist/own-shortlist";
 import type { ShortlistResult } from "@/modules/shortlist/schema";
@@ -30,10 +34,12 @@ function paidCall(
   ownerId: string,
   { operationId }: Payment,
   request: string,
-): AssistantCall<SavedResult> {
+): LimitedCall<SavedResult> {
   const operation = { ownerId, operationId, request };
   return {
-    dailyLimit: (db) => getDailyLimit(ownerId, db),
+    byAssistant: true,
+    refusal: async (db) =>
+      assistantRefusal(db, ownerId, await getDailyLimit(ownerId, db)),
     findSaved: (db) => findSavedResult(db, operation),
     save: (db, result) => saveResult(db, operation, result),
   };

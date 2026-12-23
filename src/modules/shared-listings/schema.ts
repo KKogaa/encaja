@@ -10,6 +10,10 @@ export function startOfTodayInLima(): Date {
   return new Date(`${todayInLima()}T00:00:00-05:00`);
 }
 
+export function startOfMonthInLima(): Date {
+  return new Date(`${todayInLima().slice(0, 7)}-01T00:00:00-05:00`);
+}
+
 export const expiryDateSchema = z.iso
   .date()
   .refine((date) => date >= todayInLima());

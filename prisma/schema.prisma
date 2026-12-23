@@ -192,6 +192,35 @@ model AssistantResult {
   @@map("assistant_results")
 }
 
+model AlertSetting {
+  ownerId        String @id
+  monthlyCredits Int
+
+  @@map("alert_settings")
+}
+
+model AlertDigest {
+  id        String        @id
+  ownerId   String
+  needs     Json
+  createdAt DateTime      @default(now())
+  homes     AlertedHome[]
+
+  @@index([ownerId])
+  @@map("alert_digests")
+}
+
+model AlertedHome {
+  ownerId  String
+  homeId   String
+  digestId String
+  digest   AlertDigest @relation(fields: [digestId], references: [id], onDelete: Cascade)
+
+  @@id([ownerId, homeId])
+  @@index([digestId])
+  @@map("alerted_homes")
+}
+
 model ExchangeRate {
   date           DateTime @id @db.Date
   solesPerDollar Decimal  @db.Decimal(8, 4)

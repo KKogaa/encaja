@@ -23,6 +23,7 @@ export const changeReasons: Record<BalanceChange["reason"], string> = {
   starting: "Créditos iniciales",
   shortlist: "Búsqueda",
   comparison: "Comparación",
+  alert: "Alerta",
   purchase: "Compra",
   refund: "Devolución",
 };
@@ -35,6 +36,7 @@ export const refusals: Record<Refusal, string> = {
   needs_credit: `Esto cuesta ${creditCount(resultPrice)}. Actualiza la página.`,
   no_credits: noCredits,
   daily_limit: "Tu asistente no puede gastar más créditos hoy.",
+  alert_limit: "Tus alertas llegaron a su límite de este mes.",
   busy: "Tienes otro pedido en curso. Inténtalo en un momento.",
 };
 

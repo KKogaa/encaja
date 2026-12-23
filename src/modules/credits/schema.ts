@@ -2,12 +2,13 @@ import { z } from "zod";
 
 export const resultPrice = 1;
 
-export type ResultKind = "shortlist" | "comparison";
+export type ResultKind = "shortlist" | "comparison" | "alert";
 
 export const changeReasonSchema = z.enum([
   "starting",
   "shortlist",
   "comparison",
+  "alert",
   "purchase",
   "refund",
 ]);
@@ -19,7 +20,8 @@ export type BalanceChange = {
   createdAt: Date;
 };
 
-export type Refusal = "needs_credit" | "no_credits" | "daily_limit" | "busy";
+export type Refusal =
+  "needs_credit" | "no_credits" | "daily_limit" | "alert_limit" | "busy";
 
 export type Credits = {
   balance: number;

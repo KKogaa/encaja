@@ -8,7 +8,13 @@ import {
   vi,
 } from "vitest";
 import { getDb } from "@/server/db";
-import { deliverResult, getBalance, getCredits } from "./data";
+import {
+  assistantRefusal,
+  deliverResult,
+  getBalance,
+  getCredits,
+} from "./data";
+import type { Db } from "./ledger";
 
 const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }));
 vi.mock("@clerk/nextjs/server", () => ({
@@ -19,6 +25,12 @@ vi.mock("@clerk/nextjs/server", () => ({
 const owner = "credit_owner";
 const other = "credit_other";
 const owners = { ownerId: { in: [owner, other] } };
+
+const oneCreditADay = {
+  byAssistant: true,
+  refusal: (db: Db) => assistantRefusal(db, owner, 1),
+  findSaved: async () => undefined,
+};
 
 function emails(...statuses: (string | null)[]) {
   getUser.mockResolvedValue({
@@ -216,7 +228,7 @@ describe("credits", () => {
           await answered.promise;
           return request;
         },
-        { dailyLimit: async () => 1, findSaved: async () => undefined, save },
+        { ...oneCreditADay, save },
       ),
     );
     await Promise.race(runs);
@@ -230,11 +242,7 @@ describe("credits", () => {
 
   it("withholds the result when the assistant's limit was spent elsewhere", async () => {
     vi.stubEnv("CREDITS_STARTING", "5");
-    const assistant = {
-      dailyLimit: async () => 1,
-      findSaved: async () => undefined,
-      save: async () => {},
-    };
+    const assistant = { ...oneCreditADay, save: async () => {} };
     const slow = await deliverResult(
       owner,
       { kind: "shortlist", request: "a", pay: true },

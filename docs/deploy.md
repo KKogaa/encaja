@@ -88,6 +88,25 @@ A connected assistant can spend 1 credit a day unless the renter changes it
 To try it on your machine, set it in `.env`, run `pnpm dev`, connect on `/cuenta` and give your assistant the
 address and the key.
 
+### 7. Alerts for new matches
+
+Off by default. Keep them off until `pnpm eval` shows no broken must-have. `MATCH_ALERTS=on` opens `/alertas`
+([ADR 0016](adr/0016-match-alerts.md)). Any other value closes it and stops the check. Redeploy after changing
+it.
+
+Nothing runs the check on its own. After importing listings, run it with `MATCH_ALERTS=on` and the
+`DATABASE_URL` and Clerk keys of that environment:
+
+```bash
+pnpm alerts
+```
+
+It prints how many accounts were checked and what happened, without names or listings. It is safe to run again:
+nobody pays twice for the same home. It ends with an error if one account failed; the others are done.
+
+To try it on your machine, set `MATCH_ALERTS=on` in `.env`, turn alerts on at `/alertas`, import an invented CSV
+from a source with paid use ([shared listings](shared-listings.md)) and run `pnpm alerts`.
+
 ## Check a deployment
 
 ```bash
