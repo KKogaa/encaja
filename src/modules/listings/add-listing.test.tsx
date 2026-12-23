@@ -177,6 +177,22 @@ describe("AddListing", () => {
     expect(facts()).toHaveLength(5);
   });
 
+  it("also moves a listing that another tab saved later", async () => {
+    const store = (listings: Listing[]) =>
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify(listings),
+      );
+    const save = vi.fn(async () => {});
+    store([listing]);
+    open({ listings: [], save });
+    store([listing, listing]);
+    click(/Pasar a tu cuenta/);
+
+    expect(await screen.findByText("Guardado.")).toBeDefined();
+    expect(save).toHaveBeenCalledExactlyOnceWith([listing, listing]);
+  });
+
   it("moves the browser's listings to the account when asked", async () => {
     window.localStorage.setItem(
       "encaja:listings:v1",

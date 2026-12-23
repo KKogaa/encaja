@@ -83,7 +83,8 @@ function Workspace({
   }
 
   async function moveToAccount(save: AccountListings["save"]) {
-    if (!(await keepInAccount(inBrowser, save))) return;
+    const listings = listingsIn(parseStoredListings(readStoredListings()));
+    if (!(await keepInAccount(listings, save))) return;
     forgetStoredListings();
     setInBrowser([]);
   }

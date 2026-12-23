@@ -30,6 +30,20 @@ describe("redactContacts", () => {
     ["S/ 2,500 987 654 321", "S/ 2,500 [teléfono]"],
     ["2500\n987 654 321\n90 m2", "2500\n[teléfono]\n90 m2"],
     ["Telf. 987 654\n321", "Telf. [teléfono]"],
+    ["Cel 987 654\n321\n70 m2", "Cel [teléfono]\n70 m2"],
+    ["2500\n987\n654\n321\n70 m2", "2500\n[teléfono]\n70 m2"],
+    ["Cel +51 987\n654321\n70 m2", "Cel [teléfono]\n70 m2"],
+    ["Cel +1 305 555\n1234", "Cel [teléfono]"],
+    ["Fijo 01 445\n2233\n70 m2", "Fijo [teléfono]\n70 m2"],
+    ["Fijo (01)-302\n3016\n2500", "Fijo [teléfono]\n2500"],
+    ["Fijo (01) - 302\n3016", "Fijo [teléfono]"],
+    ["Fijo 445\n2233\n70 m2", "Fijo [teléfono]\n70 m2"],
+    ["S/. 482 3473", "S/. [teléfono]"],
+    ["Informes/ 987 654 321", "Informes/ [teléfono]"],
+    ["Llamadas/987-654-321", "Llamadas/[teléfono]"],
+    ["Citas/ 445 2233", "Citas/ [teléfono]"],
+    ["S/ 987 654 321", "S/ [teléfono]"],
+    ["Cel $987654321", "Cel $[teléfono]"],
   ])("removes only the phone number in %j", (text, redacted) => {
     expect(redactContacts(text)).toBe(redacted);
   });
@@ -56,6 +70,9 @@ describe("redactContacts", () => {
     "Lima 15074\n2500 soles",
     "S/ 2500 350 de mantenimiento",
     "S/ 12500.00",
+    "S/ 800 - 1500",
+    "S/ 700\n2500",
+    "mantenimiento 350\n2500 soles",
   ])("keeps the amounts in %s", (text) => {
     expect(redactContacts(text)).toBe(text);
   });
