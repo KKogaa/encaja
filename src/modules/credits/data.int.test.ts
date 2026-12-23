@@ -203,4 +203,28 @@ describe("credits", () => {
     expect(slow).toEqual({ status: "no_credits" });
     expect(await getBalance(owner)).toBe(0);
   });
+
+  it("keeps simultaneous assistant calls within the daily limit", async () => {
+    vi.stubEnv("CREDITS_STARTING", "5");
+    const answered = Promise.withResolvers<void>();
+    const save = vi.fn(async () => {});
+    const runs = ["a", "b", "c"].map((request) =>
+      deliverResult(
+        owner,
+        { kind: "shortlist", request, pay: true },
+        async () => {
+          await answered.promise;
+          return request;
+        },
+        { dailyLimit: async () => 1, findSaved: async () => undefined, save },
+      ),
+    );
+    await Promise.race(runs);
+    answered.resolve();
+
+    const statuses = (await Promise.all(runs)).map(({ status }) => status);
+    expect(statuses.sort()).toEqual(["busy", "busy", "delivered"]);
+    expect(save).toHaveBeenCalledOnce();
+    expect(await getBalance(owner)).toBe(4);
+  });
 });

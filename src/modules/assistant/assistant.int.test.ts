@@ -18,10 +18,18 @@ import type { Needs } from "@/modules/needs/schema";
 import {
   recordSource,
   saveSharedListings,
+  withdrawSource,
 } from "@/modules/shared-listings/data";
-import { openShortlistAction } from "@/modules/shortlist/actions";
+import {
+  adjustShortlistAction,
+  openShortlistAction,
+} from "@/modules/shortlist/actions";
 import { getDb } from "@/server/db";
-import { connectAssistantAction, disconnectAssistantAction } from "./actions";
+import {
+  connectAssistantAction,
+  disconnectAssistantAction,
+  setDailyLimitAction,
+} from "./actions";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/modules/exchange-rate/data", () => ({
@@ -80,7 +88,11 @@ async function shareHome(
   await saveSharedListings(id, [{ code: "A", facts, url: null }]);
 }
 
-async function ask(token: string) {
+async function ask(
+  token: string,
+  name = "ver_opciones",
+  args?: { id_operacion: string },
+) {
   const client = new Client({ name: "test", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(endpoint), {
     requestInit: { headers: { authorization: `Bearer ${token}` } },
@@ -90,9 +102,29 @@ async function ask(token: string) {
         : new Response(null, { status: 405 }),
   });
   await client.connect(transport);
-  const { content } = await client.callTool({ name: "ver_opciones" });
+  const { content } = await client.callTool({ name, arguments: args });
   await client.close();
   return JSON.stringify(content);
+}
+
+async function open(token: string, operationId?: string) {
+  const args = operationId ? { id_operacion: operationId } : undefined;
+  return ask(token, "abrir_opciones", args);
+}
+
+async function spendFreeAdjustments() {
+  await adjustShortlistAction(upTo(2900));
+  await adjustShortlistAction(upTo(2800));
+  await adjustShortlistAction(upTo(2700));
+  await saveNeedsAction(upTo(2600));
+}
+
+async function makeOlder(minutes: number) {
+  const createdAt = new Date(Date.now() - minutes * 60_000);
+  await getDb().assistantResult.updateMany({
+    where: owners,
+    data: { createdAt },
+  });
 }
 
 async function statusFor(authorization?: string) {
@@ -121,6 +153,8 @@ describe("connecting an assistant", () => {
     vi.unstubAllEnvs();
     const db = getDb();
     await db.assistantToken.deleteMany({ where: owners });
+    await db.assistantLimit.deleteMany({ where: owners });
+    await db.assistantResult.deleteMany({ where: owners });
     await db.creditReservation.deleteMany({ where: owners });
     await db.creditEntry.deleteMany({ where: owners });
     await db.listing.deleteMany({ where: owners });
@@ -145,7 +179,7 @@ describe("connecting an assistant", () => {
     expect(answer).toMatch(/no indicado/i);
   });
 
-  it("never spends a credit: it sends an unopened result to the site", async () => {
+  it("ver_opciones never spends: it sends an unopened result to the site", async () => {
     const { token } = await connectAssistantAction();
 
     const answer = await ask(token);
@@ -253,5 +287,173 @@ describe("connecting an assistant", () => {
 
     await expect(connectAssistantAction()).rejects.toThrow("Authentication");
     await expect(disconnectAssistantAction()).rejects.toThrow("Authentication");
+    await expect(setDailyLimitAction(5)).rejects.toThrow("Authentication");
+  });
+
+  describe("spending", () => {
+    it("opens the matches for 1 credit", async () => {
+      const { token } = await connectAssistantAction();
+
+      expect(await open(token)).toContain("2,000");
+      expect(await getBalance(owner)).toBe(1);
+      expect(await ask(token)).toContain("2,000");
+    });
+
+    it("stops at the daily limit and keeps the free calls", async () => {
+      const { token } = await connectAssistantAction();
+      await open(token);
+      await spendFreeAdjustments();
+
+      const refused = await open(token);
+
+      expect(refused).toContain("no puede gastar más créditos hoy");
+      expect(refused).toContain("1 crédito al día");
+      expect(refused).not.toContain("2,000");
+      expect(await getBalance(owner)).toBe(1);
+
+      await saveNeedsAction(upTo(3000));
+      expect(await ask(token)).toContain("2,000");
+      expect(await open(token, "free")).toContain("2,000");
+      expect(await getBalance(owner)).toBe(1);
+    });
+
+    it("counts only what the assistant spent today", async () => {
+      vi.stubEnv("CREDITS_STARTING", "3");
+      await openShortlistAction({ pay: true });
+      await spendFreeAdjustments();
+      const { token } = await connectAssistantAction();
+      await open(token);
+      expect(await getBalance(owner)).toBe(1);
+
+      await getDb().creditEntry.updateMany({
+        where: { ownerId: owner, byAssistant: true },
+        data: { createdAt: new Date(Date.now() - 24 * 60 * 60_000) },
+      });
+      for (const budget of [2500, 2400, 2300])
+        await adjustShortlistAction(upTo(budget));
+      await saveNeedsAction(upTo(2200));
+
+      expect(await open(token)).toContain("2,000");
+      expect(await getBalance(owner)).toBe(0);
+    });
+
+    it("names the limit, not the empty balance, when both stop it", async () => {
+      vi.stubEnv("CREDITS_STARTING", "1");
+      const { token } = await connectAssistantAction();
+      await open(token);
+      await spendFreeAdjustments();
+
+      expect(await open(token)).toContain("no puede gastar más créditos hoy");
+
+      await setDailyLimitAction(2);
+      expect(await open(token)).toContain("No tienes créditos");
+    });
+
+    it("follows the renter's own limit", async () => {
+      await setDailyLimitAction(0);
+      const { token } = await connectAssistantAction();
+      expect(await open(token)).toContain("0 créditos al día");
+
+      await setDailyLimitAction(2);
+      expect(await open(token)).toContain("2,000");
+      await spendFreeAdjustments();
+      expect(await open(token)).toContain("2,000");
+      expect(await getBalance(owner)).toBe(0);
+
+      await expect(setDailyLimitAction(9999)).rejects.toThrow();
+    });
+
+    it("returns the saved result for the same operation, whatever changed", async () => {
+      await setDailyLimitAction(10);
+      const { token } = await connectAssistantAction();
+      await open(token, "op-1");
+      await spendFreeAdjustments();
+      await makeOlder(60);
+
+      const retried = await open(token, "op-1");
+      expect(retried).toContain("sin otro cobro");
+      expect(retried).toContain("2,000");
+      expect(await getBalance(owner)).toBe(1);
+
+      await getDb().search.deleteMany({ where: owners });
+      expect(await open(token, "op-1")).toContain("sin otro cobro");
+    });
+
+    it("returns the saved result for the same request within 10 minutes", async () => {
+      const { token } = await connectAssistantAction();
+      await open(token);
+      await saveListings(owner, [home(1900, 2)]);
+
+      const repeated = await open(token);
+      expect(repeated).toContain("sin otro cobro");
+      expect(repeated).not.toContain("1,900");
+
+      await makeOlder(11);
+      expect(await open(token)).toContain("1,900");
+      expect(await getBalance(owner)).toBe(1);
+    });
+
+    it("never answers changed needs with an earlier result, without an operation", async () => {
+      const { token } = await connectAssistantAction();
+      await open(token);
+      await saveNeedsAction(upTo(2050));
+
+      const answer = await open(token);
+
+      expect(answer).not.toContain("sin otro cobro");
+      expect(answer).not.toContain("2,100");
+    });
+
+    it("charges simultaneous calls once", async () => {
+      await setDailyLimitAction(10);
+      const { token } = await connectAssistantAction();
+
+      await Promise.all([
+        ...Array.from({ length: 4 }, () => open(token, "op-1")),
+        ...Array.from({ length: 4 }, () => open(token)),
+      ]);
+
+      expect(await getBalance(owner)).toBe(1);
+      expect(await open(token, "op-1")).toContain("sin otro cobro");
+    });
+
+    it("keeps each renter's operations apart", async () => {
+      const mine = await connectAssistantAction();
+      await open(mine.token, "op-1");
+      signIn(other);
+      await saveNeedsAction(upTo(3000));
+      const theirs = await connectAssistantAction();
+
+      const answer = await open(theirs.token, "op-1");
+
+      expect(answer).toContain("1,500");
+      expect(answer).not.toContain("2,000");
+    });
+
+    it("charges nothing and saves nothing when nothing fits", async () => {
+      await saveNeedsAction(upTo(100));
+      const { token } = await connectAssistantAction();
+      expect(await open(token, "op-1")).toContain("Lo que más descartó");
+      expect(await getBalance(owner)).toBe(2);
+
+      await saveNeedsAction(upTo(3000));
+      expect(await open(token, "op-1")).toContain("2,000");
+    });
+
+    it("hides a saved result once a source withdraws its homes", async () => {
+      await shareHome("assistant-yes", 1111, {
+        allowPaidUse: true,
+        allowAssistant: true,
+      });
+      const { token } = await connectAssistantAction();
+      expect(await open(token, "op-1")).toContain("1,111");
+
+      await withdrawSource("assistant-yes");
+
+      const retried = await open(token, "op-1");
+      expect(retried).toContain("ya no se pueden mostrar");
+      expect(retried).not.toContain("1,111");
+      expect(await getBalance(owner)).toBe(1);
+    });
   });
 });

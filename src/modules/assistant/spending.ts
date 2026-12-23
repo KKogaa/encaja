@@ -1,0 +1,88 @@
+import "server-only";
+import type { Db } from "@/modules/credits/ledger";
+import { homesFor } from "@/modules/shortlist/own-shortlist";
+import { getDb } from "@/server/db";
+import { assistantConfig } from "./config";
+import { dailyLimitSchema, type DailyLimit } from "./schema";
+
+export type Operation = {
+  ownerId: string;
+  operationId: string | undefined;
+  request: string | undefined;
+};
+
+export type SavedResult = {
+  answer: string;
+  homeIds: string[];
+  createdAt: Date;
+};
+
+export async function getDailyLimit(
+  ownerId: string,
+  db: Db = getDb(),
+): Promise<DailyLimit> {
+  const row = await db.assistantLimit.findUnique({ where: { ownerId } });
+  return row
+    ? dailyLimitSchema.parse(row.dailyCredits)
+    : assistantConfig().initialDailyLimit;
+}
+
+export async function setDailyLimit(
+  ownerId: string,
+  dailyCredits: DailyLimit,
+): Promise<void> {
+  await getDb().assistantLimit.upsert({
+    where: { ownerId },
+    create: { ownerId, dailyCredits },
+    update: { dailyCredits },
+  });
+}
+
+function minutesAgo(minutes: number): Date {
+  return new Date(Date.now() - minutes * 60_000);
+}
+
+function savedSince(): Date {
+  return minutesAgo(assistantConfig().savedHours * 60);
+}
+
+function sameOperation({ operationId, request }: Operation) {
+  if (operationId) return { operationId, createdAt: { gt: savedSince() } };
+  const since = minutesAgo(assistantConfig().repeatMinutes);
+  return request ? { request, createdAt: { gt: since } } : undefined;
+}
+
+export async function findSavedResult(
+  db: Db,
+  operation: Operation,
+): Promise<SavedResult | undefined> {
+  const same = sameOperation(operation);
+  if (!same) return undefined;
+  const row = await db.assistantResult.findFirst({
+    where: { ownerId: operation.ownerId, ...same },
+    orderBy: { createdAt: "desc" },
+  });
+  return row ?? undefined;
+}
+
+export async function saveResult(
+  db: Db,
+  { ownerId, operationId, request }: Operation & { request: string },
+  { answer, homeIds, createdAt }: SavedResult,
+): Promise<void> {
+  await db.assistantResult.deleteMany({
+    where: { ownerId, createdAt: { lte: savedSince() } },
+  });
+  await db.assistantResult.create({
+    data: { ownerId, operationId, request, answer, homeIds, createdAt },
+  });
+}
+
+export async function canStillShow(
+  ownerId: string,
+  { homeIds }: SavedResult,
+): Promise<boolean> {
+  const homes = await homesFor(ownerId, "assistant");
+  const ids = new Set(homes.map(({ id }) => id));
+  return homeIds.every((id) => ids.has(id));
+}

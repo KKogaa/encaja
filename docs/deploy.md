@@ -82,6 +82,8 @@ Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSIST
 connect their assistant on `/cuenta` and opens `/api/mcp`
 ([ADR 0014](adr/0014-assistant-access.md)). Any other value closes both at once, also for keys already made.
 Redeploy after changing it. Add a rate limit too, for example a Vercel Firewall rule on `POST /api/mcp`.
+A connected assistant can spend 1 credit a day unless the renter changes it
+([ADR 0015](adr/0015-assistant-spending.md)).
 
 To try it on your machine, set it in `.env`, run `pnpm dev`, connect on `/cuenta` and give your assistant the
 address and the key.

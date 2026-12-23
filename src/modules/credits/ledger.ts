@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { startOfTodayInLima } from "@/modules/shared-listings/schema";
 import { resultPrice } from "./schema";
 
 export type Db = Prisma.TransactionClient;
@@ -32,11 +33,27 @@ export async function balanceOf(db: Db, ownerId: string): Promise<number> {
 export async function reservedCredits(
   db: Db,
   ownerId: string,
+  byAssistant?: true,
 ): Promise<number> {
   const reservations = await db.creditReservation.count({
-    where: { ownerId, expiresAt: { gt: new Date() } },
+    where: { ownerId, byAssistant, expiresAt: { gt: new Date() } },
   });
   return reservations * resultPrice;
+}
+
+export async function spentByAssistantToday(
+  db: Db,
+  ownerId: string,
+): Promise<number> {
+  const { _sum } = await db.creditEntry.aggregate({
+    where: {
+      ownerId,
+      byAssistant: true,
+      createdAt: { gte: startOfTodayInLima() },
+    },
+    _sum: { amount: true },
+  });
+  return -(_sum.amount ?? 0);
 }
 
 export async function lockUnspentCredits(
