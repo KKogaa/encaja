@@ -1,13 +1,26 @@
 import type { FactRow } from "./fact-rows";
 import type { Listing } from "./schema";
 
+export function SourceLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className="inline-block underline"
+    >
+      Ver aviso original
+    </a>
+  );
+}
+
 export function ListingFacts({
   rows,
   url,
   note,
 }: {
   rows: FactRow[];
-  url: Listing["source"]["url"];
+  url?: Listing["source"]["url"];
   note?: string;
 }) {
   return (
@@ -27,16 +40,7 @@ export function ListingFacts({
         ))}
       </dl>
       {note && <p className="text-sm">{note}</p>}
-      {url && (
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="inline-block underline"
-        >
-          Ver aviso original
-        </a>
-      )}
+      {url && <SourceLink url={url} />}
     </div>
   );
 }

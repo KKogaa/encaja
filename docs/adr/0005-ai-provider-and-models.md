@@ -1,6 +1,6 @@
 # 0005. Claude reads and explains, code ranks
 
-- **Status:** accepted
+- **Status:** accepted; the explaining part is changed by [ADR 0008](0008-explanations-worded-by-code.md)
 - **Date:** 2026-12-22
 - **Deciders:** Andrés
 

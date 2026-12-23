@@ -48,8 +48,8 @@ level.
   margins or legal notes. Fixtures are invented.
 - **No scraping.** Never crawl portals, fetch a pasted link or evade bot detection. Listings enter through
   a source adapter that records the permission status (ADR 0001).
-- **AI reads and explains; code decides.** Ranking, monthly cost and must-haves are pure functions. A field
-  that the text doesn't state is unknown, never guessed (ADR 0005).
+- **AI reads and explains; code decides.** Ranking, monthly cost, must-haves and the explanation's sentences
+  are pure functions (ADR 0008). A field that the text doesn't state is unknown, never guessed (ADR 0005).
 - **Strip phone numbers and emails** before any AI call. Never log listing text, prompts or AI answers.
 - **Private data:** call `requireUser()` from `@/server/auth` in every private route and action, and filter
   by its id. Tables with user data have an indexed `ownerId`. Someone else's record returns 404. The proxy
@@ -74,12 +74,12 @@ level.
 
 ## Services
 
-| Service                  | Use                                                | Decision                         |
-| ------------------------ | -------------------------------------------------- | -------------------------------- |
-| Vercel, Neon             | Hosting (`iad1`), Postgres                         | ADR 0004, ADR 0002               |
-| Clerk                    | Sign-in; optional locally                          | ADR 0003                         |
-| Claude API               | Reads needs and listings; explaining not wired yet | ADR 0005, evaluation in ADR 0006 |
-| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`              | ADR 0001                         |
+| Service                  | Use                                                     | Decision                                   |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------ |
+| Vercel, Neon             | Hosting (`iad1`), Postgres                              | ADR 0004, ADR 0002                         |
+| Clerk                    | Sign-in; optional locally                               | ADR 0003                                   |
+| Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006 |
+| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                   |
 
 ## Git
 

@@ -4,6 +4,7 @@ import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { explainShortlistAction } from "@/modules/shortlist/actions";
 import { Shortlist } from "@/modules/shortlist/shortlist";
 import { optionalUser } from "@/server/auth";
 
@@ -29,7 +30,12 @@ export default async function ShortlistPage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
       <h1 className="text-3xl font-semibold">Tus opciones</h1>
-      <Shortlist account={account} districts={districts} rate={rate} />
+      <Shortlist
+        account={account}
+        districts={districts}
+        rate={rate}
+        explain={explainShortlistAction}
+      />
     </main>
   );
 }
