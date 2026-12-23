@@ -160,7 +160,6 @@ function unreadable(message: string): Rows {
   return { status: "unreadable", message };
 }
 
-/** Reads a shared file. A fact the file does not state stays unknown. */
 export function readRows(
   text: string,
   officialName: (name: string) => string,

@@ -18,7 +18,6 @@ export function findSource(id: string) {
   return getDb().listingSource.findUnique({ where: { id } });
 }
 
-/** Adds new listings and updates those with a known code. It never removes any. */
 export async function saveSharedListings(
   sourceId: string,
   listings: ImportedListing[],

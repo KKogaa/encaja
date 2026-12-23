@@ -4,7 +4,6 @@ function unquote(cell: string): string {
   return cell.startsWith('"') ? cell.slice(1, -1).replaceAll('""', '"') : cell;
 }
 
-/** Comma-separated records as RFC 4180 writes them, or nothing when a quote is out of place. */
 export function parseCsv(text: string): string[][] | undefined {
   const records: string[][] = [];
   let record: string[] = [];

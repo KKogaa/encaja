@@ -2,7 +2,6 @@ import { z } from "zod";
 import type { Facts } from "@/modules/listings/schema";
 import { redactContacts } from "@/server/ai/redact";
 
-/** The written permission of someone who shares listings. A use is off unless it is granted. */
 export const sourceRecordSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
   name: z.string().trim().min(1).max(80).transform(redactContacts),

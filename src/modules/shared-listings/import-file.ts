@@ -6,7 +6,6 @@ import { readRows, type Rows } from "./read-rows";
 
 export type Import = Rows | { status: "no_permission" };
 
-/** Loads the valid rows of a file shared under a recorded permission. */
 export async function importFile(
   sourceId: string,
   text: string,

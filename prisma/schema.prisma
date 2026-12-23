@@ -51,7 +51,6 @@ model Visit {
   @@map("visits")
 }
 
-/// Someone who shares listings, and what their written permission allows.
 model ListingSource {
   id             String          @id
   name           String
@@ -66,7 +65,6 @@ model ListingSource {
   @@map("listing_sources")
 }
 
-/// A listing from a shared file. Every renter may see it; no renter owns it.
 model SharedListing {
   id         String        @id @default(cuid())
   sourceId   String
