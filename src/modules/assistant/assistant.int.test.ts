@@ -163,6 +163,21 @@ describe("connecting an assistant", () => {
     expect(await getBalance(owner)).toBe(2);
   });
 
+  it("hides the cause when a match fails", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await getDb().listing.updateMany({
+      where: { ownerId: owner },
+      data: { facts: "unreadable" },
+    });
+    const { token } = await connectAssistantAction();
+
+    const answer = await ask(token);
+    logged.mockRestore();
+
+    expect(answer).toContain("No pudimos buscar tus opciones");
+    expect(answer).not.toMatch(/invalid|expected/i);
+  });
+
   it("asks for needs when none are saved", async () => {
     await getDb().search.deleteMany({ where: owners });
     const { token } = await connectAssistantAction();
