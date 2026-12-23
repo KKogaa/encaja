@@ -81,6 +81,13 @@ describe("explainShortlistAction", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("calls nothing when no home has two claims to order", async () => {
+    const oneReason = { ...home, reasons: home.reasons.slice(0, 1) };
+
+    expect(await explainShortlistAction([oneReason])).toEqual([]);
+    expect(api).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["fails", () => new Response("{}", { status: 500 })],
     ["is cut short", () => reply({ homes: [importance] }, "max_tokens")],

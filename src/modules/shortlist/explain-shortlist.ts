@@ -23,6 +23,10 @@ export async function explainShortlist(input: unknown): Promise<Importance[]> {
   const homes = explanationsSchema
     .parse(input)
     .map((explanation, position) => ({ rank: position + 1, ...explanation }));
+  const canReorder = homes.some(
+    ({ reasons, tradeoffs }) => reasons.length > 1 || tradeoffs.length > 1,
+  );
+  if (!canReorder) return [];
   const answer = await askModel({
     settings: explainConfig(),
     instructions,
