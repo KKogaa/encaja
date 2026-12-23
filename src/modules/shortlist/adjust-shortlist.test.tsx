@@ -102,6 +102,7 @@ function openInAccount(saveNeeds: (next: Needs) => Promise<void>) {
         }),
         credits: {
           balance: 0,
+          onSale: false,
           freeRefinements: 3,
           refinementsPerCredit: 3,
           paid: [],

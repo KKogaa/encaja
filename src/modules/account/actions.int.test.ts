@@ -5,6 +5,7 @@ import { saveSearch } from "@/modules/needs/data";
 import type { Needs } from "@/modules/needs/schema";
 import { getDb } from "@/server/db";
 import { deliverResult, getBalance } from "@/modules/credits/data";
+import { applyNotice } from "@/modules/purchases/data";
 import { deleteAccountAction } from "./actions";
 
 const { clerkAuth, deleteUser, getUser } = vi.hoisted(() => ({
@@ -75,6 +76,7 @@ describe("deleteAccountAction", () => {
     await getDb().creditReservation.deleteMany({
       where: { ownerId: { in: owners } },
     });
+    await getDb().purchase.deleteMany({ where: { ownerId: { in: owners } } });
   });
   afterAll(() => getDb().$disconnect());
 
@@ -107,6 +109,33 @@ describe("deleteAccountAction", () => {
     expect(await getBalance("delete_keep")).toBe(2);
   });
 
+  it("removes purchases, and a later payment notice adds nothing", async () => {
+    const [mine] = await Promise.all(
+      owners.map((ownerId) =>
+        getDb().purchase.create({
+          data: { ownerId, credits: 10, priceInCentimos: 1000 },
+        }),
+      ),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    signIn("delete_me");
+
+    await deleteAccountAction();
+    await applyNotice({
+      noticeId: "delete_late",
+      purchaseId: mine!.id,
+      status: "paid",
+    });
+
+    const count = (ownerId: string) =>
+      getDb().purchase.count({ where: { ownerId } });
+    expect(await count("delete_me")).toBe(0);
+    expect(await count("delete_keep")).toBe(1);
+    expect(
+      await getDb().creditEntry.count({ where: { ownerId: "delete_me" } }),
+    ).toBe(0);
+  });
+
   it("removes nothing for a signed-out request", async () => {
     await saveSearch("delete_keep", needs);
     signIn(null);
@@ -128,6 +157,7 @@ describe("deleteAccountAction", () => {
       { table_name: "credit_reservations" },
       { table_name: "credit_results" },
       { table_name: "listings" },
+      { table_name: "purchases" },
       { table_name: "searches" },
       { table_name: "visits" },
     ]);

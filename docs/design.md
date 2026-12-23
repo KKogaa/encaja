@@ -71,12 +71,19 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner.
 
-### Credits: spending built, inside `/opciones`, `/comparar` and `/cuenta`; buying and history not built (#24, #25)
+### Credits: spending and buying built, inside `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`; history not built (#25)
 
 - **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
   taxes. A pending or failed payment comes first.
+- **Buying:** one pack and one button on `/creditos`. The purchase page says if it is pending, failed or paid,
+  and is the receipt. While nothing is on sale, one sentence says so.
 - **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions.
   History and receipts open on request.
+
+### Terms and complaints book: built as drafts, `/terminos` and `/reclamos`, linked in the footer once there is a seller
+
+- **Matters most:** who sells, what a credit pays for, and one button to send a complaint.
+- **Leave out:** legal text nobody reviewed, a form that stores identity documents.
 
 ### Account: built, `/cuenta`
 

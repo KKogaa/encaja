@@ -63,7 +63,10 @@ export function DeleteAccount({
 
   return (
     <div className="space-y-3">
-      <p>Se borrará todo lo que guardaste. No se puede deshacer.</p>
+      <p>
+        Se borrará todo lo que guardaste y perderás tus créditos. No se puede
+        deshacer.
+      </p>
       {failed && <p role="alert">No pudimos terminar. Inténtalo de nuevo.</p>}
       <button
         type="button"

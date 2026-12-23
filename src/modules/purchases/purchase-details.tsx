@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+import { ListingFacts } from "@/modules/listings/listing-facts";
+import { NextStep } from "@/modules/shortlist/needs-gate";
+import { formatDay, formatPrice, statusTitles } from "./labels";
+import type { Purchase, PurchaseStatus } from "./schema";
+
+const outcomes: Record<PurchaseStatus, (id: string) => ReactNode> = {
+  pending: (id) => (
+    <>
+      <p>Aún no agregamos créditos. Si ya pagaste, espera unos minutos.</p>
+      <a
+        href={`/compras/${id}`}
+        className="bg-foreground text-background block rounded px-4 py-3 text-center font-semibold"
+      >
+        Actualizar
+      </a>
+    </>
+  ),
+  failed: () => (
+    <>
+      <p>No agregamos créditos.</p>
+      <NextStep href="/creditos" label="Intentar de nuevo" />
+    </>
+  ),
+  paid: () => <NextStep href="/opciones" label="Ver mis opciones" />,
+};
+
+export function PurchaseDetails({ purchase }: { purchase: Purchase }) {
+  const { id, status, credits, priceInCentimos, createdAt, paidAt } = purchase;
+  const rows = [
+    ["Créditos", String(credits)],
+    ["Total, con IGV", formatPrice(priceInCentimos)],
+    ["Fecha", formatDay(paidAt ?? createdAt)],
+    ["N.º de compra", id],
+  ] as const;
+  return (
+    <>
+      <h1 className="text-3xl font-semibold">{statusTitles[status]}</h1>
+      {outcomes[status](id)}
+      <ListingFacts
+        rows={rows.map(([label, value]) => ({ label, value, missing: false }))}
+        note={
+          status === "paid"
+            ? "Constancia de compra. No es boleta ni factura."
+            : undefined
+        }
+      />
+    </>
+  );
+}
