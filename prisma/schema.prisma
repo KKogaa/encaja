@@ -33,9 +33,22 @@ model Listing {
   permission       String
   sourceUrl        String?
   createdAt        DateTime @default(now())
+  visit            Visit?
 
   @@index([ownerId])
   @@map("listings")
+}
+
+model Visit {
+  listingId  String   @id
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  ownerId    String
+  wouldVisit Boolean
+  reason     String
+  updatedAt  DateTime @updatedAt
+
+  @@index([ownerId])
+  @@map("visits")
 }
 
 model ExchangeRate {

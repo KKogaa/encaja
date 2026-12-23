@@ -6,7 +6,7 @@ import type { Stored } from "@/lib/browser-storage";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
-import type { SavedListing } from "@/modules/listings/schema";
+import type { Listing, SavedListing } from "@/modules/listings/schema";
 import {
   parseStoredListings,
   readStoredListings,
@@ -17,6 +17,13 @@ import {
   readStoredText,
   type StoredNeeds,
 } from "@/modules/needs/storage";
+import type { Visit, VisitAnswer, Visits } from "@/modules/visits/schema";
+import {
+  readStoredVisits,
+  storeVisit,
+  visitsIn,
+} from "@/modules/visits/storage";
+import { VisitQuestion } from "@/modules/visits/visit-question";
 import { byImportance } from "./explain-match";
 import { needLabels } from "./labels";
 import { MatchItem } from "./match-item";
@@ -31,6 +38,15 @@ type Setup = {
   rate: ExchangeRate | null;
   explain: Explain;
 };
+type Answers = {
+  saved: Visits;
+  save: (listingId: string, visit: Visit) => Promise<void>;
+};
+
+async function keepInBrowser(listingId: string, visit: Visit) {
+  if (!storeVisit(listingId, visit))
+    throw new Error("The browser does not allow saving");
+}
 
 function NextStep({ href, label }: { href: string; label: string }) {
   return (
@@ -68,6 +84,8 @@ function useImportance(
   explain: Explain,
 ): Importance[] | undefined {
   const request = JSON.stringify(matches.map(({ explanation }) => explanation));
+  // A saved answer refreshes the page, which hands over a new function: don't ask the AI again.
+  const [ask] = useState(() => explain);
   const [answer, setAnswer] = useState<{
     request: string;
     homes: Importance[];
@@ -77,29 +95,42 @@ function useImportance(
     function keep(homes: Importance[]) {
       if (current) setAnswer({ request, homes });
     }
-    explain(JSON.parse(request)).then(keep, () => keep([]));
+    ask(JSON.parse(request)).then(keep, () => keep([]));
     return () => {
       current = false;
     };
-  }, [request, explain]);
+  }, [request, ask]);
   return answer?.request === request ? answer.homes : undefined;
+}
+
+function Question({ id, answers }: { id?: string; answers: Answers }) {
+  if (id === undefined) return null;
+  return (
+    <VisitQuestion
+      saved={answers.saved[id]}
+      save={(visit) => answers.save(id, visit)}
+    />
+  );
 }
 
 function Matches({
   matches,
   currency,
   explain,
+  answers,
 }: {
   matches: Match[];
   currency: Currency;
   explain: Explain;
+  answers: Answers;
 }) {
   const importance = useImportance(matches, explain);
   return (
     <ol className="list-decimal divide-y divide-current/15 pl-6">
       {matches.map((match, position) => (
         <MatchItem
-          key={position}
+          key={match.listing.id}
+          question={<Question id={match.listing.id} answers={answers} />}
           match={{
             ...match,
             explanation: byImportance(
@@ -119,10 +150,12 @@ function Result({
   result,
   currency,
   explain,
+  answers,
 }: {
   result: ShortlistResult["result"];
   currency: Currency;
   explain: Explain;
+  answers: Answers;
 }) {
   switch (result.status) {
     case "no_listings":
@@ -151,6 +184,7 @@ function Result({
           matches={result.matches}
           currency={currency}
           explain={explain}
+          answers={answers}
         />
       );
   }
@@ -162,7 +196,8 @@ function Ranked({
   districts,
   rate,
   explain,
-}: Setup & { needs: Needs; listings: Match["listing"][] }) {
+  answers,
+}: Setup & { needs: Needs; listings: SavedListing[]; answers: Answers }) {
   const shortlist = rankListings({ needs, listings, districts, rate });
   return (
     <div className="space-y-4">
@@ -171,6 +206,7 @@ function Ranked({
         result={shortlist.result}
         currency={needs.budget.currency}
         explain={explain}
+        answers={answers}
       />
     </div>
   );
@@ -180,7 +216,11 @@ function FromStored({
   needs,
   listings,
   ...setup
-}: Setup & { needs: StoredNeeds; listings: Stored<Match["listing"][]> }) {
+}: Setup & {
+  needs: StoredNeeds;
+  listings: Stored<SavedListing[]>;
+  answers: Answers;
+}) {
   if (needs.status !== "saved")
     return (
       <div className="space-y-4">
@@ -203,6 +243,15 @@ function FromStored({
   );
 }
 
+function numbered(stored: Stored<Listing[]>): Stored<SavedListing[]> {
+  if (stored.status !== "saved") return stored;
+  const value = stored.value.map((listing, position) => ({
+    ...listing,
+    id: String(position),
+  }));
+  return { status: "saved", value };
+}
+
 function FromBrowser(setup: Setup) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
@@ -214,27 +263,44 @@ function FromBrowser(setup: Setup) {
     readStoredListings,
     () => undefined,
   );
-  if (needs === undefined || listings === undefined)
+  const visits = useSyncExternalStore(
+    subscribeToNothing,
+    readStoredVisits,
+    () => undefined,
+  );
+  if (needs === undefined || listings === undefined || visits === undefined)
     return <p role="status">Cargando…</p>;
   return (
     <FromStored
       {...setup}
       needs={parseStoredNeeds(needs)}
-      listings={parseStoredListings(listings)}
+      listings={numbered(parseStoredListings(listings))}
+      answers={{ saved: visitsIn(visits), save: keepInBrowser }}
     />
   );
 }
 
+type Account = {
+  needs: StoredNeeds;
+  listings: SavedListing[];
+  visits: Visits;
+  saveVisit: (answer: VisitAnswer) => Promise<void>;
+};
+
 export function Shortlist({
   account,
   ...setup
-}: Setup & { account?: { needs: StoredNeeds; listings: SavedListing[] } }) {
+}: Setup & { account?: Account }) {
   if (!account) return <FromBrowser {...setup} />;
   return (
     <FromStored
       {...setup}
       needs={account.needs}
       listings={{ status: "saved", value: account.listings }}
+      answers={{
+        saved: account.visits,
+        save: (listingId, visit) => account.saveVisit({ listingId, ...visit }),
+      }}
     />
   );
 }

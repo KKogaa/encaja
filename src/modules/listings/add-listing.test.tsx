@@ -217,6 +217,28 @@ describe("AddListing", () => {
     expect(save).toHaveBeenCalledExactlyOnceWith([listing, listing]);
   });
 
+  it("moves each visit answer with its listing", async () => {
+    window.localStorage.setItem(
+      "encaja:listings:v1",
+      JSON.stringify([listing, listing]),
+    );
+    const visit = { wouldVisit: true, reason: "Cerca" };
+    window.localStorage.setItem(
+      "encaja:visits:v1",
+      JSON.stringify({ "1": visit }),
+    );
+    const save = vi.fn(async () => {});
+    open({ listings: [], save });
+    click(/Pasar a tu cuenta/);
+
+    expect(await screen.findByText("Guardado.")).toBeDefined();
+    expect(save).toHaveBeenCalledExactlyOnceWith([
+      listing,
+      { ...listing, visit },
+    ]);
+    expect(window.localStorage.length).toBe(0);
+  });
+
   it("moves the browser's listings to the account when asked", async () => {
     window.localStorage.setItem(
       "encaja:listings:v1",

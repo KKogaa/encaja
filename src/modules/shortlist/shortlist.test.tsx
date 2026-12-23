@@ -105,6 +105,8 @@ describe("Shortlist", () => {
         account={{
           needs: { status: "saved", needs },
           listings: [{ id: "one", ...home({ rent }) }],
+          visits: {},
+          saveVisit: vi.fn(),
         }}
         districts={districts}
         rate={rate}

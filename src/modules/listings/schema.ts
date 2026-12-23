@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { currencySchema } from "@/modules/needs/schema";
+import { visitSchema } from "@/modules/visits/schema";
 
 function positiveNumber(error: string) {
   return z.number({ error }).positive({ error });
@@ -63,9 +64,14 @@ export const correctionSchema = z.object({
 
 export const listingsSchema = z.array(listingSchema);
 
+export const listingsToSaveSchema = z.array(
+  z.intersection(listingSchema, z.object({ visit: visitSchema.optional() })),
+);
+
 export type Money = z.infer<ReturnType<typeof moneyOf>>;
 export type Facts = z.infer<typeof factsSchema>;
 export type FactKey = z.infer<typeof factKeySchema>;
 export type Listing = z.infer<typeof listingSchema>;
+export type ListingToSave = z.infer<typeof listingsToSaveSchema>[number];
 export type SavedListing = Listing & { id: string };
 export type Correction = z.infer<typeof correctionSchema>;

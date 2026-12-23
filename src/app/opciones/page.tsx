@@ -6,16 +6,19 @@ import { getOwnListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { explainShortlistAction } from "@/modules/shortlist/actions";
 import { Shortlist } from "@/modules/shortlist/shortlist";
+import { saveVisitAction } from "@/modules/visits/actions";
+import { getOwnVisits } from "@/modules/visits/data";
 import { optionalUser } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Tus opciones · encaja" };
 
 async function ownData(ownerId: string) {
-  const [needs, listings] = await Promise.all([
+  const [needs, listings, visits] = await Promise.all([
     getOwnNeeds(ownerId),
     getOwnListings(ownerId),
+    getOwnVisits(ownerId),
   ]);
-  return { needs, listings };
+  return { needs, listings, visits, saveVisit: saveVisitAction };
 }
 
 export default async function ShortlistPage() {

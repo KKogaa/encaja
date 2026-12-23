@@ -6,6 +6,7 @@ import {
   type Stored,
   type StoredText,
 } from "@/lib/browser-storage";
+import { forgetStoredVisits } from "@/modules/visits/storage";
 import { listingSchema, listingsSchema, type Listing } from "./schema";
 
 const storageKey = "encaja:listings:v1";
@@ -24,6 +25,7 @@ export function listingsIn(stored: Stored<Listing[]>): Listing[] {
 
 export function storeListing(listing: Listing): Listing[] | undefined {
   const stored = parseStoredListings(readStoredListings());
+  if (stored.status !== "saved") forgetStoredVisits();
   const listings = [...listingsIn(stored), listing];
   return store(storageKey, listings) ? listings : undefined;
 }
@@ -42,4 +44,5 @@ export function replaceStoredListingIfUnchanged(
 
 export function forgetStoredListings(): void {
   removeStored(storageKey);
+  forgetStoredVisits();
 }

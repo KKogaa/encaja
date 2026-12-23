@@ -6,7 +6,7 @@ import { requireUser } from "@/server/auth";
 import { correctOwnListing, saveListings } from "./data";
 import { readPastedText } from "./read-pasted-text";
 import type { PastedReading } from "./reading";
-import { correctionSchema, listingsSchema } from "./schema";
+import { correctionSchema, listingsToSaveSchema } from "./schema";
 
 export async function readListingAction(
   input: unknown,
@@ -16,7 +16,7 @@ export async function readListingAction(
 
 export async function saveListingsAction(input: unknown): Promise<void> {
   const user = await requireUser();
-  await saveListings(user.id, listingsSchema.parse(input));
+  await saveListings(user.id, listingsToSaveSchema.parse(input));
   revalidatePath("/avisos");
   revalidatePath("/opciones");
 }
