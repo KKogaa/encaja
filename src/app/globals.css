@@ -2,4 +2,16 @@
 
 :root {
   color-scheme: light dark;
+  --page-background: light-dark(#fff, #111);
+  --page-foreground: light-dark(#111, #eee);
+}
+
+@theme inline {
+  --color-background: var(--page-background);
+  --color-foreground: var(--page-foreground);
+}
+
+body {
+  background: var(--page-background);
+  color: var(--page-foreground);
 }
