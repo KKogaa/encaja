@@ -54,6 +54,7 @@ describe("PurchaseDetails", () => {
     expect(screen.getByRole("heading").textContent).toBe("Pago pendiente");
     expect(screen.getByText(/^Aún no agregamos créditos/)).toBeTruthy();
     expect(link("Actualizar")).toBe("/compras/compra1");
+    expect(link("Compra de nuevo")).toBe("/creditos");
     expect(screen.queryByText(receipt)).toBeNull();
   });
 

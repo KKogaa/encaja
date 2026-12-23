@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ListingFacts } from "@/modules/listings/listing-facts";
 import { NextStep } from "@/modules/shortlist/needs-gate";
@@ -14,6 +15,12 @@ const outcomes: Record<PurchaseStatus, (id: string) => ReactNode> = {
       >
         Actualizar
       </a>
+      <p>
+        ¿No pagaste?{" "}
+        <Link href="/creditos" className="underline">
+          Compra de nuevo
+        </Link>
+      </p>
     </>
   ),
   failed: () => (
