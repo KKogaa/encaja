@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-23
-- **Deciders:** Andrés
+- **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 
 ## Context
 
@@ -12,8 +12,8 @@ records the permission but not its end. An import only adds and updates listings
 ## Options
 
 1. **Delete the listings**: simple to read. Cons: it can't be undone and loses what was shared.
-2. **Keep the rows and filter them out when read**: the permission says when it ended. Cons: every read has
-   to apply the filter, and an expired permission needs no scheduled job only because of it.
+2. **Keep the rows and filter them out when read**: the permission says when it ended, and an expiry needs
+   no scheduled job. Cons: every read has to apply the filter.
 
 ## Decision
 
