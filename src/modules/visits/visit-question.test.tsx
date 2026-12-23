@@ -33,6 +33,7 @@ function open(account?: {
       account={
         account && {
           needs: { status: "saved", needs },
+          saveNeeds: vi.fn(),
           listings: [{ id: "one", ...home }],
           ...account,
         }
@@ -40,6 +41,7 @@ function open(account?: {
       districts={districts}
       rate={null}
       explain={explain}
+      adjuster={{ read: vi.fn(), maxTextLength: 600 }}
     />,
   );
 }
@@ -148,6 +150,7 @@ describe("the visit question", () => {
   it("does not ask for the explanation again when the page refreshes", async () => {
     const account = {
       needs: { status: "saved" as const, needs },
+      saveNeeds: vi.fn(),
       listings: [{ id: "one", ...home }],
       visits: {},
       saveVisit: vi.fn(),
@@ -155,9 +158,21 @@ describe("the visit question", () => {
     const first = vi.fn(async () => []);
     const refreshed = vi.fn(async () => []);
     const props = { account, districts, rate: null };
-    const page = render(<Shortlist {...props} explain={first} />);
+    const page = render(
+      <Shortlist
+        {...props}
+        explain={first}
+        adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+      />,
+    );
 
-    page.rerender(<Shortlist {...props} explain={refreshed} />);
+    page.rerender(
+      <Shortlist
+        {...props}
+        explain={refreshed}
+        adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+      />,
+    );
     await screen.findByText("Ver detalles");
 
     expect(first).toHaveBeenCalledOnce();

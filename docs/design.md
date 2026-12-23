@@ -35,12 +35,16 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
   not a second form on the page.
 
-### Shortlist: built, `/opciones`; adjusting not built (#16)
+### Shortlist: built, `/opciones`
 
 - **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
   main reason and anything "por confirmar". A cost without maintenance says it is incomplete; a converted one
   shows the original price. If nothing fits, the must-have that excluded the most homes and a
   way to change it. After an adjustment, what changed comes first.
+- **Adjusting:** one short text box above the list. The AI only reads the request; code changes the needs,
+  saves them and ranks again. "Más" or "menos" without a number moves the need by 10% (bedrooms by one). What
+  changed is listed, a must-have marked "obligatorio", with homes that left and why, and one way to undo. A
+  home that moved says where it was. Proximity and anything no listing states gets "no podemos juzgar".
 - **Order:** fewest must-haves to confirm, most nice-to-haves met, fewest nice-to-haves broken, complete
   cost before incomplete, lowest monthly cost.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.

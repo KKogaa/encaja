@@ -56,11 +56,14 @@ export function MatchItem({
   currency,
   explaining,
   question,
+  moved,
 }: {
   match: Match;
   currency: Currency;
   explaining: boolean;
   question: ReactNode;
+  /** How its place changed with the last adjustment. */
+  moved?: string;
 }) {
   const { listing, explanation } = match;
   const toConfirm = explanation.unknowns
@@ -72,6 +75,7 @@ export function MatchItem({
       <h2 className="font-semibold">
         {listing.facts.district ?? "Distrito no indicado"}
       </h2>
+      {moved && <p className="text-sm font-semibold">{moved}</p>}
       {toConfirm.length > 0 && (
         <p className="group-has-[>details[open]]:hidden">
           Por confirmar: {toConfirm.join(", ")}

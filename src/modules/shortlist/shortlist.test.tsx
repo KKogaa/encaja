@@ -43,7 +43,12 @@ function keep(stored: { needs?: unknown; listings?: unknown }) {
 
 function open(exchangeRate: typeof rate | null = rate) {
   render(
-    <Shortlist districts={districts} rate={exchangeRate} explain={explain} />,
+    <Shortlist
+      districts={districts}
+      rate={exchangeRate}
+      explain={explain}
+      adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+    />,
   );
 }
 
@@ -104,6 +109,7 @@ describe("Shortlist", () => {
       <Shortlist
         account={{
           needs: { status: "saved", needs },
+          saveNeeds: vi.fn(),
           listings: [{ id: "one", ...home({ rent }) }],
           visits: {},
           saveVisit: vi.fn(),
@@ -111,6 +117,7 @@ describe("Shortlist", () => {
         districts={districts}
         rate={rate}
         explain={explain}
+        adjuster={{ read: vi.fn(), maxTextLength: 600 }}
       />,
     );
 
