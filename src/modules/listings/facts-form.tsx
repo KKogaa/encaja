@@ -75,10 +75,15 @@ export function FactsForm({
     };
   }
 
-  function number(name: keyof FormValues, mode: "decimal" | "numeric") {
+  function number(
+    name: keyof FormValues,
+    mode: "decimal" | "numeric",
+    placeholder?: string,
+  ) {
     return (
       <input
         {...bind(name)}
+        placeholder={placeholder}
         inputMode={mode}
         autoComplete="off"
         className={`${control} w-full min-w-0`}
@@ -116,6 +121,7 @@ export function FactsForm({
           ))}
         </select>
       </Field>
+      <p className="pt-2 text-sm">Si no lo sabes, déjalo vacío.</p>
       <Field id="maintenance" label="Mantenimiento">
         <select
           {...bind("maintenanceCurrency")}
@@ -134,7 +140,7 @@ export function FactsForm({
           {number("areaM2", "decimal")}
         </Field>
         <Field id="bedrooms" label="Dormitorios">
-          {number("bedrooms", "numeric")}
+          {number("bedrooms", "numeric", "0 = mono")}
         </Field>
       </div>
       {problem ? <p role="alert">{problem}</p> : message}
