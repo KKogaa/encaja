@@ -25,6 +25,7 @@ export function listingsIn(stored: Stored<Listing[]>): Listing[] {
 
 export function storeListing(listing: Listing): Listing[] | undefined {
   const stored = parseStoredListings(readStoredListings());
+  if (stored.status !== "saved") forgetStoredVisits();
   const listings = [...listingsIn(stored), listing];
   return store(storageKey, listings) ? listings : undefined;
 }

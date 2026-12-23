@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { saveListingsAction } from "@/modules/listings/actions";
 import { getOwnListings, saveListings } from "@/modules/listings/data";
 import type { Listing } from "@/modules/listings/schema";
 import { getDb } from "@/server/db";
@@ -77,6 +78,19 @@ describe("saveVisitAction", () => {
       }),
     ).rejects.toThrow();
     expect(await getOwnVisits("visit_owner")).toEqual({});
+  });
+
+  it("saves the answers that come with moved listings", async () => {
+    signIn("visit_owner");
+    const visit = { wouldVisit: false, reason: "Lejos" };
+
+    await saveListingsAction([listing, { ...listing, visit }]);
+
+    const [first, second] = await getOwnListings("visit_owner");
+    expect(await getOwnVisits("visit_owner")).toEqual({
+      [second?.id ?? ""]: visit,
+    });
+    expect(first?.id).not.toBe(second?.id);
   });
 
   it("removes the answer with its listing", async () => {

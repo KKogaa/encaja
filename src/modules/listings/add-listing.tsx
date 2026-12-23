@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
+import { readStoredVisits, visitsIn } from "@/modules/visits/storage";
 import { correctFacts, typedListing } from "./correct-facts";
 import { FactsForm, primary, secondary } from "./facts-form";
 import { factRows, providedNote } from "./fact-rows";
@@ -13,6 +14,7 @@ import {
   type Correction,
   type Facts,
   type Listing,
+  type ListingToSave,
   type SavedListing,
 } from "./schema";
 import {
@@ -28,7 +30,7 @@ const subscribeToNothing = () => () => {};
 
 export type AccountListings = {
   listings: SavedListing[];
-  save: (listings: Listing[]) => Promise<void>;
+  save: (listings: ListingToSave[]) => Promise<void>;
   correct: (correction: Correction) => Promise<boolean>;
 };
 
@@ -144,7 +146,12 @@ function Workspace({
 
   async function moveToAccount(save: AccountListings["save"]) {
     const listings = listingsIn(parseStoredListings(readStoredListings()));
-    if (!(await keepInAccount(() => save(listings)))) return;
+    const visits = visitsIn(readStoredVisits());
+    const answered = listings.map((listing, position) => ({
+      ...listing,
+      visit: visits[position],
+    }));
+    if (!(await keepInAccount(() => save(answered)))) return;
     forgetStoredListings();
     setInBrowser([]);
   }

@@ -107,6 +107,18 @@ describe("the visit question", () => {
     expect(stored()).toBeNull();
   });
 
+  it("does not give a new list the answers of an unreadable one", () => {
+    window.localStorage.setItem(
+      "encaja:visits:v1",
+      JSON.stringify({ "0": { wouldVisit: true, reason: "" } }),
+    );
+    window.localStorage.setItem("encaja:listings:v1", "broken");
+
+    storeListing(home);
+
+    expect(stored()).toBeNull();
+  });
+
   it("can retry without retyping when the account cannot save", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const saveVisit = vi

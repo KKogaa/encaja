@@ -5,6 +5,7 @@ import {
   listingSchema,
   type Correction,
   type Listing,
+  type ListingToSave,
   type SavedListing,
 } from "./schema";
 
@@ -55,16 +56,22 @@ export async function correctOwnListing(
 
 export async function saveListings(
   ownerId: string,
-  listings: Listing[],
+  listings: ListingToSave[],
 ): Promise<void> {
-  await getDb().listing.createMany({
-    data: listings.map(({ facts, providedByRenter, source }) => ({
-      ownerId,
-      facts,
-      providedByRenter,
-      source: source.kind,
-      permission: source.permission,
-      sourceUrl: source.url,
-    })),
-  });
+  const db = getDb();
+  await db.$transaction(
+    listings.map(({ facts, providedByRenter, source, visit }) =>
+      db.listing.create({
+        data: {
+          ownerId,
+          facts,
+          providedByRenter,
+          source: source.kind,
+          permission: source.permission,
+          sourceUrl: source.url,
+          visit: visit && { create: { ownerId, ...visit } },
+        },
+      }),
+    ),
+  );
 }
