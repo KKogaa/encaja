@@ -178,7 +178,7 @@ export function MinimumField({
   );
 }
 
-export function FeatureFields({ needs }: { needs?: Needs }) {
+export function FeatureFields({ needs }: { needs?: Partial<Needs> }) {
   return features.map((feature) => (
     <NeedRow
       key={feature}
