@@ -39,6 +39,7 @@ import { NeedsMissing, NextStep } from "./needs-gate";
 import { Offer, type OpenShortlist } from "./offer";
 import { RateNote } from "./rate-note";
 import { rankListings } from "./rank-listings";
+import { mostExcluding } from "./result-text";
 import {
   maxMatches,
   type Explanation,
@@ -177,10 +178,7 @@ function Result({
         <>
           <div role="status">
             <p className="font-semibold">Ningún aviso encaja.</p>
-            <p>
-              Lo que más descartó: {needLabels[result.need]} ({result.excluded}{" "}
-              de {result.total}).
-            </p>
+            <p>{mostExcluding(result)}</p>
             {charges && <p>Si nada encaja, no pagas.</p>}
           </div>
           <NextStep href="/necesidades" label="Cambiar mis necesidades" />
