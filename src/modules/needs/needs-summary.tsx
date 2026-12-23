@@ -92,6 +92,9 @@ export function NeedsSummary({
       <Link href="/avisos" className="block py-2 text-center underline">
         Agregar un aviso
       </Link>
+      <Link href="/opciones" className="block py-2 text-center underline">
+        Ver mis opciones
+      </Link>
     </section>
   );
 }

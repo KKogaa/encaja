@@ -56,6 +56,12 @@ marked sensitive. Optional variables, with their defaults: `AI_READ_MODEL` (`cla
 (15000), `AI_READ_MAX_RETRIES` (1), `AI_READ_MAX_TOKENS` (4096), `AI_READ_MAX_TEXT_LENGTH` (600
 characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a listing).
 
+### 5. Exchange rate
+
+The soles/dollar rate comes from the Banco Central (BCRP) and needs no account or key. Optional variables,
+with their defaults: `BCRP_RATE_URL` (series `PD04640PD`), `BCRP_TIMEOUT_MS` (5000) and
+`BCRP_REVALIDATE_SECONDS` (3600).
+
 ## Check a deployment
 
 ```bash

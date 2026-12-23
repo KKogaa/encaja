@@ -37,3 +37,10 @@ model Listing {
   @@index([ownerId])
   @@map("listings")
 }
+
+model ExchangeRate {
+  date           DateTime @id @db.Date
+  solesPerDollar Decimal  @db.Decimal(8, 4)
+
+  @@map("exchange_rates")
+}

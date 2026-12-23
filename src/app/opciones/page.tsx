@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { listDistricts } from "@/modules/districts/data";
+import { latestExchangeRate } from "@/modules/exchange-rate/data";
+import { getOwnListings } from "@/modules/listings/data";
+import { getOwnNeeds } from "@/modules/needs/data";
+import { Shortlist } from "@/modules/shortlist/shortlist";
+import { optionalUser } from "@/server/auth";
+
+export const metadata: Metadata = { title: "Tus opciones · encaja" };
+
+async function ownData(ownerId: string) {
+  const [needs, listings] = await Promise.all([
+    getOwnNeeds(ownerId),
+    getOwnListings(ownerId),
+  ]);
+  return { needs, listings };
+}
+
+export default async function ShortlistPage() {
+  await connection();
+  const user = await optionalUser();
+  const [account, districts, rate] = await Promise.all([
+    user ? ownData(user.id) : undefined,
+    listDistricts(),
+    latestExchangeRate(),
+  ]);
+
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
+      <h1 className="text-3xl font-semibold">Tus opciones</h1>
+      <Shortlist account={account} districts={districts} rate={rate} />
+    </main>
+  );
+}

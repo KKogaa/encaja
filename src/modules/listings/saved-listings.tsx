@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { detailRows, formatMoney, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import type { Facts, Listing } from "./schema";
@@ -47,6 +48,9 @@ export function SavedListings({
       <h2 className="font-semibold">Tus avisos</h2>
       <p className="text-sm">{place}</p>
       <ul className="divide-y divide-current/15">{items.reverse()}</ul>
+      <Link href="/opciones" className="block py-2 text-center underline">
+        Ver mis opciones
+      </Link>
     </section>
   );
 }
