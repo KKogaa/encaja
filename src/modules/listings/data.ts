@@ -35,19 +35,22 @@ export async function getOwnListings(ownerId: string): Promise<SavedListing[]> {
 
 export async function correctOwnListing(
   ownerId: string,
-  { id, facts }: Correction,
-): Promise<boolean> {
+  { id, before, facts }: Correction,
+): Promise<"saved" | "changed" | "missing"> {
   const row = await getDb().listing.findFirst({ where: { id, ownerId } });
-  if (!row) return false;
-  const corrected = listingSchema.parse(correctFacts(toListing(row), facts));
-  await getDb().listing.updateMany({
-    where: { id, ownerId },
+  if (!row) return "missing";
+  const current = toListing(row);
+  if (JSON.stringify(current.facts) !== JSON.stringify(before))
+    return "changed";
+  const corrected = listingSchema.parse(correctFacts(current, facts));
+  const { count } = await getDb().listing.updateMany({
+    where: { id, ownerId, facts: { equals: current.facts } },
     data: {
       facts: corrected.facts,
       providedByRenter: corrected.providedByRenter,
     },
   });
-  return true;
+  return count ? "saved" : "changed";
 }
 
 export async function saveListings(

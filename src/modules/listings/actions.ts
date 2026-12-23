@@ -20,9 +20,11 @@ export async function saveListingsAction(input: unknown): Promise<void> {
   revalidatePath("/avisos");
 }
 
-export async function correctListingAction(input: unknown): Promise<void> {
+export async function correctListingAction(input: unknown): Promise<boolean> {
   const user = await requireUser();
   const correction = correctionSchema.parse(input);
-  if (!(await correctOwnListing(user.id, correction))) notFound();
+  const outcome = await correctOwnListing(user.id, correction);
+  if (outcome === "missing") notFound();
   revalidatePath("/avisos");
+  return outcome === "saved";
 }

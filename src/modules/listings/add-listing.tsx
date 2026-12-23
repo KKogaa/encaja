@@ -29,7 +29,7 @@ const subscribeToNothing = () => () => {};
 export type AccountListings = {
   listings: SavedListing[];
   save: (listings: Listing[]) => Promise<void>;
-  correct: (correction: Correction) => Promise<void>;
+  correct: (correction: Correction) => Promise<boolean>;
 };
 
 type Target = { position: number; listing: Listing; id?: string };
@@ -39,12 +39,13 @@ function refusal(listing: Listing): string | undefined {
   return listingSchema.safeParse(listing).error?.issues[0]?.message;
 }
 
-type Notice = "saved" | "not_saved" | "browser_blocked";
+type Notice = "saved" | "not_saved" | "browser_blocked" | "changed";
 
 const notices: Record<Notice, string> = {
   saved: "Guardado.",
   not_saved: "No pudimos guardar. Inténtalo de nuevo.",
   browser_blocked: "Tu navegador no permite guardar.",
+  changed: "Este aviso cambió en otra pestaña. Vuelve a corregirlo.",
 };
 
 function Workspace({
@@ -103,24 +104,37 @@ function Workspace({
     setEditing(undefined);
   }
 
-  function correctInBrowser(
-    { position, listing }: Target,
-    facts: Facts,
-  ): boolean {
+  function correctInBrowser({ position, listing }: Target, facts: Facts) {
     const after = correctFacts(listing, facts);
-    const listings = replaceStoredListingIfUnchanged(position, listing, after);
-    setNotice(listings ? "saved" : "not_saved");
-    if (listings) setInBrowser(listings);
-    return listings !== undefined;
+    const outcome = replaceStoredListingIfUnchanged(position, listing, after);
+    setInBrowser(listingsIn(parseStoredListings(readStoredListings())));
+    setNotice(outcome);
+    return outcome !== "browser_blocked";
+  }
+
+  async function correctInAccount(
+    correct: AccountListings["correct"],
+    correction: Correction,
+  ) {
+    let saved = false;
+    const answered = await keepInAccount(async () => {
+      saved = await correct(correction);
+    });
+    if (answered && !saved) setNotice("changed");
+    return answered;
   }
 
   async function saveCorrection(target: Target, facts: Facts) {
-    const { id } = target;
-    const kept =
+    const { id, listing } = target;
+    const done =
       account && id
-        ? await keepInAccount(() => account.correct({ id, facts }))
+        ? await correctInAccount(account.correct, {
+            id,
+            before: listing.facts,
+            facts,
+          })
         : correctInBrowser(target, facts);
-    if (kept) setEditing(undefined);
+    if (done) setEditing(undefined);
   }
 
   function open(next?: Editing) {

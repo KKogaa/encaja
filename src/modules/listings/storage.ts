@@ -32,12 +32,12 @@ export function replaceStoredListingIfUnchanged(
   position: number,
   before: Listing,
   after: Listing,
-): Listing[] | undefined {
+): "saved" | "changed" | "browser_blocked" {
   const listings = listingsIn(parseStoredListings(readStoredListings()));
   const expected = JSON.stringify(listingSchema.parse(before));
-  if (JSON.stringify(listings[position]) !== expected) return;
+  if (JSON.stringify(listings[position]) !== expected) return "changed";
   const replaced = listings.with(position, after);
-  return store(storageKey, replaced) ? replaced : undefined;
+  return store(storageKey, replaced) ? "saved" : "browser_blocked";
 }
 
 export function forgetStoredListings(): void {

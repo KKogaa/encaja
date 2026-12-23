@@ -29,7 +29,7 @@ type Account = Omit<AccountListings, "correct"> &
 function open(account?: Account) {
   return render(
     <AddListing
-      account={account && { correct: async () => {}, ...account }}
+      account={account && { correct: async () => true, ...account }}
       reader={{ read, maxTextLength: 200 }}
       districts={districts}
     />,
@@ -319,13 +319,33 @@ describe("AddListing", () => {
     click("Guardar");
 
     expect(screen.getByRole("alert").textContent).toContain(
-      "No pudimos guardar",
+      "cambió en otra pestaña",
     );
     expect(window.localStorage.length).toBe(0);
+    expect(screen.queryByText("Corregir datos")).toBeNull();
+  });
+
+  it("can correct again after another tab changed the listing", () => {
+    const store = (value: Listing) =>
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify([value]),
+      );
+    store(listing);
+    open();
+    click("Corregir datos");
+    store({ ...listing, facts: { ...listing.facts, areaM2: 70 } });
+    fill("Dormitorios", "3");
+    click("Guardar");
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    expect(stored()[0]?.facts).toMatchObject({ areaM2: 70, bedrooms: 3 });
   });
 
   it("corrects a listing in the account", async () => {
-    const correct = vi.fn(async () => {});
+    const correct = vi.fn(async () => true);
     const save = vi.fn(async () => {});
     open({ listings: [{ ...listing, id: "a1" }], save, correct });
     click("Corregir datos");
@@ -335,7 +355,22 @@ describe("AddListing", () => {
     expect(await screen.findByText("Guardado.")).toBeDefined();
     expect(correct).toHaveBeenCalledExactlyOnceWith({
       id: "a1",
+      before: listing.facts,
       facts: { ...listing.facts, bedrooms: 3 },
     });
+  });
+
+  it("says when the account listing changed elsewhere", async () => {
+    const save = vi.fn(async () => {});
+    open({
+      listings: [{ ...listing, id: "a1" }],
+      save,
+      correct: async () => false,
+    });
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    expect(await screen.findByText(/cambió en otra pestaña/)).toBeDefined();
   });
 });

@@ -57,6 +57,7 @@ export const listingSchema = z
 
 export const correctionSchema = z.object({
   id: z.string().min(1).max(64),
+  before: factsSchema,
   facts: factsSchema,
 });
 

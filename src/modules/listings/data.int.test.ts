@@ -110,10 +110,27 @@ describe("correctListingAction", () => {
     const { id } = await saveOne();
     const facts = { ...listing.facts, areaM2: 55 };
 
-    await correctListingAction({ id, facts });
+    await correctListingAction({ id, before: listing.facts, facts });
 
     expect(await getOwnListings("listing_owner")).toEqual([
       { ...listing, id, facts, providedByRenter: ["areaM2"] },
+    ]);
+  });
+
+  it("does not overwrite a newer correction", async () => {
+    const { id } = await saveOne();
+    const newer = { ...listing.facts, areaM2: 55 };
+    await correctListingAction({ id, before: listing.facts, facts: newer });
+
+    await expect(
+      correctListingAction({
+        id,
+        before: listing.facts,
+        facts: { ...listing.facts, bedrooms: 3 },
+      }),
+    ).resolves.toBe(false);
+    expect(await getOwnListings("listing_owner")).toMatchObject([
+      { facts: newer, providedByRenter: ["areaM2"] },
     ]);
   });
 
@@ -122,7 +139,11 @@ describe("correctListingAction", () => {
     signIn("listing_other");
 
     await expect(
-      correctListingAction({ id, facts: { ...listing.facts, areaM2: 55 } }),
+      correctListingAction({
+        id,
+        before: listing.facts,
+        facts: { ...listing.facts, areaM2: 55 },
+      }),
     ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
   });
@@ -132,7 +153,11 @@ describe("correctListingAction", () => {
     const rent = { amount: -1, currency: "PEN" };
 
     await expect(
-      correctListingAction({ id, facts: { ...listing.facts, rent } }),
+      correctListingAction({
+        id,
+        before: listing.facts,
+        facts: { ...listing.facts, rent },
+      }),
     ).rejects.toThrow("El alquiler debe ser");
     expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
   });
