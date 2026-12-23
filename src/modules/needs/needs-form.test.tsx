@@ -126,6 +126,69 @@ describe("NeedsForm", () => {
     );
   });
 
+  describe("signed in", () => {
+    const needs = {
+      budget: { maxMonthly: 1800, currency: "PEN", priority: "must" },
+      districts: { slugs: ["miraflores"], priority: "must" },
+    } as const;
+    const stored = { ...needs, districts: { ...needs.districts } };
+    const inBrowser = () =>
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+
+    it("shows the account's search, not the browser's", async () => {
+      inBrowser();
+      const account = {
+        stored: {
+          status: "saved" as const,
+          needs: {
+            ...stored,
+            budget: { ...needs.budget, maxMonthly: 3000 },
+            districts: { slugs: ["miraflores"], priority: "must" as const },
+          },
+        },
+        save: vi.fn(),
+      };
+      render(<NeedsForm account={account} />);
+
+      expect(await screen.findByText("Hasta S/ 3,000 al mes")).toBeDefined();
+      expect(screen.getByText(/en tu cuenta/)).toBeDefined();
+    });
+
+    it("moves what was typed before signing in into the account", async () => {
+      inBrowser();
+      const account = { stored: { status: "empty" as const }, save: vi.fn() };
+      render(<NeedsForm account={account} />);
+      await screen.findByLabelText("Miraflores");
+      save();
+
+      expect(await screen.findByText(/en tu cuenta/)).toBeDefined();
+      expect(account.save).toHaveBeenCalledExactlyOnceWith(needs);
+      expect(window.localStorage.length).toBe(0);
+    });
+
+    it("keeps the entries when the account cannot save", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const account = {
+        stored: { status: "empty" as const },
+        save: vi.fn().mockRejectedValue(new Error("down")),
+      };
+      render(<NeedsForm account={account} />);
+      await screen.findByLabelText("Miraflores");
+      type("Presupuesto máximo", "2500");
+      choose("Miraflores");
+      save();
+
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "No pudimos guardar",
+      );
+      expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
+        "value",
+        "2500",
+      );
+      expect(window.localStorage.length).toBe(0);
+    });
+  });
+
   it("drops the unreadable warning once needs are saved", async () => {
     window.localStorage.setItem("encaja:needs:v1", "not json");
     await openForm();

@@ -35,12 +35,14 @@ retention of preview deployments in the Vercel project settings.
 
 ### 3. Clerk
 
-Needed when #9 starts. Until then private features deny access and public pages work.
+Without these keys, private features deny access and public pages work.
 
 1. In [Clerk](https://dashboard.clerk.com), create an application named `encaja` with email and Google.
 2. In Vercel, add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` for Production and Preview.
    Add both before redeploying: with only one, the build fails on purpose.
-3. Redeploy.
+3. In the Clerk application, turn off the setting that lets users delete their own account. Accounts are
+   deleted on `/cuenta`, which removes our rows too; deleting one in Clerk alone leaves them behind.
+4. Redeploy.
 
 ### 4. Anthropic
 

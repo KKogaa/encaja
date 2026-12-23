@@ -1,5 +1,5 @@
 import "server-only";
-import { auth } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "./config";
 
 export type User = { id: string };
@@ -18,8 +18,20 @@ async function currentUserId(): Promise<string | null> {
   return null;
 }
 
-export async function requireUser(): Promise<User> {
+export async function optionalUser(): Promise<User | null> {
   const id = await currentUserId();
-  if (!id) throw new UnauthenticatedError();
-  return { id };
+  return id ? { id } : null;
+}
+
+export async function requireUser(): Promise<User> {
+  const user = await optionalUser();
+  if (!user) throw new UnauthenticatedError();
+  return user;
+}
+
+/** Removes the sign-in account. Without Clerk there is none to remove. */
+export async function deleteSignInAccount(id: string): Promise<void> {
+  if (!isClerkConfigured()) return;
+  const client = await clerkClient();
+  await client.users.deleteUser(id);
 }

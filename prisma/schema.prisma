@@ -13,3 +13,13 @@ model District {
 
   @@map("districts")
 }
+
+/// A renter's saved search. One per account.
+model Search {
+  id        String   @id @default(cuid())
+  ownerId   String   @unique
+  needs     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("searches")
+}
