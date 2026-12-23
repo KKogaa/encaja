@@ -3,7 +3,7 @@ import { detailRows, formatMoney, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import type { Facts, Listing } from "./schema";
 
-function title({ district, rent }: Facts): string {
+export function listingTitle({ district, rent }: Facts): string {
   return [
     district ?? "Distrito no indicado",
     rent ? formatMoney(rent) : "alquiler no indicado",
@@ -24,7 +24,7 @@ export function SavedListings({
     <li key={position}>
       <details className="py-3">
         <summary className="cursor-pointer font-medium">
-          {title(listing.facts)}
+          {listingTitle(listing.facts)}
         </summary>
         <div className="space-y-2 pt-2">
           <ListingFacts

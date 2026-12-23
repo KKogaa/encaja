@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
-import { formatMoney } from "@/modules/listings/fact-rows";
-import type { Listing, SavedListing } from "@/modules/listings/schema";
+import type { SavedListing } from "@/modules/listings/schema";
 import {
+  numberedListings,
   parseStoredListings,
   readStoredListings,
 } from "@/modules/listings/storage";
@@ -33,6 +33,8 @@ import { changedNeeds, homeName, movement } from "./compare-shortlists";
 import { byImportance } from "./explain-match";
 import { needLabels } from "./labels";
 import { MatchItem } from "./match-item";
+import { NeedsMissing, NextStep } from "./needs-gate";
+import { RateNote } from "./rate-note";
 import { rankListings } from "./rank-listings";
 import {
   maxMatches,
@@ -64,37 +66,6 @@ async function keepNeedsInBrowser(needs: Needs) {
 async function keepInBrowser(listingId: string, visit: Visit) {
   if (!storeVisit(listingId, visit))
     throw new Error("The browser does not allow saving");
-}
-
-function NextStep({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="bg-foreground text-background block rounded px-4 py-3 text-center font-semibold"
-    >
-      {label}
-    </Link>
-  );
-}
-
-function RateNote({ rate }: { rate: ShortlistResult["rate"] }) {
-  if (rate === "not_needed") return null;
-  if (rate === "unavailable")
-    return (
-      <p role="alert">
-        No hay tipo de cambio. No convertimos los precios en otra moneda.
-      </p>
-    );
-  const price = formatMoney({ amount: rate.solesPerDollar, currency: "PEN" });
-  const date = new Date(rate.date).toLocaleDateString("es-PE", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
-  return (
-    <p className="text-sm">
-      US$ 1 = {price} (BCRP, {date})
-    </p>
-  );
 }
 
 function useImportance(
@@ -303,6 +274,11 @@ function Ranked({
         explain={explain}
         answers={answers}
       />
+      {listings.length > 0 && (
+        <Link href="/comparar" className="block py-2 text-center underline">
+          Comparar avisos
+        </Link>
+      )}
     </div>
   );
 }
@@ -317,17 +293,7 @@ function FromStored({
   listings: Stored<SavedListing[]>;
   answers: Answers;
 }) {
-  if (needs.status !== "saved")
-    return (
-      <div className="space-y-4">
-        {needs.status === "empty" ? (
-          <p>Primero, dinos qué necesitas.</p>
-        ) : (
-          <p role="alert">No pudimos leer tus necesidades.</p>
-        )}
-        <NextStep href="/necesidades" label="Indicar lo que necesito" />
-      </div>
-    );
+  if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   if (listings.status === "unreadable")
     return <p role="alert">No pudimos leer los avisos de este navegador.</p>;
   return (
@@ -337,15 +303,6 @@ function FromStored({
       listings={listings.status === "saved" ? listings.value : []}
     />
   );
-}
-
-function numbered(stored: Stored<Listing[]>): Stored<SavedListing[]> {
-  if (stored.status !== "saved") return stored;
-  const value = stored.value.map((listing, position) => ({
-    ...listing,
-    id: String(position),
-  }));
-  return { status: "saved", value };
 }
 
 function FromBrowser(setup: Setup) {
@@ -371,7 +328,7 @@ function FromBrowser(setup: Setup) {
       {...setup}
       needs={parseStoredNeeds(needs)}
       saveNeeds={keepNeedsInBrowser}
-      listings={numbered(parseStoredListings(listings))}
+      listings={numberedListings(parseStoredListings(listings))}
       answers={{ saved: visitsIn(visits), save: keepInBrowser }}
     />
   );
