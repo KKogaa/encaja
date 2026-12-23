@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth";
-import { correctOwnListing, saveListings } from "./data";
+import { correctOwnListing, mergeOwnListing, saveListings } from "./data";
 import { readPastedText } from "./read-pasted-text";
 import type { PastedReading } from "./reading";
-import { correctionSchema, listingsToSaveSchema } from "./schema";
+import { correctionSchema, listingsToSaveSchema, mergeSchema } from "./schema";
 
 export async function readListingAction(
   input: unknown,
@@ -21,12 +21,20 @@ export async function saveListingsAction(input: unknown): Promise<void> {
   revalidatePath("/opciones");
 }
 
-export async function correctListingAction(input: unknown): Promise<boolean> {
-  const user = await requireUser();
-  const correction = correctionSchema.parse(input);
-  const outcome = await correctOwnListing(user.id, correction);
+function answer(outcome: "saved" | "changed" | "missing"): boolean {
   if (outcome === "missing") notFound();
   revalidatePath("/avisos");
   revalidatePath("/opciones");
   return outcome === "saved";
+}
+
+export async function correctListingAction(input: unknown): Promise<boolean> {
+  const user = await requireUser();
+  const correction = correctionSchema.parse(input);
+  return answer(await correctOwnListing(user.id, correction));
+}
+
+export async function mergeListingAction(input: unknown): Promise<boolean> {
+  const user = await requireUser();
+  return answer(await mergeOwnListing(user.id, mergeSchema.parse(input)));
 }

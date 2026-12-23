@@ -62,6 +62,12 @@ export const correctionSchema = z.object({
   facts: factsSchema,
 });
 
+export const mergeSchema = z.object({
+  id: z.string().min(1).max(64),
+  before: listingSchema,
+  added: listingSchema,
+});
+
 export const listingsSchema = z.array(listingSchema);
 
 export const listingsToSaveSchema = z.array(
@@ -75,3 +81,4 @@ export type Listing = z.infer<typeof listingSchema>;
 export type ListingToSave = z.infer<typeof listingsToSaveSchema>[number];
 export type SavedListing = Listing & { id: string };
 export type Correction = z.infer<typeof correctionSchema>;
+export type Merge = z.infer<typeof mergeSchema>;

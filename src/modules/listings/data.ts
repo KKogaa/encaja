@@ -1,11 +1,13 @@
 import "server-only";
 import { getDb } from "@/server/db";
 import { correctFacts } from "./correct-facts";
+import { mergeListings } from "./duplicates";
 import {
   listingSchema,
   type Correction,
   type Listing,
   type ListingToSave,
+  type Merge,
   type SavedListing,
 } from "./schema";
 
@@ -34,24 +36,58 @@ export async function getOwnListings(ownerId: string): Promise<SavedListing[]> {
   return rows.map((row) => ({ id: row.id, ...toListing(row) }));
 }
 
-export async function correctOwnListing(
+type Outcome = "saved" | "changed" | "missing";
+
+async function replaceOwnListing(
   ownerId: string,
-  { id, before, facts }: Correction,
-): Promise<"saved" | "changed" | "missing"> {
+  id: string,
+  isUnchanged: (current: Listing) => boolean,
+  replacement: (current: Listing) => Listing,
+): Promise<Outcome> {
   const row = await getDb().listing.findFirst({ where: { id, ownerId } });
   if (!row) return "missing";
   const current = toListing(row);
-  if (JSON.stringify(current.facts) !== JSON.stringify(before))
-    return "changed";
-  const corrected = listingSchema.parse(correctFacts(current, facts));
+  if (!isUnchanged(current)) return "changed";
+  const next = listingSchema.parse(replacement(current));
   const { count } = await getDb().listing.updateMany({
-    where: { id, ownerId, facts: { equals: current.facts } },
+    where: {
+      id,
+      ownerId,
+      facts: { equals: current.facts },
+      providedByRenter: { equals: current.providedByRenter },
+      sourceUrl: current.source.url,
+    },
     data: {
-      facts: corrected.facts,
-      providedByRenter: corrected.providedByRenter,
+      facts: next.facts,
+      providedByRenter: next.providedByRenter,
+      sourceUrl: next.source.url,
     },
   });
   return count ? "saved" : "changed";
+}
+
+export async function correctOwnListing(
+  ownerId: string,
+  { id, before, facts }: Correction,
+): Promise<Outcome> {
+  return replaceOwnListing(
+    ownerId,
+    id,
+    (current) => JSON.stringify(current.facts) === JSON.stringify(before),
+    (current) => correctFacts(current, facts),
+  );
+}
+
+export async function mergeOwnListing(
+  ownerId: string,
+  { id, before, added }: Merge,
+): Promise<Outcome> {
+  return replaceOwnListing(
+    ownerId,
+    id,
+    (current) => JSON.stringify(current) === JSON.stringify(before),
+    (current) => mergeListings(current, added),
+  );
 }
 
 export async function saveListings(

@@ -23,13 +23,19 @@ const read = vi.fn<(text: string) => Promise<PastedReading>>();
 
 const districts = ["Lince", "Miraflores"];
 
-type Account = Omit<AccountListings, "correct"> &
-  Partial<Pick<AccountListings, "correct">>;
+type Account = Omit<AccountListings, "correct" | "merge"> &
+  Partial<Pick<AccountListings, "correct" | "merge">>;
 
 function open(account?: Account) {
   return render(
     <AddListing
-      account={account && { correct: async () => true, ...account }}
+      account={
+        account && {
+          correct: async () => true,
+          merge: async () => true,
+          ...account,
+        }
+      }
       reader={{ read, maxTextLength: 200 }}
       districts={districts}
     />,
@@ -394,5 +400,149 @@ describe("AddListing", () => {
     click("Guardar");
 
     expect(await screen.findByText(/cambió en otra pestaña/)).toBeDefined();
+  });
+});
+
+describe("AddListing with a likely duplicate", () => {
+  const first: Listing = {
+    ...listing,
+    facts: { ...listing.facts, areaM2: 70 },
+  };
+  const second: Listing = {
+    ...first,
+    facts: {
+      ...first.facts,
+      rent: { amount: 2600, currency: "PEN" },
+      maintenance: "included",
+    },
+    source: { ...first.source, url: null },
+  };
+  const question = "¿Es el mismo que ya guardaste?";
+  const visits = JSON.stringify({ "0": { wouldVisit: true, reason: "" } });
+
+  function store(...values: Listing[]) {
+    window.localStorage.setItem("encaja:listings:v1", JSON.stringify(values));
+  }
+
+  async function addSecond() {
+    paste("El mismo depa");
+    await screen.findByRole("region", { name: "Datos del aviso" });
+  }
+
+  beforeEach(() => {
+    read.mockReset();
+    read.mockResolvedValue({ status: "read", listing: second });
+    window.localStorage.clear();
+  });
+
+  it("asks before saving the second one", async () => {
+    store(first);
+    open();
+    await addSecond();
+
+    expect(screen.getByRole("status").textContent).toBe(question);
+    expect(
+      screen.getByText("Miraflores · S/ 2,500 · 70 m² · 2 dorm."),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(stored()).toEqual([first]);
+  });
+
+  it("merges into the saved one, keeping its place and visit answer", async () => {
+    const other = { ...first, facts: { ...first.facts, district: "Lince" } };
+    store(first, other);
+    window.localStorage.setItem("encaja:visits:v1", visits);
+    open();
+    await addSecond();
+    click("Unir en uno solo");
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "Unidos en un solo aviso.",
+    );
+    expect(stored()).toEqual([
+      { ...first, facts: { ...first.facts, maintenance: "included" } },
+      other,
+    ]);
+    expect(window.localStorage.getItem("encaja:visits:v1")).toBe(visits);
+    expect(box()).toHaveProperty("value", "");
+  });
+
+  it("keeps both when asked", async () => {
+    store(first);
+    open();
+    await addSecond();
+    click("Guardar los dos");
+
+    expect(stored()).toEqual([first, second]);
+  });
+
+  it("does not ask when a fact is missing", async () => {
+    store(listing);
+    read.mockResolvedValue({ status: "read", listing });
+    open();
+    await addSecond();
+
+    expect(screen.queryByText(question)).toBeNull();
+    click("Guardar");
+    expect(stored()).toEqual([listing, listing]);
+  });
+
+  it("asks for a listing typed by hand too", () => {
+    store(first);
+    open();
+    click(/Llénalo a mano/);
+    fill("Moneda del alquiler", "PEN");
+    fill("Alquiler al mes", "2,500");
+    fill("Distrito", "Miraflores");
+    fill("Área (m²)", "70");
+    fill("Dormitorios", "2");
+    click("Guardar");
+
+    expect(screen.getByRole("status").textContent).toBe(question);
+    expect(stored()).toEqual([first]);
+    click("Cancelar");
+    expect(box()).toBeDefined();
+  });
+
+  it("does not merge into a listing that another tab changed", async () => {
+    store(first);
+    open();
+    await addSecond();
+    const changed = { ...first, facts: { ...first.facts, bedrooms: 3 } };
+    store(changed);
+    click("Unir en uno solo");
+
+    expect(screen.getByRole("alert").textContent).toContain(
+      "El aviso guardado cambió",
+    );
+    expect(stored()).toEqual([changed]);
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDefined();
+  });
+
+  it("merges in the account without saving a second one", async () => {
+    const save = vi.fn(async () => {});
+    const merge = vi.fn(async () => true);
+    open({ listings: [{ ...first, id: "a1" }], save, merge });
+    await addSecond();
+    click("Unir en uno solo");
+
+    expect(await screen.findByText("Unidos en un solo aviso.")).toBeDefined();
+    expect(merge).toHaveBeenCalledExactlyOnceWith({
+      id: "a1",
+      before: first,
+      added: second,
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("keeps the question when the account listing changed", async () => {
+    const save = vi.fn(async () => {});
+    const merge = async () => false;
+    open({ listings: [{ ...first, id: "a1" }], save, merge });
+    await addSecond();
+    click("Unir en uno solo");
+
+    expect(await screen.findByText(/El aviso guardado cambió/)).toBeDefined();
+    expect(screen.getByText(question)).toBeDefined();
   });
 });

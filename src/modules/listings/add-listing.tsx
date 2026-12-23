@@ -4,6 +4,8 @@ import { useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import { readStoredVisits, visitsIn } from "@/modules/visits/storage";
 import { correctFacts, typedListing } from "./correct-facts";
+import { DuplicateQuestion } from "./duplicate-question";
+import { duplicatePosition, mergeListings } from "./duplicates";
 import { FactsForm, primary, secondary } from "./facts-form";
 import { factRows, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
@@ -15,6 +17,7 @@ import {
   type Facts,
   type Listing,
   type ListingToSave,
+  type Merge,
   type SavedListing,
 } from "./schema";
 import {
@@ -32,6 +35,7 @@ export type AccountListings = {
   listings: SavedListing[];
   save: (listings: ListingToSave[]) => Promise<void>;
   correct: (correction: Correction) => Promise<boolean>;
+  merge: (merge: Merge) => Promise<boolean>;
 };
 
 type Target = { position: number; listing: Listing; id?: string };
@@ -41,13 +45,21 @@ function refusal(listing: Listing): string | undefined {
   return listingSchema.safeParse(listing).error?.issues[0]?.message;
 }
 
-type Notice = "saved" | "not_saved" | "browser_blocked" | "changed";
+type Notice =
+  | "saved"
+  | "merged"
+  | "not_saved"
+  | "browser_blocked"
+  | "changed"
+  | "not_merged";
 
 const notices: Record<Notice, string> = {
   saved: "Guardado.",
+  merged: "Unidos en un solo aviso.",
   not_saved: "No pudimos guardar. Inténtalo de nuevo.",
   browser_blocked: "Tu navegador no permite guardar.",
   changed: "Este aviso cambió en otra pestaña. Vuelve a corregirlo.",
+  not_merged: "El aviso guardado cambió. Revisa y vuelve a intentarlo.",
 };
 
 function Workspace({
@@ -67,6 +79,8 @@ function Workspace({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [editing, setEditing] = useState<Editing>();
+  const listings = account ? account.listings : inBrowser;
+  const duplicate = draft && duplicatePosition(listings, draft);
 
   async function keepInAccount(save: () => Promise<void>): Promise<boolean> {
     setSaving(true);
@@ -90,16 +104,24 @@ function Workspace({
     return listings !== undefined;
   }
 
-  async function saveDraft(listing: Listing) {
-    if (account) {
-      if (!(await keepInAccount(() => account.save([listing])))) return;
-    } else if (!keepInBrowser(listing)) return;
+  function discardDraft() {
     setText("");
     setDraft(undefined);
   }
 
+  async function saveDraft(listing: Listing) {
+    if (account) {
+      if (!(await keepInAccount(() => account.save([listing])))) return;
+    } else if (!keepInBrowser(listing)) return;
+    discardDraft();
+  }
+
   async function saveTyped(facts: Facts) {
     const listing = typedListing(facts);
+    if (duplicatePosition(listings, listing) !== undefined) {
+      setDraft(listing);
+      return open();
+    }
     if (account) {
       if (!(await keepInAccount(() => account.save([listing])))) return;
     } else if (!keepInBrowser(listing)) return;
@@ -114,29 +136,66 @@ function Workspace({
     return outcome !== "browser_blocked";
   }
 
-  async function correctInAccount(
-    correct: AccountListings["correct"],
-    correction: Correction,
+  async function replaceInAccount(
+    replace: () => Promise<boolean>,
+    refused: Notice,
   ) {
     let saved = false;
     const answered = await keepInAccount(async () => {
-      saved = await correct(correction);
+      saved = await replace();
     });
-    if (answered && !saved) setNotice("changed");
-    return answered;
+    if (answered && !saved) setNotice(refused);
+    return { answered, saved };
   }
 
   async function saveCorrection(target: Target, facts: Facts) {
     const { id, listing } = target;
     const done =
       account && id
-        ? await correctInAccount(account.correct, {
-            id,
-            before: listing.facts,
-            facts,
-          })
+        ? (
+            await replaceInAccount(
+              () => account.correct({ id, before: listing.facts, facts }),
+              "changed",
+            )
+          ).answered
         : correctInBrowser(target, facts);
     if (done) setEditing(undefined);
+  }
+
+  function mergeInBrowser(position: number, saved: Listing, added: Listing) {
+    const after = mergeListings(saved, added);
+    const outcome = replaceStoredListingIfUnchanged(position, saved, after);
+    setInBrowser(listingsIn(parseStoredListings(readStoredListings())));
+    const notices = {
+      saved: "merged",
+      changed: "not_merged",
+      browser_blocked: "browser_blocked",
+    } as const;
+    setNotice(notices[outcome]);
+    return outcome === "saved";
+  }
+
+  async function mergeInAccount(
+    merge: AccountListings["merge"],
+    { id, ...before }: SavedListing,
+    added: Listing,
+  ) {
+    const { saved } = await replaceInAccount(
+      () => merge({ id, before, added }),
+      "not_merged",
+    );
+    if (saved) setNotice("merged");
+    return saved;
+  }
+
+  async function mergeDraft(position: number, added: Listing) {
+    const inAccount = account?.listings[position];
+    const saved = inBrowser[position];
+    const done =
+      account && inAccount
+        ? await mergeInAccount(account.merge, inAccount, added)
+        : saved && mergeInBrowser(position, saved, added);
+    if (done) discardDraft();
   }
 
   function open(next?: Editing) {
@@ -156,8 +215,9 @@ function Workspace({
     setInBrowser([]);
   }
 
+  const succeeded = notice === "saved" || notice === "merged";
   const message = notice && (
-    <p role={notice === "saved" ? "status" : "alert"}>{notices[notice]}</p>
+    <p role={succeeded ? "status" : "alert"}>{notices[notice]}</p>
   );
 
   const form = {
@@ -213,9 +273,15 @@ function Workspace({
   }
 
   if (draft) {
+    const match = duplicate === undefined ? undefined : listings[duplicate];
     return (
       <section aria-label="Datos del aviso" className="space-y-4">
-        <p role="status">Revisa y guarda.</p>
+        {match ? (
+          <DuplicateQuestion saved={match} />
+        ) : (
+          <p role="status">Revisa y guarda.</p>
+        )}
+        {match && <h2 className="font-semibold">El nuevo</h2>}
         <ListingFacts
           rows={factRows(draft.facts)}
           url={draft.source.url}
@@ -223,13 +289,23 @@ function Workspace({
         />
         {message}
         <div className="flex flex-col gap-2">
+          {duplicate !== undefined && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => mergeDraft(duplicate, draft)}
+              className={primary}
+            >
+              Unir en uno solo
+            </button>
+          )}
           <button
             type="button"
             disabled={saving}
             onClick={() => saveDraft(draft)}
-            className={primary}
+            className={match ? secondary : primary}
           >
-            Guardar
+            {match ? "Guardar los dos" : "Guardar"}
           </button>
           <button
             type="button"
@@ -248,7 +324,7 @@ function Workspace({
             }}
             className={secondary}
           >
-            Cambiar el texto
+            {draft.source.kind === "manual" ? "Cancelar" : "Cambiar el texto"}
           </button>
         </div>
       </section>
@@ -277,7 +353,7 @@ function Workspace({
       )}
       {message}
       <SavedListings
-        listings={account ? account.listings : inBrowser}
+        listings={listings}
         onCorrect={(position) => {
           const saved = account?.listings[position];
           const listing = saved ?? inBrowser[position];

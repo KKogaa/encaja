@@ -1,6 +1,10 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/server/db";
-import { correctListingAction, saveListingsAction } from "./actions";
+import {
+  correctListingAction,
+  mergeListingAction,
+  saveListingsAction,
+} from "./actions";
 import { getOwnListings } from "./data";
 import type { Listing } from "./schema";
 
@@ -160,6 +164,49 @@ describe("correctListingAction", () => {
       }),
     ).rejects.toThrow("El alquiler debe ser");
     expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
+  });
+
+  it("merges into the saved listing and keeps its visit answer", async () => {
+    signIn("listing_owner");
+    const visit = { wouldVisit: true, reason: "" };
+    await saveListingsAction([{ ...listing, visit }]);
+    const { id } = (await getOwnListings("listing_owner"))[0]!;
+    const facts = { ...listing.facts, areaM2: 40 };
+
+    await expect(
+      mergeListingAction({
+        id,
+        before: listing,
+        added: { ...listing, facts },
+      }),
+    ).resolves.toBe(true);
+
+    expect(await getOwnListings("listing_owner")).toMatchObject([
+      { id, facts, source: listing.source },
+    ]);
+    expect(await getDb().visit.count({ where: { listingId: id } })).toBe(1);
+  });
+
+  it("does not merge into a listing that changed", async () => {
+    const { id } = await saveOne();
+    const newer = { ...listing.facts, areaM2: 55 };
+    await correctListingAction({ id, before: listing.facts, facts: newer });
+
+    await expect(
+      mergeListingAction({ id, before: listing, added: listing }),
+    ).resolves.toBe(false);
+    expect(await getOwnListings("listing_owner")).toMatchObject([
+      { facts: newer },
+    ]);
+  });
+
+  it("answers not found when merging into someone else's listing", async () => {
+    const { id } = await saveOne();
+    signIn("listing_other");
+
+    await expect(
+      mergeListingAction({ id, before: listing, added: listing }),
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 
   it("refuses a typed listing without a district", async () => {
