@@ -3,7 +3,9 @@
 Someone who owns listings, such as an agency, can share them as a CSV file. There are no agency accounts
 and no upload page: the operator records the written permission, then imports the file with a command.
 Decisions: [ADR 0009](adr/0009-shared-listings.md) and [ADR 0010](adr/0010-shared-listing-lifecycle.md).
-Renters don't see shared listings in matches yet (#21).
+A renter's shortlist ranks active shared listings together with their own, by the same rules, and labels
+each with the source's name. The name, the facts and the link are sent to the renter's browser; the code is
+part of the home's key, and the evidence and the dates stay on the server.
 
 The command uses `DATABASE_URL` from the shell, or else from `.env`. For production, set it in the shell
 and don't save it in a file of this repo. Keep the files you receive and the permissions outside the repo.

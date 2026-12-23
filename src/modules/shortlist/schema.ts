@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { exchangeRateSchema } from "@/modules/exchange-rate/schema";
-import { listingSchema } from "@/modules/listings/schema";
+import {
+  factsSchema,
+  listingSchema,
+  sourceUrlSchema,
+} from "@/modules/listings/schema";
 import {
   currencySchema,
   needsSchema,
@@ -49,11 +53,22 @@ export const importanceSchema = z.object({
   reasons: z.array(needKeySchema),
 });
 
+const ownListingSchema = z.intersection(
+  listingSchema,
+  z.object({ id: z.string().optional(), sharedBy: z.undefined().optional() }),
+);
+
+const sharedHomeSchema = z.object({
+  id: z.string(),
+  facts: factsSchema,
+  source: z.object({ url: sourceUrlSchema.nullable() }),
+  sharedBy: z.string(),
+});
+
+const rankedListingSchema = z.union([ownListingSchema, sharedHomeSchema]);
+
 export const matchSchema = z.object({
-  listing: z.intersection(
-    listingSchema,
-    z.object({ id: z.string().optional() }),
-  ),
+  listing: rankedListingSchema,
   cost: monthlyCostSchema,
   checks: z.array(checkSchema),
   explanation: explanationSchema,
@@ -80,6 +95,8 @@ export const shortlistSchema = z.object({
   ]),
 });
 
+export type SharedHome = z.infer<typeof sharedHomeSchema>;
+export type RankedListing = z.infer<typeof rankedListingSchema>;
 export type NeedKey = z.infer<typeof needKeySchema>;
 export type MonthlyCost = z.infer<typeof monthlyCostSchema>;
 export type Check = z.infer<typeof checkSchema>;

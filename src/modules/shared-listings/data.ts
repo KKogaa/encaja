@@ -89,18 +89,21 @@ export async function getActiveSharedListings(
     include: { source: true },
     orderBy: [{ sourceId: "asc" }, { code: "asc" }],
   });
-  return rows.map(({ code, facts, sourceUrl, importedAt, source }) => ({
-    code,
-    facts: factsSchema.parse(facts),
-    url: sourceUrl,
-    importedAt,
-    source: {
-      name: source.name,
-      allows: {
-        photos: source.allowPhotos,
-        paidUse: source.allowPaidUse,
-        assistant: source.allowAssistant,
+  return rows.map(
+    ({ sourceId, code, facts, sourceUrl, importedAt, source }) => ({
+      sourceId,
+      code,
+      facts: factsSchema.parse(facts),
+      url: sourceUrl,
+      importedAt,
+      source: {
+        name: source.name,
+        allows: {
+          photos: source.allowPhotos,
+          paidUse: source.allowPaidUse,
+          assistant: source.allowAssistant,
+        },
       },
-    },
-  }));
+    }),
+  );
 }

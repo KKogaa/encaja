@@ -74,6 +74,9 @@ export function MatchItem({
       <h2 className="font-semibold">
         {listing.facts.district ?? "Distrito no indicado"}
       </h2>
+      {listing.sharedBy && (
+        <p className="text-sm">Compartido por {listing.sharedBy}</p>
+      )}
       {moved && <p className="text-sm font-semibold">{moved}</p>}
       {toConfirm.length > 0 && (
         <p className="group-has-[>details[open]]:hidden">

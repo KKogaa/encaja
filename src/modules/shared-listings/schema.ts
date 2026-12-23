@@ -30,6 +30,7 @@ export type ImportedListing = {
 };
 
 export type SharedListing = ImportedListing & {
+  sourceId: string;
   source: {
     name: string;
     allows: { photos: boolean; paidUse: boolean; assistant: boolean };
