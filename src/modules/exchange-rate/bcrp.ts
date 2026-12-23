@@ -1,11 +1,7 @@
 import "server-only";
 import { z } from "zod";
+import { exchangeRateConfig } from "./config";
 import { exchangeRateSchema, type ExchangeRate } from "./schema";
-
-const seriesUrl =
-  "https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PD04640PD/json";
-const timeoutMs = 5_000;
-const secondsBetweenRequests = 3_600;
 
 const months = [
   "Ene",
@@ -53,9 +49,10 @@ function withoutServerNotices(body: string) {
 }
 
 export async function fetchPublishedRate(): Promise<ExchangeRate> {
-  const response = await fetch(seriesUrl, {
+  const { url, timeoutMs, revalidateSeconds } = exchangeRateConfig();
+  const response = await fetch(url, {
     signal: AbortSignal.timeout(timeoutMs),
-    next: { revalidate: secondsBetweenRequests },
+    next: { revalidate: revalidateSeconds },
   });
   if (!response.ok) throw new Error(`BCRP returned ${response.status}`);
   const { periods } = seriesSchema.parse(

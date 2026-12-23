@@ -9,10 +9,12 @@ function publish(...days: [name: string, value: string][]) {
 
 describe("latestExchangeRate", () => {
   beforeEach(async () => {
+    vi.unstubAllEnvs();
     vi.spyOn(console, "warn").mockImplementation(() => {});
     await getDb().exchangeRate.deleteMany();
   });
   afterAll(async () => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     await getDb().exchangeRate.deleteMany();
     await getDb().$disconnect();
@@ -69,6 +71,26 @@ describe("latestExchangeRate", () => {
       });
     },
   );
+
+  it("reads the address from the configuration", async () => {
+    const fetchMock = publish(["21.Dic.26", "3.481"]);
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("BCRP_RATE_URL", "https://rates.example.com/series");
+    await latestExchangeRate();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://rates.example.com/series",
+      expect.anything(),
+    );
+  });
+
+  it("uses the stored rate when the configured address is not valid", async () => {
+    vi.stubGlobal("fetch", publish(["21.Dic.26", "3.481"]));
+    await latestExchangeRate();
+    vi.stubEnv("BCRP_RATE_URL", "not a link");
+
+    expect(await latestExchangeRate()).toMatchObject({ date: "2026-12-21" });
+  });
 
   it("has no rate when BCRP fails and none is stored", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new TypeError("fetch failed")));
