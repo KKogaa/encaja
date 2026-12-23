@@ -268,7 +268,7 @@ function Ranked({
   async function apply(request: AdjustRequest) {
     // The renter may have undone a change while this request was being read.
     const before = latest.current;
-    const next = applyRequest(before, request, districts);
+    const next = applyRequest(before, request, districts, adjuster.stepShare);
     if (changedNeeds(before, next.needs, districts).length > 0)
       await saveNeeds(next.needs);
     latest.current = next.needs;

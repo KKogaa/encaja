@@ -7,8 +7,6 @@ import type { AdjustRequest, NeedChange } from "./adjust-request";
 type Step = { needs: Needs; note?: string };
 type Minimum = "areaM2" | "bedrooms";
 
-const defaultStepShare = 0.1;
-
 const directions = { lower: -1, higher: 1 };
 
 function direction({ action }: NeedChange): number {
@@ -18,12 +16,13 @@ function direction({ action }: NeedChange): number {
 function budgetTarget(
   budget: Needs["budget"],
   change: NeedChange,
+  stepShare: number,
 ): number | { note: string } {
   const { maxMonthly, currency } = budget;
   const way = direction(change);
   if (change.value === null) {
     if (!way) return maxMonthly;
-    const moved = maxMonthly * (1 + way * defaultStepShare);
+    const moved = maxMonthly * (1 + way * stepShare);
     return Math.max(Math.round(moved / 10) * 10, 10);
   }
   if (!way) return change.value;
@@ -32,14 +31,18 @@ function budgetTarget(
   return maxMonthly + way * change.value;
 }
 
-function changeBudget(needs: Needs, change: NeedChange): Step {
+function changeBudget(
+  needs: Needs,
+  change: NeedChange,
+  stepShare: number,
+): Step {
   if (change.action === "remove")
     return {
       needs,
       note: "El presupuesto es necesario: dinos un monto máximo.",
     };
   const { budget } = needs;
-  const target = budgetTarget(budget, change);
+  const target = budgetTarget(budget, change, stepShare);
   if (typeof target !== "number") return { needs, ...target };
   if (target <= 0)
     return { needs, note: "Con esa rebaja no queda presupuesto." };
@@ -60,8 +63,8 @@ const minimums = {
   areaM2: {
     missing: "No pediste un área mínima. Dinos cuántos m².",
     lowest: "Con esa rebaja no queda área mínima.",
-    move: (min: number, way: number) =>
-      Math.round(min * (1 + way * defaultStepShare)),
+    move: (min: number, way: number, stepShare: number) =>
+      Math.round(min * (1 + way * stepShare)),
   },
   bedrooms: {
     missing: "No pediste dormitorios. Dinos cuántos.",
@@ -70,7 +73,12 @@ const minimums = {
   },
 };
 
-function changeMinimum(needs: Needs, need: Minimum, change: NeedChange): Step {
+function changeMinimum(
+  needs: Needs,
+  need: Minimum,
+  change: NeedChange,
+  stepShare: number,
+): Step {
   if (change.action === "remove")
     return { needs: { ...needs, [need]: undefined } };
   const stated = needs[need];
@@ -81,7 +89,9 @@ function changeMinimum(needs: Needs, need: Minimum, change: NeedChange): Step {
   if (way) {
     min =
       stated &&
-      (value === null ? move(stated.min, way) : stated.min + way * value);
+      (value === null
+        ? move(stated.min, way, stepShare)
+        : stated.min + way * value);
   }
   if (min === undefined) return { needs, note: missing };
   if (min < 1) return { needs, note: lowest };
@@ -134,15 +144,16 @@ function applyChange(
   needs: Needs,
   change: NeedChange,
   covered: District[],
+  stepShare: number,
 ): Step {
   switch (change.need) {
     case "budget":
-      return changeBudget(needs, change);
+      return changeBudget(needs, change, stepShare);
     case "districts":
       return changeDistricts(needs, change, covered);
     case "areaM2":
     case "bedrooms":
-      return changeMinimum(needs, change.need, change);
+      return changeMinimum(needs, change.need, change, stepShare);
     default:
       return changeFeature(needs, change.need, change);
   }
@@ -161,10 +172,11 @@ export function applyRequest(
   needs: Needs,
   request: AdjustRequest,
   covered: District[],
+  stepShare: number,
 ): { needs: Needs; notes: string[] } {
   const applied = request.changes.reduce<{ needs: Needs; notes: string[] }>(
     (done, change) => {
-      const step = applyChange(done.needs, change, covered);
+      const step = applyChange(done.needs, change, covered, stepShare);
       const notes = step.note ? [...done.notes, step.note] : done.notes;
       return { needs: step.needs, notes };
     },

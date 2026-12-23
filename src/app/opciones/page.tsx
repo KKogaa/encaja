@@ -5,6 +5,7 @@ import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
 import { saveNeedsAction } from "@/modules/needs/actions";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
   explainShortlistAction,
   readAdjustmentAction,
@@ -52,6 +53,7 @@ export default async function ShortlistPage() {
         adjuster={{
           read: readAdjustmentAction,
           maxTextLength: readingConfig().maxTextLength,
+          ...adjustConfig(),
         }}
       />
     </main>

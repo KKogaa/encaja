@@ -31,6 +31,7 @@ function apply(request: Partial<AdjustRequest>, from = needs) {
     from,
     { changes: [], near: [], other: [], ...request },
     districts,
+    0.1,
   );
 }
 

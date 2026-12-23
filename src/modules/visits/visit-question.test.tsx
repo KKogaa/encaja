@@ -41,7 +41,7 @@ function open(account?: {
       districts={districts}
       rate={null}
       explain={explain}
-      adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+      adjuster={{ read: vi.fn(), maxTextLength: 600, stepShare: 0.1 }}
     />,
   );
 }
@@ -162,7 +162,7 @@ describe("the visit question", () => {
       <Shortlist
         {...props}
         explain={first}
-        adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+        adjuster={{ read: vi.fn(), maxTextLength: 600, stepShare: 0.1 }}
       />,
     );
 
@@ -170,7 +170,7 @@ describe("the visit question", () => {
       <Shortlist
         {...props}
         explain={refreshed}
-        adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+        adjuster={{ read: vi.fn(), maxTextLength: 600, stepShare: 0.1 }}
       />,
     );
     await screen.findByText("Ver detalles");

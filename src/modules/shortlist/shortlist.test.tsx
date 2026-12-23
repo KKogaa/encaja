@@ -47,7 +47,7 @@ function open(exchangeRate: typeof rate | null = rate) {
       districts={districts}
       rate={exchangeRate}
       explain={explain}
-      adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+      adjuster={{ read: vi.fn(), maxTextLength: 600, stepShare: 0.1 }}
     />,
   );
 }
@@ -117,7 +117,7 @@ describe("Shortlist", () => {
         districts={districts}
         rate={rate}
         explain={explain}
-        adjuster={{ read: vi.fn(), maxTextLength: 600 }}
+        adjuster={{ read: vi.fn(), maxTextLength: 600, stepShare: 0.1 }}
       />,
     );
 

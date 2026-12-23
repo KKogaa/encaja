@@ -27,4 +27,5 @@ export type AdjustReading =
 export type Adjuster = {
   read: (input: { text: string }) => Promise<AdjustReading>;
   maxTextLength: number;
+  stepShare: number;
 };

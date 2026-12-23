@@ -55,7 +55,8 @@ Create an account in the [Claude Console](https://platform.claude.com) and set a
 Vercel Firewall rule on `POST /necesidades`, `POST /avisos` and `POST /opciones`) too. Then add the key to Vercel as `ANTHROPIC_API_KEY`,
 marked sensitive. Optional variables, with their defaults: `AI_READ_MODEL` (`claude-haiku-5-5`), `AI_READ_TIMEOUT_MS`
 (15000), `AI_READ_MAX_RETRIES` (1), `AI_READ_MAX_TOKENS` (4096), `AI_READ_MAX_TEXT_LENGTH` (600
-characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a listing). For the shortlist:
+characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a listing). `ADJUST_STEP_SHARE`
+(0.1) is how far "más" or "menos" without a number moves the budget or area. For the shortlist:
 `AI_EXPLAIN_MODEL` (`claude-sonnet-5-6`), `AI_EXPLAIN_EFFORT` (`low`, `medium` or `high`; `low`),
 `AI_EXPLAIN_TIMEOUT_MS` (10000), `AI_EXPLAIN_MAX_RETRIES` (0) and `AI_EXPLAIN_MAX_TOKENS` (4096, thinking
 included).

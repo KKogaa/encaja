@@ -13,7 +13,7 @@ const needs: Needs = {
 const districts = [{ slug: "lince", name: "Lince" }];
 const read = vi.fn<() => Promise<AdjustReading>>();
 const explain = async () => [];
-const adjuster = { read, maxTextLength: 600 };
+const adjuster = { read, maxTextLength: 600, stepShare: 0.1 };
 
 function home(amount: number, areaM2: number): Listing {
   return {
