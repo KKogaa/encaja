@@ -23,3 +23,16 @@ model Search {
 
   @@map("searches")
 }
+
+model Listing {
+  id         String   @id @default(cuid())
+  ownerId    String
+  facts      Json
+  source     String
+  permission String
+  sourceUrl  String?
+  createdAt  DateTime @default(now())
+
+  @@index([ownerId])
+  @@map("listings")
+}

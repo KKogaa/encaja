@@ -11,6 +11,7 @@ describe("DeleteAccount", () => {
     vi.restoreAllMocks();
     window.localStorage.clear();
     window.localStorage.setItem("encaja:needs:v1", "{}");
+    window.localStorage.setItem("encaja:listings:v1", "[]");
   });
 
   it("deletes nothing until the renter confirms", () => {
@@ -45,6 +46,6 @@ describe("DeleteAccount", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "No pudimos",
     );
-    expect(window.localStorage.length).toBe(1);
+    expect(window.localStorage.length).toBe(2);
   });
 });

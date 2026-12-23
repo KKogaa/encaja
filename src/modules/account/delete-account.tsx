@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { forgetStoredListings } from "@/modules/listings/storage";
 import { forgetStoredNeeds } from "@/modules/needs/storage";
 
 const primary = "w-full rounded px-4 py-3 font-semibold";
@@ -21,6 +22,7 @@ export function DeleteAccount({
     try {
       await deleteAccount();
       forgetStoredNeeds();
+      forgetStoredListings();
       setStep("deleted");
     } catch (error) {
       console.warn("Account cannot be deleted", error);

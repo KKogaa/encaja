@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { District } from "@/modules/districts/schema";
 import {
   currencyLabels,
@@ -88,6 +89,9 @@ export function NeedsSummary({
       >
         Editar
       </button>
+      <Link href="/avisos" className="block py-2 text-center underline">
+        Agregar un aviso
+      </Link>
     </section>
   );
 }
