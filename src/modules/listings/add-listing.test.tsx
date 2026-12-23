@@ -242,6 +242,7 @@ describe("AddListing", () => {
 
     expect(screen.getByRole("status").textContent).toBe("Guardado.");
     expect(savedTitles()).toEqual(["Lince · S/ 2,200"]);
+    expect(screen.queryByText(/Corregido por ti/)).toBeNull();
     expect(stored()).toEqual([
       {
         facts: {

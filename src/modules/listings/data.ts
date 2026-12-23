@@ -33,7 +33,6 @@ export async function getOwnListings(ownerId: string): Promise<SavedListing[]> {
   return rows.map((row) => ({ id: row.id, ...toListing(row) }));
 }
 
-/** False when the owner has no listing with that id. */
 export async function correctOwnListing(
   ownerId: string,
   { id, facts }: Correction,

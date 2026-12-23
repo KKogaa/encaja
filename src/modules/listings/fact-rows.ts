@@ -13,7 +13,6 @@ const factNames: Record<FactKey, string> = {
   district: "distrito",
 };
 
-/** Names the corrected facts. A typed listing needs no note: all of it is. */
 export function providedNote({
   source,
   providedByRenter,

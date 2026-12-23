@@ -51,7 +51,6 @@ export function FactsForm({
   submitLabel: string;
   saving?: boolean;
   message?: ReactNode;
-  /** A reason to refuse facts that are valid one by one. */
   check: (facts: Facts) => string | undefined;
   onSubmit: (facts: Facts) => void;
   onCancel: () => void;

@@ -8,7 +8,6 @@ const nothingStated: Facts = {
   district: null,
 };
 
-/** Replaces the facts and records which ones the renter changed. */
 export function correctFacts(listing: Listing, facts: Facts): Listing {
   const providedByRenter = factKeySchema.options.filter(
     (key) =>

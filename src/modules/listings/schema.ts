@@ -37,7 +37,6 @@ export const factKeySchema = factsSchema.keyof();
 export const listingSchema = z
   .object({
     facts: factsSchema,
-    /** The facts the renter typed or corrected; the rest were read from the text. */
     providedByRenter: z.array(factKeySchema).default([]),
     source: z.object({
       kind: z.enum(["pasted", "manual"]),

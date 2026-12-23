@@ -20,7 +20,7 @@ import {
   listingsIn,
   parseStoredListings,
   readStoredListings,
-  replaceStoredListing,
+  replaceStoredListingIfUnchanged,
   storeListing,
 } from "./storage";
 
@@ -32,7 +32,6 @@ export type AccountListings = {
   correct: (correction: Correction) => Promise<void>;
 };
 
-/** What the facts form is open for: a new listing, the one just read, or a saved one. */
 type Target = { position: number; listing: Listing; id?: string };
 type Editing = "new" | "draft" | Target;
 
@@ -109,7 +108,7 @@ function Workspace({
     facts: Facts,
   ): boolean {
     const after = correctFacts(listing, facts);
-    const listings = replaceStoredListing(position, listing, after);
+    const listings = replaceStoredListingIfUnchanged(position, listing, after);
     setNotice(listings ? "saved" : "not_saved");
     if (listings) setInBrowser(listings);
     return listings !== undefined;

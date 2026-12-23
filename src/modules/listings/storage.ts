@@ -28,8 +28,7 @@ export function storeListing(listing: Listing): Listing[] | undefined {
   return store(storageKey, listings) ? listings : undefined;
 }
 
-/** Fails when another tab has changed or moved the listing in the meantime. */
-export function replaceStoredListing(
+export function replaceStoredListingIfUnchanged(
   position: number,
   before: Listing,
   after: Listing,

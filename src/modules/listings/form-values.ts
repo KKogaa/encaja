@@ -11,18 +11,18 @@ export type FormValues = {
   district: string;
 };
 
-/** A dot marks decimals; commas are only accepted between thousands. */
-const numberPattern = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
+const dotDecimalPattern = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
 
-/** Empty is unknown; anything that is not a number fails validation. */
-function toNumber(text: string): number | null {
+function toNumberOrNaN(text: string): number | null {
   const typed = text.trim();
   if (!typed) return null;
-  return numberPattern.test(typed) ? Number(typed.replaceAll(",", "")) : NaN;
+  return dotDecimalPattern.test(typed)
+    ? Number(typed.replaceAll(",", ""))
+    : NaN;
 }
 
 function toMoney(text: string, currency: "" | Currency) {
-  const amount = toNumber(text);
+  const amount = toNumberOrNaN(text);
   return amount === null ? null : { amount, currency: currency || null };
 }
 
@@ -35,8 +35,8 @@ export function parseFormValues(
       values.maintenanceCurrency === "included"
         ? "included"
         : toMoney(values.maintenance, values.maintenanceCurrency),
-    areaM2: toNumber(values.areaM2),
-    bedrooms: toNumber(values.bedrooms),
+    areaM2: toNumberOrNaN(values.areaM2),
+    bedrooms: toNumberOrNaN(values.bedrooms),
     district: values.district || null,
   });
   return parsed.success
