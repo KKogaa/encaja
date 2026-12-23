@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
 import {
   correctListingAction,
+  mergeListingAction,
   readListingAction,
   saveListingsAction,
 } from "@/modules/listings/actions";
@@ -20,6 +21,7 @@ export default async function ListingsPage() {
     listings: await getOwnListings(user.id),
     save: saveListingsAction,
     correct: correctListingAction,
+    merge: mergeListingAction,
   };
   const districts = (await listDistricts()).map(({ name }) => name);
 
