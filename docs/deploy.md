@@ -44,6 +44,9 @@ Without these keys, private features deny access and public pages work.
    deleted on `/cuenta`, which removes our rows too; deleting one in Clerk alone leaves them behind.
 4. Redeploy.
 
+A verified account receives `CREDITS_STARTING` credits once (optional, 3). Changing it doesn't affect
+accounts that already received theirs.
+
 ### 4. Anthropic
 
 Reads needs that renters write in their own words, and the text of listings they paste. Without a key,

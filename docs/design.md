@@ -48,6 +48,8 @@ today; **not built** names the story that adds them. The story that builds a scr
   home that moved says where it was. Proximity and anything no listing states gets "no podemos juzgar".
 - **Order:** fewest must-haves to confirm, most nice-to-haves met, fewest nice-to-haves broken, complete
   cost before incomplete, lowest monthly cost.
+- **Paying:** in an account, one button with its cost shows the homes. It stays paid for those needs, with 3
+  free adjustments. Signed out, it is free.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
 ### Why a home fits: built, inside `/opciones`
@@ -65,10 +67,11 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Matters most:** what is different between 2 to 5 homes, picked from every saved listing. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
+- **Paying:** in an account, the button says its cost. The same homes stay paid.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner.
 
-### Credits: not built (#23, #24, #25)
+### Credits: spending built, inside `/opciones`, `/comparar` and `/cuenta`; buying and history not built (#24, #25)
 
 - **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
   taxes. A pending or failed payment comes first.
@@ -77,7 +80,7 @@ today; **not built** names the story that adds them. The story that builds a scr
 
 ### Account: built, `/cuenta`
 
-- **Matters most:** deleting your account and data, with a clear confirmation.
+- **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
 - **Leave out:** a profile, statistics, settings nobody asked for.
 
 ## Rules

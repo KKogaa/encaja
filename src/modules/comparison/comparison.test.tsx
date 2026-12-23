@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
-import { Comparison } from "./comparison";
+import { compareHomes } from "./compare-homes";
+import { Comparison, type Account } from "./comparison";
 
 const needs: Needs = {
   budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
@@ -133,25 +134,92 @@ describe("Comparison", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("compares the account's listings instead of the browser's", () => {
-    window.localStorage.setItem("encaja:listings:v1", JSON.stringify([home()]));
-    render(
-      <Comparison
-        account={{
-          needs: { status: "saved", needs },
-          listings: [
-            { id: "a", ...home() },
-            { id: "b", ...home({ district: "Ate" }) },
-          ],
-        }}
-        districts={districts}
-        rate={rate}
-      />,
-    );
-    compare();
+  describe("in an account", () => {
+    const listings = [
+      { id: "a", ...home() },
+      { id: "b", ...home({ district: "Ate" }) },
+    ];
+    const request = vi.fn<Account["compare"]>();
 
-    expect(
-      screen.getAllByRole("columnheader").map((cell) => cell.textContent),
-    ).toEqual(["Ate", "Lince"]);
+    function openAccount(credits: { balance: number; paid?: string[] }) {
+      render(
+        <Comparison
+          account={{
+            needs: { status: "saved", needs },
+            listings,
+            credits: {
+              freeRefinements: 0,
+              refinementsPerCredit: 0,
+              paid: [],
+              ...credits,
+            },
+            compare: request,
+          }}
+          districts={districts}
+          rate={rate}
+        />,
+      );
+    }
+
+    function pick() {
+      screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
+    }
+
+    beforeEach(() => {
+      request.mockReset();
+      request.mockResolvedValue({
+        status: "delivered",
+        result: compareHomes({ needs, listings, districts, rate }, ["a", "b"]),
+      });
+    });
+
+    it("shows the cost, then the account's homes instead of the browser's", async () => {
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify([home()]),
+      );
+      openAccount({ balance: 2 });
+      expect(screen.getByText("Te quedan 2 créditos.")).toBeTruthy();
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      const headers = await screen.findAllByRole("columnheader");
+      expect(headers.map((cell) => cell.textContent)).toEqual(["Ate", "Lince"]);
+      expect(request).toHaveBeenCalledExactlyOnceWith({
+        ids: ["b", "a"],
+        pay: true,
+      });
+    });
+
+    it("opens a comparison already paid for without credits", async () => {
+      openAccount({ balance: 0, paid: ["a,b"] });
+      expect(
+        screen.getByText("No tienes créditos. Aún no se pueden comprar."),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      ).toHaveProperty("disabled", true);
+      pick();
+      fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+      await screen.findByRole("table");
+      expect(request).toHaveBeenCalledWith({ ids: ["b", "a"], pay: false });
+    });
+
+    it("says that a failure is not charged twice", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      request.mockRejectedValue(new Error("offline"));
+      openAccount({ balance: 1 });
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "No se pudo. Inténtalo otra vez: no pagarás dos veces.",
+      );
+    });
   });
 });

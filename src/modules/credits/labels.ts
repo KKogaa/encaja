@@ -1,0 +1,28 @@
+import { resultPrice, type Refusal } from "./schema";
+
+export function creditCount(amount: number): string {
+  return amount === 1 ? "1 crédito" : `${amount} créditos`;
+}
+
+export function refinementCount(amount: number): string {
+  return amount === 1 ? "1 ajuste" : `${amount} ajustes`;
+}
+
+export const noCredits = "No tienes créditos. Aún no se pueden comprar.";
+
+export function balanceText(balance: number): string {
+  if (balance < resultPrice) return noCredits;
+  return `${balance === 1 ? "Te queda" : "Te quedan"} ${creditCount(balance)}.`;
+}
+
+export function priced(action: string): string {
+  return `${action} (${creditCount(resultPrice)})`;
+}
+
+export const refusals: Record<Refusal, string> = {
+  needs_credit: `Esto cuesta ${creditCount(resultPrice)}. Actualiza la página.`,
+  no_credits: noCredits,
+  busy: "Tienes otro pedido en curso. Inténtalo en un momento.",
+};
+
+export const failed = "No se pudo. Inténtalo otra vez: no pagarás dos veces.";

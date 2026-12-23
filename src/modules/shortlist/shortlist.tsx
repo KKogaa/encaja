@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
+import { creditCount, refinementCount } from "@/modules/credits/labels";
+import { resultPrice, type Credits } from "@/modules/credits/schema";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { SavedListing } from "@/modules/listings/schema";
@@ -34,6 +36,7 @@ import { byImportance } from "./explain-match";
 import { needLabels } from "./labels";
 import { MatchItem } from "./match-item";
 import { NeedsMissing, NextStep } from "./needs-gate";
+import { Offer, type OpenShortlist } from "./offer";
 import { RateNote } from "./rate-note";
 import { rankListings } from "./rank-listings";
 import {
@@ -54,7 +57,6 @@ type Setup = {
   rate: ExchangeRate | null;
   explain: Explain;
   adjuster: Adjuster;
-  shared?: SharedHome[];
 };
 type SaveNeeds = (needs: Needs) => Promise<void>;
 type Answers = {
@@ -153,12 +155,14 @@ function Result({
   currency,
   explain,
   answers,
+  charges,
 }: {
   result: ShortlistResult["result"];
   previous: Match[] | undefined;
   currency: Currency;
   explain: Explain;
   answers: Answers;
+  charges: boolean;
 }) {
   switch (result.status) {
     case "no_listings":
@@ -177,6 +181,7 @@ function Result({
               Lo que más descartó: {needLabels[result.need]} ({result.excluded}{" "}
               de {result.total}).
             </p>
+            {charges && <p>Si nada encaja, no pagas.</p>}
           </div>
           <NextStep href="/necesidades" label="Cambiar mis necesidades" />
         </>
@@ -194,13 +199,19 @@ function Result({
   }
 }
 
-function matchesOf({ result }: ShortlistResult): Match[] {
-  return result.status === "ranked" ? result.matches : [];
+function matchesOf(shortlist: ShortlistResult | undefined): Match[] {
+  return shortlist?.result.status === "ranked" ? shortlist.result.matches : [];
+}
+
+function adjustingCost({ freeRefinements }: Credits): string {
+  return freeRefinements > 0
+    ? `${freeRefinements === 1 ? "Te queda" : "Te quedan"} ${refinementCount(freeRefinements)} gratis.`
+    : `Tras ajustar, ver el resultado cuesta ${creditCount(resultPrice)}.`;
 }
 
 function whyDropped(
   match: Match,
-  setup: Parameters<typeof rankListings>[0],
+  setup: Omit<Parameters<typeof rankListings>[0], "listings">,
 ): string {
   const { result } = rankListings({ ...setup, listings: [match.listing] });
   return result.status === "nothing_fits"
@@ -211,8 +222,9 @@ function whyDropped(
 function Ranked({
   needs: saved,
   saveNeeds,
-  listings,
-  shared = [],
+  shortlistFor,
+  hasOwnListings,
+  payment,
   districts,
   rate,
   explain,
@@ -221,21 +233,28 @@ function Ranked({
 }: Setup & {
   needs: Needs;
   saveNeeds: SaveNeeds;
-  listings: SavedListing[];
+  shortlistFor: (needs: Needs) => ShortlistResult | undefined;
+  hasOwnListings: boolean;
+  payment?: Payment;
   answers: Answers;
 }) {
   const [needs, setNeeds] = useState(saved);
-  const [last, setLast] = useState<{ before: Needs; notes: string[] }>();
+  const [last, setLast] = useState<{
+    before: Needs;
+    matches: Match[];
+    notes: string[];
+  }>();
   const latest = useRef(needs);
-  const candidates = [...listings, ...shared];
-  const setup = { needs, listings: candidates, districts, rate };
-  const shortlist = rankListings(setup);
+  const shortlist = shortlistFor(needs);
   const matches = matchesOf(shortlist);
+  const shown = useRef(matches);
+  useEffect(() => {
+    shown.current = matches;
+  });
+  const hasHomes =
+    shortlist !== undefined && shortlist.result.status !== "no_listings";
   const changed = last ? changedNeeds(last.before, needs, districts) : [];
-  const previous =
-    last && changed.length > 0
-      ? matchesOf(rankListings({ ...setup, needs: last.before }))
-      : undefined;
+  const previous = shortlist && changed.length > 0 ? last?.matches : undefined;
   const dropped = (previous ?? []).filter(
     (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
   );
@@ -250,12 +269,13 @@ function Ranked({
   async function apply(request: AdjustRequest) {
     // The renter may have undone a change while this request was being read.
     const before = latest.current;
+    const matches = shown.current;
     const next = applyRequest(before, request, districts, adjuster.stepShare);
     if (changedNeeds(before, next.needs, districts).length > 0)
       await saveNeeds(next.needs);
     latest.current = next.needs;
     setNeeds(next.needs);
-    setLast({ before, notes: next.notes });
+    setLast({ before, matches, notes: next.notes });
   }
 
   async function undo(before: Needs) {
@@ -267,32 +287,44 @@ function Ranked({
 
   return (
     <div className="space-y-4">
-      {candidates.length > 0 && (
-        <AdjustForm adjuster={adjuster} apply={apply} />
+      {hasHomes && (
+        <AdjustForm
+          adjuster={adjuster}
+          cost={payment && adjustingCost(payment.credits)}
+          apply={apply}
+        />
       )}
       {last && (
         <AdjustmentSummary
           changed={changed}
           notes={last.notes}
-          dropped={dropped.map((home) => whyDropped(home, setup))}
+          dropped={dropped.map((home) =>
+            whyDropped(home, { needs, districts, rate }),
+          )}
           sameOrder={sameOrder}
           undo={() => undo(last.before)}
         />
       )}
-      <RateNote rate={shortlist.rate} />
-      <Result
-        result={shortlist.result}
-        previous={previous}
-        currency={needs.budget.currency}
-        explain={explain}
-        answers={answers}
-      />
-      {listings.length > 0 && (
+      {payment && !shortlist && <Offer {...payment} />}
+      {shortlist && (
+        <>
+          <RateNote rate={shortlist.rate} />
+          <Result
+            result={shortlist.result}
+            previous={previous}
+            currency={needs.budget.currency}
+            explain={explain}
+            answers={answers}
+            charges={payment !== undefined}
+          />
+        </>
+      )}
+      {hasOwnListings && (
         <Link href="/comparar" className="block py-2 text-center underline">
           Comparar avisos
         </Link>
       )}
-      {listings.length === 0 && shared.length > 0 && (
+      {!hasOwnListings && hasHomes && (
         <Link href="/avisos" className="block py-2 text-center underline">
           Agregar un aviso
         </Link>
@@ -303,27 +335,35 @@ function Ranked({
 
 function FromStored({
   needs,
-  listings,
+  listings: stored,
+  shared,
   ...setup
 }: Setup & {
   needs: StoredNeeds;
   saveNeeds: SaveNeeds;
   listings: Stored<SavedListing[]>;
+  shared: SharedHome[];
   answers: Answers;
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
-  if (listings.status === "unreadable")
+  if (stored.status === "unreadable")
     return <p role="alert">No pudimos leer los avisos de este navegador.</p>;
+  const { districts, rate } = setup;
+  const own = stored.status === "saved" ? stored.value : [];
+  const listings = [...own, ...shared];
   return (
     <Ranked
       {...setup}
       needs={needs.needs}
-      listings={listings.status === "saved" ? listings.value : []}
+      shortlistFor={(needs) =>
+        rankListings({ needs, listings, districts, rate })
+      }
+      hasOwnListings={own.length > 0}
     />
   );
 }
 
-function FromBrowser(setup: Setup) {
+function FromBrowser(setup: Setup & { shared: SharedHome[] }) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
     readStoredText,
@@ -352,25 +392,32 @@ function FromBrowser(setup: Setup) {
   );
 }
 
-type Account = {
+type Payment = { credits: Credits; open: OpenShortlist };
+type Account = Payment & {
   needs: StoredNeeds;
   saveNeeds: SaveNeeds;
-  listings: SavedListing[];
+  hasOwnListings: boolean;
+  shortlist: ShortlistResult | undefined;
   visits: Visits;
   saveVisit: (answer: VisitAnswer) => Promise<void>;
 };
 
 export function Shortlist({
   account,
+  shared = [],
   ...setup
-}: Setup & { account?: Account }) {
-  if (!account) return <FromBrowser {...setup} />;
+}: Setup & { account?: Account; shared?: SharedHome[] }) {
+  if (!account) return <FromBrowser {...setup} shared={shared} />;
+  const { needs, credits, open } = account;
+  if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   return (
-    <FromStored
+    <Ranked
       {...setup}
-      needs={account.needs}
+      needs={needs.needs}
       saveNeeds={account.saveNeeds}
-      listings={{ status: "saved", value: account.listings }}
+      shortlistFor={() => account.shortlist}
+      hasOwnListings={account.hasOwnListings}
+      payment={{ credits, open }}
       answers={{
         saved: account.visits,
         save: (listingId, visit) => account.saveVisit({ listingId, ...visit }),

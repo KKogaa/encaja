@@ -29,6 +29,15 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
+export async function hasVerifiedEmail(id: string): Promise<boolean> {
+  if (!isClerkConfigured()) return true;
+  const client = await clerkClient();
+  const { emailAddresses } = await client.users.getUser(id);
+  return emailAddresses.some(
+    ({ verification }) => verification?.status === "verified",
+  );
+}
+
 /** Removes the sign-in account. Without Clerk there is none to remove. */
 export async function deleteSignInAccount(id: string): Promise<void> {
   if (!isClerkConfigured()) return;

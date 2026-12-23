@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { compareAction } from "@/modules/comparison/actions";
 import { Comparison } from "@/modules/comparison/comparison";
+import { getCredits } from "@/modules/credits/data";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
@@ -10,11 +12,12 @@ import { optionalUser } from "@/server/auth";
 export const metadata: Metadata = { title: "Compara · encaja" };
 
 async function ownData(ownerId: string) {
-  const [needs, listings] = await Promise.all([
+  const [needs, listings, credits] = await Promise.all([
     getOwnNeeds(ownerId),
     getOwnListings(ownerId),
+    getCredits(ownerId, "comparison"),
   ]);
-  return { needs, listings };
+  return { needs, listings, credits, compare: compareAction };
 }
 
 export default async function ComparePage() {

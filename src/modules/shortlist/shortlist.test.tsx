@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import type { Explanation, Importance } from "./schema";
+import { rankListings } from "./rank-listings";
 import { Shortlist } from "./shortlist";
 
 const needs: Needs = {
@@ -110,7 +111,20 @@ describe("Shortlist", () => {
         account={{
           needs: { status: "saved", needs },
           saveNeeds: vi.fn(),
-          listings: [{ id: "one", ...home({ rent }) }],
+          hasOwnListings: true,
+          shortlist: rankListings({
+            needs,
+            listings: [{ id: "one", ...home({ rent }) }],
+            districts,
+            rate,
+          }),
+          credits: {
+            balance: 0,
+            freeRefinements: 3,
+            refinementsPerCredit: 3,
+            paid: [],
+          },
+          open: vi.fn(),
           visits: {},
           saveVisit: vi.fn(),
         }}

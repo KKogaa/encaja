@@ -5,6 +5,9 @@ import { getDb } from "@/server/db";
 export async function deleteAccountData(ownerId: string): Promise<void> {
   const db = getDb();
   await db.$transaction([
+    db.creditReservation.deleteMany({ where: { ownerId } }),
+    db.creditResult.deleteMany({ where: { ownerId } }),
+    db.creditEntry.deleteMany({ where: { ownerId } }),
     db.visit.deleteMany({ where: { ownerId } }),
     db.search.deleteMany({ where: { ownerId } }),
     db.listing.deleteMany({ where: { ownerId } }),
