@@ -12,9 +12,11 @@ const errors: Partial<Record<Status, string>> = {
 
 export function AdjustForm({
   adjuster: { read, maxTextLength },
+  cost,
   apply,
 }: {
   adjuster: Adjuster;
+  cost?: string;
   apply: (request: AdjustRequest) => Promise<void>;
 }) {
   const [text, setText] = useState("");
@@ -64,7 +66,7 @@ export function AdjustForm({
         </button>
       </div>
       <p id="adjustment-hint" className="text-sm">
-        Una IA en EE. UU. leerá tu texto.
+        {cost} Una IA en EE. UU. leerá tu texto.
       </p>
       {error && <p role="alert">{error}</p>}
     </form>

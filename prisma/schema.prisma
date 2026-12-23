@@ -80,6 +80,41 @@ model SharedListing {
   @@map("shared_listings")
 }
 
+model CreditEntry {
+  id        String         @id @default(cuid())
+  ownerId   String
+  key       String
+  amount    Int
+  createdAt DateTime       @default(now())
+  results   CreditResult[]
+
+  @@unique([ownerId, key])
+  @@map("credit_entries")
+}
+
+model CreditResult {
+  id        String      @id @default(cuid())
+  ownerId   String
+  kind      String
+  request   String
+  entryId   String
+  entry     CreditEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([ownerId, kind, request])
+  @@index([entryId])
+  @@map("credit_results")
+}
+
+model CreditReservation {
+  id        String   @id @default(cuid())
+  ownerId   String
+  expiresAt DateTime
+
+  @@index([ownerId])
+  @@map("credit_reservations")
+}
+
 model ExchangeRate {
   date           DateTime @id @db.Date
   solesPerDollar Decimal  @db.Decimal(8, 4)

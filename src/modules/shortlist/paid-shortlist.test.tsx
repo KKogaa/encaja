@@ -1,0 +1,175 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Credits } from "@/modules/credits/schema";
+import type { SavedListing } from "@/modules/listings/schema";
+import type { Needs } from "@/modules/needs/schema";
+import type { AdjustReading } from "./adjust-request";
+import type { OpenShortlist } from "./offer";
+import { rankListings } from "./rank-listings";
+import type { ShortlistResult } from "./schema";
+import { Shortlist } from "./shortlist";
+
+const needs: Needs = {
+  budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+const districts = [{ slug: "lince", name: "Lince" }];
+const open = vi.fn<OpenShortlist>();
+const read = vi.fn<() => Promise<AdjustReading>>();
+const explain = async () => [];
+
+function home(amount: number): SavedListing {
+  return {
+    id: `home-${amount}`,
+    facts: {
+      rent: { amount, currency: "PEN" },
+      maintenance: "included",
+      areaM2: 60,
+      bedrooms: 2,
+      district: "Lince",
+    },
+    providedByRenter: [],
+    source: { kind: "pasted", permission: "none", url: null },
+  };
+}
+
+function ranked(...amounts: number[]) {
+  return rankListings({
+    needs,
+    listings: amounts.map(home),
+    districts,
+    rate: null,
+  });
+}
+
+function page(
+  credits: Partial<Credits>,
+  shortlist?: ShortlistResult,
+  saved = needs,
+) {
+  return (
+    <Shortlist
+      account={{
+        needs: { status: "saved", needs: saved },
+        saveNeeds: async () => {},
+        hasOwnListings: true,
+        shortlist,
+        credits: {
+          balance: 0,
+          freeRefinements: 0,
+          refinementsPerCredit: 3,
+          paid: [],
+          ...credits,
+        },
+        open,
+        visits: {},
+        saveVisit: async () => {},
+      }}
+      districts={districts}
+      rate={null}
+      explain={explain}
+      adjuster={{ read, maxTextLength: 600, stepShare: 0.1 }}
+    />
+  );
+}
+
+describe("Shortlist paid with credits", () => {
+  beforeEach(() => {
+    open.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  it("shows the cost and the balance before spending", () => {
+    open.mockResolvedValue("delivered");
+    render(page({ balance: 3 }));
+    expect(
+      screen.getByText("Incluye 3 ajustes. Te quedan 3 créditos."),
+    ).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    );
+
+    expect(open).toHaveBeenCalledExactlyOnceWith({ pay: true });
+  });
+
+  it("opens a free refinement without agreeing to pay", () => {
+    open.mockResolvedValue("delivered");
+    render(page({ freeRefinements: 1 }));
+    expect(screen.getByText("Gratis: te queda 1 ajuste.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+
+    expect(open).toHaveBeenCalledExactlyOnceWith({ pay: false });
+  });
+
+  it("says plainly when there are no credits", () => {
+    render(page({}));
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "No tienes créditos. Aún no se pueden comprar.",
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("says that nothing is paid when nothing fits", () => {
+    render(page({ balance: 1 }, ranked(9000)));
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "Si nada encaja, no pagas.",
+    );
+  });
+
+  it.each([
+    ["busy", async () => "busy" as const, /Tienes otro pedido en curso/],
+    ["failed", () => Promise.reject(new Error("offline")), /no pagarás dos/],
+  ])("explains a %s request", async (_, answer, message) => {
+    open.mockImplementation(answer);
+    render(page({ balance: 1 }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toMatch(message);
+  });
+
+  it("shows what changed and the cost when the free adjustments are used", async () => {
+    read.mockResolvedValue({
+      status: "read",
+      request: {
+        changes: [
+          {
+            need: "budget",
+            action: "lower",
+            value: null,
+            currency: null,
+            priority: null,
+            districts: [],
+          },
+        ],
+        near: [],
+        other: [],
+      },
+    });
+    const { rerender } = render(page({ balance: 2 }, ranked(2000, 2900)));
+    expect(
+      screen.getByText(/Tras ajustar, ver el resultado cuesta 1 crédito/),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "más barato" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    const summary = await screen.findByRole("status", { name: "Qué cambió" });
+
+    rerender(page({ balance: 2 }));
+
+    expect(summary.textContent).toContain("S/ 2,700");
+    expect(summary.textContent).not.toContain("Salieron de la lista");
+    expect(screen.getByRole("button", { name: "Deshacer" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    ).toBeTruthy();
+  });
+});

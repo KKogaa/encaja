@@ -4,15 +4,17 @@ import type { Listing } from "@/modules/listings/schema";
 import { saveSearch } from "@/modules/needs/data";
 import type { Needs } from "@/modules/needs/schema";
 import { getDb } from "@/server/db";
+import { deliverResult, getBalance } from "@/modules/credits/data";
 import { deleteAccountAction } from "./actions";
 
-const { clerkAuth, deleteUser } = vi.hoisted(() => ({
+const { clerkAuth, deleteUser, getUser } = vi.hoisted(() => ({
   clerkAuth: vi.fn(),
   deleteUser: vi.fn(),
+  getUser: vi.fn(),
 }));
 vi.mock("@clerk/nextjs/server", () => ({
   auth: clerkAuth,
-  clerkClient: async () => ({ users: { deleteUser } }),
+  clerkClient: async () => ({ users: { deleteUser, getUser } }),
 }));
 
 const needs: Needs = {
@@ -38,6 +40,20 @@ function signIn(userId: string | null) {
   clerkAuth.mockResolvedValue({ userId });
 }
 
+async function useCredits(ownerId: string) {
+  getUser.mockResolvedValue({
+    emailAddresses: [{ verification: { status: "verified" } }],
+  });
+  await deliverResult(
+    ownerId,
+    { kind: "shortlist", request: "a", pay: true },
+    async () => "a",
+  );
+  await getDb().creditReservation.create({
+    data: { ownerId, expiresAt: new Date() },
+  });
+}
+
 async function remainingOwners() {
   const rows = await getDb().search.findMany({
     where: { ownerId: { in: owners } },
@@ -53,6 +69,12 @@ describe("deleteAccountAction", () => {
     vi.resetAllMocks();
     await getDb().search.deleteMany({ where: { ownerId: { in: owners } } });
     await getDb().listing.deleteMany({ where: { ownerId: { in: owners } } });
+    await getDb().creditEntry.deleteMany({
+      where: { ownerId: { in: owners } },
+    });
+    await getDb().creditReservation.deleteMany({
+      where: { ownerId: { in: owners } },
+    });
   });
   afterAll(() => getDb().$disconnect());
 
@@ -69,6 +91,20 @@ describe("deleteAccountAction", () => {
     expect(await getOwnListings("delete_me")).toEqual([]);
     expect(await getOwnListings("delete_keep")).toMatchObject([listing]);
     expect(deleteUser).toHaveBeenCalledExactlyOnceWith("delete_me");
+  });
+
+  it("removes only the signed-in renter's credits", async () => {
+    signIn("delete_me");
+    await useCredits("delete_me");
+    await useCredits("delete_keep");
+
+    await deleteAccountAction();
+
+    const where = { ownerId: "delete_me" };
+    expect(await getDb().creditEntry.count({ where })).toBe(0);
+    expect(await getDb().creditResult.count({ where })).toBe(0);
+    expect(await getDb().creditReservation.count({ where })).toBe(0);
+    expect(await getBalance("delete_keep")).toBe(2);
   });
 
   it("removes nothing for a signed-out request", async () => {
@@ -88,6 +124,9 @@ describe("deleteAccountAction", () => {
 
     // A new table here must also be emptied by deleteAccountData.
     expect(tables).toEqual([
+      { table_name: "credit_entries" },
+      { table_name: "credit_reservations" },
+      { table_name: "credit_results" },
       { table_name: "listings" },
       { table_name: "searches" },
       { table_name: "visits" },

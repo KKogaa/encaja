@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { getOwnListings } from "@/modules/listings/data";
-import { saveNeedsAction } from "@/modules/needs/actions";
-import { getOwnNeeds } from "@/modules/needs/data";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
+  adjustShortlistAction,
   explainShortlistAction,
+  openShortlistAction,
   readAdjustmentAction,
 } from "@/modules/shortlist/actions";
+import { getOwnShortlist } from "@/modules/shortlist/own-shortlist";
 import { sharedHome } from "@/modules/shortlist/shared-home";
 import { Shortlist } from "@/modules/shortlist/shortlist";
 import { saveVisitAction } from "@/modules/visits/actions";
@@ -21,15 +21,14 @@ import { readingConfig } from "@/server/ai/reading-config";
 export const metadata: Metadata = { title: "Tus opciones · encaja" };
 
 async function ownData(ownerId: string) {
-  const [needs, listings, visits] = await Promise.all([
-    getOwnNeeds(ownerId),
-    getOwnListings(ownerId),
+  const [own, visits] = await Promise.all([
+    getOwnShortlist(ownerId),
     getOwnVisits(ownerId),
   ]);
   return {
-    needs,
-    saveNeeds: saveNeedsAction,
-    listings,
+    ...own,
+    saveNeeds: adjustShortlistAction,
+    open: openShortlistAction,
     visits,
     saveVisit: saveVisitAction,
   };
@@ -40,7 +39,7 @@ export default async function ShortlistPage() {
   const user = await optionalUser();
   const [account, shared, districts, rate] = await Promise.all([
     user ? ownData(user.id) : undefined,
-    getActiveSharedListings(),
+    user ? [] : getActiveSharedListings(),
     listDistricts(),
     latestExchangeRate(),
   ]);

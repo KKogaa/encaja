@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import type { AdjustReading, AdjustRequest } from "./adjust-request";
+import { rankListings } from "./rank-listings";
 import { Shortlist } from "./shortlist";
 
 const needs: Needs = {
@@ -89,10 +90,23 @@ function openInAccount(saveNeeds: (next: Needs) => Promise<void>) {
       account={{
         needs: { status: "saved", needs },
         saveNeeds,
-        listings: listings.map((listing, position) => ({
-          ...listing,
-          id: `listing-${position}`,
-        })),
+        hasOwnListings: true,
+        shortlist: rankListings({
+          needs,
+          listings: listings.map((listing, position) => ({
+            ...listing,
+            id: `listing-${position}`,
+          })),
+          districts,
+          rate: null,
+        }),
+        credits: {
+          balance: 0,
+          freeRefinements: 3,
+          refinementsPerCredit: 3,
+          paid: [],
+        },
+        open: vi.fn(),
         visits: {},
         saveVisit: async () => {},
       }}

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Listing } from "@/modules/listings/schema";
 import { forgetStoredListings, storeListing } from "@/modules/listings/storage";
 import type { Needs } from "@/modules/needs/schema";
+import { rankListings } from "@/modules/shortlist/rank-listings";
 import { Shortlist } from "@/modules/shortlist/shortlist";
 import type { VisitAnswer, Visits } from "./schema";
 
@@ -23,6 +24,22 @@ const home: Listing = {
   source: { kind: "pasted", permission: "none", url: null },
 };
 const explain = async () => [];
+const paid = {
+  hasOwnListings: true,
+  shortlist: rankListings({
+    needs,
+    listings: [{ id: "one", ...home }],
+    districts,
+    rate: null,
+  }),
+  credits: {
+    balance: 0,
+    freeRefinements: 3,
+    refinementsPerCredit: 3,
+    paid: [],
+  },
+  open: vi.fn(),
+};
 
 function open(account?: {
   visits: Visits;
@@ -34,7 +51,7 @@ function open(account?: {
         account && {
           needs: { status: "saved", needs },
           saveNeeds: vi.fn(),
-          listings: [{ id: "one", ...home }],
+          ...paid,
           ...account,
         }
       }
@@ -151,7 +168,7 @@ describe("the visit question", () => {
     const account = {
       needs: { status: "saved" as const, needs },
       saveNeeds: vi.fn(),
-      listings: [{ id: "one", ...home }],
+      ...paid,
       visits: {},
       saveVisit: vi.fn(),
     };
