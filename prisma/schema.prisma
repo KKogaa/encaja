@@ -51,6 +51,35 @@ model Visit {
   @@map("visits")
 }
 
+/// Someone who shares listings, and what their written permission allows.
+model ListingSource {
+  id             String          @id
+  name           String
+  evidence       String
+  grantedOn      DateTime        @db.Date
+  allowPhotos    Boolean         @default(false)
+  allowPaidUse   Boolean         @default(false)
+  allowAssistant Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  listings       SharedListing[]
+
+  @@map("listing_sources")
+}
+
+/// A listing from a shared file. Every renter may see it; no renter owns it.
+model SharedListing {
+  id         String        @id @default(cuid())
+  sourceId   String
+  source     ListingSource @relation(fields: [sourceId], references: [id])
+  code       String
+  facts      Json
+  sourceUrl  String?
+  importedAt DateTime
+
+  @@unique([sourceId, code])
+  @@map("shared_listings")
+}
+
 model ExchangeRate {
   date           DateTime @id @db.Date
   solesPerDollar Decimal  @db.Decimal(8, 4)

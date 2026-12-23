@@ -1,0 +1,205 @@
+import { z } from "zod";
+import { separateLinks } from "@/modules/listings/links";
+import {
+  factsSchema,
+  sourceUrlSchema,
+  type Facts,
+} from "@/modules/listings/schema";
+import { currencySchema } from "@/modules/needs/schema";
+import { redactContacts } from "@/server/ai/redact";
+import { parseCsv } from "./csv";
+import type { ImportedListing, RowError } from "./schema";
+
+export const columns = [
+  "codigo",
+  "enlace",
+  "alquiler",
+  "moneda",
+  "mantenimiento",
+  "moneda_mantenimiento",
+  "area_m2",
+  "dormitorios",
+  "distrito",
+] as const;
+
+type Column = (typeof columns)[number];
+
+function optional<T extends z.ZodType>(schema: T) {
+  return z.preprocess((cell) => cell || null, schema.nullable());
+}
+
+function decimal(column: Column) {
+  return z
+    .string()
+    .regex(/^\d+(\.\d{1,2})?$/, {
+      error: `${column}: escribe solo el número, sin separador de miles.`,
+    })
+    .transform(Number);
+}
+
+function currency(column: Column) {
+  return z
+    .string()
+    .toUpperCase()
+    .pipe(
+      z.enum(currencySchema.options, { error: `${column}: usa PEN o USD.` }),
+    );
+}
+
+function withoutContacts(text: string): boolean {
+  return redactContacts(text) === text;
+}
+
+function isListingLink(link: string): boolean {
+  return (
+    !/\s/.test(link) &&
+    sourceUrlSchema.safeParse(link).success &&
+    separateLinks(link).url !== null
+  );
+}
+
+const rowSchema = z.object({
+  codigo: z
+    .string({ error: "codigo: falta." })
+    .min(1, { error: "codigo: falta." })
+    .max(64, { error: "codigo: es demasiado largo." })
+    .refine(withoutContacts, {
+      error: "codigo: parece un teléfono o un correo.",
+    }),
+  enlace: optional(
+    z
+      .string()
+      .refine(isListingLink, {
+        error: "enlace: usa un enlace http o https al aviso, sin contactos.",
+      })
+      .transform((link) => separateLinks(link).url),
+  ),
+  alquiler: optional(decimal("alquiler")),
+  moneda: optional(currency("moneda")),
+  mantenimiento: optional(
+    z.union(
+      [
+        z.string().toLowerCase().pipe(z.literal("incluido")),
+        decimal("mantenimiento"),
+      ],
+      { error: 'mantenimiento: escribe un número o "incluido".' },
+    ),
+  ),
+  moneda_mantenimiento: optional(currency("moneda_mantenimiento")),
+  area_m2: optional(decimal("area_m2")),
+  dormitorios: optional(
+    z
+      .string()
+      .regex(/^\d+$/, { error: "dormitorios: escribe un número entero." })
+      .transform(Number),
+  ),
+  distrito: optional(
+    z
+      .string()
+      .max(60, { error: "distrito: es demasiado largo." })
+      .transform(redactContacts),
+  ),
+});
+
+type Cells = z.infer<typeof rowSchema>;
+
+function toMaintenance({ mantenimiento, moneda_mantenimiento }: Cells) {
+  if (mantenimiento === "incluido") return "included";
+  if (mantenimiento === null) return null;
+  return { amount: mantenimiento, currency: moneda_mantenimiento };
+}
+
+function toFacts(cells: Cells, officialName: (name: string) => string) {
+  const { alquiler, moneda } = cells;
+  return factsSchema.safeParse({
+    rent: alquiler === null ? null : { amount: alquiler, currency: moneda },
+    maintenance: toMaintenance(cells),
+    areaM2: cells.area_m2,
+    bedrooms: cells.dormitorios,
+    district: cells.distrito && officialName(cells.distrito),
+  });
+}
+
+function isEmpty(facts: Facts): boolean {
+  return Object.values(facts).every((fact) => fact === null);
+}
+
+function rejected(issues: { message: string }[]) {
+  return { message: issues.map((issue) => issue.message).join(" ") };
+}
+
+function readRow(
+  header: string[],
+  record: string[],
+  officialName: (name: string) => string,
+): ImportedListing | { message: string } {
+  if (record.length !== header.length)
+    return {
+      message: "La fila no tiene las mismas columnas que el encabezado.",
+    };
+  const cells = rowSchema.safeParse(
+    Object.fromEntries(header.map((name, at) => [name, record[at]])),
+  );
+  if (!cells.success) return rejected(cells.error.issues);
+  const facts = toFacts(cells.data, officialName);
+  if (!facts.success) return rejected(facts.error.issues);
+  if (isEmpty(facts.data)) return { message: "La fila no tiene ningún dato." };
+  return { code: cells.data.codigo, facts: facts.data, url: cells.data.enlace };
+}
+
+export type Rows =
+  | { status: "unreadable"; message: string }
+  | {
+      status: "read";
+      listings: ImportedListing[];
+      errors: RowError[];
+      ignoredColumns: string[];
+    };
+
+function unreadable(message: string): Rows {
+  return { status: "unreadable", message };
+}
+
+/** Reads a shared file. A fact the file does not state stays unknown. */
+export function readRows(
+  text: string,
+  officialName: (name: string) => string,
+): Rows {
+  const records = parseCsv(text.replace(/^\uFEFF/, ""));
+  if (!records) return unreadable("El archivo tiene comillas mal puestas.");
+  const [header = [], ...body] = records;
+  const names = header.map((name) => name.toLowerCase());
+  if (!names.includes("codigo"))
+    return unreadable('Falta la columna "codigo" en la primera fila.');
+  if (new Set(names).size !== names.length)
+    return unreadable("Hay columnas repetidas en la primera fila.");
+
+  const rows = body
+    .map((record, at) => ({ record, row: at + 2 }))
+    .filter(({ record }) => record.some(Boolean))
+    .map(({ record, row }) => ({
+      row,
+      result: readRow(names, record, officialName),
+    }));
+  const codes = rows.flatMap(({ result }) =>
+    "code" in result ? [result.code] : [],
+  );
+  const repeated = new Set(
+    codes.filter((code, at) => codes.indexOf(code) !== at),
+  );
+  return {
+    status: "read",
+    listings: rows.flatMap(({ result }) =>
+      "code" in result && !repeated.has(result.code) ? [result] : [],
+    ),
+    errors: rows.flatMap(({ row, result }) => {
+      if ("message" in result) return [{ row, message: result.message }];
+      return repeated.has(result.code)
+        ? [{ row, message: "codigo: está repetido en el archivo." }]
+        : [];
+    }),
+    ignoredColumns: header.filter(
+      (name) => !(columns as readonly string[]).includes(name.toLowerCase()),
+    ),
+  };
+}
