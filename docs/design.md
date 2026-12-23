@@ -17,7 +17,7 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Matters most:** one action, saying what you need.
 - **Leave out:** feature lists, a tour, anything about credits.
 
-### Needs: form built, `/necesidades`; own words not built (#8)
+### Needs: built, `/necesidades`
 
 - **Matters most:** what is a must-have and what is a nice-to-have. A new search starts with one text box,
   with the form one tap away. Both end in the same editable list.
@@ -33,7 +33,8 @@ today; **not built** names the story that adds them. The story that builds a scr
 ### Shortlist: not built (#13, #16)
 
 - **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
-  main reason and anything "por confirmar". If nothing fits, the must-have that excluded the most homes and a
+  main reason and anything "por confirmar". A cost without maintenance says it is incomplete; a converted one
+  shows the original price. If nothing fits, the must-have that excluded the most homes and a
   way to change it. After an adjustment, what changed comes first.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
@@ -47,9 +48,10 @@ today; **not built** names the story that adds them. The story that builds a scr
 ### Compare: not built (#17)
 
 - **Matters most:** what is different between 2 to 5 homes. Must-haves that are broken or unconfirmed come
-  first, then monthly cost, then other differences. A row with a "no indicado" always shows.
-- **Leave out:** rows where every home is the same (behind "ver iguales"), a written summary of the table,
-  a declared winner.
+  first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
+  when every home is the same.
+- **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
+  table, a declared winner.
 
 ### Credits: not built (#23, #24, #25)
 
