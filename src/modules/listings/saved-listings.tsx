@@ -1,4 +1,4 @@
-import { detailRows, formatMoney } from "./fact-rows";
+import { detailRows, formatMoney, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import type { Facts, Listing } from "./schema";
 
@@ -12,17 +12,32 @@ function title({ district, rent }: Facts): string {
 export function SavedListings({
   listings,
   place,
+  onCorrect,
 }: {
   listings: Listing[];
   place: string;
+  onCorrect: (position: number) => void;
 }) {
   if (listings.length === 0) return null;
-  const items = listings.map(({ facts, source }, position) => (
+  const items = listings.map((listing, position) => (
     <li key={position}>
       <details className="py-3">
-        <summary className="cursor-pointer font-medium">{title(facts)}</summary>
-        <div className="pt-2">
-          <ListingFacts rows={detailRows(facts)} url={source.url} />
+        <summary className="cursor-pointer font-medium">
+          {title(listing.facts)}
+        </summary>
+        <div className="space-y-2 pt-2">
+          <ListingFacts
+            rows={detailRows(listing.facts)}
+            url={listing.source.url}
+            note={providedNote(listing)}
+          />
+          <button
+            type="button"
+            onClick={() => onCorrect(position)}
+            className="py-2 underline"
+          >
+            Corregir datos
+          </button>
         </div>
       </details>
     </li>

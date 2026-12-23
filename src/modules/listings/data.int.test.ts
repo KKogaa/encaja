@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/server/db";
-import { saveListingsAction } from "./actions";
+import { correctListingAction, saveListingsAction } from "./actions";
 import { getOwnListings } from "./data";
 import type { Listing } from "./schema";
 
@@ -15,6 +15,7 @@ const listing: Listing = {
     bedrooms: 0,
     district: "Lince",
   },
+  providedByRenter: [],
   source: {
     kind: "pasted",
     permission: "none",
@@ -41,7 +42,7 @@ describe("saveListingsAction", () => {
 
     await saveListingsAction([listing]);
 
-    expect(await getOwnListings("listing_owner")).toEqual([listing]);
+    expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
     expect(await getOwnListings("listing_other")).toEqual([]);
   });
 
@@ -52,7 +53,10 @@ describe("saveListingsAction", () => {
     await saveListingsAction([listing]);
     await saveListingsAction([newer]);
 
-    expect(await getOwnListings("listing_owner")).toEqual([listing, newer]);
+    expect(await getOwnListings("listing_owner")).toMatchObject([
+      listing,
+      newer,
+    ]);
   });
 
   it("does not store anything but facts and the source", async () => {
@@ -62,7 +66,7 @@ describe("saveListingsAction", () => {
       { ...listing, text: "987654321", facts: { ...listing.facts, text: "x" } },
     ]);
 
-    expect(await getOwnListings("listing_owner")).toEqual([listing]);
+    expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
     const [row] = await getDb().listing.findMany({
       where: { ownerId: "listing_owner" },
     });
@@ -84,6 +88,88 @@ describe("saveListingsAction", () => {
     await expect(
       saveListingsAction([{ ...listing, source }]),
     ).rejects.toThrow();
+    expect(await getOwnListings("listing_owner")).toEqual([]);
+  });
+});
+
+describe("correctListingAction", () => {
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await getDb().listing.deleteMany({ where: { ownerId: { in: owners } } });
+  });
+
+  async function saveOne() {
+    signIn("listing_owner");
+    await saveListingsAction([listing]);
+    const [saved] = await getOwnListings("listing_owner");
+    if (!saved) throw new Error("The listing was not saved");
+    return saved;
+  }
+
+  it("changes the fact and marks it as the renter's", async () => {
+    const { id } = await saveOne();
+    const facts = { ...listing.facts, areaM2: 55 };
+
+    await correctListingAction({ id, before: listing.facts, facts });
+
+    expect(await getOwnListings("listing_owner")).toEqual([
+      { ...listing, id, facts, providedByRenter: ["areaM2"] },
+    ]);
+  });
+
+  it("does not overwrite a newer correction", async () => {
+    const { id } = await saveOne();
+    const newer = { ...listing.facts, areaM2: 55 };
+    await correctListingAction({ id, before: listing.facts, facts: newer });
+
+    await expect(
+      correctListingAction({
+        id,
+        before: listing.facts,
+        facts: { ...listing.facts, bedrooms: 3 },
+      }),
+    ).resolves.toBe(false);
+    expect(await getOwnListings("listing_owner")).toMatchObject([
+      { facts: newer, providedByRenter: ["areaM2"] },
+    ]);
+  });
+
+  it("answers not found for someone else's listing", async () => {
+    const { id } = await saveOne();
+    signIn("listing_other");
+
+    await expect(
+      correctListingAction({
+        id,
+        before: listing.facts,
+        facts: { ...listing.facts, areaM2: 55 },
+      }),
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
+  });
+
+  it("refuses a negative rent with a reason", async () => {
+    const { id } = await saveOne();
+    const rent = { amount: -1, currency: "PEN" };
+
+    await expect(
+      correctListingAction({
+        id,
+        before: listing.facts,
+        facts: { ...listing.facts, rent },
+      }),
+    ).rejects.toThrow("El alquiler debe ser");
+    expect(await getOwnListings("listing_owner")).toMatchObject([listing]);
+  });
+
+  it("refuses a typed listing without a district", async () => {
+    signIn("listing_owner");
+    const source = { kind: "manual", permission: "none", url: null };
+    const facts = { ...listing.facts, district: null };
+
+    await expect(
+      saveListingsAction([{ ...listing, facts, source }]),
+    ).rejects.toThrow("Falta el distrito");
     expect(await getOwnListings("listing_owner")).toEqual([]);
   });
 });

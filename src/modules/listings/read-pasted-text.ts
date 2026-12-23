@@ -57,6 +57,7 @@ export async function readPastedText(input: unknown): Promise<PastedReading> {
     status: "read",
     listing: {
       facts: await withOfficialDistrict(facts),
+      providedByRenter: [],
       source: { kind: "pasted", permission: "none", url },
     },
   };

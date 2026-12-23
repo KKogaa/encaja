@@ -1,18 +1,56 @@
 import "server-only";
 import { getDb } from "@/server/db";
-import { listingsSchema, type Listing } from "./schema";
+import { correctFacts } from "./correct-facts";
+import {
+  listingSchema,
+  type Correction,
+  type Listing,
+  type SavedListing,
+} from "./schema";
 
-export async function getOwnListings(ownerId: string): Promise<Listing[]> {
+type Row = {
+  facts: unknown;
+  providedByRenter: string[];
+  source: string;
+  permission: string;
+  sourceUrl: string | null;
+};
+
+function toListing(row: Row): Listing {
+  const { facts, providedByRenter, source, permission, sourceUrl } = row;
+  return listingSchema.parse({
+    facts,
+    providedByRenter,
+    source: { kind: source, permission, url: sourceUrl },
+  });
+}
+
+export async function getOwnListings(ownerId: string): Promise<SavedListing[]> {
   const rows = await getDb().listing.findMany({
     where: { ownerId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  return listingsSchema.parse(
-    rows.map(({ facts, source, permission, sourceUrl }) => ({
-      facts,
-      source: { kind: source, permission, url: sourceUrl },
-    })),
-  );
+  return rows.map((row) => ({ id: row.id, ...toListing(row) }));
+}
+
+export async function correctOwnListing(
+  ownerId: string,
+  { id, before, facts }: Correction,
+): Promise<"saved" | "changed" | "missing"> {
+  const row = await getDb().listing.findFirst({ where: { id, ownerId } });
+  if (!row) return "missing";
+  const current = toListing(row);
+  if (JSON.stringify(current.facts) !== JSON.stringify(before))
+    return "changed";
+  const corrected = listingSchema.parse(correctFacts(current, facts));
+  const { count } = await getDb().listing.updateMany({
+    where: { id, ownerId, facts: { equals: current.facts } },
+    data: {
+      facts: corrected.facts,
+      providedByRenter: corrected.providedByRenter,
+    },
+  });
+  return count ? "saved" : "changed";
 }
 
 export async function saveListings(
@@ -20,9 +58,10 @@ export async function saveListings(
   listings: Listing[],
 ): Promise<void> {
   await getDb().listing.createMany({
-    data: listings.map(({ facts, source }) => ({
+    data: listings.map(({ facts, providedByRenter, source }) => ({
       ownerId,
       facts,
+      providedByRenter,
       source: source.kind,
       permission: source.permission,
       sourceUrl: source.url,

@@ -12,6 +12,7 @@ const listing: Listing = {
     bedrooms: 2,
     district: "Miraflores",
   },
+  providedByRenter: [],
   source: {
     kind: "pasted",
     permission: "none",
@@ -20,10 +21,33 @@ const listing: Listing = {
 };
 const read = vi.fn<(text: string) => Promise<PastedReading>>();
 
-function open(account?: AccountListings) {
+const districts = ["Lince", "Miraflores"];
+
+type Account = Omit<AccountListings, "correct"> &
+  Partial<Pick<AccountListings, "correct">>;
+
+function open(account?: Account) {
   return render(
-    <AddListing account={account} reader={{ read, maxTextLength: 200 }} />,
+    <AddListing
+      account={account && { correct: async () => true, ...account }}
+      reader={{ read, maxTextLength: 200 }}
+      districts={districts}
+    />,
   );
+}
+
+function fill(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+function typeRequired() {
+  fill("Moneda del alquiler", "PEN");
+  fill("Alquiler al mes", "2,200");
+  fill("Distrito", "Lince");
+}
+
+function stored(): Listing[] {
+  return JSON.parse(window.localStorage.getItem("encaja:listings:v1") ?? "[]");
 }
 
 function box() {
@@ -208,5 +232,145 @@ describe("AddListing", () => {
     expect(
       screen.queryByRole("button", { name: /Pasar a tu cuenta/ }),
     ).toBeNull();
+  });
+
+  it("saves a listing typed by hand, leaving the rest unknown", () => {
+    open();
+    click(/Llénalo a mano/);
+    typeRequired();
+    click("Guardar");
+
+    expect(screen.getByRole("status").textContent).toBe("Guardado.");
+    expect(savedTitles()).toEqual(["Lince · S/ 2,200"]);
+    expect(screen.queryByText(/Corregido por ti/)).toBeNull();
+    expect(stored()).toEqual([
+      {
+        facts: {
+          rent: { amount: 2200, currency: "PEN" },
+          maintenance: null,
+          areaM2: null,
+          bedrooms: null,
+          district: "Lince",
+        },
+        providedByRenter: ["rent", "district"],
+        source: { kind: "manual", permission: "none", url: null },
+      },
+    ]);
+  });
+
+  it.each([
+    ["Alquiler al mes", "-100", "El alquiler debe ser"],
+    ["Alquiler al mes", "0", "El alquiler debe ser"],
+    ["Alquiler al mes", "2,5", "El alquiler debe ser"],
+    ["Área (m²)", "-40", "El área debe ser"],
+    ["Mantenimiento", "-1", "El mantenimiento debe ser"],
+    ["Dormitorios", "1.5", "número entero"],
+    ["Alquiler al mes", "", "Falta el alquiler"],
+    ["Moneda del alquiler", "", "Falta el alquiler y su moneda"],
+    ["Distrito", "", "Falta el distrito"],
+  ])("refuses %s as '%s' with a reason", (label, value, reason) => {
+    open();
+    click(/Llénalo a mano/);
+    typeRequired();
+    fill(label, value);
+    click("Guardar");
+
+    expect(screen.getByRole("alert").textContent).toContain(reason);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it("corrects a fact before saving and names it", async () => {
+    open();
+    paste("Depa en Miraflores");
+    await screen.findByText("Revisa y guarda.");
+    click("Corregir datos");
+    fill("Área (m²)", "70");
+    click("Listo");
+
+    expect(facts()).toContain("Área: 70 m²");
+    expect(screen.getByText("Corregido por ti: área.")).toBeDefined();
+    click("Guardar");
+    expect(stored()[0]?.providedByRenter).toEqual(["areaM2"]);
+    expect(stored()[0]?.source.kind).toBe("pasted");
+  });
+
+  it("corrects a listing saved before facts were marked", () => {
+    const older = { facts: listing.facts, source: listing.source };
+    window.localStorage.setItem("encaja:listings:v1", JSON.stringify([older]));
+    open();
+    click("Corregir datos");
+    fill("Alquiler al mes", "2400");
+    click("Guardar");
+
+    expect(savedTitles()).toEqual(["Miraflores · S/ 2,400"]);
+    expect(screen.getByText("Corregido por ti: alquiler.")).toBeDefined();
+    expect(stored()[0]?.providedByRenter).toEqual(["rent"]);
+  });
+
+  it("does not overwrite a listing that another tab changed", () => {
+    window.localStorage.setItem(
+      "encaja:listings:v1",
+      JSON.stringify([listing]),
+    );
+    open();
+    click("Corregir datos");
+    window.localStorage.clear();
+    fill("Alquiler al mes", "2400");
+    click("Guardar");
+
+    expect(screen.getByRole("alert").textContent).toContain(
+      "cambió en otra pestaña",
+    );
+    expect(window.localStorage.length).toBe(0);
+    expect(screen.queryByText("Corregir datos")).toBeNull();
+  });
+
+  it("can correct again after another tab changed the listing", () => {
+    const store = (value: Listing) =>
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify([value]),
+      );
+    store(listing);
+    open();
+    click("Corregir datos");
+    store({ ...listing, facts: { ...listing.facts, areaM2: 70 } });
+    fill("Dormitorios", "3");
+    click("Guardar");
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    expect(stored()[0]?.facts).toMatchObject({ areaM2: 70, bedrooms: 3 });
+  });
+
+  it("corrects a listing in the account", async () => {
+    const correct = vi.fn(async () => true);
+    const save = vi.fn(async () => {});
+    open({ listings: [{ ...listing, id: "a1" }], save, correct });
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    expect(await screen.findByText("Guardado.")).toBeDefined();
+    expect(correct).toHaveBeenCalledExactlyOnceWith({
+      id: "a1",
+      before: listing.facts,
+      facts: { ...listing.facts, bedrooms: 3 },
+    });
+  });
+
+  it("says when the account listing changed elsewhere", async () => {
+    const save = vi.fn(async () => {});
+    open({
+      listings: [{ ...listing, id: "a1" }],
+      save,
+      correct: async () => false,
+    });
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    expect(await screen.findByText(/cambió en otra pestaña/)).toBeDefined();
   });
 });

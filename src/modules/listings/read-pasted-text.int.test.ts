@@ -63,6 +63,7 @@ describe("readListingAction", () => {
       status: "read",
       listing: {
         facts,
+        providedByRenter: [],
         source: {
           kind: "pasted",
           permission: "none",
