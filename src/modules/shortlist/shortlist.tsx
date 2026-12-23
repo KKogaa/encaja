@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
@@ -15,6 +15,7 @@ import type { Currency, Needs } from "@/modules/needs/schema";
 import {
   parseStoredNeeds,
   readStoredText,
+  storeNeeds,
   type StoredNeeds,
 } from "@/modules/needs/storage";
 import type { Visit, VisitAnswer, Visits } from "@/modules/visits/schema";
@@ -24,11 +25,22 @@ import {
   visitsIn,
 } from "@/modules/visits/storage";
 import { VisitQuestion } from "@/modules/visits/visit-question";
+import { AdjustForm } from "./adjust-form";
+import type { AdjustRequest, Adjuster } from "./adjust-request";
+import { AdjustmentSummary } from "./adjustment-summary";
+import { applyRequest } from "./apply-request";
+import { changedNeeds, homeName, movement } from "./compare-shortlists";
 import { byImportance } from "./explain-match";
 import { needLabels } from "./labels";
 import { MatchItem } from "./match-item";
 import { rankListings } from "./rank-listings";
-import type { Explanation, Importance, Match, ShortlistResult } from "./schema";
+import {
+  maxMatches,
+  type Explanation,
+  type Importance,
+  type Match,
+  type ShortlistResult,
+} from "./schema";
 
 const subscribeToNothing = () => () => {};
 
@@ -37,11 +49,17 @@ type Setup = {
   districts: District[];
   rate: ExchangeRate | null;
   explain: Explain;
+  adjuster: Adjuster;
 };
+type SaveNeeds = (needs: Needs) => Promise<void>;
 type Answers = {
   saved: Visits;
   save: (listingId: string, visit: Visit) => Promise<void>;
 };
+
+async function keepNeedsInBrowser(needs: Needs) {
+  if (!storeNeeds(needs)) throw new Error("The browser does not allow saving");
+}
 
 async function keepInBrowser(listingId: string, visit: Visit) {
   if (!storeVisit(listingId, visit))
@@ -115,11 +133,13 @@ function Question({ id, answers }: { id?: string; answers: Answers }) {
 
 function Matches({
   matches,
+  previous,
   currency,
   explain,
   answers,
 }: {
   matches: Match[];
+  previous: Match[] | undefined;
   currency: Currency;
   explain: Explain;
   answers: Answers;
@@ -140,6 +160,7 @@ function Matches({
           }}
           currency={currency}
           explaining={importance === undefined}
+          moved={previous && movement(previous, match, position)}
         />
       ))}
     </ol>
@@ -148,11 +169,13 @@ function Matches({
 
 function Result({
   result,
+  previous,
   currency,
   explain,
   answers,
 }: {
   result: ShortlistResult["result"];
+  previous: Match[] | undefined;
   currency: Currency;
   explain: Explain;
   answers: Answers;
@@ -182,6 +205,7 @@ function Result({
       return (
         <Matches
           matches={result.matches}
+          previous={previous}
           currency={currency}
           explain={explain}
           answers={answers}
@@ -190,20 +214,91 @@ function Result({
   }
 }
 
+function matchesOf({ result }: ShortlistResult): Match[] {
+  return result.status === "ranked" ? result.matches : [];
+}
+
+function whyDropped(
+  match: Match,
+  setup: Parameters<typeof rankListings>[0],
+): string {
+  const { result } = rankListings({ ...setup, listings: [match.listing] });
+  return result.status === "nothing_fits"
+    ? `${homeName(match)}: no cumple ${needLabels[result.need]}`
+    : `${homeName(match)}: quedó fuera de las primeras ${maxMatches}`;
+}
+
 function Ranked({
-  needs,
+  needs: saved,
+  saveNeeds,
   listings,
   districts,
   rate,
   explain,
+  adjuster,
   answers,
-}: Setup & { needs: Needs; listings: SavedListing[]; answers: Answers }) {
-  const shortlist = rankListings({ needs, listings, districts, rate });
+}: Setup & {
+  needs: Needs;
+  saveNeeds: SaveNeeds;
+  listings: SavedListing[];
+  answers: Answers;
+}) {
+  const [needs, setNeeds] = useState(saved);
+  const [last, setLast] = useState<{ before: Needs; notes: string[] }>();
+  const latest = useRef(needs);
+  const setup = { needs, listings, districts, rate };
+  const shortlist = rankListings(setup);
+  const matches = matchesOf(shortlist);
+  const changed = last ? changedNeeds(last.before, needs, districts) : [];
+  const previous =
+    last && changed.length > 0
+      ? matchesOf(rankListings({ ...setup, needs: last.before }))
+      : undefined;
+  const dropped = (previous ?? []).filter(
+    (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
+  );
+  const sameOrder =
+    previous !== undefined &&
+    previous.length > 0 &&
+    previous.length === matches.length &&
+    previous.every(
+      ({ listing }, position) => matches[position]?.listing.id === listing.id,
+    );
+
+  async function apply(request: AdjustRequest) {
+    // The renter may have undone a change while this request was being read.
+    const before = latest.current;
+    const next = applyRequest(before, request, districts, adjuster.stepShare);
+    if (changedNeeds(before, next.needs, districts).length > 0)
+      await saveNeeds(next.needs);
+    latest.current = next.needs;
+    setNeeds(next.needs);
+    setLast({ before, notes: next.notes });
+  }
+
+  async function undo(before: Needs) {
+    await saveNeeds(before);
+    latest.current = before;
+    setNeeds(before);
+    setLast(undefined);
+  }
+
   return (
     <div className="space-y-4">
+      {listings.length > 0 && <AdjustForm adjuster={adjuster} apply={apply} />}
+      {last && (
+        <AdjustmentSummary
+          changed={changed}
+          notes={last.notes}
+          dropped={dropped.map((home) => whyDropped(home, setup))}
+          sameOrder={sameOrder}
+          undo={() => undo(last.before)}
+        />
+      )}
       <RateNote rate={shortlist.rate} />
       <Result
         result={shortlist.result}
+        previous={previous}
         currency={needs.budget.currency}
         explain={explain}
         answers={answers}
@@ -218,6 +313,7 @@ function FromStored({
   ...setup
 }: Setup & {
   needs: StoredNeeds;
+  saveNeeds: SaveNeeds;
   listings: Stored<SavedListing[]>;
   answers: Answers;
 }) {
@@ -274,6 +370,7 @@ function FromBrowser(setup: Setup) {
     <FromStored
       {...setup}
       needs={parseStoredNeeds(needs)}
+      saveNeeds={keepNeedsInBrowser}
       listings={numbered(parseStoredListings(listings))}
       answers={{ saved: visitsIn(visits), save: keepInBrowser }}
     />
@@ -282,6 +379,7 @@ function FromBrowser(setup: Setup) {
 
 type Account = {
   needs: StoredNeeds;
+  saveNeeds: SaveNeeds;
   listings: SavedListing[];
   visits: Visits;
   saveVisit: (answer: VisitAnswer) => Promise<void>;
@@ -296,6 +394,7 @@ export function Shortlist({
     <FromStored
       {...setup}
       needs={account.needs}
+      saveNeeds={account.saveNeeds}
       listings={{ status: "saved", value: account.listings }}
       answers={{
         saved: account.visits,

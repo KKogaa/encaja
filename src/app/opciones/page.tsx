@@ -3,12 +3,18 @@ import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
+import { saveNeedsAction } from "@/modules/needs/actions";
 import { getOwnNeeds } from "@/modules/needs/data";
-import { explainShortlistAction } from "@/modules/shortlist/actions";
+import { adjustConfig } from "@/modules/shortlist/adjust-config";
+import {
+  explainShortlistAction,
+  readAdjustmentAction,
+} from "@/modules/shortlist/actions";
 import { Shortlist } from "@/modules/shortlist/shortlist";
 import { saveVisitAction } from "@/modules/visits/actions";
 import { getOwnVisits } from "@/modules/visits/data";
 import { optionalUser } from "@/server/auth";
+import { readingConfig } from "@/server/ai/reading-config";
 
 export const metadata: Metadata = { title: "Tus opciones · encaja" };
 
@@ -18,7 +24,13 @@ async function ownData(ownerId: string) {
     getOwnListings(ownerId),
     getOwnVisits(ownerId),
   ]);
-  return { needs, listings, visits, saveVisit: saveVisitAction };
+  return {
+    needs,
+    saveNeeds: saveNeedsAction,
+    listings,
+    visits,
+    saveVisit: saveVisitAction,
+  };
 }
 
 export default async function ShortlistPage() {
@@ -38,6 +50,11 @@ export default async function ShortlistPage() {
         districts={districts}
         rate={rate}
         explain={explainShortlistAction}
+        adjuster={{
+          read: readAdjustmentAction,
+          maxTextLength: readingConfig().maxTextLength,
+          ...adjustConfig(),
+        }}
       />
     </main>
   );
