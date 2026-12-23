@@ -1,22 +1,13 @@
+import { districtFinder } from "@/modules/districts/find-district";
 import type { District } from "@/modules/districts/schema";
 import { features } from "./labels";
 import type { Answer, ReadNeeds } from "./reading";
 
-function comparable(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .trim()
-    .toLowerCase();
-}
-
 /** Turns the model's answer into form entries, keeping only what was stated. */
 export function toReading(answer: Answer, covered: District[]): ReadNeeds {
-  const slugs = new Map(
-    covered.map(({ slug, name }) => [comparable(name), slug]),
-  );
+  const findDistrict = districtFinder(covered);
   const names = answer.districts?.names ?? [];
-  const found = names.flatMap((name) => slugs.get(comparable(name)) ?? []);
+  const found = names.flatMap((name) => findDistrict(name)?.slug ?? []);
   const { budget, bedrooms, areaM2 } = answer;
   const stated = features.flatMap((feature) =>
     answer[feature] ? [[feature, answer[feature]]] : [],
@@ -32,7 +23,7 @@ export function toReading(answer: Answer, covered: District[]): ReadNeeds {
       ...(areaM2 && { areaM2 }),
       ...Object.fromEntries(stated),
     },
-    uncovered: names.filter((name) => !slugs.has(comparable(name))),
+    uncovered: names.filter((name) => !findDistrict(name)),
     ignored: answer.otherRequirements,
   };
 }

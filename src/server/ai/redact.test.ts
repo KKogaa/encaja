@@ -26,6 +26,14 @@ describe("redactContacts", () => {
     );
   });
 
+  it.each([
+    ["S/ 2,500 987 654 321", "S/ 2,500 [teléfono]"],
+    ["2500\n987 654 321\n90 m2", "2500\n[teléfono]\n90 m2"],
+    ["Telf. 987 654\n321", "Telf. [teléfono]"],
+  ])("removes only the phone number in %j", (text, redacted) => {
+    expect(redactContacts(text)).toBe(redacted);
+  });
+
   it("removes emails", () => {
     expect(redactContacts("Escribe a ana.p+1@correo.com.pe ya")).toBe(
       "Escribe a [correo] ya",
@@ -44,6 +52,10 @@ describe("redactContacts", () => {
     "800-1500 soles",
     "de 500 - 900",
     "máximo 2500. 100 m2",
+    "alquiler 2500\n350 mantenimiento",
+    "Lima 15074\n2500 soles",
+    "S/ 2500 350 de mantenimiento",
+    "S/ 12500.00",
   ])("keeps the amounts in %s", (text) => {
     expect(redactContacts(text)).toBe(text);
   });

@@ -1,3 +1,10 @@
+import {
+  parseText,
+  readText,
+  removeStored,
+  store,
+  type StoredText,
+} from "@/lib/browser-storage";
 import { needsSchema, type Needs } from "./schema";
 
 const storageKey = "encaja:needs:v1";
@@ -7,47 +14,21 @@ export type StoredNeeds =
   | { status: "unreadable" }
   | { status: "saved"; needs: Needs };
 
-const storageBlocked = Symbol("storageBlocked");
-
-export type StoredText = string | null | typeof storageBlocked;
-
 export function readStoredText(): StoredText {
-  try {
-    return window.localStorage.getItem(storageKey);
-  } catch (error) {
-    console.warn("Saved needs cannot be read", error);
-    return storageBlocked;
-  }
+  return readText(storageKey);
 }
 
-export function parseStoredNeeds(stored: StoredText): StoredNeeds {
-  if (stored === null) return { status: "empty" };
-  if (stored === storageBlocked) return { status: "unreadable" };
-  try {
-    const parsed = needsSchema.safeParse(JSON.parse(stored));
-    return parsed.success
-      ? { status: "saved", needs: parsed.data }
-      : { status: "unreadable" };
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    return { status: "unreadable" };
-  }
+export function parseStoredNeeds(text: StoredText): StoredNeeds {
+  const stored = parseText(text, needsSchema);
+  return stored.status === "saved"
+    ? { status: "saved", needs: stored.value }
+    : stored;
 }
 
 export function forgetStoredNeeds(): void {
-  try {
-    window.localStorage.removeItem(storageKey);
-  } catch (error) {
-    console.warn("Saved needs cannot be removed", error);
-  }
+  removeStored(storageKey);
 }
 
 export function storeNeeds(needs: Needs): boolean {
-  try {
-    window.localStorage.setItem(storageKey, JSON.stringify(needs));
-    return true;
-  } catch (error) {
-    console.warn("Needs cannot be saved", error);
-    return false;
-  }
+  return store(storageKey, needs);
 }
