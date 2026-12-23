@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { deleteAccountAction } from "@/modules/account/actions";
 import { DeleteAccount } from "@/modules/account/delete-account";
 import { BuyCredits } from "@/modules/credits/buy-credits";
-import { getBalance } from "@/modules/credits/data";
+import { BalanceHistory } from "@/modules/credits/balance-history";
+import { getBalance, getBalanceHistory } from "@/modules/credits/data";
 import { balanceText } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import { packOnSale } from "@/modules/purchases/config";
@@ -15,8 +16,9 @@ import { isClerkConfigured } from "@/server/auth/config";
 export const metadata: Metadata = { title: "Tu cuenta · encaja" };
 
 async function Credits({ ownerId }: { ownerId: string }) {
-  const [balance, purchases] = await Promise.all([
+  const [balance, changes, purchases] = await Promise.all([
     getBalance(ownerId),
+    getBalanceHistory(ownerId),
     listOwnPurchases(ownerId),
   ]);
   const onSale = packOnSale() !== undefined;
@@ -26,6 +28,7 @@ async function Credits({ ownerId }: { ownerId: string }) {
         {balanceText(balance)}{" "}
         {(onSale || balance < resultPrice) && <BuyCredits onSale={onSale} />}
       </p>
+      <BalanceHistory changes={changes} />
       <OwnPurchases purchases={purchases} />
     </>
   );
