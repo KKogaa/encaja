@@ -18,6 +18,7 @@ export async function saveListingsAction(input: unknown): Promise<void> {
   const user = await requireUser();
   await saveListings(user.id, listingsSchema.parse(input));
   revalidatePath("/avisos");
+  revalidatePath("/opciones");
 }
 
 export async function correctListingAction(input: unknown): Promise<boolean> {
@@ -26,5 +27,6 @@ export async function correctListingAction(input: unknown): Promise<boolean> {
   const outcome = await correctOwnListing(user.id, correction);
   if (outcome === "missing") notFound();
   revalidatePath("/avisos");
+  revalidatePath("/opciones");
   return outcome === "saved";
 }

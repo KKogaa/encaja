@@ -74,12 +74,12 @@ level.
 
 ## Services
 
-| Service                  | Use                                                  | Decision                         |
-| ------------------------ | ---------------------------------------------------- | -------------------------------- |
-| Vercel, Neon             | Hosting (`iad1`), Postgres                           | ADR 0004, ADR 0002               |
-| Clerk                    | Sign-in; optional locally                            | ADR 0003                         |
-| Claude API               | Reads needs and listings; explaining not wired yet   | ADR 0005, evaluation in ADR 0006 |
-| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`; not wired yet | ADR 0001                         |
+| Service                  | Use                                                | Decision                         |
+| ------------------------ | -------------------------------------------------- | -------------------------------- |
+| Vercel, Neon             | Hosting (`iad1`), Postgres                         | ADR 0004, ADR 0002               |
+| Clerk                    | Sign-in; optional locally                          | ADR 0003                         |
+| Claude API               | Reads needs and listings; explaining not wired yet | ADR 0005, evaluation in ADR 0006 |
+| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`              | ADR 0001                         |
 
 ## Git
 

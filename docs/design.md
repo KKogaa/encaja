@@ -33,12 +33,14 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
   not a second form on the page.
 
-### Shortlist: not built (#13, #16)
+### Shortlist: built, `/opciones`; main reason not built (#14), adjusting not built (#16)
 
 - **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
   main reason and anything "por confirmar". A cost without maintenance says it is incomplete; a converted one
   shows the original price. If nothing fits, the must-have that excluded the most homes and a
   way to change it. After an adjustment, what changed comes first.
+- **Order:** fewest must-haves to confirm, most nice-to-haves met, fewest nice-to-haves broken, complete
+  cost before incomplete, lowest monthly cost.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
 ### Why a home fits: not built (#14, #18)

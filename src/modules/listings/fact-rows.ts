@@ -32,7 +32,7 @@ export function formatMoney({ amount, currency }: Money): string {
     : `${formatNumber(amount)} (moneda no indicada)`;
 }
 
-function moneyRow(label: string, money: Money | null): FactRow {
+export function moneyRow(label: string, money: Money | null): FactRow {
   return {
     label,
     value: money ? formatMoney(money) : notStated,
