@@ -1,0 +1,32 @@
+# dependencies
+/node_modules
+
+# build output
+/.next/
+/out/
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+/src/generated/
+
+# environment: only the example is committed
+.env*
+!.env.example
+
+# deploy and auth tooling
+.vercel
+.clerk/
+
+# private material that must never reach this public repo:
+# tuned prompts, real listings, partner feeds, pricing, legal notes
+/private/
+/data/
+
+# misc
+.DS_Store
+*.pem
+*.log
+
+# agent handoff files
+.workmux/
+PROMPT-*.md
