@@ -60,6 +60,8 @@ model ListingSource {
   allowPaidUse   Boolean         @default(false)
   allowAssistant Boolean         @default(false)
   createdAt      DateTime        @default(now())
+  expiresOn      DateTime?       @db.Date
+  withdrawnAt    DateTime?
   listings       SharedListing[]
 
   @@map("listing_sources")
