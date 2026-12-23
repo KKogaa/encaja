@@ -38,7 +38,8 @@ today; **not built** names the story that adds them. The story that builds a scr
 ### Shortlist: built, `/opciones`
 
 - **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
-  main reason and anything "por confirmar". A cost without maintenance says it is incomplete; a converted one
+  main reason and anything "por confirmar". Shared
+  listings are ranked with the renter's own and say "Compartido por" and the source. A cost without maintenance says it is incomplete; a converted one
   shows the original price. If nothing fits, the must-have that excluded the most homes and a
   way to change it. After an adjustment, what changed comes first.
 - **Adjusting:** one short text box above the list. The AI only reads the request; code changes the needs,
@@ -52,7 +53,7 @@ today; **not built** names the story that adds them. The story that builds a scr
 ### Why a home fits: built, inside `/opciones`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
-  link, and one question: would you visit it? It opens under the home in the shortlist, in place of its main
+  link, and, for the renter's own listings, one question: would you visit it? It opens under the home in the shortlist, in place of its main
   reason and its "por confirmar" line.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.

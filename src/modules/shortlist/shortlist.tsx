@@ -41,6 +41,8 @@ import {
   type Explanation,
   type Importance,
   type Match,
+  type RankedListing,
+  type SharedHome,
   type ShortlistResult,
 } from "./schema";
 
@@ -52,6 +54,7 @@ type Setup = {
   rate: ExchangeRate | null;
   explain: Explain;
   adjuster: Adjuster;
+  shared?: SharedHome[];
 };
 type SaveNeeds = (needs: Needs) => Promise<void>;
 type Answers = {
@@ -92,8 +95,14 @@ function useImportance(
   return answer?.request === request ? answer.homes : undefined;
 }
 
-function Question({ id, answers }: { id?: string; answers: Answers }) {
-  if (id === undefined) return null;
+function Question({
+  listing: { id, sharedBy },
+  answers,
+}: {
+  listing: RankedListing;
+  answers: Answers;
+}) {
+  if (id === undefined || sharedBy !== undefined) return null;
   return (
     <VisitQuestion
       saved={answers.saved[id]}
@@ -121,7 +130,7 @@ function Matches({
       {matches.map((match, position) => (
         <MatchItem
           key={match.listing.id}
-          question={<Question id={match.listing.id} answers={answers} />}
+          question={<Question listing={match.listing} answers={answers} />}
           match={{
             ...match,
             explanation: byImportance(
@@ -203,6 +212,7 @@ function Ranked({
   needs: saved,
   saveNeeds,
   listings,
+  shared = [],
   districts,
   rate,
   explain,
@@ -217,7 +227,8 @@ function Ranked({
   const [needs, setNeeds] = useState(saved);
   const [last, setLast] = useState<{ before: Needs; notes: string[] }>();
   const latest = useRef(needs);
-  const setup = { needs, listings, districts, rate };
+  const candidates = [...listings, ...shared];
+  const setup = { needs, listings: candidates, districts, rate };
   const shortlist = rankListings(setup);
   const matches = matchesOf(shortlist);
   const changed = last ? changedNeeds(last.before, needs, districts) : [];
@@ -256,7 +267,9 @@ function Ranked({
 
   return (
     <div className="space-y-4">
-      {listings.length > 0 && <AdjustForm adjuster={adjuster} apply={apply} />}
+      {candidates.length > 0 && (
+        <AdjustForm adjuster={adjuster} apply={apply} />
+      )}
       {last && (
         <AdjustmentSummary
           changed={changed}
@@ -277,6 +290,11 @@ function Ranked({
       {listings.length > 0 && (
         <Link href="/comparar" className="block py-2 text-center underline">
           Comparar avisos
+        </Link>
+      )}
+      {listings.length === 0 && shared.length > 0 && (
+        <Link href="/avisos" className="block py-2 text-center underline">
+          Agregar un aviso
         </Link>
       )}
     </div>

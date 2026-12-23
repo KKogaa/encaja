@@ -78,6 +78,7 @@ describe("sources command", () => {
     );
     expect(await getActiveSharedListings(sourceId)).toMatchObject([
       {
+        sourceId,
         code: "A",
         importedAt: expect.any(Date),
         source: {
