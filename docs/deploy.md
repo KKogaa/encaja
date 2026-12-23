@@ -27,7 +27,7 @@ The account owner does this once, in this order.
 2. Region **US East (N. Virginia)**, plan **Free**. Turn **Auth off** (we use Clerk) and leave Realtime off.
 3. On **Connect a Project** pick `encaja` with **Production** and **Preview**. Under **Create database
    branch for deployment** select **Preview** and leave **Production** unchecked. Set no prefix.
-4. Redeploy production. The home page should list three districts.
+4. Redeploy production. The home page should list the covered districts.
 
 Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. The Free plan allows 10 database branches, and a
 preview's branch lives until Vercel deletes that deployment (after 30 days by default), so shorten the
@@ -46,9 +46,13 @@ Without these keys, private features deny access and public pages work.
 
 ### 4. Anthropic
 
-Needed when the first AI story starts. Create an account in the
-[Claude Console](https://platform.claude.com), set a monthly spend limit, then create a key and add it to
-Vercel as `ANTHROPIC_API_KEY`, marked sensitive.
+Reads needs that renters write in their own words. Without a key, the page says it can't read the text
+and offers the form.
+
+Create an account in the [Claude Console](https://platform.claude.com) and set a monthly spend limit
+**before** creating a key. Anyone can send text without signing in, so add a rate limit (for example a
+Vercel Firewall rule on `POST /necesidades`) too. Then add the key to Vercel as `ANTHROPIC_API_KEY`,
+marked sensitive. `AI_READ_MODEL` optionally changes the model (default `claude-haiku-5-5`).
 
 ## Check a deployment
 

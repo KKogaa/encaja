@@ -1,7 +1,7 @@
 # encaja
 
 Find the rental that fits you. encaja compares rental listings in Lima with what you need and explains
-each match. It starts with Jesús María, Miraflores and San Isidro.
+each match. It starts with Jesús María, Lince, Miraflores and San Isidro.
 
 The project is at an early stage: this version is the technical base, without the product features.
 

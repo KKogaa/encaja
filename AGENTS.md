@@ -77,7 +77,7 @@ level.
 | ------------------------ | ---------------------------------------------------- | -------------------------------- |
 | Vercel, Neon             | Hosting (`iad1`), Postgres                           | ADR 0004, ADR 0002               |
 | Clerk                    | Sign-in; optional locally                            | ADR 0003                         |
-| Claude API               | Read and explain; not wired yet                      | ADR 0005, evaluation in ADR 0006 |
+| Claude API               | Reads needs; explaining not wired yet                | ADR 0005, evaluation in ADR 0006 |
 | Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`; not wired yet | ADR 0001                         |
 
 ## Git

@@ -11,6 +11,7 @@ describe("GET /api/districts", () => {
     expect(await response.json()).toEqual({
       districts: [
         { slug: "jesus-maria", name: "Jesús María" },
+        { slug: "lince", name: "Lince" },
         { slug: "miraflores", name: "Miraflores" },
         { slug: "san-isidro", name: "San Isidro" },
       ],
