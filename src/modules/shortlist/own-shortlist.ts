@@ -31,20 +31,50 @@ function requestFor({ districts, ...needs }: Needs): string {
     .digest("hex");
 }
 
-async function rankOwn(ownerId: string, needs: Needs) {
+async function rankOwn(
+  ownerId: string,
+  needs: Needs,
+  reader: "site" | "assistant" = "site",
+) {
   const [own, shared, districts, rate] = await Promise.all([
     getOwnListings(ownerId),
     getActiveSharedListings(),
     listDistricts(),
     latestExchangeRate(),
   ]);
-  const payable = shared.filter(({ source }) => source.allows.paidUse);
+  const allowed = shared.filter(
+    ({ source: { allows } }) =>
+      allows.paidUse && (reader === "site" || allows.assistant),
+  );
   return rankListings({
     needs,
-    listings: [...own, ...payable.map(sharedHome)],
+    listings: [...own, ...allowed.map(sharedHome)],
     districts,
     rate,
   });
+}
+
+export type AssistantShortlist =
+  | { status: "needs_missing" | "needs_credit" }
+  | { status: "shown"; needs: Needs; shortlist: ShortlistResult };
+
+export async function getAssistantShortlist(
+  ownerId: string,
+): Promise<AssistantShortlist> {
+  const stored = await getOwnNeeds(ownerId);
+  if (stored.status !== "saved") return { status: "needs_missing" };
+  const { needs } = stored;
+  const shortlist = await rankOwn(ownerId, needs, "assistant");
+  if (shortlist.result.status !== "ranked")
+    return { status: "shown", needs, shortlist };
+  const { status } = await deliverResult(
+    ownerId,
+    { kind: "shortlist", request: requestFor(needs), pay: false },
+    async () => shortlist,
+  );
+  return status === "delivered"
+    ? { status: "shown", needs, shortlist }
+    : { status: "needs_credit" };
 }
 
 export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {

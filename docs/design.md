@@ -90,7 +90,9 @@ today; **not built** names the story that adds them. The story that builds a scr
 ### Account: built, `/cuenta`
 
 - **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
-- **Leave out:** a profile, statistics, settings nobody asked for.
+- **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
+  once, the expiry date and one link to disconnect. It adds a section and replaces nothing.
+- **Leave out:** setup guides for each assistant, a list of what it asked for, a profile, statistics, settings nobody asked for.
 
 ## Rules
 

@@ -56,7 +56,7 @@ level.
 - **Strip phone numbers and emails** before any AI call. Never log listing text, prompts or AI answers.
 - **Private data:** call `requireUser()` from `@/server/auth` in every private route and action, and filter
   by its id. Tables with user data have an indexed `ownerId`. Someone else's record returns 404. The proxy
-  alone protects nothing.
+  alone protects nothing. `/api/mcp` takes the owner from the assistant's key instead (ADR 0014).
 - Only `src/server/auth`, `src/proxy.ts` and `src/app/layout.tsx` import Clerk.
 - Get the database client with `getDb()` inside a function. The build runs without a database.
 - Validate requests, AI output and external responses with Zod.

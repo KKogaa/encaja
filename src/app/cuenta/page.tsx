@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { deleteAccountAction } from "@/modules/account/actions";
 import { DeleteAccount } from "@/modules/account/delete-account";
+import {
+  connectAssistantAction,
+  disconnectAssistantAction,
+} from "@/modules/assistant/actions";
+import { assistantConfig } from "@/modules/assistant/config";
+import { ConnectAssistant } from "@/modules/assistant/connect-assistant";
+import { getConnection } from "@/modules/assistant/data";
 import { BuyCredits } from "@/modules/credits/buy-credits";
 import { BalanceHistory } from "@/modules/credits/balance-history";
 import { getBalance, getBalanceHistory } from "@/modules/credits/data";
@@ -48,6 +55,13 @@ export default async function AccountPage() {
       {user ? (
         <>
           <Credits ownerId={user.id} />
+          {assistantConfig().enabled && (
+            <ConnectAssistant
+              connection={await getConnection(user.id)}
+              connect={connectAssistantAction}
+              disconnect={disconnectAssistantAction}
+            />
+          )}
           <DeleteAccount deleteAccount={deleteAccountAction} />
         </>
       ) : (
