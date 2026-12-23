@@ -42,16 +42,15 @@ function compare(count = screen.getAllByRole("checkbox").length) {
   fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
 }
 
+function valuesUnder(header: HTMLElement) {
+  const cells = header.closest("tr")?.nextElementSibling?.children ?? [];
+  return Array.from(cells, (cell) => cell.textContent);
+}
+
 function rows() {
   return screen
     .getAllByRole("rowheader")
-    .map((header) => [
-      header.textContent,
-      ...Array.from(
-        header.closest("tr")?.nextElementSibling?.children ?? [],
-        (cell) => cell.textContent,
-      ),
-    ]);
+    .map((header) => [header.textContent, ...valuesUnder(header)]);
 }
 
 describe("Comparison", () => {
@@ -84,11 +83,17 @@ describe("Comparison", () => {
       "Estacionamiento (obligatorio)",
       "Costo al mes",
       "Distrito",
-      "Alquiler",
       "Mantenimiento",
       "Dormitorios",
       "Área",
     ]);
+  });
+
+  it("leaves out a rent that only repeats the monthly cost", () => {
+    open([home(), home({ rent: { amount: 2400, currency: "PEN" } })]);
+    compare();
+
+    expect(rows().map(([label]) => label)).not.toContain("Alquiler");
   });
 
   it("compares a home the shortlist leaves out and links its source", () => {

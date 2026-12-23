@@ -19,6 +19,10 @@ function Value({ value, missing, broken }: Cell) {
   );
 }
 
+function Values({ cells }: { cells: Cell[] }) {
+  return cells.map((cell, position) => <Value key={position} {...cell} />);
+}
+
 function Rows({ rows }: { rows: CompareRow[] }) {
   return rows.map(({ label, cells }) => (
     <tbody key={label} className="border-t border-current/15">
@@ -32,9 +36,7 @@ function Rows({ rows }: { rows: CompareRow[] }) {
         </th>
       </tr>
       <tr className="font-semibold">
-        {cells.map((cell, position) => (
-          <Value key={position} {...cell} />
-        ))}
+        <Values cells={cells} />
       </tr>
     </tbody>
   ));

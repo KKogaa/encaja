@@ -119,7 +119,13 @@ function compared(
 }
 
 export function compareRows(needs: Needs, homes: Match[]): Comparison {
+  const rentIsCost = homes.every(
+    ({ listing: { facts } }) =>
+      facts.maintenance === "included" &&
+      facts.rent?.currency === needs.budget.currency,
+  );
   const ranked = subjects(needs, homes)
+    .filter(({ label }) => !(rentIsCost && label === "Alquiler"))
     .map((subject) => compared(subject, needs, homes))
     .toSorted((a, b) => a.rank - b.rank);
   const rowsWhere = (hidden: boolean) =>
