@@ -143,6 +143,44 @@ describe("adjusting the shortlist", () => {
     expect(storedNeeds()).toEqual(needs);
   });
 
+  it("says when the change cannot be undone", async () => {
+    understands({ changes: lower("budget") });
+    const saveNeeds = vi
+      .fn<(next: Needs) => Promise<void>>()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("no database"));
+    openInAccount(saveNeeds);
+    ask("más barato");
+
+    fireEvent.click(
+      within(await summary()).getByRole("button", { name: "Deshacer" }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "No pudimos deshacer el cambio.",
+    );
+  });
+
+  it("keeps an undo made while the next request is read", async () => {
+    understands({ changes: lower("budget") });
+    openInBrowser();
+    ask("más barato");
+    const first = within(await summary());
+
+    const { promise, resolve: answer } = Promise.withResolvers<AdjustReading>();
+    read.mockReturnValue(promise);
+    ask("menos área");
+    fireEvent.click(first.getByRole("button", { name: "Deshacer" }));
+    await vi.waitFor(() => expect(storedNeeds()).toEqual(needs));
+    answer({
+      status: "read",
+      request: { changes: lower("areaM2"), near: [], other: [] },
+    });
+
+    await vi.waitFor(() => expect(storedNeeds().areaM2.min).toBe(63));
+    expect(storedNeeds().budget.maxMonthly).toBe(3000);
+  });
+
   it("says it cannot judge proximity and keeps everything", async () => {
     understands({ near: ["cerca de mi trabajo"] });
     const saveNeeds = vi.fn<(next: Needs) => Promise<void>>();

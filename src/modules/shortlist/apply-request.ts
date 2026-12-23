@@ -11,9 +11,25 @@ const defaultStepShare = 0.1;
 
 const directions = { lower: -1, higher: 1 };
 
-function direction({ action, value }: NeedChange): number {
-  if (value !== null || (action !== "lower" && action !== "higher")) return 0;
-  return directions[action];
+function direction({ action }: NeedChange): number {
+  return action === "lower" || action === "higher" ? directions[action] : 0;
+}
+
+function budgetTarget(
+  budget: Needs["budget"],
+  change: NeedChange,
+): number | { note: string } {
+  const { maxMonthly, currency } = budget;
+  const way = direction(change);
+  if (change.value === null) {
+    if (!way) return maxMonthly;
+    const moved = maxMonthly * (1 + way * defaultStepShare);
+    return Math.max(Math.round(moved / 10) * 10, 10);
+  }
+  if (!way) return change.value;
+  if (change.currency && change.currency !== currency)
+    return { note: "Dinos el nuevo máximo en la moneda de tu presupuesto." };
+  return maxMonthly + way * change.value;
 }
 
 function changeBudget(needs: Needs, change: NeedChange): Step {
@@ -23,19 +39,17 @@ function changeBudget(needs: Needs, change: NeedChange): Step {
       note: "El presupuesto es necesario: dinos un monto máximo.",
     };
   const { budget } = needs;
-  const moved =
-    Math.round(
-      (budget.maxMonthly * (1 + direction(change) * defaultStepShare)) / 10,
-    ) * 10;
+  const target = budgetTarget(budget, change);
+  if (typeof target !== "number") return { needs, ...target };
+  if (target <= 0)
+    return { needs, note: "Con esa rebaja no queda presupuesto." };
+  const stated = change.value !== null && !direction(change);
   return {
     needs: {
       ...needs,
       budget: {
-        maxMonthly: change.value ?? Math.max(moved, 10),
-        currency:
-          change.value === null
-            ? budget.currency
-            : (change.currency ?? budget.currency),
+        maxMonthly: target,
+        currency: (stated && change.currency) || budget.currency,
         priority: change.priority ?? budget.priority,
       },
     },
@@ -45,13 +59,13 @@ function changeBudget(needs: Needs, change: NeedChange): Step {
 const minimums = {
   areaM2: {
     missing: "No pediste un área mínima. Dinos cuántos m².",
-    lowest: "",
+    lowest: "Con esa rebaja no queda área mínima.",
     move: (min: number, way: number) =>
       Math.round(min * (1 + way * defaultStepShare)),
   },
   bedrooms: {
     missing: "No pediste dormitorios. Dinos cuántos.",
-    lowest: "Ya pides un solo dormitorio.",
+    lowest: "No puedes pedir menos de un dormitorio.",
     move: (min: number, way: number) => min + way,
   },
 };
@@ -61,8 +75,14 @@ function changeMinimum(needs: Needs, need: Minimum, change: NeedChange): Step {
     return { needs: { ...needs, [need]: undefined } };
   const stated = needs[need];
   const { missing, lowest, move } = minimums[need];
-  const moved = stated && move(stated.min, direction(change));
-  const min = change.value ?? moved;
+  const way = direction(change);
+  const { value } = change;
+  let min = value ?? stated?.min;
+  if (way) {
+    min =
+      stated &&
+      (value === null ? move(stated.min, way) : stated.min + way * value);
+  }
   if (min === undefined) return { needs, note: missing };
   if (min < 1) return { needs, note: lowest };
   const priority = change.priority ?? stated?.priority ?? "must";

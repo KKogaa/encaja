@@ -69,6 +69,48 @@ describe("applyRequest", () => {
     expect(next.bedrooms).toEqual({ min: 2, priority: "nice" });
   });
 
+  it("treats a number with more or less as the size of the step", () => {
+    const { needs: next } = apply({
+      changes: [
+        change({ need: "budget", action: "lower", value: 200 }),
+        change({ need: "areaM2", action: "lower", value: 10 }),
+        change({ need: "bedrooms", action: "higher", value: 1 }),
+      ],
+    });
+
+    expect(next.budget.maxMonthly).toBe(2800);
+    expect(next.areaM2?.min).toBe(60);
+    expect(next.bedrooms?.min).toBe(2);
+  });
+
+  it("does not move the budget when only its priority changes", () => {
+    const from: Needs = {
+      ...needs,
+      budget: { maxMonthly: 2555, currency: "PEN", priority: "must" },
+    };
+
+    const { needs: next } = apply(
+      { changes: [change({ need: "budget", priority: "nice" })] },
+      from,
+    );
+
+    expect(next.budget.maxMonthly).toBe(2555);
+  });
+
+  it.each([
+    [
+      change({ need: "budget", action: "lower", value: 100, currency: "USD" }),
+      "en la moneda de tu presupuesto",
+    ],
+    [change({ need: "budget", action: "lower", value: 3000 }), "no queda"],
+    [change({ need: "areaM2", action: "lower", value: 70 }), "no queda"],
+  ])("does not apply a step it cannot take", (asked, reason) => {
+    const { needs: next, notes } = apply({ changes: [asked] });
+
+    expect(next).toEqual(needs);
+    expect(notes.join()).toContain(reason);
+  });
+
   it("adds and removes features and districts", () => {
     const { needs: next, notes } = apply({
       changes: [
@@ -90,7 +132,7 @@ describe("applyRequest", () => {
 
   it.each([
     [change({ need: "budget", action: "remove" }), "presupuesto es necesario"],
-    [change({ need: "bedrooms", action: "lower" }), "un solo dormitorio"],
+    [change({ need: "bedrooms", action: "lower" }), "menos de un dormitorio"],
     [
       change({ need: "districts", action: "remove", districts: ["Lince"] }),
       "al menos un distrito",

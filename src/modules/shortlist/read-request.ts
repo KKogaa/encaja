@@ -8,9 +8,9 @@ const instructions = `You read how a renter in Lima, Peru, wants to change the a
 
 Report only what the text asks to change; you don't know the current search.
 - changes has one entry per need. need is budget, districts, bedrooms, areaM2, balcony, parking, petsAllowed or furnished.
-- action: "lower" or "higher" for a relative change without a number ("más barato" lowers budget, "menos área" lowers areaM2, "más grande" raises areaM2); "set" for a stated number or priority; "add" to ask for a feature or district too; "remove" to stop asking for it ("sin balcón no importa", "ya no en Lince").
+- action: "lower" or "higher" for a relative change ("más barato" lowers budget, "menos área" lowers areaM2, "más grande" raises areaM2); "set" for a stated target or priority ("máximo 2000"); "add" to ask for a feature or district too; "remove" to stop asking for it ("sin balcón no importa", "ya no en Lince").
 - For districts, "set" means only those ("solo en Lince"). districts holds their names, spelled officially; it is empty for every other need.
-- value is a stated number: monthly soles or dollars, m², or bedrooms. Never compute or guess one; otherwise null.
+- value is a stated number: monthly soles or dollars, m², or bedrooms. With "lower" or "higher" it is how much to move ("200 soles menos" is lower, 200; "un dormitorio más" is higher, 1). With other actions it is the target. Never compute or guess one; otherwise null.
 - priority is null unless the text says it: "nice" if hedged (ojalá, si se puede), "must" if required (sí o sí, obligatorio).
 - near lists, in the renter's words, places, landmarks or commutes they want to be close to. Never turn one into a district.
 - other lists, in short Spanish phrases, requests that nothing above can hold.`;

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
@@ -245,6 +245,7 @@ function Ranked({
 }) {
   const [needs, setNeeds] = useState(saved);
   const [last, setLast] = useState<{ before: Needs; notes: string[] }>();
+  const latest = useRef(needs);
   const setup = { needs, listings, districts, rate };
   const shortlist = rankListings(setup);
   const matches = matchesOf(shortlist);
@@ -258,21 +259,26 @@ function Ranked({
   );
   const sameOrder =
     previous !== undefined &&
+    previous.length > 0 &&
     previous.length === matches.length &&
     previous.every(
       ({ listing }, position) => matches[position]?.listing.id === listing.id,
     );
 
   async function apply(request: AdjustRequest) {
-    const next = applyRequest(needs, request, districts);
-    if (changedNeeds(needs, next.needs, districts).length > 0)
+    // The renter may have undone a change while this request was being read.
+    const before = latest.current;
+    const next = applyRequest(before, request, districts);
+    if (changedNeeds(before, next.needs, districts).length > 0)
       await saveNeeds(next.needs);
+    latest.current = next.needs;
     setNeeds(next.needs);
-    setLast({ before: needs, notes: next.notes });
+    setLast({ before, notes: next.notes });
   }
 
   async function undo(before: Needs) {
     await saveNeeds(before);
+    latest.current = before;
     setNeeds(before);
     setLast(undefined);
   }
