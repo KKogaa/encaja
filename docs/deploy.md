@@ -46,15 +46,15 @@ Without these keys, private features deny access and public pages work.
 
 ### 4. Anthropic
 
-Reads needs that renters write in their own words. Without a key, the page says it can't read the text
-and offers the form.
+Reads needs that renters write in their own words, and the text of listings they paste. Without a key,
+both pages say they can't read the text; the needs page also offers the form.
 
 Create an account in the [Claude Console](https://platform.claude.com) and set a monthly spend limit
 **before** creating a key. Anyone can send text without signing in, so add a rate limit (for example a
-Vercel Firewall rule on `POST /necesidades`) too. Then add the key to Vercel as `ANTHROPIC_API_KEY`,
+Vercel Firewall rule on `POST /necesidades` and `POST /avisos`) too. Then add the key to Vercel as `ANTHROPIC_API_KEY`,
 marked sensitive. Optional variables, with their defaults: `AI_READ_MODEL` (`claude-haiku-5-5`), `AI_READ_TIMEOUT_MS`
-(15000), `AI_READ_MAX_RETRIES` (1), `AI_READ_MAX_TOKENS` (4096) and `AI_READ_MAX_TEXT_LENGTH` (600
-characters).
+(15000), `AI_READ_MAX_RETRIES` (1), `AI_READ_MAX_TOKENS` (4096), `AI_READ_MAX_TEXT_LENGTH` (600
+characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a listing).
 
 ## Check a deployment
 
