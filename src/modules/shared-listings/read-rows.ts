@@ -178,11 +178,10 @@ export function readRows(
     .filter(({ record }) => record.some(Boolean))
     .map(({ record, row }) => ({
       row,
+      code: record[names.indexOf("codigo")],
       result: readRow(names, record, officialName),
     }));
-  const codes = rows.flatMap(({ result }) =>
-    "code" in result ? [result.code] : [],
-  );
+  const codes = rows.flatMap(({ code }) => (code ? [code] : []));
   const repeated = new Set(
     codes.filter((code, at) => codes.indexOf(code) !== at),
   );

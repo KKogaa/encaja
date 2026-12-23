@@ -33,7 +33,7 @@ A-2,,900,USD,300,PEN,,0,Jesús María
 ```
 
 - `codigo`: the owner's own code, unique in the file. Importing it again updates that listing. A listing the
-  file leaves out stays as it was.
+  file leaves out stays as it was. A code that looks like a phone number (7 or more digits) is rejected.
 - `enlace`: an `http` or `https` link to the listing. It is stored, never opened.
 - Numbers have no thousands separator (`2500`, not `2,500` or `2.500`).
 - `moneda` and `moneda_mantenimiento`: `PEN` or `USD`.

@@ -86,6 +86,13 @@ describe("readRows", () => {
     expect(errors.map(({ row }) => row)).toEqual([2, 3]);
   });
 
+  it("rejects a code repeated by an invalid row", () => {
+    const { listings, errors } = read("A,,2500,PEN,,,,,", "A,,caro,PEN,,,,,");
+
+    expect(listings).toEqual([]);
+    expect(errors.map(({ row }) => row)).toEqual([2, 3]);
+  });
+
   it("drops contacts and names the columns it does not read", () => {
     const result = readRows(
       "\uFEFFcodigo,distrito,telefono\nA,Lince 987654321,987654321\n\n",
