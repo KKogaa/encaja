@@ -1,0 +1,1675 @@
+{
+  "origin": "PLACEHOLDER hand-written answers that mirror the expected results; they do not measure model quality",
+  "listings": {
+    "L01": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2000,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 200,
+        "currency": "PEN"
+      },
+      "areaM2": 68,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L02": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2600,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 75,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L03": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2100,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 60,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L04": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1400,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 40,
+      "bedrooms": 1,
+      "district": "Lince"
+    },
+    "L05": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2400,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 450,
+        "currency": "PEN"
+      },
+      "areaM2": 90,
+      "bedrooms": 3,
+      "district": "Lince"
+    },
+    "L06": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1100,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 28,
+      "bedrooms": 0,
+      "district": "Lince"
+    },
+    "L07": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2300,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 70,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L08": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2900,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 300,
+        "currency": "PEN"
+      },
+      "areaM2": 95,
+      "bedrooms": 3,
+      "district": "Jesús María"
+    },
+    "L09": {
+      "offer": "rental",
+      "rent": {
+        "amount": 600,
+        "currency": "USD"
+      },
+      "maintenance": {
+        "amount": 180,
+        "currency": "PEN"
+      },
+      "areaM2": 65,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L10": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1500,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 45,
+      "bedrooms": 1,
+      "district": "Jesús María"
+    },
+    "L11": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2200,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 200,
+        "currency": "PEN"
+      },
+      "areaM2": 72,
+      "bedrooms": null,
+      "district": "Jesús María"
+    },
+    "L12": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2000,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 150,
+        "currency": "PEN"
+      },
+      "areaM2": 66,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L13": {
+      "offer": "rental",
+      "rent": {
+        "amount": 900,
+        "currency": "USD"
+      },
+      "maintenance": {
+        "amount": 100,
+        "currency": "USD"
+      },
+      "areaM2": 80,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L14": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3000,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 350,
+        "currency": "PEN"
+      },
+      "areaM2": 70,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L15": {
+      "offer": "rental",
+      "rent": {
+        "amount": 700,
+        "currency": "USD"
+      },
+      "maintenance": "included",
+      "areaM2": 48,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L16": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2200,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 250,
+        "currency": "PEN"
+      },
+      "areaM2": 50,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L17": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1600,
+        "currency": "USD"
+      },
+      "maintenance": {
+        "amount": 180,
+        "currency": "USD"
+      },
+      "areaM2": 130,
+      "bedrooms": 3,
+      "district": "Miraflores"
+    },
+    "L18": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2800,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": null,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L19": {
+      "offer": "rental",
+      "rent": null,
+      "maintenance": null,
+      "areaM2": 75,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L20": {
+      "offer": "rental",
+      "rent": {
+        "amount": 950,
+        "currency": "USD"
+      },
+      "maintenance": {
+        "amount": 400,
+        "currency": "PEN"
+      },
+      "areaM2": 85,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L21": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1400,
+        "currency": "USD"
+      },
+      "maintenance": "included",
+      "areaM2": 120,
+      "bedrooms": 3,
+      "district": "San Isidro"
+    },
+    "L22": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2700,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 320,
+        "currency": "PEN"
+      },
+      "areaM2": 55,
+      "bedrooms": 1,
+      "district": "San Isidro"
+    },
+    "L23": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2000,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 75,
+      "bedrooms": 2,
+      "district": "Santiago de Surco"
+    },
+    "L24": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1600,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 100,
+        "currency": "PEN"
+      },
+      "areaM2": 42,
+      "bedrooms": 1,
+      "district": "Barranco"
+    },
+    "L25": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3200,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 380,
+        "currency": "PEN"
+      },
+      "areaM2": 78,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L26": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1900,
+        "currency": "PEN"
+      },
+      "maintenance": {
+        "amount": 180,
+        "currency": "PEN"
+      },
+      "areaM2": 64,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L27": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2000,
+        "currency": null
+      },
+      "maintenance": "included",
+      "areaM2": 60,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L28": {
+      "offer": "rental",
+      "rent": null,
+      "maintenance": null,
+      "areaM2": 62,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L29": {
+      "offer": "rental",
+      "rent": {
+        "amount": 450,
+        "currency": "USD"
+      },
+      "maintenance": "included",
+      "areaM2": 50,
+      "bedrooms": 1,
+      "district": "Jesús María"
+    },
+    "L30": {
+      "offer": "rental",
+      "rent": {
+        "amount": 450,
+        "currency": "USD"
+      },
+      "maintenance": {
+        "amount": 150,
+        "currency": "PEN"
+      },
+      "areaM2": 30,
+      "bedrooms": 0,
+      "district": "Miraflores"
+    },
+    "L31": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2120,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 62,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L32": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2140,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 58,
+      "bedrooms": 2,
+      "district": "Lince"
+    },
+    "L34": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3050,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 88,
+      "bedrooms": 3,
+      "district": "Lince"
+    },
+    "L35": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3250,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 92,
+      "bedrooms": 3,
+      "district": "Jesús María"
+    },
+    "L36": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2200,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 61,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L37": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2250,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 59,
+      "bedrooms": 2,
+      "district": "Jesús María"
+    },
+    "L38": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1590,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 38,
+      "bedrooms": 1,
+      "district": "Jesús María"
+    },
+    "L40": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3700,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 78,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L41": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2500,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 42,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L42": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2300,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 46,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L43": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2550,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 40,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L44": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1790,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 26,
+      "bedrooms": 0,
+      "district": "Miraflores"
+    },
+    "L45": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1600,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 35,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L46": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3300,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 65,
+      "bedrooms": 2,
+      "district": "Miraflores"
+    },
+    "L47": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2550,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 47,
+      "bedrooms": 1,
+      "district": "Miraflores"
+    },
+    "L48": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3900,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 80,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L49": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3500,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 72,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L50": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3950,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 75,
+      "bedrooms": 2,
+      "district": "San Isidro"
+    },
+    "L51": {
+      "offer": "rental",
+      "rent": {
+        "amount": 5200,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 105,
+      "bedrooms": 3,
+      "district": "San Isidro"
+    },
+    "L52": {
+      "offer": "rental",
+      "rent": {
+        "amount": 5100,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 100,
+      "bedrooms": 3,
+      "district": "Miraflores"
+    },
+    "L53": {
+      "offer": "rental",
+      "rent": {
+        "amount": 4800,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 110,
+      "bedrooms": 3,
+      "district": "San Isidro"
+    },
+    "L54": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1580,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 36,
+      "bedrooms": 1,
+      "district": "Jesús María"
+    }
+  },
+  "requests": {
+    "C01": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C02": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2300,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": {
+          "min": 65,
+          "priority": "nice"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C03": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 3300,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María", "Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 3,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C04": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2400,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C05": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 650,
+          "currency": "USD",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C06": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 3600,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C07": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 1100,
+          "currency": "USD",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": {
+          "min": 75,
+          "priority": "must"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C08": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2600,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 1,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": {
+          "priority": "must"
+        },
+        "otherRequirements": []
+      }
+    ],
+    "C09": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 1,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": {
+          "priority": "must"
+        },
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C10": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 4000,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": {
+          "priority": "must"
+        },
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C11": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2200,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": {
+          "priority": "must"
+        },
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C12": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 1500,
+          "currency": "USD",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro", "Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 3,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C13": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2150,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C14": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 1600,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 1,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C15": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 500,
+          "currency": "USD",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María", "Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 1,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C16": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 1800,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": null,
+        "areaM2": {
+          "min": 25,
+          "priority": "must"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C17": [
+      {
+        "question": "¿Cuál es tu presupuesto máximo: S/ 2,000 o S/ 2,500?",
+        "budget": null,
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      },
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C18": [
+      {
+        "question": "¿Cuántos dormitorios necesitas como mínimo?",
+        "budget": {
+          "maxMonthly": 3500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      },
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 3500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C19": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C20": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2400,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C21": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 3000,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 3,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C22": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2000,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C23": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 3000,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": null,
+        "areaM2": {
+          "min": 120,
+          "priority": "must"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C24": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 700,
+          "currency": "USD",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 3,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C25": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2100,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": {
+          "priority": "must"
+        },
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C26": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 4000,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores", "San Isidro"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": {
+          "min": 80,
+          "priority": "nice"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C27": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 3000,
+          "currency": "PEN",
+          "priority": "nice"
+        },
+        "districts": {
+          "names": ["San Isidro", "Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 3,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C28": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María", "Lince"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": {
+          "min": 70,
+          "priority": "nice"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C29": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2600,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 1,
+          "priority": "must"
+        },
+        "areaM2": {
+          "min": 45,
+          "priority": "must"
+        },
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ],
+    "C30": [
+      {
+        "question": null,
+        "budget": {
+          "maxMonthly": 2300,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Jesús María"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": []
+      }
+    ]
+  },
+  "explanations": {
+    "C01": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": ["bedrooms", "districts", "budget", "areaM2"],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C02": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C03": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C04": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C05": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C06": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C07": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C08": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C09": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C10": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C11": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C12": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C13": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C14": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C15": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C16": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C17": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C18": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C19": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C20": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C21": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C22": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C23": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C24": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C25": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C26": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C27": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C28": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": ["bedrooms", "districts", "budget", "areaM2"],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C29": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    },
+    "C30": {
+      "homes": [
+        {
+          "rank": 1,
+          "reasons": [],
+          "tradeoffs": []
+        }
+      ]
+    }
+  }
+}

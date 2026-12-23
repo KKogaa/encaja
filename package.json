@@ -34,6 +34,8 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "eval": "EVAL_MODE=gate vitest run src/modules/evaluation/evaluation",
+    "eval:live": "EVAL_MODE=live vitest run src/modules/evaluation/evaluation",
     "smoke": "node scripts/smoke.mjs",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
