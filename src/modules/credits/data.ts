@@ -1,18 +1,18 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
 import { packOnSale } from "@/modules/purchases/config";
 import { hasVerifiedEmail } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { creditsConfig } from "./config";
 import { coverage } from "./coverage";
+import { balanceOf, lockAccount, reservedCredits, type Db } from "./ledger";
 import {
+  changeReasonSchema,
   resultPrice,
+  type BalanceChange,
   type Credits,
   type Refusal,
   type ResultKind,
 } from "./schema";
-
-type Db = Prisma.TransactionClient;
 
 export type ResultRequest = {
   kind: ResultKind;
@@ -34,7 +34,7 @@ async function withAccountLock<Result>(
   change: (db: Db) => Promise<Result>,
 ): Promise<Result> {
   return getDb().$transaction(async (db) => {
-    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${ownerId}, 0))`;
+    await lockAccount(db, ownerId);
     return change(db);
   });
 }
@@ -48,14 +48,6 @@ async function grantStartingCredits(ownerId: string): Promise<void> {
     data: [{ ownerId, key, amount: creditsConfig().starting }],
     skipDuplicates: true,
   });
-}
-
-async function balanceOf(db: Db, ownerId: string): Promise<number> {
-  const { _sum } = await db.creditEntry.aggregate({
-    where: { ownerId },
-    _sum: { amount: true },
-  });
-  return _sum.amount ?? 0;
 }
 
 function paidResults(db: Db, ownerId: string, kind: ResultKind) {
@@ -83,10 +75,8 @@ async function refusal(
   if (!pay) return "needs_credit";
   const balance = await balanceOf(db, ownerId);
   if (balance < resultPrice) return "no_credits";
-  const reserved = await db.creditReservation.count({
-    where: { ownerId, expiresAt: { gt: new Date() } },
-  });
-  return balance - reserved * resultPrice < resultPrice ? "busy" : undefined;
+  const reserved = await reservedCredits(db, ownerId);
+  return balance - reserved < resultPrice ? "busy" : undefined;
 }
 
 async function start(ownerId: string, request: ResultRequest): Promise<Start> {
@@ -179,6 +169,22 @@ export async function addPurchasedCredits(
     data: [{ ownerId, key: `purchase:${id}`, amount: credits }],
     skipDuplicates: true,
   });
+}
+
+export async function getBalanceHistory(
+  ownerId: string,
+): Promise<BalanceChange[]> {
+  await grantStartingCredits(ownerId);
+  const entries = await getDb().creditEntry.findMany({
+    where: { ownerId, amount: { not: 0 } },
+    orderBy: { createdAt: "desc" },
+  });
+  return entries.map(({ id, key, amount, createdAt }) => ({
+    id,
+    reason: changeReasonSchema.parse(key.split(":")[0]),
+    amount,
+    createdAt,
+  }));
 }
 
 export async function deliverResult<Result>(

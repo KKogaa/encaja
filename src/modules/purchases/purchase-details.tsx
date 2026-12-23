@@ -30,6 +30,15 @@ const outcomes: Record<PurchaseStatus, (id: string) => ReactNode> = {
     </>
   ),
   paid: () => <NextStep href="/opciones" label="Ver mis opciones" />,
+  refund_pending: () => (
+    <p>Mientras tanto, no puedes usar los créditos de esta compra.</p>
+  ),
+  refund_completed: () => (
+    <p>Devolvimos tu pago y retiramos los créditos de esta compra.</p>
+  ),
+  refund_failed: () => (
+    <p>Tus créditos no cambiaron. Estamos revisando el caso.</p>
+  ),
 };
 
 export function PurchaseDetails({ purchase }: { purchase: Purchase }) {
@@ -47,9 +56,7 @@ export function PurchaseDetails({ purchase }: { purchase: Purchase }) {
       <ListingFacts
         rows={rows.map(([label, value]) => ({ label, value, missing: false }))}
         note={
-          status === "paid"
-            ? "Constancia de compra. No es boleta ni factura."
-            : undefined
+          paidAt ? "Constancia de compra. No es boleta ni factura." : undefined
         }
       />
     </>

@@ -2,8 +2,14 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { addPurchasedCredits } from "@/modules/credits/data";
 import { getDb } from "@/server/db";
-import type { Notice, PaymentProvider } from "@/server/payments/provider";
-import type { Pack, Purchase, PurchaseStatus } from "./schema";
+import type {
+  Notice,
+  PaymentProvider,
+  PaymentStatus,
+} from "@/server/payments/provider";
+import { lockPurchase, type LockedPurchase } from "./lock-purchase";
+import { closeRefund } from "./refunds";
+import type { Pack, PaymentState, Purchase, RefundState } from "./schema";
 
 const shown = {
   id: true,
@@ -12,11 +18,12 @@ const shown = {
   status: true,
   createdAt: true,
   paidAt: true,
+  refund: { select: { status: true } },
 } as const;
 
-const afterNotice: Record<
-  PurchaseStatus,
-  Record<Notice["status"], PurchaseStatus>
+const afterPayment: Record<
+  PaymentState,
+  Record<PaymentStatus, PaymentState>
 > = {
   pending: { paid: "paid", failed: "failed" },
   failed: { paid: "paid", failed: "failed" },
@@ -50,9 +57,19 @@ export async function startPurchase(
   }
 }
 
-async function lockPurchase(db: Prisma.TransactionClient, id: string) {
-  await db.$executeRaw`SELECT id FROM purchases WHERE id = ${id} FOR UPDATE`;
-  return db.purchase.findUnique({ where: { id } });
+async function closePayment(
+  db: Prisma.TransactionClient,
+  purchase: LockedPurchase,
+  status: PaymentStatus,
+): Promise<void> {
+  const next = afterPayment[purchase.status][status];
+  if (next === purchase.status) return;
+  const paidAt = next === "paid" ? new Date() : null;
+  await db.purchase.update({
+    where: { id: purchase.id },
+    data: { status: next, paidAt },
+  });
+  if (next === "paid") await addPurchasedCredits(db, purchase);
 }
 
 export async function applyNotice({
@@ -70,28 +87,43 @@ export async function applyNotice({
       data: [{ id: noticeId, purchaseId }],
       skipDuplicates: true,
     });
-    const next = afterNotice[purchase.status][status];
-    if (count === 0 || next === purchase.status) return;
-    const paidAt = next === "paid" ? new Date() : null;
-    await db.purchase.update({
-      where: { id: purchaseId },
-      data: { status: next, paidAt },
-    });
-    if (next === "paid") await addPurchasedCredits(db, purchase);
+    if (count === 0) return;
+    if (status === "refunded" || status === "refund_failed")
+      await closeRefund(db, purchase, status);
+    else await closePayment(db, purchase, status);
   });
+}
+
+function toPurchase({
+  refund,
+  status,
+  ...purchase
+}: Omit<Purchase, "status"> & {
+  status: PaymentState;
+  refund: { status: RefundState } | null;
+}): Purchase {
+  return {
+    ...purchase,
+    status: refund ? `refund_${refund.status}` : status,
+  };
 }
 
 export async function findOwnPurchase(
   ownerId: string,
   id: string,
 ): Promise<Purchase | null> {
-  return getDb().purchase.findFirst({ where: { id, ownerId }, select: shown });
+  const purchase = await getDb().purchase.findFirst({
+    where: { id, ownerId },
+    select: shown,
+  });
+  return purchase && toPurchase(purchase);
 }
 
 export async function listOwnPurchases(ownerId: string): Promise<Purchase[]> {
-  return getDb().purchase.findMany({
+  const purchases = await getDb().purchase.findMany({
     where: { ownerId },
     orderBy: { createdAt: "desc" },
     select: shown,
   });
+  return purchases.map(toPurchase);
 }

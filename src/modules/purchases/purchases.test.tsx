@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BuyPack } from "./buy-pack";
-import { OwnPurchases, UnfinishedPurchase } from "./own-purchases";
+import {
+  OwnPurchases,
+  UnfinishedPurchase,
+  RefundInProcess,
+} from "./own-purchases";
 import { PurchaseDetails } from "./purchase-details";
 import type { Purchase } from "./schema";
 
@@ -78,6 +82,36 @@ describe("PurchaseDetails", () => {
       .map(({ textContent }) => textContent);
     expect(values).toEqual(["10", "S/ 12.50", "6 ene. 2027", "compra1"]);
     expect(screen.getByText(receipt)).toBeTruthy();
+  });
+});
+
+describe("a refunded purchase", () => {
+  it.each([
+    ["refund_pending", "Devolución en curso", /no puedes usar los créditos/],
+    ["refund_completed", "Compra devuelta", /retiramos los créditos/],
+    ["refund_failed", "La devolución falló", /Tus créditos no cambiaron/],
+  ] as const)("says that it is %s", (status, title, text) => {
+    render(<PurchaseDetails purchase={{ ...paid, status }} />);
+
+    expect(screen.getByRole("heading").textContent).toBe(title);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(receipt)).toBeTruthy();
+  });
+});
+
+describe("the balance during a refund", () => {
+  const note = /Tu saldo no incluye/;
+
+  it("says that it leaves out the credits being refunded", () => {
+    render(
+      <RefundInProcess purchases={[{ ...paid, status: "refund_pending" }]} />,
+    );
+    expect(screen.getByText(note)).toBeTruthy();
+  });
+
+  it("says nothing without a refund in process", () => {
+    render(<RefundInProcess purchases={[paid]} />);
+    expect(screen.queryByText(note)).toBeNull();
   });
 });
 

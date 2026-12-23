@@ -27,6 +27,12 @@ export default async function FakePaymentPage({
         <button name="status" value="failed" className={button}>
           Rechazar
         </button>
+        <button name="status" value="refunded" className={button}>
+          Completar devolución
+        </button>
+        <button name="status" value="refund_failed" className={button}>
+          Rechazar devolución
+        </button>
       </form>
       <Link href={`/compras/${compra}`} className="block py-2 underline">
         Volver sin pagar

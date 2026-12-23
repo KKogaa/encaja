@@ -56,6 +56,8 @@ export function fakeProvider(secret: string): PaymentProvider {
       if (!notice.success) throw new InvalidNoticeError("Unknown content");
       return notice.data;
     },
+
+    async refund() {},
   };
 }
 

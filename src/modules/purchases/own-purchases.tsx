@@ -8,7 +8,7 @@ export function UnfinishedPurchase({
 }: {
   latest: Purchase | undefined;
 }) {
-  if (!latest || latest.status === "paid") return null;
+  if (latest?.status !== "pending" && latest?.status !== "failed") return null;
   return (
     <p role="status" className="rounded border border-current/30 p-4">
       {statusTitles[latest.status]}. No agregamos créditos.{" "}
@@ -17,6 +17,11 @@ export function UnfinishedPurchase({
       </Link>
     </p>
   );
+}
+
+export function RefundInProcess({ purchases }: { purchases: Purchase[] }) {
+  if (!purchases.some(({ status }) => status === "refund_pending")) return null;
+  return <p>Tu saldo no incluye los créditos de la devolución en curso.</p>;
 }
 
 export function OwnPurchases({ purchases }: { purchases: Purchase[] }) {
