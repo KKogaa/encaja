@@ -9,6 +9,7 @@ import {
   type DescribeRequest,
   type Reading,
 } from "./reading";
+import { readingConfig } from "./reading-config";
 import { redactContacts } from "./redact";
 import { toReading } from "./to-reading";
 
@@ -29,14 +30,18 @@ function userMessage({ text, followUp }: DescribeRequest): string {
 }
 
 /** Returns nothing when the model cannot be used. Never logs text or answers. */
-async function askModel(message: string): Promise<Answer | undefined> {
+async function askModel(
+  message: string,
+  config: ReturnType<typeof readingConfig>,
+): Promise<Answer | undefined> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return undefined;
   try {
-    const client = new Anthropic({ apiKey, timeout: 15_000, maxRetries: 1 });
+    const { model, timeoutMs, maxRetries, maxTokens } = config;
+    const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries });
     const response = await client.messages.parse({
-      model: process.env.AI_READ_MODEL || "claude-haiku-5-5",
-      max_tokens: 4096,
+      model,
+      max_tokens: maxTokens,
       system: instructions,
       messages: [{ role: "user", content: message }],
       output_config: { format: zodOutputFormat(answerSchema) },
@@ -54,8 +59,10 @@ async function askModel(message: string): Promise<Answer | undefined> {
 }
 
 export async function readDescription(input: unknown): Promise<Reading> {
-  const request = describeRequestSchema.parse(input);
-  const answer = await askModel(redactContacts(userMessage(request)));
+  const config = readingConfig();
+  const request = describeRequestSchema(config.maxTextLength).parse(input);
+  const message = redactContacts(userMessage(request));
+  const answer = await askModel(message, config);
   if (!answer) return { status: "failed" };
   if (answer.question && !request.followUp)
     return { status: "question", question: answer.question };

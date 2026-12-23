@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useDistricts } from "@/modules/districts/use-districts";
-import { DescribeNeeds, type Described, type Read } from "./describe-needs";
+import { DescribeNeeds, type Described, type Reader } from "./describe-needs";
 import { DescribedNotes } from "./described-notes";
 import {
   BudgetField,
@@ -38,13 +38,13 @@ function Editor({
   initial,
   draft,
   saveToAccount,
-  read,
+  reader,
 }: {
   initial: StoredNeeds;
   /** Needs typed before signing in, offered to an account with none. */
   draft?: Needs;
   saveToAccount?: AccountSearch["save"];
-  read?: Read;
+  reader?: Reader;
 }) {
   const [saved, setSaved] = useState(savedNeeds(initial));
   const [editing, setEditing] = useState(!saved);
@@ -56,7 +56,7 @@ function Editor({
   // Only an empty search is described, so a reading never replaces a saved need.
   const describeWith =
     initial.status === "empty" && !saved && !draft && !described
-      ? read
+      ? reader
       : undefined;
 
   function showSaved(needs: Needs) {
@@ -101,7 +101,7 @@ function Editor({
   }
 
   if (describeWith)
-    return <DescribeNeeds read={describeWith} onDone={setDescribed} />;
+    return <DescribeNeeds reader={describeWith} onDone={setDescribed} />;
 
   return (
     <form onSubmit={save} noValidate className="space-y-4">
@@ -141,11 +141,11 @@ function Editor({
 
 export function NeedsForm({
   account,
-  read,
+  reader,
 }: {
   account?: AccountSearch;
   /** Reads a description in the renter's words; without it there is only the form. */
-  read?: Read;
+  reader?: Reader;
 }) {
   const stored = useSyncExternalStore(
     subscribeToNothing,
@@ -154,13 +154,13 @@ export function NeedsForm({
   );
   if (stored === undefined) return <p role="status">Cargando…</p>;
   const inBrowser = parseStoredNeeds(stored);
-  if (!account) return <Editor initial={inBrowser} read={read} />;
+  if (!account) return <Editor initial={inBrowser} reader={reader} />;
   return (
     <Editor
       initial={account.stored}
       draft={savedNeeds(inBrowser)}
       saveToAccount={account.save}
-      read={read}
+      reader={reader}
     />
   );
 }

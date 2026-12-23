@@ -1,18 +1,18 @@
 import { z } from "zod";
 import { currencySchema, prioritySchema, type Needs } from "./schema";
 
-export const maxTextLength = 600;
-
-export const describeRequestSchema = z.strictObject({
-  text: z.string().trim().min(1).max(maxTextLength),
-  /** The one clarifying question already asked, with the renter's answer. */
-  followUp: z
-    .strictObject({
-      question: z.string().max(maxTextLength),
-      answer: z.string().trim().min(1).max(maxTextLength),
-    })
-    .optional(),
-});
+export function describeRequestSchema(maxTextLength: number) {
+  return z.strictObject({
+    text: z.string().trim().min(1).max(maxTextLength),
+    /** The one clarifying question already asked, with the renter's answer. */
+    followUp: z
+      .strictObject({
+        question: z.string().max(maxTextLength),
+        answer: z.string().trim().min(1).max(maxTextLength),
+      })
+      .optional(),
+  });
+}
 
 const feature = z.object({ priority: prioritySchema }).nullable();
 const minimum = z
@@ -41,7 +41,7 @@ export const answerSchema = z.object({
   otherRequirements: z.array(z.string()),
 });
 
-export type DescribeRequest = z.infer<typeof describeRequestSchema>;
+export type DescribeRequest = z.infer<ReturnType<typeof describeRequestSchema>>;
 export type Answer = z.infer<typeof answerSchema>;
 
 export type ReadNeeds = {

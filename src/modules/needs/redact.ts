@@ -1,14 +1,15 @@
 const email = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
-/** Digit groups joined the way phone numbers are written. */
-const digitRun = /\+?\(?\d+(?:(?:\)\s?|\s?-\s?|[ .])\(?\d+)*/g;
-
-/** "2500 - 3000" is a price range, not a phone number. */
-function isAmounts(run: string): boolean {
-  return run.match(/\d+/g)!.every((group) => /(00|50)$/.test(group));
-}
+/**
+ * Digit groups joined the way phone numbers are written. A dot only joins when
+ * nothing follows it, so two sentences never read as one number.
+ */
+const digitRun = /\+?\(?\d+(?:(?:\.|\s{0,3}[-–/_()]\s{0,3}|\s{1,3})\d+)*/g;
+/** "2500 - 3000" and "2.400 - 2.600" are price ranges, not phone numbers. */
+const priceRange =
+  /\b\d{1,2}[ .]?\d[05]0\s{0,3}[-–/]\s{0,3}\d{1,2}[ .]?\d[05]0\b/g;
 
 function isPhone(run: string): boolean {
-  return run.replace(/\D/g, "").length >= 7 && !isAmounts(run);
+  return run.replace(priceRange, "").replace(/\D/g, "").length >= 7;
 }
 
 /** Removes emails and phone numbers before text leaves the server. */

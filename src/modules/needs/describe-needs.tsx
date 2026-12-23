@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import {
-  maxTextLength,
-  type DescribeRequest,
-  type ReadNeeds,
-  type Reading,
-} from "./reading";
+import { useRef, useState, type FormEvent } from "react";
+import { type DescribeRequest, type ReadNeeds, type Reading } from "./reading";
 
 export type Read = (request: DescribeRequest) => Promise<Reading>;
+
+/** How a description is read, and how long it may be. */
+export type Reader = { read: Read; maxTextLength: number };
 
 /** What the renter wrote and, when the model read it, what it understood. */
 export type Described = { text: string; reading?: ReadNeeds };
@@ -23,10 +21,10 @@ const secondary = "w-full py-2 underline";
 const boxClass = "w-full rounded border border-current/30 bg-transparent p-3";
 
 export function DescribeNeeds({
-  read,
+  reader: { read, maxTextLength },
   onDone,
 }: {
-  read: Read;
+  reader: Reader;
   onDone: (described: Described) => void;
 }) {
   const [text, setText] = useState("");
@@ -35,6 +33,8 @@ export function DescribeNeeds({
   const question = turn.status === "asking" ? turn.question : undefined;
   const failed = turn.status === "failed";
   const reading = turn.status === "reading";
+  // A reading that arrives after the renter left must not change their form.
+  const skipped = useRef(false);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,6 +42,7 @@ export function DescribeNeeds({
     setTurn({ status: "reading" });
     try {
       const result = await read({ text, followUp });
+      if (skipped.current) return;
       if (result.status === "read") return onDone({ text, reading: result });
       setTurn(
         result.status === "question"
@@ -92,7 +93,7 @@ export function DescribeNeeds({
           />
         </label>
       )}
-      {failed && <p role="alert">No pudimos leerlo. Tu texto sigue aquí.</p>}
+      {failed && <p role="alert">No pudimos leerlo.</p>}
       <div className="flex flex-col gap-2">
         <button
           type="submit"
@@ -103,7 +104,10 @@ export function DescribeNeeds({
         </button>
         <button
           type="button"
-          onClick={() => onDone({ text })}
+          onClick={() => {
+            skipped.current = true;
+            onDone({ text });
+          }}
           className={failed ? primary : secondary}
         >
           Llenar el formulario

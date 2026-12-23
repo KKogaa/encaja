@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { readingConfig } from "@/modules/needs/reading-config";
 import { describeNeedsAction, saveNeedsAction } from "@/modules/needs/actions";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { NeedsForm } from "@/modules/needs/needs-form";
@@ -21,7 +22,10 @@ export default async function NeedsPage() {
       <NeedsForm
         key={user?.id}
         account={account ?? undefined}
-        read={describeNeedsAction}
+        reader={{
+          read: describeNeedsAction,
+          maxTextLength: readingConfig().maxTextLength,
+        }}
       />
     </main>
   );

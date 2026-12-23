@@ -9,6 +9,13 @@ describe("redactContacts", () => {
     "+51 987654321",
     "(01) 234-5678",
     "01.234.5678",
+    "987654300",
+    "987654350",
+    "950 100 200",
+    "987/654/321",
+    "987  654  321",
+    "987–654–321",
+    "987 - 654 - 321",
   ])("removes the phone number %s", (phone) => {
     expect(redactContacts(`Llámame al ${phone} hoy`)).toBe(
       "Llámame al [teléfono] hoy",
@@ -26,6 +33,10 @@ describe("redactContacts", () => {
     "entre 2500 - 3000 soles",
     "hasta 2350-2800, 90 m2",
     "US$ 1,200 y 3 cuartos",
+    "2.400 - 2.600",
+    "entre 2000 - 2500 2 cuartos",
+    "2500 – 3000",
+    "máximo 2500. 100 m2",
   ])("keeps the amounts in %s", (text) => {
     expect(redactContacts(text)).toBe(text);
   });
