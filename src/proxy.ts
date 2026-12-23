@@ -7,9 +7,6 @@ export default isClerkConfigured()
   : () => NextResponse.next();
 
 export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-    "/__clerk/:path*",
-  ],
+  // Missing files render the root layout, which reads the session, so they are matched too.
+  matcher: ["/((?!_next/static|_next/image).*)", "/__clerk/:path*"],
 };

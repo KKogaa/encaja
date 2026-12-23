@@ -1,0 +1,12 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/server/auth";
+import { saveSearch } from "./data";
+import { needsSchema } from "./schema";
+
+export async function saveNeedsAction(input: unknown): Promise<void> {
+  const user = await requireUser();
+  await saveSearch(user.id, needsSchema.parse(input));
+  revalidatePath("/necesidades");
+}

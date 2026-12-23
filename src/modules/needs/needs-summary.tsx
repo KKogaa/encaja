@@ -58,10 +58,12 @@ function Group({ priority, items }: { priority: Priority; items: Row[] }) {
 export function NeedsSummary({
   needs,
   districts,
+  inAccount,
   onEdit,
 }: {
   needs: Needs;
   districts: District[];
+  inAccount: boolean;
   onEdit: () => void;
 }) {
   const all = rows(needs, districts);
@@ -74,7 +76,11 @@ export function NeedsSummary({
           items={all.filter((row) => row.priority === priority)}
         />
       ))}
-      <p className="text-sm">Guardado solo en este navegador.</p>
+      <p className="text-sm">
+        {inAccount
+          ? "Guardado en tu cuenta. Solo tú lo ves."
+          : "Guardado solo en este navegador."}
+      </p>
       <button
         type="button"
         onClick={onEdit}

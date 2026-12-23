@@ -34,6 +34,14 @@ export function parseStoredNeeds(stored: StoredText): StoredNeeds {
   }
 }
 
+export function forgetStoredNeeds(): void {
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch (error) {
+    console.warn("Saved needs cannot be removed", error);
+  }
+}
+
 export function storeNeeds(needs: Needs): boolean {
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(needs));
