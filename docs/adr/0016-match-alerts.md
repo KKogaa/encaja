@@ -48,7 +48,7 @@ A monthly limit, and ids only.
 
 - Nobody gets an alert until someone runs the command. Scheduling it is a later decision.
 - A renter has to open the app to see a digest.
-- A digest shows today's facts. A home that was withdrawn, or no longer meets those needs, is counted but not
-  shown. Its credit isn't returned.
+- A digest shows today's facts. A home that was withdrawn, or now breaks a must-have, is counted but not shown.
+  Its credit isn't returned. One that no longer states a must-have stays, marked "Por confirmar".
 - Balcony, parking, pets and furnished are never stated in a listing yet. While one is a must-have, no alert
   can arrive, and the screen says so.

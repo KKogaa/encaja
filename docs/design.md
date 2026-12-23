@@ -88,8 +88,8 @@ today; **not built** names the story that adds them. The story that builds a scr
   alerts on, what one costs and the most they can spend in a month.
 - **What stops them comes first:** no credits, the month's limit, or a must-have that no listing states.
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
-- **Leave out:** homes with something to confirm, the choice of channel or time, a count of unread alerts.
-  Earlier alerts and homes after the fifth open on request.
+- **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
+  count of unread alerts. Earlier alerts and homes after the fifth open on request.
 
 ### Terms and complaints book: built as drafts, `/terminos` and `/reclamos`, linked in the footer once there is a seller
 

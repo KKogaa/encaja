@@ -58,7 +58,7 @@ function DigestHomes({ digest }: { digest: Digest }) {
 
 export function Digests({ digests }: { digests: Digest[] }) {
   const [latest, ...earlier] = digests;
-  if (!latest) return <p>Aún no hay avisos nuevos.</p>;
+  if (!latest) return <p>Aún no has recibido alertas.</p>;
   return (
     <>
       <section>

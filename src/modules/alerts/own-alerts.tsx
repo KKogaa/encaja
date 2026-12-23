@@ -53,8 +53,8 @@ export function OwnAlertsView({
       {(needs.status === "saved" || limit) && (
         <section className="space-y-3">
           <p>
-            Cada alerta cuesta {creditCount(resultPrice)}. Si nada nuevo cumple
-            lo obligatorio, no pagas.
+            Cada alerta cuesta {creditCount(resultPrice)} y aparece aquí. Si
+            nada nuevo cumple lo obligatorio, no pagas.
           </p>
           <AlertSettings
             key={limit ? "on" : "off"}

@@ -72,7 +72,9 @@ describe("OwnAlertsView", () => {
   it("states the cost and turns alerts on with the chosen limit", async () => {
     const save = vi.fn(async () => {});
     show({ alerts: off, save });
-    expect(screen.getByText(/Cada alerta cuesta 1 crédito/)).toBeDefined();
+    expect(
+      screen.getByText(/Cada alerta cuesta 1 crédito y aparece aquí/),
+    ).toBeDefined();
     expect(screen.queryByText("Desactivar alertas")).toBeNull();
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "5" } });
