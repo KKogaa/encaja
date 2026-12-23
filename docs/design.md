@@ -23,12 +23,13 @@ today; **not built** names the story that adds them. The story that builds a scr
   with the form one tap away. Both end in the same editable list.
 - **Leave out:** a chat history, more than one clarifying question, the form and the saved list together.
 
-### Add a listing: built for pasted text, `/avisos`; the rest not built (#11, #12)
+### Add a listing: built, `/avisos`; duplicates not built (#12)
 
 - **Matters most:** one box to paste the text. Then the facts we read, with missing ones first. Saved
   listings are one line each, below the box.
-- **Not built:** editing each fact and entering them by hand (#11). A likely duplicate asks "merge or keep
-  both" before anything else (#12).
+- **By hand and corrections:** one form, in place of the paste box, for typing a listing (rent, currency and
+  district are required) or correcting one before or after saving. Corrected facts are named as such.
+- **Not built:** a likely duplicate asks "merge or keep both" before anything else (#12).
 - **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
   not a second form on the page.
 

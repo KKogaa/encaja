@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { listDistricts } from "@/modules/districts/data";
 import {
+  correctListingAction,
   readListingAction,
   saveListingsAction,
 } from "@/modules/listings/actions";
@@ -17,13 +19,16 @@ export default async function ListingsPage() {
   const account = user && {
     listings: await getOwnListings(user.id),
     save: saveListingsAction,
+    correct: correctListingAction,
   };
+  const districts = (await listDistricts()).map(({ name }) => name);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
       <h1 className="text-3xl font-semibold">Agrega un aviso</h1>
       <AddListing
         key={user?.id}
+        districts={districts}
         account={account ?? undefined}
         reader={{
           read: readListingAction,

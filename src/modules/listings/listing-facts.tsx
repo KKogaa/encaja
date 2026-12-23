@@ -4,9 +4,11 @@ import type { Listing } from "./schema";
 export function ListingFacts({
   rows,
   url,
+  note,
 }: {
   rows: FactRow[];
   url: Listing["source"]["url"];
+  note?: string;
 }) {
   return (
     <div className="space-y-3">
@@ -24,6 +26,7 @@ export function ListingFacts({
           </div>
         ))}
       </dl>
+      {note && <p className="text-sm">{note}</p>}
       {url && (
         <a
           href={url}

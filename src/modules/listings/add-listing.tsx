@@ -2,28 +2,43 @@
 
 import { useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
-import { factRows } from "./fact-rows";
+import { correctFacts, typedListing } from "./correct-facts";
+import { FactsForm, primary, secondary } from "./facts-form";
+import { factRows, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import { PasteForm, type Reader } from "./paste-form";
 import { SavedListings } from "./saved-listings";
-import type { Listing } from "./schema";
+import {
+  listingSchema,
+  type Correction,
+  type Facts,
+  type Listing,
+  type SavedListing,
+} from "./schema";
 import {
   forgetStoredListings,
   listingsIn,
   parseStoredListings,
   readStoredListings,
+  replaceStoredListing,
   storeListing,
 } from "./storage";
 
 const subscribeToNothing = () => () => {};
-const primary =
-  "bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60";
-const secondary = "w-full py-2 underline disabled:opacity-60";
 
 export type AccountListings = {
-  listings: Listing[];
+  listings: SavedListing[];
   save: (listings: Listing[]) => Promise<void>;
+  correct: (correction: Correction) => Promise<void>;
 };
+
+/** What the facts form is open for: a new listing, the one just read, or a saved one. */
+type Target = { position: number; listing: Listing; id?: string };
+type Editing = "new" | "draft" | Target;
+
+function refusal(listing: Listing): string | undefined {
+  return listingSchema.safeParse(listing).error?.issues[0]?.message;
+}
 
 type Notice = "saved" | "not_saved" | "browser_blocked";
 
@@ -37,24 +52,24 @@ function Workspace({
   stored,
   account,
   reader,
+  districts,
 }: {
   stored: Stored<Listing[]>;
   account?: AccountListings;
   reader: Reader;
+  districts: string[];
 }) {
   const [inBrowser, setInBrowser] = useState(listingsIn(stored));
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Listing>();
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>();
+  const [editing, setEditing] = useState<Editing>();
 
-  async function keepInAccount(
-    listings: Listing[],
-    save: AccountListings["save"],
-  ): Promise<boolean> {
+  async function keepInAccount(save: () => Promise<void>): Promise<boolean> {
     setSaving(true);
     try {
-      await save(listings);
+      await save();
       setNotice("saved");
       return true;
     } catch (error) {
@@ -74,17 +89,49 @@ function Workspace({
   }
 
   async function saveDraft(listing: Listing) {
-    const kept = account
-      ? await keepInAccount([listing], account.save)
-      : keepInBrowser(listing);
-    if (!kept) return;
+    if (account) {
+      if (!(await keepInAccount(() => account.save([listing])))) return;
+    } else if (!keepInBrowser(listing)) return;
     setText("");
     setDraft(undefined);
   }
 
+  async function saveTyped(facts: Facts) {
+    const listing = typedListing(facts);
+    if (account) {
+      if (!(await keepInAccount(() => account.save([listing])))) return;
+    } else if (!keepInBrowser(listing)) return;
+    setEditing(undefined);
+  }
+
+  function correctInBrowser(
+    { position, listing }: Target,
+    facts: Facts,
+  ): boolean {
+    const after = correctFacts(listing, facts);
+    const listings = replaceStoredListing(position, listing, after);
+    setNotice(listings ? "saved" : "not_saved");
+    if (listings) setInBrowser(listings);
+    return listings !== undefined;
+  }
+
+  async function saveCorrection(target: Target, facts: Facts) {
+    const { id } = target;
+    const kept =
+      account && id
+        ? await keepInAccount(() => account.correct({ id, facts }))
+        : correctInBrowser(target, facts);
+    if (kept) setEditing(undefined);
+  }
+
+  function open(next?: Editing) {
+    setNotice(undefined);
+    setEditing(next);
+  }
+
   async function moveToAccount(save: AccountListings["save"]) {
     const listings = listingsIn(parseStoredListings(readStoredListings()));
-    if (!(await keepInAccount(listings, save))) return;
+    if (!(await keepInAccount(() => save(listings)))) return;
     forgetStoredListings();
     setInBrowser([]);
   }
@@ -93,11 +140,67 @@ function Workspace({
     <p role={notice === "saved" ? "status" : "alert"}>{notices[notice]}</p>
   );
 
+  const form = {
+    districts,
+    saving,
+    message,
+    onCancel: () => open(),
+  };
+
+  if (editing === "new") {
+    return (
+      <section aria-label="Datos del aviso">
+        <FactsForm
+          {...form}
+          submitLabel="Guardar"
+          check={(facts) => refusal(typedListing(facts))}
+          onSubmit={saveTyped}
+        />
+      </section>
+    );
+  }
+
+  if (editing === "draft" && draft) {
+    return (
+      <section aria-label="Datos del aviso">
+        <FactsForm
+          {...form}
+          initial={draft.facts}
+          submitLabel="Listo"
+          check={(facts) => refusal(correctFacts(draft, facts))}
+          onSubmit={(facts) => {
+            setDraft(correctFacts(draft, facts));
+            open();
+          }}
+        />
+      </section>
+    );
+  }
+
+  if (typeof editing === "object") {
+    const { listing } = editing;
+    return (
+      <section aria-label="Datos del aviso">
+        <FactsForm
+          {...form}
+          initial={listing.facts}
+          submitLabel="Guardar"
+          check={(facts) => refusal(correctFacts(listing, facts))}
+          onSubmit={(facts) => saveCorrection(editing, facts)}
+        />
+      </section>
+    );
+  }
+
   if (draft) {
     return (
       <section aria-label="Datos del aviso" className="space-y-4">
         <p role="status">Revisa y guarda.</p>
-        <ListingFacts rows={factRows(draft.facts)} url={draft.source.url} />
+        <ListingFacts
+          rows={factRows(draft.facts)}
+          url={draft.source.url}
+          note={providedNote(draft)}
+        />
         {message}
         <div className="flex flex-col gap-2">
           <button
@@ -107,6 +210,14 @@ function Workspace({
             className={primary}
           >
             Guardar
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => open("draft")}
+            className={secondary}
+          >
+            Corregir datos
           </button>
           <button
             type="button"
@@ -138,12 +249,20 @@ function Workspace({
           setDraft(listing);
         }}
       />
+      <button type="button" onClick={() => open("new")} className={secondary}>
+        ¿Sin texto? Llénalo a mano
+      </button>
       {stored.status === "unreadable" && (
         <p role="alert">No pudimos leer los avisos de este navegador.</p>
       )}
       {message}
       <SavedListings
         listings={account ? account.listings : inBrowser}
+        onCorrect={(position) => {
+          const saved = account?.listings[position];
+          const listing = saved ?? inBrowser[position];
+          if (listing) open({ position, listing, id: saved?.id });
+        }}
         place={
           account ? "En tu cuenta. Solo tú los ves." : "Solo en este navegador."
         }
@@ -165,9 +284,11 @@ function Workspace({
 export function AddListing({
   account,
   reader,
+  districts,
 }: {
   account?: AccountListings;
   reader: Reader;
+  districts: string[];
 }) {
   const stored = useSyncExternalStore(
     subscribeToNothing,
@@ -180,6 +301,7 @@ export function AddListing({
       stored={parseStoredListings(stored)}
       account={account}
       reader={reader}
+      districts={districts}
     />
   );
 }

@@ -27,6 +27,7 @@ const listing: Listing = {
     bedrooms: null,
     district: null,
   },
+  providedByRenter: [],
   source: { kind: "pasted", permission: "none", url: null },
 };
 const owners = ["delete_me", "delete_keep"];
@@ -66,7 +67,7 @@ describe("deleteAccountAction", () => {
 
     expect(await remainingOwners()).toEqual(["delete_keep"]);
     expect(await getOwnListings("delete_me")).toEqual([]);
-    expect(await getOwnListings("delete_keep")).toEqual([listing]);
+    expect(await getOwnListings("delete_keep")).toMatchObject([listing]);
     expect(deleteUser).toHaveBeenCalledExactlyOnceWith("delete_me");
   });
 

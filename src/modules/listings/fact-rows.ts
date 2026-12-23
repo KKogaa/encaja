@@ -1,9 +1,27 @@
 import { currencyLabels } from "@/modules/needs/labels";
-import type { Facts, Money } from "./schema";
+import type { FactKey, Facts, Listing, Money } from "./schema";
 
 export type FactRow = { label: string; value: string; missing: boolean };
 
 export const notStated = "no indicado";
+
+const factNames: Record<FactKey, string> = {
+  rent: "alquiler",
+  maintenance: "mantenimiento",
+  areaM2: "área",
+  bedrooms: "dormitorios",
+  district: "distrito",
+};
+
+/** Names the corrected facts. A typed listing needs no note: all of it is. */
+export function providedNote({
+  source,
+  providedByRenter,
+}: Listing): string | undefined {
+  if (source.kind === "manual" || providedByRenter.length === 0) return;
+  const names = providedByRenter.map((key) => factNames[key]).join(", ");
+  return `Corregido por ti: ${names}.`;
+}
 
 function formatNumber(value: number): string {
   return value.toLocaleString("es-PE");

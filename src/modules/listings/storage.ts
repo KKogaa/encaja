@@ -6,7 +6,7 @@ import {
   type Stored,
   type StoredText,
 } from "@/lib/browser-storage";
-import { listingsSchema, type Listing } from "./schema";
+import { listingSchema, listingsSchema, type Listing } from "./schema";
 
 const storageKey = "encaja:listings:v1";
 
@@ -26,6 +26,19 @@ export function storeListing(listing: Listing): Listing[] | undefined {
   const stored = parseStoredListings(readStoredListings());
   const listings = [...listingsIn(stored), listing];
   return store(storageKey, listings) ? listings : undefined;
+}
+
+/** Fails when another tab has changed or moved the listing in the meantime. */
+export function replaceStoredListing(
+  position: number,
+  before: Listing,
+  after: Listing,
+): Listing[] | undefined {
+  const listings = listingsIn(parseStoredListings(readStoredListings()));
+  const expected = JSON.stringify(listingSchema.parse(before));
+  if (JSON.stringify(listings[position]) !== expected) return;
+  const replaced = listings.with(position, after);
+  return store(storageKey, replaced) ? replaced : undefined;
 }
 
 export function forgetStoredListings(): void {
