@@ -56,6 +56,7 @@ function page(
         shortlist,
         credits: {
           balance: 0,
+          onSale: false,
           freeRefinements: 0,
           refinementsPerCredit: 3,
           paid: [],
@@ -116,6 +117,16 @@ describe("Shortlist paid with credits", () => {
         .getByRole("link", { name: "Cambiar mis necesidades" })
         .getAttribute("href"),
     ).toBe("/necesidades");
+  });
+
+  it("links to the pack once credits are on sale", () => {
+    render(page({ onSale: true }));
+
+    expect(
+      screen
+        .getByRole("link", { name: "Comprar créditos" })
+        .getAttribute("href"),
+    ).toBe("/creditos");
   });
 
   it("says that nothing is paid when nothing fits", () => {

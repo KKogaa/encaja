@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { packOnSale } from "@/modules/purchases/config";
 import { hasVerifiedEmail } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { creditsConfig } from "./config";
@@ -162,10 +163,22 @@ export async function getCredits(
   const { freeRefinements } = coverage(paid, undefined, refinementsPerCredit);
   return {
     balance,
+    onSale: packOnSale() !== undefined,
     freeRefinements,
     refinementsPerCredit,
     paid: paid.map(({ request }) => request),
   };
+}
+
+export async function addPurchasedCredits(
+  db: Db,
+  purchase: { id: string; ownerId: string; credits: number },
+): Promise<void> {
+  const { id, ownerId, credits } = purchase;
+  await db.creditEntry.createMany({
+    data: [{ ownerId, key: `purchase:${id}`, amount: credits }],
+    skipDuplicates: true,
+  });
 }
 
 export async function deliverResult<Result>(

@@ -115,6 +115,37 @@ model CreditReservation {
   @@map("credit_reservations")
 }
 
+enum PurchaseStatus {
+  pending
+  paid
+  failed
+}
+
+model Purchase {
+  id                String          @id @default(cuid())
+  ownerId           String
+  credits           Int
+  priceInCentimos   Int
+  status            PurchaseStatus  @default(pending)
+  providerReference String?
+  createdAt         DateTime        @default(now())
+  paidAt            DateTime?
+  notices           PaymentNotice[]
+
+  @@index([ownerId])
+  @@map("purchases")
+}
+
+model PaymentNotice {
+  id         String   @id
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([purchaseId])
+  @@map("payment_notices")
+}
+
 model ExchangeRate {
   date           DateTime @id @db.Date
   solesPerDollar Decimal  @db.Decimal(8, 4)

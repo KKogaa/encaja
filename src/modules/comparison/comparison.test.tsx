@@ -141,13 +141,18 @@ describe("Comparison", () => {
     ];
     const request = vi.fn<Account["compare"]>();
 
-    function openAccount(credits: { balance: number; paid?: string[] }) {
+    function openAccount(credits: {
+      balance: number;
+      paid?: string[];
+      onSale?: boolean;
+    }) {
       render(
         <Comparison
           account={{
             needs: { status: "saved", needs },
             listings,
             credits: {
+              onSale: false,
               freeRefinements: 0,
               refinementsPerCredit: 0,
               paid: [],
@@ -206,6 +211,22 @@ describe("Comparison", () => {
 
       await screen.findByRole("table");
       expect(request).toHaveBeenCalledWith({ ids: ["b", "a"], pay: false });
+    });
+
+    it("offers to buy, once, when the credits ran out elsewhere", async () => {
+      request.mockResolvedValue({ status: "no_credits" });
+      openAccount({ balance: 0, paid: ["a,b"], onSale: true });
+      pick();
+      fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+      await screen.findByRole("alert");
+      pick();
+
+      expect(screen.getAllByText(/No tienes créditos/)).toHaveLength(1);
+      expect(
+        screen
+          .getByRole("link", { name: "Comprar créditos" })
+          .getAttribute("href"),
+      ).toBe("/creditos");
     });
 
     it("says that a failure is not charged twice", async () => {

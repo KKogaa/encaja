@@ -96,4 +96,27 @@ code, not the database, so every migration has to work with the previous version
 ## Before selling or promoting
 
 - Vercel Pro: the Hobby plan is for non-commercial use.
-- A payment provider ([ADR 0007](adr/0007-payments-boundary.md)).
+- The match-quality targets pass: `pnpm eval` shows no broken must-have. Until then, keep sales off.
+- A payment provider and its adapter ([ADR 0007](adr/0007-payments-boundary.md),
+  [ADR 0012](adr/0012-buying-credits.md)).
+- A boleta or factura for each sale: the receipt in the app is not one.
+- The final terms (refunds, expiry) and the official complaints sheet. Both pages are drafts today.
+
+Sales are off by default. They need every variable below; without one, nothing can be bought. Redeploy after
+changing them.
+
+| Variable                      | Value                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `PAYMENT_PROVIDER`            | Only `fake` exists, for development and tests. Production ignores it.        |
+| `PAYMENT_NOTICE_SECRET`       | Signs the fake provider's notices, 16 characters or more. Mark it sensitive. |
+| `CREDITS_PACK_SIZE`           | Credits in the pack. Remove it to stop sales.                                |
+| `CREDITS_PACK_PRICE_CENTIMOS` | Total price in céntimos of a sol, IGV included.                              |
+| `SELLER_NAME`                 | Legal name of the seller.                                                    |
+| `SELLER_RUC`                  | Its RUC, 11 digits.                                                          |
+| `SELLER_ADDRESS`              | Its address.                                                                 |
+| `SELLER_EMAIL`                | Where complaints arrive.                                                     |
+
+The four `SELLER_` variables alone show `/terminos` and `/reclamos`, linked in the footer.
+
+To try a purchase on your machine, set all of them to invented values in `.env`, with
+`PAYMENT_PROVIDER=fake`, run `pnpm dev` and open `/creditos`. No money moves.

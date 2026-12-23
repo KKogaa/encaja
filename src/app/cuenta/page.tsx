@@ -2,12 +2,34 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { deleteAccountAction } from "@/modules/account/actions";
 import { DeleteAccount } from "@/modules/account/delete-account";
+import { BuyCredits } from "@/modules/credits/buy-credits";
 import { getBalance } from "@/modules/credits/data";
 import { balanceText } from "@/modules/credits/labels";
+import { resultPrice } from "@/modules/credits/schema";
+import { packOnSale } from "@/modules/purchases/config";
+import { listOwnPurchases } from "@/modules/purchases/data";
+import { OwnPurchases } from "@/modules/purchases/own-purchases";
 import { optionalUser } from "@/server/auth";
 import { isClerkConfigured } from "@/server/auth/config";
 
 export const metadata: Metadata = { title: "Tu cuenta · encaja" };
+
+async function Credits({ ownerId }: { ownerId: string }) {
+  const [balance, purchases] = await Promise.all([
+    getBalance(ownerId),
+    listOwnPurchases(ownerId),
+  ]);
+  const onSale = packOnSale() !== undefined;
+  return (
+    <>
+      <p>
+        {balanceText(balance)}{" "}
+        {(onSale || balance < resultPrice) && <BuyCredits onSale={onSale} />}
+      </p>
+      <OwnPurchases purchases={purchases} />
+    </>
+  );
+}
 
 export default async function AccountPage() {
   await connection();
@@ -18,7 +40,7 @@ export default async function AccountPage() {
       <h1 className="text-3xl font-semibold">Tu cuenta</h1>
       {user ? (
         <>
-          <p>{balanceText(await getBalance(user.id))}</p>
+          <Credits ownerId={user.id} />
           <DeleteAccount deleteAccount={deleteAccountAction} />
         </>
       ) : (

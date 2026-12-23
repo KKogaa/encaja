@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BuyCredits } from "@/modules/credits/buy-credits";
 import {
   balanceText,
   failed,
@@ -21,7 +22,7 @@ export type OpenShortlist = (input: {
 }) => Promise<"delivered" | "no_match" | Refusal>;
 
 export function Offer({
-  credits: { balance, freeRefinements, refinementsPerCredit },
+  credits: { balance, onSale, freeRefinements, refinementsPerCredit },
   open,
 }: {
   credits: Credits;
@@ -52,7 +53,9 @@ export function Offer({
       <div className="space-y-4">
         <div role="status">
           <p className="font-semibold">Hay avisos que encajan.</p>
-          <p>{noCredits}</p>
+          <p>
+            {noCredits} <BuyCredits onSale={onSale} />
+          </p>
         </div>
         <NextStep href="/necesidades" label="Cambiar mis necesidades" />
       </div>

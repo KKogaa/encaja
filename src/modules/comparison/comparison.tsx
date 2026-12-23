@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import type { Stored } from "@/lib/browser-storage";
 import type { Delivery } from "@/modules/credits/data";
+import { BuyCredits } from "@/modules/credits/buy-credits";
 import {
   balanceText,
   failed,
+  noCredits,
   priced,
   refusals,
 } from "@/modules/credits/labels";
@@ -47,7 +54,7 @@ export type Account = {
     pay: boolean;
   }) => Promise<Delivery<ComparedHomes>>;
 };
-type Action = { label: string; note?: string; disabled?: boolean };
+type Action = { label: string; note?: ReactNode; disabled?: boolean };
 
 function Picker({
   listings,
@@ -116,7 +123,7 @@ function Picker({
         >
           {label}
         </button>
-        {note && note !== problem && <p className="text-sm">{note}</p>}
+        {note && <p className="text-sm">{note}</p>}
       </div>
     </form>
   );
@@ -188,7 +195,7 @@ function FreeComparison(search: Parameters<typeof compareHomes>[0]) {
 
 function PaidComparison({
   listings,
-  credits: { balance, paid },
+  credits: { balance, onSale, paid },
   compare,
 }: Omit<Account, "needs">) {
   const [shown, setShown] = useState<ComparedHomes>();
@@ -203,11 +210,17 @@ function PaidComparison({
     if (comparing) return { label: "Comparando…", disabled: true };
     if (isPaid(ids))
       return { label: "Comparar", note: "Ya pagaste esta comparación." };
-    return {
-      label: priced("Comparar"),
-      note: balanceText(balance),
-      disabled: balance < resultPrice,
-    };
+    if (balance < resultPrice)
+      return {
+        label: priced("Comparar"),
+        note: (
+          <>
+            {problem !== noCredits && noCredits} <BuyCredits onSale={onSale} />
+          </>
+        ),
+        disabled: true,
+      };
+    return { label: priced("Comparar"), note: balanceText(balance) };
   }
 
   async function open(ids: string[]) {

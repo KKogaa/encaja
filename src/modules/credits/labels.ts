@@ -8,7 +8,7 @@ export function refinementCount(amount: number): string {
   return amount === 1 ? "1 ajuste" : `${amount} ajustes`;
 }
 
-export const noCredits = "No tienes créditos. Aún no se pueden comprar.";
+export const noCredits = "No tienes créditos.";
 
 export function balanceText(balance: number): string {
   if (balance < resultPrice) return noCredits;

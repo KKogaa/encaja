@@ -33,7 +33,7 @@ repository secrets; keep it that way.
 ```text
 src/app/                 routes and pages; thin, they call modules
 src/modules/<feature>/   schema.ts (Zod), data.ts (database), UI, tests
-src/server/              server-only shared code: db.ts, auth/, ai/
+src/server/              server-only shared code: db.ts, auth/, ai/, payments/
 src/components/, src/lib/ shared UI and helpers
 src/proxy.ts             Clerk wiring
 prisma/                  schema and migrations
