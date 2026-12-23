@@ -2,20 +2,43 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { factRows } from "@/modules/listings/fact-rows";
-import { getSharedListings, recordSource } from "./data";
+import {
+  getActiveSharedListings,
+  recordSource,
+  setExpiry,
+  withdrawSource,
+} from "./data";
 import { importFile } from "./import-file";
-import { sourceRecordSchema, type SharedListing } from "./schema";
+import {
+  expiryDateSchema,
+  sourceRecordSchema,
+  type SharedListing,
+} from "./schema";
 
 export type Outcome = { ok: boolean; lines: string[] };
 
 const usage = [
   "Uso:",
-  "  pnpm sources record <id> --name <nombre> --evidence <dónde está el permiso> --granted-on <AAAA-MM-DD> [--allow-photos] [--allow-paid-use] [--allow-assistant]",
+  "  pnpm sources record <id> --name <nombre> --evidence <dónde está el permiso> --granted-on <AAAA-MM-DD> [--expires-on <AAAA-MM-DD>] [--allow-photos] [--allow-paid-use] [--allow-assistant]",
   "  pnpm sources import <id> <archivo.csv>",
+  "  pnpm sources expire <id> <AAAA-MM-DD, hoy o después>",
+  "  pnpm sources withdraw <id>",
 ];
 
 function failed(...lines: string[]): Outcome {
   return { ok: false, lines };
+}
+
+function done(line: string): Outcome {
+  return { ok: true, lines: [line] };
+}
+
+function noPermission(sourceId: string): string {
+  return `No hay un permiso registrado para "${sourceId}".`;
+}
+
+function permissionEnded(sourceId: string): string {
+  return `El permiso de "${sourceId}" fue retirado o venció.`;
 }
 
 async function record(args: string[]): Promise<Outcome> {
@@ -26,6 +49,7 @@ async function record(args: string[]): Promise<Outcome> {
       name: { type: "string" },
       evidence: { type: "string" },
       "granted-on": { type: "string" },
+      "expires-on": { type: "string" },
       "allow-photos": { type: "boolean" },
       "allow-paid-use": { type: "boolean" },
       "allow-assistant": { type: "boolean" },
@@ -36,6 +60,7 @@ async function record(args: string[]): Promise<Outcome> {
     name: values.name,
     evidence: values.evidence,
     grantedOn: values["granted-on"],
+    expiresOn: values["expires-on"],
     allowPhotos: values["allow-photos"],
     allowPaidUse: values["allow-paid-use"],
     allowAssistant: values["allow-assistant"],
@@ -46,7 +71,7 @@ async function record(args: string[]): Promise<Outcome> {
   }
   if ((await recordSource(source.data)) === "exists")
     return failed(`Ya hay un permiso registrado para "${source.data.id}".`);
-  return { ok: true, lines: [`Permiso registrado: ${source.data.id}.`] };
+  return done(`Permiso registrado: ${source.data.id}.`);
 }
 
 function describeListing({
@@ -80,14 +105,14 @@ async function load(args: string[]): Promise<Outcome> {
   if (text === undefined) return failed("Guarda el archivo como CSV UTF-8.");
   const result = await importFile(sourceId, text);
   if (result.status === "no_permission")
-    return failed(
-      `No hay un permiso registrado para "${sourceId}". No se importó nada.`,
-    );
+    return failed(noPermission(sourceId), "No se importó nada.");
+  if (result.status === "permission_ended")
+    return failed(permissionEnded(sourceId), "No se importó nada.");
   if (result.status === "unreadable")
     return failed(result.message, "No se importó nada.");
 
   const { listings, errors, ignoredColumns } = result;
-  const shared = await getSharedListings(sourceId);
+  const shared = await getActiveSharedListings(sourceId);
   return {
     ok: errors.length === 0,
     lines: [
@@ -102,9 +127,31 @@ async function load(args: string[]): Promise<Outcome> {
   };
 }
 
+async function expire(args: string[]): Promise<Outcome> {
+  const [sourceId, day] = args;
+  const date = expiryDateSchema.safeParse(day);
+  if (!sourceId || !date.success) return failed(...usage);
+  const result = await setExpiry(sourceId, date.data);
+  if (result === "none") return failed(noPermission(sourceId));
+  if (result === "ended") return failed(permissionEnded(sourceId));
+  return done(`El permiso de "${sourceId}" vale hasta el ${date.data}.`);
+}
+
+async function withdraw(args: string[]): Promise<Outcome> {
+  const [sourceId] = args;
+  if (!sourceId) return failed(...usage);
+  const result = await withdrawSource(sourceId);
+  if (result === "none") return failed(noPermission(sourceId));
+  if (result === "already_withdrawn")
+    return done(`El permiso de "${sourceId}" ya estaba retirado.`);
+  return done(`Permiso retirado: ${sourceId}. Sus avisos quedan ocultos.`);
+}
+
 const commands = new Map([
   ["record", record],
   ["import", load],
+  ["expire", expire],
+  ["withdraw", withdraw],
 ]);
 
 export async function runSourcesCommand(args: string[]): Promise<Outcome> {

@@ -2,7 +2,8 @@
 
 Someone who owns listings, such as an agency, can share them as a CSV file. There are no agency accounts
 and no upload page: the operator records the written permission, then imports the file with a command.
-Decision: [ADR 0009](adr/0009-shared-listings.md). Renters don't see shared listings in matches yet (#21).
+Decisions: [ADR 0009](adr/0009-shared-listings.md) and [ADR 0010](adr/0010-shared-listing-lifecycle.md).
+Renters don't see shared listings in matches yet (#21).
 
 The command uses `DATABASE_URL` from the shell, or else from `.env`. For production, set it in the shell
 and don't save it in a file of this repo. Keep the files you receive and the permissions outside the repo.
@@ -16,7 +17,7 @@ pnpm sources record demo-agency --name "Inmobiliaria Demo" \
 
 Add `--allow-photos`, `--allow-paid-use` or `--allow-assistant` only when the permission says so. Without
 the flag the use is off. Renters see the name. A recorded permission isn't changed by running the command
-again.
+again. If the permission has an end date, add `--expires-on 2027-12-31`.
 
 ## 2. Import the file
 
@@ -41,3 +42,18 @@ A-2,,900,USD,300,PEN,,0,Jesús María
 
 Valid rows are loaded and each invalid row is listed with its number; the command then exits with code 1.
 Other columns are ignored and named in the output. No photos are stored.
+
+A file that can't be read or saved changes nothing. An invalid row leaves its listing as it was.
+
+## 3. End a permission
+
+```bash
+pnpm sources withdraw demo-agency
+pnpm sources expire demo-agency 2027-12-31
+```
+
+`withdraw` hides all the source's listings at once. `expire` sets or changes the end date of a permission
+that is still active: the listings show through that day, Lima time, and are hidden from the next one. The
+date can't be in the past; to end a permission now, use `withdraw`.
+
+The rows are kept, not deleted. A withdrawn or expired permission takes no import and can't be reactivated.
