@@ -153,6 +153,9 @@ describe("deleteAccountAction", () => {
 
     // A new table here must also be emptied by deleteAccountData.
     expect(tables).toEqual([
+      { table_name: "alert_digests" },
+      { table_name: "alert_settings" },
+      { table_name: "alerted_homes" },
       { table_name: "assistant_limits" },
       { table_name: "assistant_results" },
       { table_name: "assistant_tokens" },

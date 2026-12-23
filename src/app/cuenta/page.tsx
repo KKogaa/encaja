@@ -8,6 +8,7 @@ import {
   setDailyLimitAction,
 } from "@/modules/assistant/actions";
 import { assistantConfig } from "@/modules/assistant/config";
+import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { ConnectAssistant } from "@/modules/assistant/connect-assistant";
 import { getConnection } from "@/modules/assistant/data";
 import { getDailyLimit } from "@/modules/assistant/spending";
@@ -57,6 +58,7 @@ export default async function AccountPage() {
       {user ? (
         <>
           <Credits ownerId={user.id} />
+          <AlertsLink ownerId={user.id} />
           {assistantConfig().enabled && (
             <ConnectAssistant
               connection={await getConnection(user.id)}

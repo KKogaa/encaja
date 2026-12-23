@@ -87,8 +87,9 @@ export function refusalText(
       return `${refusals.daily_limit} Su límite es de ${creditCount(dailyLimit)} al día. Puedes cambiarlo en ${account} o abrir tus opciones en ${options}. Lo que ya pagaste sigue gratis en ver_opciones.`;
     case "no_credits":
       return `${refusals.no_credits} Revisa tu saldo en ${account}`;
+    case "alert_limit":
     case "busy":
-      return refusals.busy;
+      return refusals[refusal];
   }
 }
 

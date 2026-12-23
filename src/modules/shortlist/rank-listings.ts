@@ -59,11 +59,14 @@ function breaks(match: Match, need: Check["need"]): boolean {
   );
 }
 
-function rank(options: Match[]): ShortlistResult["result"] {
-  const matches = options
+export function possibleMatches(options: Match[]): Match[] {
+  return options
     .filter((option) => count(option, "must", "broken") === 0)
-    .toSorted(compareMatches)
-    .slice(0, maxMatches);
+    .toSorted(compareMatches);
+}
+
+function rank(options: Match[]): ShortlistResult["result"] {
+  const matches = possibleMatches(options).slice(0, maxMatches);
   if (matches.length > 0) return { status: "ranked", matches };
 
   const [blocker] = needKeySchema.options

@@ -82,6 +82,15 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions.
   History and receipts open on request.
 
+### Alerts: built, `/alertas`, only when they are turned on
+
+- **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
+  alerts on, what one costs and the most they can spend in a month.
+- **What stops them comes first:** no credits, the month's limit, or a must-have that no listing states.
+- **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
+- **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
+  count of unread alerts. Earlier alerts and homes after the fifth open on request.
+
 ### Terms and complaints book: built as drafts, `/terminos` and `/reclamos`, linked in the footer once there is a seller
 
 - **Matters most:** who sells, what a credit pays for, and one button to send a complaint.

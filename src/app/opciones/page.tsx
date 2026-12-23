@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
@@ -47,6 +48,7 @@ export default async function ShortlistPage() {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
       <h1 className="text-3xl font-semibold">Tus opciones</h1>
+      {user && <AlertsLink ownerId={user.id} />}
       <Shortlist
         account={account}
         shared={shared.map(sharedHome)}
