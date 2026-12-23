@@ -131,9 +131,25 @@ model Purchase {
   createdAt         DateTime        @default(now())
   paidAt            DateTime?
   notices           PaymentNotice[]
+  refund            Refund?
 
   @@index([ownerId])
   @@map("purchases")
+}
+
+enum RefundStatus {
+  pending
+  completed
+  failed
+}
+
+model Refund {
+  purchaseId String       @id
+  purchase   Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  status     RefundStatus @default(pending)
+  updatedAt  DateTime     @updatedAt
+
+  @@map("refunds")
 }
 
 model PaymentNotice {

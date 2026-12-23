@@ -8,7 +8,7 @@ export function UnfinishedPurchase({
 }: {
   latest: Purchase | undefined;
 }) {
-  if (!latest || latest.status === "paid") return null;
+  if (latest?.status !== "pending" && latest?.status !== "failed") return null;
   return (
     <p role="status" className="rounded border border-current/30 p-4">
       {statusTitles[latest.status]}. No agregamos créditos.{" "}

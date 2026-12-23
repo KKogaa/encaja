@@ -19,12 +19,18 @@ export const statusTitles: Record<PurchaseStatus, string> = {
   pending: "Pago pendiente",
   failed: "El pago no se completó",
   paid: "Compra completada",
+  refund_pending: "Devolución en curso",
+  refund_completed: "Compra devuelta",
+  refund_failed: "La devolución falló",
 };
 
 export const statusLabels: Record<PurchaseStatus, string> = {
   pending: "Pendiente",
   failed: "No completada",
   paid: "Pagada",
+  refund_pending: "Devolución en curso",
+  refund_completed: "Devuelta",
+  refund_failed: "Devolución fallida",
 };
 
 export const buyProblems: Record<BuyProblem, string> = {

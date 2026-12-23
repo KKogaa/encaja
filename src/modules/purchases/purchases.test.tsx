@@ -81,6 +81,20 @@ describe("PurchaseDetails", () => {
   });
 });
 
+describe("a refunded purchase", () => {
+  it.each([
+    ["refund_pending", "Devolución en curso", /no puedes usar los créditos/],
+    ["refund_completed", "Compra devuelta", /retiramos los créditos/],
+    ["refund_failed", "La devolución falló", /Tus créditos no cambiaron/],
+  ] as const)("says that it is %s", (status, title, text) => {
+    render(<PurchaseDetails purchase={{ ...paid, status }} />);
+
+    expect(screen.getByRole("heading").textContent).toBe(title);
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(receipt)).toBeTruthy();
+  });
+});
+
 describe("the renter's purchases", () => {
   it("links to each one", () => {
     render(<OwnPurchases purchases={[paid]} />);

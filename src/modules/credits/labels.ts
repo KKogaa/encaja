@@ -1,4 +1,4 @@
-import { resultPrice, type Refusal } from "./schema";
+import { resultPrice, type BalanceChange, type Refusal } from "./schema";
 
 export function creditCount(amount: number): string {
   return amount === 1 ? "1 crédito" : `${amount} créditos`;
@@ -14,6 +14,18 @@ export function balanceText(balance: number): string {
   if (balance < resultPrice) return noCredits;
   return `${balance === 1 ? "Te queda" : "Te quedan"} ${creditCount(balance)}.`;
 }
+
+export function changeAmount(amount: number): string {
+  return amount.toLocaleString("es-PE", { signDisplay: "always" });
+}
+
+export const changeReasons: Record<BalanceChange["reason"], string> = {
+  starting: "Créditos iniciales",
+  shortlist: "Búsqueda",
+  comparison: "Comparación",
+  purchase: "Compra",
+  refund: "Devolución",
+};
 
 export function priced(action: string): string {
   return `${action} (${creditCount(resultPrice)})`;

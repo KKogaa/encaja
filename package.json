@@ -38,6 +38,7 @@
     "eval:live": "EVAL_MODE=live vitest run src/modules/evaluation/evaluation",
     "smoke": "node scripts/smoke.mjs",
     "sources": "tsx --conditions=react-server --env-file-if-exists=.env scripts/sources.mts",
+    "refunds": "tsx --conditions=react-server --env-file-if-exists=.env scripts/refunds.mts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate dev",

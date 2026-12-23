@@ -9,7 +9,11 @@ export type Seller = {
   email: string;
 };
 
-export type PurchaseStatus = "pending" | "paid" | "failed";
+export type PaymentState = "pending" | "paid" | "failed";
+
+export type RefundState = "pending" | "completed" | "failed";
+
+export type PurchaseStatus = PaymentState | `refund_${RefundState}`;
 
 export type Purchase = Pack & {
   id: string;

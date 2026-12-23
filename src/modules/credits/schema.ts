@@ -1,6 +1,23 @@
+import { z } from "zod";
+
 export const resultPrice = 1;
 
 export type ResultKind = "shortlist" | "comparison";
+
+export const changeReasonSchema = z.enum([
+  "starting",
+  "shortlist",
+  "comparison",
+  "purchase",
+  "refund",
+]);
+
+export type BalanceChange = {
+  id: string;
+  reason: z.infer<typeof changeReasonSchema>;
+  amount: number;
+  createdAt: Date;
+};
 
 export type Refusal = "needs_credit" | "no_credits" | "busy";
 

@@ -151,6 +151,7 @@ describe("buying a pack", () => {
       const provider = {
         startPurchase: vi.fn().mockRejectedValue(new Error("offline")),
         confirmNotice: vi.fn(),
+        refund: vi.fn(),
       };
 
       expect(
