@@ -41,6 +41,7 @@
     "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@clerk/localizations": "4.30.0",
     "@clerk/nextjs": "7.15.3",
     "@prisma/adapter-pg": "7.10.1",
