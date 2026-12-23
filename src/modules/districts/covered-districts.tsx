@@ -1,32 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { districtsResponseSchema, type District } from "./schema";
-
-type State =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ready"; districts: District[] };
-
-async function fetchDistricts(signal: AbortSignal): Promise<District[]> {
-  const response = await fetch("/api/districts", { signal });
-  if (!response.ok)
-    throw new Error(`GET /api/districts returned ${response.status}`);
-  return districtsResponseSchema.parse(await response.json()).districts;
-}
+import { useDistricts } from "./use-districts";
 
 export function CoveredDistricts() {
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchDistricts(controller.signal)
-      .then((districts) => setState({ status: "ready", districts }))
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      });
-    return () => controller.abort();
-  }, []);
+  const state = useDistricts();
 
   if (state.status === "loading")
     return <p role="status">Cargando distritos…</p>;
