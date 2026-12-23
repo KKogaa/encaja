@@ -27,9 +27,10 @@ function userMessage({ text, followUp }: DescribeRequest): string {
 }
 
 export async function readDescription(input: unknown): Promise<Reading> {
-  const { maxTextLength } = readingConfig();
+  const { maxTextLength, ...settings } = readingConfig();
   const request = describeRequestSchema(maxTextLength).parse(input);
   const answer = await askModel({
+    settings,
     instructions,
     message: userMessage(request),
     schema: answerSchema,

@@ -1,10 +1,12 @@
 import {
+  detailRows,
   formatMoney,
   moneyRow,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import type { Facts, Money } from "@/modules/listings/schema";
 import type { Currency } from "@/modules/needs/schema";
+import { needLabels } from "./labels";
 import type { Match, MonthlyCost } from "./schema";
 
 function costRow(cost: MonthlyCost): FactRow {
@@ -34,4 +36,15 @@ export function matchRows(
   currency: Currency,
 ): FactRow[] {
   return [costRow(cost), ...pricesNotInCost(listing.facts, currency)];
+}
+
+export function otherRows(match: Match, currency: Currency): FactRow[] {
+  const { facts } = match.listing;
+  const shown = new Set([
+    ...matchRows(match, currency).map(({ label }) => label),
+    ...match.checks.map(({ need }) => needLabels[need]),
+  ]);
+  return [moneyRow("Alquiler", facts.rent), ...detailRows(facts)].filter(
+    ({ label }) => !shown.has(label),
+  );
 }

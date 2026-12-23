@@ -1,39 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
-import { ListingFacts } from "@/modules/listings/listing-facts";
 import type { SavedListing } from "@/modules/listings/schema";
 import {
   parseStoredListings,
   readStoredListings,
 } from "@/modules/listings/storage";
-import { featureLabels } from "@/modules/needs/labels";
 import type { Currency, Needs } from "@/modules/needs/schema";
 import {
   parseStoredNeeds,
   readStoredText,
   type StoredNeeds,
 } from "@/modules/needs/storage";
-import { matchRows } from "./match-rows";
+import { byImportance } from "./explain-match";
+import { needLabels } from "./labels";
+import { MatchItem } from "./match-item";
 import { rankListings } from "./rank-listings";
-import type { Match, NeedKey, ShortlistResult } from "./schema";
+import type { Explanation, Importance, Match, ShortlistResult } from "./schema";
 
 const subscribeToNothing = () => () => {};
 
-const needLabels: Record<NeedKey, string> = {
-  budget: "Presupuesto",
-  districts: "Distrito",
-  bedrooms: "Dormitorios",
-  areaM2: "Área",
-  ...featureLabels,
+type Explain = (explanations: Explanation[]) => Promise<Importance[]>;
+type Setup = {
+  districts: District[];
+  rate: ExchangeRate | null;
+  explain: Explain;
 };
-
-type Market = { districts: District[]; rate: ExchangeRate | null };
 
 function NextStep({ href, label }: { href: string; label: string }) {
   return (
@@ -66,33 +63,66 @@ function RateNote({ rate }: { rate: ShortlistResult["rate"] }) {
   );
 }
 
-function MatchItem({ match, currency }: { match: Match; currency: Currency }) {
-  const { listing, checks } = match;
-  const toConfirm = checks
-    .filter(
-      ({ priority, outcome }) => priority === "must" && outcome === "unknown",
-    )
-    .map(({ need }) => needLabels[need]);
+function useImportance(
+  matches: Match[],
+  explain: Explain,
+): Importance[] | undefined {
+  const request = JSON.stringify(matches.map(({ explanation }) => explanation));
+  const [answer, setAnswer] = useState<{
+    request: string;
+    homes: Importance[];
+  }>();
+  useEffect(() => {
+    let current = true;
+    function keep(homes: Importance[]) {
+      if (current) setAnswer({ request, homes });
+    }
+    explain(JSON.parse(request)).then(keep, () => keep([]));
+    return () => {
+      current = false;
+    };
+  }, [request, explain]);
+  return answer?.request === request ? answer.homes : undefined;
+}
+
+function Matches({
+  matches,
+  currency,
+  explain,
+}: {
+  matches: Match[];
+  currency: Currency;
+  explain: Explain;
+}) {
+  const importance = useImportance(matches, explain);
   return (
-    <li className="space-y-1 py-4">
-      <h2 className="font-semibold">
-        {listing.facts.district ?? "Distrito no indicado"}
-      </h2>
-      {toConfirm.length > 0 && <p>Por confirmar: {toConfirm.join(", ")}</p>}
-      <ListingFacts
-        rows={matchRows(match, currency)}
-        url={listing.source.url}
-      />
-    </li>
+    <ol className="list-decimal divide-y divide-current/15 pl-6">
+      {matches.map((match, position) => (
+        <MatchItem
+          key={position}
+          match={{
+            ...match,
+            explanation: byImportance(
+              match.explanation,
+              importance?.find(({ rank }) => rank === position + 1),
+            ),
+          }}
+          currency={currency}
+          explaining={importance === undefined}
+        />
+      ))}
+    </ol>
   );
 }
 
 function Result({
   result,
   currency,
+  explain,
 }: {
   result: ShortlistResult["result"];
   currency: Currency;
+  explain: Explain;
 }) {
   switch (result.status) {
     case "no_listings":
@@ -117,11 +147,11 @@ function Result({
       );
     case "ranked":
       return (
-        <ol className="list-decimal divide-y divide-current/15 pl-6">
-          {result.matches.map((match, position) => (
-            <MatchItem key={position} match={match} currency={currency} />
-          ))}
-        </ol>
+        <Matches
+          matches={result.matches}
+          currency={currency}
+          explain={explain}
+        />
       );
   }
 }
@@ -131,12 +161,17 @@ function Ranked({
   listings,
   districts,
   rate,
-}: Market & { needs: Needs; listings: Match["listing"][] }) {
+  explain,
+}: Setup & { needs: Needs; listings: Match["listing"][] }) {
   const shortlist = rankListings({ needs, listings, districts, rate });
   return (
     <div className="space-y-4">
       <RateNote rate={shortlist.rate} />
-      <Result result={shortlist.result} currency={needs.budget.currency} />
+      <Result
+        result={shortlist.result}
+        currency={needs.budget.currency}
+        explain={explain}
+      />
     </div>
   );
 }
@@ -144,8 +179,8 @@ function Ranked({
 function FromStored({
   needs,
   listings,
-  ...market
-}: Market & { needs: StoredNeeds; listings: Stored<Match["listing"][]> }) {
+  ...setup
+}: Setup & { needs: StoredNeeds; listings: Stored<Match["listing"][]> }) {
   if (needs.status !== "saved")
     return (
       <div className="space-y-4">
@@ -161,14 +196,14 @@ function FromStored({
     return <p role="alert">No pudimos leer los avisos de este navegador.</p>;
   return (
     <Ranked
-      {...market}
+      {...setup}
       needs={needs.needs}
       listings={listings.status === "saved" ? listings.value : []}
     />
   );
 }
 
-function FromBrowser(market: Market) {
+function FromBrowser(setup: Setup) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
     readStoredText,
@@ -183,7 +218,7 @@ function FromBrowser(market: Market) {
     return <p role="status">Cargando…</p>;
   return (
     <FromStored
-      {...market}
+      {...setup}
       needs={parseStoredNeeds(needs)}
       listings={parseStoredListings(listings)}
     />
@@ -192,12 +227,12 @@ function FromBrowser(market: Market) {
 
 export function Shortlist({
   account,
-  ...market
-}: Market & { account?: { needs: StoredNeeds; listings: SavedListing[] } }) {
-  if (!account) return <FromBrowser {...market} />;
+  ...setup
+}: Setup & { account?: { needs: StoredNeeds; listings: SavedListing[] } }) {
+  if (!account) return <FromBrowser {...setup} />;
   return (
     <FromStored
-      {...market}
+      {...setup}
       needs={account.needs}
       listings={{ status: "saved", value: account.listings }}
     />

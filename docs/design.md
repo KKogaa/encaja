@@ -33,7 +33,7 @@ today; **not built** names the story that adds them. The story that builds a scr
 - **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
   not a second form on the page.
 
-### Shortlist: built, `/opciones`; main reason not built (#14), adjusting not built (#16)
+### Shortlist: built, `/opciones`; adjusting not built (#16)
 
 - **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
   main reason and anything "por confirmar". A cost without maintenance says it is incomplete; a converted one
@@ -43,10 +43,11 @@ today; **not built** names the story that adds them. The story that builds a scr
   cost before incomplete, lowest monthly cost.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
-### Why a home fits: not built (#14, #18)
+### Why a home fits: built, inside `/opciones`; the visit question not built (#18)
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
-  link, and one question: would you visit it? It opens from the shortlist.
+  link, and one question: would you visit it? It opens under the home in the shortlist, in place of its main
+  reason and its "por confirmar" line.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
   introduction that repeats the shortlist.
 

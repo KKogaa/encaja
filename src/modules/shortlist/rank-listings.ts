@@ -3,6 +3,7 @@ import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { checkNeeds } from "./check-needs";
+import { explainMatch } from "./explain-match";
 import { monthlyCost, needsRate } from "./monthly-cost";
 import {
   maxMatches,
@@ -90,9 +91,11 @@ export function rankListings({
   const { currency } = needs.budget;
   const findDistrict = districtFinder(districts);
   const options = listings.map((listing) => {
-    const cost = monthlyCost(listing.facts, currency, rate);
-    const checks = checkNeeds(needs, listing.facts, cost, findDistrict);
-    return { listing, cost, checks };
+    const { facts } = listing;
+    const cost = monthlyCost(facts, currency, rate);
+    const checks = checkNeeds(needs, facts, cost, findDistrict);
+    const explanation = explainMatch({ needs, facts, cost, checks });
+    return { listing, cost, checks, explanation };
   });
   const converts = listings.some(({ facts }) => needsRate(facts, currency));
   return {

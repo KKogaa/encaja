@@ -30,6 +30,25 @@ export const checkSchema = z.object({
   outcome: z.enum(["met", "broken", "unknown"]),
 });
 
+const claimSchema = z.object({
+  need: needKeySchema,
+  priority: prioritySchema,
+  text: z.string().min(1).max(120),
+});
+const claimsSchema = z.array(claimSchema).max(needKeySchema.options.length);
+
+export const explanationSchema = z.object({
+  unknowns: claimsSchema,
+  tradeoffs: claimsSchema,
+  reasons: claimsSchema,
+});
+
+export const importanceSchema = z.object({
+  rank: z.int(),
+  tradeoffs: z.array(needKeySchema),
+  reasons: z.array(needKeySchema),
+});
+
 export const matchSchema = z.object({
   listing: z.intersection(
     listingSchema,
@@ -37,6 +56,7 @@ export const matchSchema = z.object({
   ),
   cost: monthlyCostSchema,
   checks: z.array(checkSchema),
+  explanation: explanationSchema,
 });
 
 export const shortlistSchema = z.object({
@@ -63,5 +83,8 @@ export const shortlistSchema = z.object({
 export type NeedKey = z.infer<typeof needKeySchema>;
 export type MonthlyCost = z.infer<typeof monthlyCostSchema>;
 export type Check = z.infer<typeof checkSchema>;
+export type Claim = z.infer<typeof claimSchema>;
+export type Explanation = z.infer<typeof explanationSchema>;
+export type Importance = z.infer<typeof importanceSchema>;
 export type Match = z.infer<typeof matchSchema>;
 export type ShortlistResult = z.infer<typeof shortlistSchema>;

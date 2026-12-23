@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
+import type { Explanation, Importance } from "./schema";
 import { Shortlist } from "./shortlist";
 
 const needs: Needs = {
@@ -10,6 +11,7 @@ const needs: Needs = {
 };
 const districts = [{ slug: "lince", name: "Lince" }];
 const rate = { date: "2026-12-21", solesPerDollar: 3.481 };
+const explain = vi.fn<(explanations: Explanation[]) => Promise<Importance[]>>();
 
 function home(facts: Partial<Facts> = {}): Listing {
   return {
@@ -40,17 +42,47 @@ function keep(stored: { needs?: unknown; listings?: unknown }) {
 }
 
 function open(exchangeRate: typeof rate | null = rate) {
-  render(<Shortlist districts={districts} rate={exchangeRate} />);
+  render(
+    <Shortlist districts={districts} rate={exchangeRate} explain={explain} />,
+  );
+}
+
+function homes() {
+  return screen.getAllByRole("heading", { level: 2 }).map((heading) => {
+    const item = heading.closest("li");
+    if (!item) throw new Error("A home is not in the list");
+    return within(item);
+  });
+}
+
+function openDetails(home: ReturnType<typeof homes>[number] | undefined) {
+  const summary = home?.getByText("Ver detalles");
+  if (!summary) throw new Error("There is no home to open");
+  fireEvent.click(summary);
+  const details = summary.closest("details");
+  if (!details?.open) throw new Error("The details did not open");
+  return within(details);
+}
+
+function mainReasons() {
+  return homes().map(
+    (home) => home.getAllByText(/^(Cuesta|Está|Tiene)/)[0]?.textContent,
+  );
 }
 
 function facts() {
   return screen
     .getAllByRole("term")
+    .filter((term) => !term.closest("details"))
     .map((term) => `${term.textContent}: ${term.nextSibling?.textContent}`);
 }
 
 describe("Shortlist", () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    explain.mockReset();
+    explain.mockResolvedValue([]);
+  });
 
   it("ranks what is saved in this browser", () => {
     const cheaper = { amount: 1800, currency: "PEN" } as const;
@@ -76,6 +108,7 @@ describe("Shortlist", () => {
         }}
         districts={districts}
         rate={rate}
+        explain={explain}
       />,
     );
 
@@ -163,5 +196,90 @@ describe("Shortlist", () => {
     open();
 
     expect(screen.getByRole("alert").textContent).toBe(message);
+  });
+
+  describe("why a home fits", () => {
+    const wishes: Needs = {
+      ...needs,
+      bedrooms: { min: 3, priority: "nice" },
+      areaM2: { min: 50, priority: "nice" },
+      petsAllowed: { priority: "must" },
+    };
+    const url = "https://portal.example/12";
+    const linked = {
+      ...home(),
+      source: { ...home().source, url },
+    };
+
+    it("shows what to confirm, what you give up, why it fits and the source", async () => {
+      keep({ needs: wishes, listings: [linked] });
+      open();
+      const details = openDetails(homes()[0]);
+
+      expect(
+        details.getAllByRole("heading").map(({ textContent }) => textContent),
+      ).toEqual(["Por confirmar", "Lo que cedes", "Por qué encaja"]);
+      expect(
+        details.getAllByRole("listitem").map(({ textContent }) => textContent),
+      ).toEqual([
+        "Mascotas (obligatorio): no indicado",
+        "Tiene 2 dormitorios (pediste 3 o más)",
+        "Cuesta S/ 1,000 menos que tu máximo",
+        "Está en el distrito que pediste",
+        "Tiene 60 m² (pediste 50 o más)",
+      ]);
+      expect(
+        details
+          .getByRole("link", { name: "Ver aviso original" })
+          .getAttribute("href"),
+      ).toBe(url);
+      await vi.waitFor(() => expect(screen.queryByText("…")).toBeNull());
+    });
+
+    it("shows no source link when none was supplied", async () => {
+      keep({ needs, listings: [home()] });
+      open();
+
+      expect(openDetails(homes()[0]).queryByRole("link")).toBeNull();
+      await vi.waitFor(() => expect(screen.queryByText("…")).toBeNull());
+    });
+
+    it("leads with the reason the model picks, without reordering homes", async () => {
+      const cheaper = { amount: 1800, currency: "PEN" } as const;
+      explain.mockResolvedValue([
+        { rank: 2, reasons: ["areaM2"], tradeoffs: [] },
+        { rank: 1, reasons: ["balcony", "districts"], tradeoffs: [] },
+      ]);
+      keep({ needs: wishes, listings: [home(), home({ rent: cheaper })] });
+      open();
+
+      await vi.waitFor(() =>
+        expect(mainReasons()).toEqual([
+          "Está en el distrito que pediste",
+          "Tiene 60 m² (pediste 50 o más)",
+        ]),
+      );
+      expect(facts()).toEqual([
+        "Costo al mes: S/ 1,800",
+        "Costo al mes: S/ 2,000",
+      ]);
+      expect(screen.queryByText(/Balcón/)).toBeNull();
+    });
+
+    it("still shows the ranking, facts and reasons when explaining fails", async () => {
+      explain.mockRejectedValue(new Error("offline"));
+      keep({ needs, listings: [linked] });
+      open();
+
+      await vi.waitFor(() =>
+        expect(mainReasons()).toEqual(["Cuesta S/ 1,000 menos que tu máximo"]),
+      );
+      expect(facts()).toEqual(["Costo al mes: S/ 2,000"]);
+      const details = openDetails(homes()[0]);
+      fireEvent.click(details.getByText("Ver más datos"));
+      expect(
+        details.getAllByRole("term").map(({ textContent }) => textContent),
+      ).toEqual(["Alquiler", "Mantenimiento", "Área", "Dormitorios"]);
+    });
   });
 });

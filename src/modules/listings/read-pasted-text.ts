@@ -37,12 +37,13 @@ async function withOfficialDistrict(facts: Facts): Promise<Facts> {
 }
 
 export async function readPastedText(input: unknown): Promise<PastedReading> {
-  const { maxListingLength } = readingConfig();
+  const { maxListingLength, ...settings } = readingConfig();
   const pasted = pastedTextSchema(maxListingLength).parse(input);
   const { text, url, linkOnly } = separateLinks(pasted);
   if (linkOnly) return reject("link_only");
 
   const answer = await askModel({
+    settings,
     instructions,
     message: text,
     schema: answerSchema,
