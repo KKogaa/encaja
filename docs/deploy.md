@@ -76,6 +76,16 @@ The soles/dollar rate comes from the Banco Central (BCRP) and needs no account o
 with their defaults: `BCRP_RATE_URL` (series `PD04640PD`), `BCRP_TIMEOUT_MS` (5000) and
 `BCRP_REVALIDATE_SECONDS` (3600).
 
+### 6. AI assistants
+
+Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSISTANT_ACCESS=on` lets renters
+connect their assistant on `/cuenta` and opens `/api/mcp`
+([ADR 0014](adr/0014-assistant-access.md)). Any other value closes both at once, also for keys already made.
+Redeploy after changing it. Add a rate limit too, for example a Vercel Firewall rule on `POST /api/mcp`.
+
+To try it on your machine, set it in `.env`, run `pnpm dev`, connect on `/cuenta` and give your assistant the
+address and the key.
+
 ## Check a deployment
 
 ```bash
