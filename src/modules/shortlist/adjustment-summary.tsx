@@ -2,7 +2,7 @@
 
 import { Card } from "@/components/card";
 import { TextButton } from "@/components/link";
-import { ErrorNotice } from "@/components/notice";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState } from "react";
 import type { ChangedNeed } from "./compare-shortlists";
@@ -32,6 +32,19 @@ export function AdjustmentSummary({
     }
   }
 
+  if (changed.length === 0)
+    return (
+      <WaitNotice role="status" aria-label="Qué cambió">
+        {notes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+        <p>
+          {notes.length > 0
+            ? "No cambiamos nada."
+            : "No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²»."}
+        </p>
+      </WaitNotice>
+    );
   return (
     <Card
       as="section"
@@ -42,39 +55,34 @@ export function AdjustmentSummary({
       {notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
-      {changed.length === 0 ? (
-        <p className="font-bold">
-          {notes.length > 0
-            ? "No cambiamos nada."
-            : "No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²»."}
-        </p>
-      ) : (
-        <>
-          <p className="font-bold">Cambiamos</p>
+      <p className="font-display text-[1.0625rem] font-bold">Cambiamos</p>
+      <ul>
+        {changed.map(({ label, before, after }) => (
+          <li key={label}>
+            {label}: {before} → <strong>{after}</strong>
+          </li>
+        ))}
+      </ul>
+      {sameOrder && <p>Tus opciones quedaron en el mismo orden.</p>}
+      {dropped.length > 0 && (
+        <div>
+          <p>Salieron de la lista:</p>
           <ul>
-            {changed.map(({ label, before, after }) => (
-              <li key={label}>
-                {label}: {before} → <strong>{after}</strong>
+            {dropped.map((home, position) => (
+              <li
+                key={position}
+                className="relative pl-3.5 before:absolute before:top-[0.6em] before:left-0.5 before:size-1.25 before:rotate-45 before:bg-current"
+              >
+                {home}
               </li>
             ))}
           </ul>
-          {sameOrder && <p>Tus opciones quedaron en el mismo orden.</p>}
-          {dropped.length > 0 && (
-            <div>
-              <p>Salieron de la lista:</p>
-              <ul className="list-disc pl-5">
-                {dropped.map((home, position) => (
-                  <li key={position}>{home}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {failed && <ErrorNotice>No pudimos deshacer el cambio.</ErrorNotice>}
-          <TextButton type="button" onClick={revert}>
-            Deshacer
-          </TextButton>
-        </>
+        </div>
       )}
+      {failed && <ErrorNotice>No pudimos deshacer el cambio.</ErrorNotice>}
+      <TextButton type="button" onClick={revert}>
+        Deshacer
+      </TextButton>
     </Card>
   );
 }

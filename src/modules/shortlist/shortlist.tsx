@@ -36,6 +36,7 @@ import { applyRequest } from "./apply-request";
 import { changedNeeds, homeName, movement } from "./compare-shortlists";
 import { byImportance } from "./explain-match";
 import { needLabels } from "./labels";
+import { LoadingHomes } from "./loading-homes";
 import { MatchItem } from "./match-item";
 import { NeedsMissing, NextStep } from "./needs-gate";
 import { Offer, type OpenShortlist } from "./offer";
@@ -131,10 +132,11 @@ function Matches({
 }) {
   const importance = useImportance(matches, explain);
   return (
-    <ol className="list-decimal divide-y divide-line pl-6">
+    <ol className="space-y-2.5 md:space-y-3">
       {matches.map((match, position) => (
         <MatchItem
           key={match.listing.id}
+          number={position + 1}
           question={<Question listing={match.listing} answers={answers} />}
           match={{
             ...match,
@@ -286,7 +288,7 @@ function Ranked({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       {hasHomes && (
         <AdjustForm
           adjuster={adjuster}
@@ -308,7 +310,9 @@ function Ranked({
       {payment && !shortlist && <Offer {...payment} />}
       {shortlist && (
         <>
-          <RateNote rate={shortlist.rate} />
+          {shortlist.rate === "unavailable" && (
+            <RateNote rate={shortlist.rate} />
+          )}
           <Result
             result={shortlist.result}
             previous={previous}
@@ -317,17 +321,23 @@ function Ranked({
             answers={answers}
             charges={payment !== undefined}
           />
+          {shortlist.rate !== "unavailable" && (
+            <RateNote rate={shortlist.rate} />
+          )}
         </>
       )}
-      {hasOwnListings && (
-        <TextLink href="/comparar" layout="centered">
-          Comparar avisos
-        </TextLink>
-      )}
-      {!hasOwnListings && hasHomes && (
-        <TextLink href="/avisos" layout="centered">
-          Agregar un aviso
-        </TextLink>
+      {(hasOwnListings || hasHomes) && (
+        <div className="max-md:-mb-5 max-md:-mt-1 md:contents">
+          {hasOwnListings ? (
+            <TextLink href="/comparar" layout="centered">
+              Comparar avisos
+            </TextLink>
+          ) : (
+            <TextLink href="/avisos" layout="centered">
+              Agregar un aviso
+            </TextLink>
+          )}
+        </div>
       )}
     </div>
   );
@@ -382,7 +392,7 @@ function FromBrowser(setup: Setup & { shared: SharedHome[] }) {
     () => undefined,
   );
   if (needs === undefined || listings === undefined || visits === undefined)
-    return <p role="status">Cargando…</p>;
+    return <LoadingHomes />;
   return (
     <FromStored
       {...setup}

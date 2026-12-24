@@ -40,9 +40,11 @@ export function VisitQuestion({
 
   return (
     <form onSubmit={send}>
-      <fieldset disabled={status === "saving"} className="space-y-2">
-        <legend className="mb-2 font-bold">¿Lo visitarías?</legend>
-        <div className="flex gap-2">
+      <fieldset disabled={status === "saving"}>
+        <legend className="float-left font-bold leading-[2.875rem]">
+          ¿Lo visitarías?
+        </legend>
+        <div className="flex justify-end gap-2">
           {choices.map((choice) => (
             <Button
               key={choice.label}
@@ -54,37 +56,43 @@ export function VisitQuestion({
                 setWouldVisit(choice.wouldVisit);
                 setStatus("editing");
               }}
-              className="flex-1"
+              className="w-18"
             >
               {choice.label}
             </Button>
           ))}
         </div>
-        <Input
-          aria-label="Motivo (opcional)"
-          placeholder="Motivo (opcional)"
-          value={reason}
-          maxLength={maxReasonLength}
-          onChange={(event) => {
-            setReason(event.target.value);
-            setStatus("editing");
-          }}
-          className="w-full"
-        />
-        {status === "failed" && (
-          <ErrorNotice>No se guardó. Inténtalo de nuevo.</ErrorNotice>
-        )}
-        {status === "saved" ? (
-          <p role="status">Respuesta guardada.</p>
-        ) : (
-          <Button
-            type="submit"
-            kind="secondary"
-            disabled={wouldVisit === undefined}
-          >
-            {status === "saving" ? "Guardando…" : "Guardar respuesta"}
-          </Button>
-        )}
+        <div className="clear-both space-y-2 pt-2">
+          <Input
+            aria-label="Motivo (opcional)"
+            placeholder="Motivo (opcional)"
+            value={reason}
+            maxLength={maxReasonLength}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setStatus("editing");
+            }}
+            className="w-full"
+          />
+          {status === "failed" && (
+            <ErrorNotice>No se guardó. Inténtalo de nuevo.</ErrorNotice>
+          )}
+          {status === "saved" ? (
+            <p role="status" className="flex min-h-11.5 items-center">
+              Respuesta guardada.
+            </p>
+          ) : (
+            <Button
+              type="submit"
+              kind="secondary"
+              compact
+              className="w-full"
+              disabled={wouldVisit === undefined}
+            >
+              {status === "saving" ? "Guardando…" : "Guardar respuesta"}
+            </Button>
+          )}
+        </div>
       </fieldset>
     </form>
   );

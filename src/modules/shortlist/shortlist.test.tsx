@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
+import { LoadingHomes } from "./loading-homes";
 import type { Explanation, Importance } from "./schema";
 import { rankListings } from "./rank-listings";
 import { Shortlist } from "./shortlist";
@@ -101,6 +102,25 @@ describe("Shortlist", () => {
     ]);
     expect(screen.queryByText(/Por confirmar/)).toBeNull();
     expect(screen.queryByText(/BCRP/)).toBeNull();
+  });
+
+  it("numbers the homes in ranking order", () => {
+    const cheaper = { amount: 1800, currency: "PEN" } as const;
+    keep({ needs, listings: [home(), home({ rent: cheaper })] });
+    open();
+
+    expect(
+      homes().map(
+        (home) => home.getByText(/^\d$/, { selector: "span" }).textContent,
+      ),
+    ).toEqual(["1", "2"]);
+  });
+
+  it("announces the wait in place of the homes", () => {
+    render(<LoadingHomes />);
+
+    expect(screen.getByRole("status").textContent).toBe("Cargando…");
+    expect(screen.queryAllByRole("heading")).toEqual([]);
   });
 
   it("ranks the account's data instead of the browser's", () => {
