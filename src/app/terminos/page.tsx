@@ -19,26 +19,26 @@ export default async function TermsPage() {
     <Page>
       <PageTitle>Términos</PageTitle>
       <Draft missing="falta la revisión legal." />
-      <section>
+      <section className="space-y-2">
         <h2>Quién vende</h2>
         <SellerDetails seller={identity} />
       </section>
-      <section>
+      <section className="space-y-2">
         <h2>Qué compras</h2>
         <p>
           Créditos para usar en encaja. Un crédito paga una búsqueda, con{" "}
           {adjustments}, o una comparación. Si nada encaja, no pagas.
         </p>
       </section>
-      <section>
+      <section className="space-y-2">
         <h2>Cuándo los recibes</h2>
         <p>Cuando se confirma el pago.</p>
       </section>
-      <section>
+      <section className="space-y-2">
         <h2>Si eliminas tu cuenta</h2>
         <p>Pierdes los créditos que te queden.</p>
       </section>
-      <section>
+      <section className="space-y-2">
         <h2>Devoluciones y vencimiento</h2>
         <p>[Por completar]</p>
       </section>
