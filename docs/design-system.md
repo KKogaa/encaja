@@ -7,9 +7,9 @@ look, not the content or the flow. Read both before an interface story.
 
 ## The idea
 
-The cement-tile floor of an old Lima flat. Listings have no photos, so each home gets its own tile, and that
-tile follows it from the shortlist to the comparison. Everything around the tiles is quiet: flat cards, one
-green, big prices.
+The cement-tile floor of an old Lima flat. Listings have no photos, so each home gets a tile, and that tile
+follows it from the shortlist to the comparison. Everything around the tiles is quiet: flat cards, one green,
+big prices.
 
 The product is about a piece that fits. The start page shows it: a floor with one gap and the tile about to
 fill it.
@@ -69,31 +69,35 @@ Two free Google fonts, served by the app through `next/font/google`:
 - **Gabarito** 700: the logo, headings, prices, the home's number and comparison column names.
 - **Figtree** 400 to 700, normal and italic: everything else.
 
-| Role                           | Phone     | Desktop   | Font     |
-| ------------------------------ | --------- | --------- | -------- |
-| Start page headline            | 44 / 1    | 72 / 1    | Gabarito |
-| Page title (h1)                | 36 / 1.05 | 48 / 1.05 | Gabarito |
-| Monthly cost in the shortlist  | 28 / 1.05 | 38 / 1.05 | Gabarito |
-| Monthly cost in the comparison | 22 / 1.15 | 32 / 1.15 | Gabarito |
-| Section title (h2)             | 22 / 1.2  | 22 / 1.2  | Gabarito |
-| District of a home (h2)        | 21 / 1.1  | 26 / 1.1  | Gabarito |
-| Title inside a home (h3)       | 17 / 1.3  | 17 / 1.3  | Gabarito |
-| Button                         | 17 bold   | 17 bold   | Figtree  |
-| Text, fields                   | 16 / 1.45 | 16 / 1.45 | Figtree  |
-| Hint, label of a value, footer | 14 / 1.4  | 14 / 1.4  | Figtree  |
+| Role                               | Phone     | Desktop   | Font     |
+| ---------------------------------- | --------- | --------- | -------- |
+| Start page headline                | 44 / 1    | 72 / 1    | Gabarito |
+| Page title (h1)                    | 36 / 1.05 | 48 / 1.05 | Gabarito |
+| Monthly cost in the shortlist      | 28 / 1.05 | 38 / 1.05 | Gabarito |
+| Monthly cost in the comparison     | 22 / 1.15 | 32 / 1.15 | Gabarito |
+| Section title (h2)                 | 22 / 1.2  | 22 / 1.2  | Gabarito |
+| District of a home (h2)            | 21 / 1.1  | 26 / 1.1  | Gabarito |
+| Title inside a home (h3)           | 17 / 1.3  | 17 / 1.3  | Gabarito |
+| Button                             | 17 bold   | 17 bold   | Figtree  |
+| Text, fields                       | 16 / 1.45 | 16 / 1.45 | Figtree  |
+| Hint, label of a value, footer     | 14 / 1.4  | 14 / 1.4  | Figtree  |
+| Account links, facts inside a home | 15 / 1.45 | 15 / 1.45 | Figtree  |
+| Column name, 2 or 3 homes          | 18 / 1.1  | 24 / 1.1  | Gabarito |
+| Column name, 4 or 5 homes          | 13 / 1.1  | 20 / 1.1  | Gabarito |
 
 Sizes are in px at the default text size; write them in `rem`. Titles use `-0.01em` letter spacing and
 `text-wrap: balance`. Nothing is smaller than 14, except in a comparison of 4 or 5 homes on a phone. A field
-is never below 16, or iPhones zoom in.
+is never below 16, or iPhones zoom in. An amount never breaks between "S/" and the number.
 
 ## Space and shape
 
-- Use steps of 4: 4, 8, 12, 16, 20, 24, 32, 40, 64.
+- Between things: 4, 8, 10, 12, 16, 20, 24, 32, 40, 64. Inside a component, use the sizes given for it.
 - Page: 20 at the sides on a phone, 32 on desktop. Content is at most 860 wide. Desktop starts at 800
   (`--breakpoint-md: 50rem`).
 - 10 between cards on a phone, 12 on desktop. 16 inside a card, 22 on desktop.
 - Corners: 12 for cards and the table, 8 for buttons, fields and notices. Nothing is a pill.
-- No shadows, gradients or blur. A card differs from the page by its colour.
+- No shadows, gradients or blur, except the loose tile on the start page. A card differs from the page by its
+  colour.
 - Anything to tap is at least 44 tall. The one exception is the source link inside an opened home, at 31.
 
 ## Tokens in code
@@ -122,14 +126,19 @@ moved yet still work.
 }
 ```
 
+- `@theme inline` creates classes, not `--color-*` variables. Outside a class, use `var(--page-primary)`,
+  never `var(--color-primary)`.
+- Load the fonts with `variable: "--font-figtree"` and `variable: "--font-gabarito"`, and put both classes on
+  `<html>`. On `<body>`, the text falls back to the system font.
+
 ## Tiles
 
 A tile is decoration. It is `aria-hidden`, and the number and the district always say which home it is.
 
-**Which tile.** Hash the listing's id: one part picks the motif (5), another the colourway (6). The same id
-gives the same tile everywhere. If a home above it on the screen already has that exact tile, take the next
-colourway and keep the motif. A listing saved only in the browser is identified by its position, so its tile
-can change after a delete. That is fine, because nothing depends on it.
+**Which tile.** Hash the listing's id: one part picks the motif (5), another the colourway (6). Nothing else
+decides it, so a home has the same tile on every screen, and two homes on one screen may share a tile. A
+listing saved only in the browser is identified by its position, so its tile can change after a delete. Both
+are fine, because nothing depends on the tile.
 
 **Drawing.** Each motif is an SVG of 100 by 100 with three colours: _a_ the ground, _b_ the figure, _c_ the
 accent. Fill the ground with a rectangle from -0.4 to 100.4. Draw each quarter shape once and repeat it turned
@@ -157,9 +166,22 @@ Colourways (a, b, c), all checked with all five motifs:
 
 **Logo.** One petal tile in colourway 1, 26 wide, next to "encaja" in Gabarito 24.
 
-**Start page floor.** Petal tiles with ground `#17594a`, figure `#cfdccb` and accent `#7fa892`, and thin
-joints in `#0d3b31` at 35%. One tile is missing (`#0b2b24`). Above the gap, turned 9 degrees and lifted, is
-the petal tile that fills it: mustard, cream, brick. It doesn't move.
+**Start page floor.** One SVG of 8 by 8 petal tiles, viewBox 800 by 800, with `preserveAspectRatio="xMidYMid
+slice"`: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`. Joints are lines of 1.5 along every tile edge,
+`#0d3b31` at 35%. Over them, in this order and in viewBox units:
+
+1. The gap: a square of 100 at x 300, y 200 (fourth column, third row), `#0b2b24`.
+2. The tile that fills it: a petal tile in mustard, cream, brick, moved to x 316, y 178 and turned 9 degrees
+   around its centre. It has a drawn shadow under it, turned with it: a rectangle of 108 by 106 at -3, 4 from
+   the tile's corner, `#0b2b24` at 45%. It is the only shadow in the app, and the tile doesn't move.
+
+| Start page | Phone                                         | Desktop                                                        |
+| ---------- | --------------------------------------------- | -------------------------------------------------------------- |
+| Floor      | Full width, 336 tall, right under the header  | Right half, edge to edge, at least 560 tall                    |
+| Text       | Under the floor: 26 above, 20 at the sides    | Left half, centred vertically, 64 on the left, 56 on the right |
+| Order      | Title, 22, primary button, then the districts | The same; the districts are one row under both halves          |
+
+The districts are a `muted` 14 label and the names in 16, weight 600, 18 apart.
 
 Tiles appear on the start page, on homes and in the logo. Not as page backgrounds, dividers, icons or empty
 states.
@@ -213,12 +235,27 @@ for a nice-to-have. On desktop they sit side by side, 3 to 2.
 
 ### Home in the shortlist
 
-- **Phone:** tile of 88 in the top left corner, with the number on a 28 `card` square over it. To its right
-  the district, "Compartido por" on one line if shared, and the monthly cost. Below, full width: "Por
-  confirmar", the main reason, "Ver detalles".
-- **Desktop:** tile 152 wide and as tall as the card, number on a 38 square. The cost goes in its own column
-  of 260, aligned right.
-- The monthly cost is the biggest thing on the card. "(incompleto)" is always next to it or under it.
+- **Phone:** tile of 88 in the top left corner, with the number on a 28 `card` square over it. To its right,
+  in this order: the district; "Compartido por", on one line, if shared; where it was if it moved ("Antes:
+  2.º", "Nuevo en la lista"), in 14, weight 600; the monthly cost; the prices the cost leaves out. Below, full
+  width: "Por confirmar", the main reason, "Ver detalles".
+- **Desktop:** tile 152 wide and as tall as the card, number on a 38 square. The cost and the prices under it
+  go in their own column of 260, aligned right.
+- The monthly cost is the biggest thing on the card. "(incompleto)" is always next to it or under it, in 14. A
+  cost "sin calcular" is Figtree italic 21 in `muted`.
+- **Prices the cost leaves out:** the original price of a converted one ("Alquiler US$ 620") or a missing one
+  ("Mantenimiento no indicado"). Fact rows in 15 under the cost, without lines between them.
+
+### What an adjustment changed
+
+A card between the adjust box and the first home:
+
+1. Anything that can't be judged, as plain text.
+2. "Cambiamos" as a title of 17, then one line per need: the old value, an arrow and the new value in bold.
+3. "Tus opciones quedaron en el mismo orden.", or "Salieron de la lista:" with one line per home.
+4. "Deshacer", a text link. If it fails, the error notice goes above it.
+
+If nothing changed, the message is a `wait` notice in the same place, without the card.
 
 ### Why a home fits
 
@@ -229,6 +266,8 @@ It opens in the same card, in this order:
 3. "Por qué encaja", with solid `primary` diamonds.
 4. The source link, a `line` and "¿Lo visitarías?" with Sí and No on the same row, the reason and "Guardar
    respuesta" (secondary). At most 380 wide on desktop.
+5. "Ver más datos", a text link that opens the other facts as rows with a `line` between them, also at most
+   380 wide.
 
 On desktop the first three are columns. While open, the tile stays 152 tall.
 
@@ -238,8 +277,11 @@ On desktop the first three are columns. While open, the tile stays 152 tall.
   and 130 tall on desktop, 110 with 4 or 5 homes.
 - The name of each row goes above its values, in `muted` 14, so columns get the full width on a phone.
 - "No cumple" is written in `danger` bold under the value. Never colour alone.
-- **4 or 5 homes on a phone:** values 13, monthly cost 14 without a line break, "No cumple" 12, 4 at the sides
-  of each cell. It fits 5 columns in 350 without scrolling sideways. On desktop: values 16, cost 26.
+- "(incompleto)" goes under the amount in 14, regular. A cost "sin calcular" looks like "no indicado".
+- **4 or 5 homes on a phone:** row names and values 13, "No cumple" 12, 4 at the sides of each cell. The
+  amount of the monthly cost is 14 and doesn't break. "(incompleto)" is 12, with a soft hyphen after "incom",
+  because it is wider than the column. It fits 5 columns in 350 without scrolling sideways. On desktop: values
+  16, cost 26.
 
 ### Notices
 
@@ -247,17 +289,18 @@ On desktop the first three are columns. While open, the tile stays 152 tall.
 - **Error:** `danger-tint` box with a 4 `danger` bar on the left.
 - **Done:** one plain sentence. No box, no green, no toast.
 
-### Fixed action bar
+### Sticky action bar
 
-Only in the comparison picker, where the list can be long. `card` with a `line` on top, the primary button
-inside, and room for the phone's bottom edge (`env(safe-area-inset-bottom)`).
+Only in the comparison picker, where the list can be long. It uses `position: sticky` inside the form, never
+`fixed`, so it doesn't cover the footer. `card` with a `line` on top, the primary button inside, and room for
+the phone's bottom edge (`env(safe-area-inset-bottom)`).
 
 ### Sign-in window
 
-Clerk draws it. In `src/app/layout.tsx` set `appearance.variables` from the tokens: `colorPrimary`,
-`colorPrimaryForeground`, `colorDanger`, `colorForeground`, `colorMutedForeground`, `colorBackground` (card),
-`colorInput` (card), `colorBorder`, `colorRing` (focus), `fontFamily` and `borderRadius` (8). Check it in dark
-too.
+Clerk draws it. In `src/app/layout.tsx` set `appearance.variables` from the `--page-*` variables:
+`colorPrimary`, `colorPrimaryForeground`, `colorDanger`, `colorForeground`, `colorMutedForeground`,
+`colorBackground` (card), `colorInput` (card), `colorBorder` (muted), `colorRing` (focus), `fontFamily` and
+`borderRadius` (8). Check it in dark too.
 
 ## States
 
@@ -278,14 +321,14 @@ too.
 
 ## Do and don't
 
-| Do                                                   | Don't                                                 |
-| ---------------------------------------------------- | ----------------------------------------------------- |
-| Let the price be the biggest thing about a home      | Add scores, stars, badges or percentages              |
-| Use `wait` only for what the person must check or do | Use yellow to decorate or to sell                     |
-| Say it in words and also in colour                   | Rely on colour or on a tile to tell things apart      |
-| Keep one filled button per screen                    | Make two filled buttons compete                       |
-| Leave empty space where a photo would be missed      | Use stock photos, house icons, emoji or illustrations |
-| Use a component from here, or add it here first      | Copy a string of classes from another screen          |
+| Do                                                                               | Don't                                                 |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Let the price be the biggest thing about a home                                  | Add scores, stars, badges or percentages              |
+| Use `wait` only for what the person must check or do                             | Use yellow to decorate or to sell                     |
+| Say it in words and also in colour                                               | Rely on colour or on a tile to tell things apart      |
+| Keep one filled action per screen. A chosen Sí or No is an answer, not an action | Make two filled buttons compete                       |
+| Leave empty space where a photo would be missed                                  | Use stock photos, house icons, emoji or illustrations |
+| Use a component from here, or add it here first                                  | Copy a string of classes from another screen          |
 
 ## Building it
 
@@ -295,12 +338,13 @@ and dark, and keeps the existing tests passing.
 1. **Base.** Tokens, fonts, header, footer, sign-in window, and the shared page, button, link, field, card and
    notice components. Every screen uses them for its title, buttons and fields. This alone changes how the
    whole app looks.
-2. **Tiles and start page.** The tile component with its tests (same id, same tile; no repeats on a screen),
-   the logo and `/`. "Encuentra el depa que encaja contigo." becomes the title, because the logo already says
-   encaja, and the link becomes the primary button.
+2. **Tiles and start page.** The tile component with its tests (same id, same tile), the logo and `/`.
+   "Encuentra el depa que encaja contigo." becomes the title, because the logo already says encaja, and the
+   link becomes the primary button.
 3. **Shortlist.** `/opciones` with the home card, why it fits, the visit question and its loading, empty and
    paid states. With 4 homes and one opened it stays within two phone screens (1,688).
-4. **Comparison.** `/comparar`: picker, fixed bar and table, checked with 2, 3 and 5 homes.
+4. **Comparison.** `/comparar`: picker, sticky bar and table, checked with 2, 3 and 5 homes, one with an
+   incomplete cost.
 5. **Needs and listings.** `/necesidades` and `/avisos`, including the fact form and the duplicate question.
-6. **The rest.** `/cuenta`, `/creditos`, `/compras/[id]`, `/alertas`, `/terminos` and `/reclamos`. Then remove
-   any repeated classes that are left.
+6. **The rest.** `/cuenta`, `/creditos`, `/compras/[id]`, `/alertas`, `/terminos`, `/reclamos` and the
+   development page `/pago-de-prueba`. Then remove any repeated classes that are left.
