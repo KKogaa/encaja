@@ -37,15 +37,18 @@ async function Credits({ ownerId }: { ownerId: string }) {
   ]);
   const onSale = packOnSale() !== undefined;
   return (
-    <>
+    <div className="space-y-1">
       <p>
         {balanceText(balance)}{" "}
         {(onSale || balance < resultPrice) && <BuyCredits onSale={onSale} />}
       </p>
       <RefundInProcess purchases={purchases} />
       <BalanceHistory changes={changes} />
-      <OwnPurchases purchases={purchases} />
-    </>
+      {/* Only the open list is a card; the closed line stays on the page. */}
+      <div className="[&_ul]:rounded-card [&_ul]:bg-card [&_ul]:px-4 [&_ul]:py-1 md:[&_ul]:px-5.5">
+        <OwnPurchases purchases={purchases} />
+      </div>
+    </div>
   );
 }
 

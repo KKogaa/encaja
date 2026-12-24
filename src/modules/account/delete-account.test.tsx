@@ -34,6 +34,17 @@ describe("DeleteAccount", () => {
     expect(window.localStorage.length).toBe(0);
   });
 
+  it("says it is deleting and takes no other answer meanwhile", () => {
+    render(<DeleteAccount deleteAccount={() => new Promise<void>(() => {})} />);
+    click("Eliminar mi cuenta");
+    click("Sí, eliminar");
+
+    const busy = screen.getByRole("button", { name: "Eliminando…" });
+    const cancel = screen.getByRole("button", { name: "Cancelar" });
+    expect(busy.hasAttribute("disabled")).toBe(true);
+    expect(cancel.hasAttribute("disabled")).toBe(true);
+  });
+
   it("says when it could not finish", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const deleteAccount = vi.fn(async () => {

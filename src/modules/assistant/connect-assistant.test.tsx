@@ -65,6 +65,41 @@ describe("ConnectAssistant", () => {
     expect(await screen.findByRole("alert")).toBeDefined();
   });
 
+  it("says what it is doing while a change is on its way", () => {
+    const pending = () => new Promise<never>(() => {});
+    render(
+      <ConnectAssistant
+        connection={{ status: "active", expiresAt }}
+        connect={connect}
+        disconnect={pending}
+        dailyLimit={1}
+        saveDailyLimit={pending}
+      />,
+    );
+    click("Guardar");
+    click("Desconectar");
+
+    expect(screen.getByRole("button", { name: "Guardando…" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Desconectando…" }),
+    ).toBeDefined();
+  });
+
+  it("says it is connecting", () => {
+    render(
+      <ConnectAssistant
+        connection={{ status: "none" }}
+        connect={() => new Promise<never>(() => {})}
+        disconnect={disconnect}
+        dailyLimit={1}
+        saveDailyLimit={saveDailyLimit}
+      />,
+    );
+    click("Conectar mi asistente");
+
+    expect(screen.getByRole("button", { name: "Conectando…" })).toBeDefined();
+  });
+
   it("says what it could spend before connecting", () => {
     render(
       <ConnectAssistant
