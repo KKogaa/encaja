@@ -58,7 +58,7 @@ function Group({ priority, items }: { priority: Priority; items: Row[] }) {
         {items.map(({ label }) => (
           <li
             key={label}
-            className={`flex items-center gap-3 border-t border-line py-2.25 text-[1.0625rem] font-medium before:size-4 before:shrink-0 before:rotate-45 before:scale-80 before:border-2 before:border-primary ${markerFills[priority]}`}
+            className={`flex items-center gap-3 border-t border-line py-2.25 text-[1.0625rem] font-medium before:size-5 before:shrink-0 before:rotate-45 before:scale-80 before:border-2 before:border-primary ${markerFills[priority]}`}
           >
             {label}
           </li>
@@ -89,7 +89,7 @@ export function NeedsSummary({
   return (
     <section aria-label="Tus necesidades guardadas" className="space-y-6">
       <div
-        className={`grid items-start gap-2.5 md:gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
+        className={`grid gap-2.5 md:gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
       >
         {groups.map((group) => (
           <Group key={group.priority} {...group} />
