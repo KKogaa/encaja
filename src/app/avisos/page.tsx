@@ -1,3 +1,4 @@
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
@@ -26,8 +27,8 @@ export default async function ListingsPage() {
   const districts = (await listDistricts()).map(({ name }) => name);
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
-      <h1 className="text-3xl font-semibold">Agrega un aviso</h1>
+    <Page>
+      <PageTitle>Agrega un aviso</PageTitle>
       <AddListing
         key={user?.id}
         districts={districts}
@@ -37,6 +38,6 @@ export default async function ListingsPage() {
           maxTextLength: readingConfig().maxListingLength,
         }}
       />
-    </main>
+    </Page>
   );
 }

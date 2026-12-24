@@ -1,10 +1,12 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { TextButton } from "@/components/link";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState } from "react";
 import { forgetStoredListings } from "@/modules/listings/storage";
 import { forgetStoredNeeds } from "@/modules/needs/storage";
-
-const primary = "w-full rounded px-4 py-3 font-semibold";
 
 type Step = "idle" | "confirming" | "deleting" | "deleted";
 
@@ -36,28 +38,23 @@ export function DeleteAccount({
       <div className="space-y-4">
         <p role="status">Borramos tu cuenta y tus datos.</p>
         {/* A full load, so sign-in state is read again. */}
-        <button
+        <Button
           type="button"
           onClick={() =>
             window.location.assign(new URL("/", window.location.origin))
           }
-          className={`bg-foreground text-background ${primary}`}
         >
           Ir al inicio
-        </button>
+        </Button>
       </div>
     );
   }
 
   if (step === "idle") {
     return (
-      <button
-        type="button"
-        onClick={() => setStep("confirming")}
-        className="underline"
-      >
+      <TextButton type="button" onClick={() => setStep("confirming")}>
         Eliminar mi cuenta
-      </button>
+      </TextButton>
     );
   }
 
@@ -67,23 +64,25 @@ export function DeleteAccount({
         Se borrará todo lo que guardaste y perderás tus créditos. No se puede
         deshacer.
       </p>
-      {failed && <p role="alert">No pudimos terminar. Inténtalo de nuevo.</p>}
-      <button
+      {failed && (
+        <ErrorNotice>No pudimos terminar. Inténtalo de nuevo.</ErrorNotice>
+      )}
+      <Button
         type="button"
+        kind="danger"
         onClick={confirm}
         disabled={step === "deleting"}
-        className={`bg-red-700 text-white disabled:opacity-60 ${primary}`}
       >
         Sí, eliminar
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        kind="secondary"
         onClick={() => setStep("idle")}
         disabled={step === "deleting"}
-        className={`border border-current/30 ${primary}`}
       >
         Cancelar
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useDistricts } from "@/modules/districts/use-districts";
 import { DescribeNeeds, type Described, type Reader } from "./describe-needs";
@@ -107,9 +110,11 @@ function Editor({
     <form onSubmit={save} noValidate className="space-y-4">
       {described && !saved && <DescribedNotes {...described} />}
       {initial.status === "unreadable" && !saved && (
-        <p role="alert">No pudimos leer lo guardado. Llénalo de nuevo.</p>
+        <ErrorNotice>
+          No pudimos leer lo guardado. Llénalo de nuevo.
+        </ErrorNotice>
       )}
-      <div className="divide-y divide-current/15">
+      <div className="divide-y divide-line">
         <ColumnHeadings />
         <BudgetField budget={entries?.budget} />
         <DistrictsField state={districts} districts={entries?.districts} />
@@ -122,19 +127,17 @@ function Editor({
         <FeatureFields needs={entries} />
       </div>
       {errors.length > 0 && (
-        <ul role="alert" className="list-disc pl-5">
-          {errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
+        <ErrorNotice>
+          <ul className="list-disc pl-5">
+            {errors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        </ErrorNotice>
       )}
-      <button
-        type="submit"
-        disabled={saving}
-        className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60"
-      >
+      <Button type="submit" disabled={saving}>
         Guardar
-      </button>
+      </Button>
     </form>
   );
 }

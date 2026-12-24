@@ -1,40 +1,20 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { Field, Hint, Input, Select } from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState, type FormEvent, type ReactNode } from "react";
 import { currencyLabels } from "@/modules/needs/labels";
 import { currencySchema } from "@/modules/needs/schema";
 import { formValues, parseFormValues, type FormValues } from "./form-values";
 import type { Facts } from "./schema";
 
-const control = "rounded border border-current/30 bg-transparent p-3";
-export const primary =
-  "bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60";
-export const secondary = "w-full py-2 underline disabled:opacity-60";
-
 const currencies = currencySchema.options.map((currency) => (
   <option key={currency} value={currency}>
     {currencyLabels[currency]}
   </option>
 ));
-
-function Field({
-  id,
-  label,
-  children,
-}: {
-  id: string;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block font-medium">
-        {label}
-      </label>
-      <div className="flex gap-2">{children}</div>
-    </div>
-  );
-}
 
 export function FactsForm({
   initial,
@@ -80,12 +60,12 @@ export function FactsForm({
     placeholder?: string,
   ) {
     return (
-      <input
+      <Input
         {...bind(name)}
         placeholder={placeholder}
         inputMode={mode}
         autoComplete="off"
-        className={`${control} w-full min-w-0`}
+        className="w-full min-w-0"
       />
     );
   }
@@ -102,35 +82,30 @@ export function FactsForm({
   return (
     <form onSubmit={send} className="space-y-4">
       <Field id="rent" label="Alquiler al mes">
-        <select
-          {...bind("rentCurrency")}
-          aria-label="Moneda del alquiler"
-          className={control}
-        >
+        <Select {...bind("rentCurrency")} aria-label="Moneda del alquiler">
           <option value="">Moneda</option>
           {currencies}
-        </select>
+        </Select>
         {number("rent", "decimal")}
       </Field>
       <Field id="district" label="Distrito">
-        <select {...bind("district")} className={`${control} w-full`}>
+        <Select {...bind("district")} className="w-full">
           <option value="">Elige</option>
           {names.map((name) => (
             <option key={name}>{name}</option>
           ))}
-        </select>
+        </Select>
       </Field>
-      <p className="pt-2 text-sm">Si no lo sabes, déjalo vacío.</p>
+      <Hint className="pt-2">Si no lo sabes, déjalo vacío.</Hint>
       <Field id="maintenance" label="Mantenimiento">
-        <select
+        <Select
           {...bind("maintenanceCurrency")}
           aria-label="Moneda del mantenimiento"
-          className={control}
         >
           <option value="">Moneda</option>
           {currencies}
           <option value="included">Incluido</option>
-        </select>
+        </Select>
         {values.maintenanceCurrency !== "included" &&
           number("maintenance", "decimal")}
       </Field>
@@ -142,19 +117,19 @@ export function FactsForm({
           {number("bedrooms", "numeric", "0 = mono")}
         </Field>
       </div>
-      {problem ? <p role="alert">{problem}</p> : message}
-      <div className="flex flex-col gap-2">
-        <button type="submit" disabled={saving} className={primary}>
+      {problem ? <ErrorNotice>{problem}</ErrorNotice> : message}
+      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <Button type="submit" disabled={saving}>
           {submitLabel}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          kind="secondary"
           disabled={saving}
           onClick={onCancel}
-          className={secondary}
         >
           Cancelar
-        </button>
+        </Button>
       </div>
     </form>
   );

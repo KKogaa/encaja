@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { Label, Select } from "@/components/field";
+import { errorClass } from "@/components/notice";
+
 import { useState, type FormEvent } from "react";
 import { creditCount } from "@/modules/credits/labels";
 import { dailyLimitSchema, type DailyLimit } from "./schema";
@@ -35,34 +39,35 @@ export function DailyLimitForm({
 
   return (
     <form onSubmit={submit} className="space-y-1">
-      <label htmlFor="daily-limit" className="block">
-        Puede gastar al día
-      </label>
+      <Label htmlFor="daily-limit">Puede gastar al día</Label>
       <div className="flex gap-2">
-        <select
+        <Select
           id="daily-limit"
           value={chosen}
           onChange={({ target }) => {
             setState("idle");
             setChosen(dailyLimitSchema.parse(Number(target.value)));
           }}
-          className="flex-1 rounded border border-current/30 bg-transparent p-3"
+          className="min-w-0 flex-1"
         >
           {[...dailyLimitSchema.values].map((credits) => (
             <option key={credits} value={credits}>
               {creditCount(credits)}
             </option>
           ))}
-        </select>
-        <button
+        </Select>
+        <Button
           type="submit"
+          kind="secondary"
+          compact
           disabled={state === "saving"}
-          className="rounded border border-current/30 px-4 font-semibold disabled:opacity-60"
         >
           Guardar
-        </button>
+        </Button>
       </div>
-      <p role="status">{messages[state]}</p>
+      <p role="status" className={state === "failed" ? errorClass : undefined}>
+        {messages[state]}
+      </p>
     </form>
   );
 }

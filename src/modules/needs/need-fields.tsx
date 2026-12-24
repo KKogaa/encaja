@@ -1,3 +1,5 @@
+import { CheckRow, Input, Select } from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
 import type { ReactNode } from "react";
 import type { DistrictsState } from "@/modules/districts/use-districts";
 import {
@@ -10,7 +12,6 @@ import type { Needs, Priority } from "./schema";
 
 const columns =
   "grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_4.25rem] items-center gap-y-2";
-const inputClass = "rounded border border-current/30 bg-transparent px-2 py-1";
 
 type Choice = Priority | "";
 
@@ -48,20 +49,24 @@ function NeedRow({
 }) {
   return (
     <div role="group" aria-label={label} className={`${columns} py-3`}>
-      <span className="font-medium">{label}</span>
+      <span className="font-bold">{label}</span>
       {choices.map((choice) =>
         required && !choice ? (
           <span key={choice} />
         ) : (
-          <input
+          <label
             key={choice}
-            type="radio"
-            name={name}
-            value={choice}
-            aria-label={`${label}: ${choiceLabels[choice]}`}
-            defaultChecked={choice === selected}
-            className="mx-auto size-5"
-          />
+            className="flex min-h-11 cursor-pointer items-center justify-center"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={choice}
+              aria-label={`${label}: ${choiceLabels[choice]}`}
+              defaultChecked={choice === selected}
+              className="size-5"
+            />
+          </label>
         ),
       )}
       {children && <div className="col-span-full">{children}</div>}
@@ -78,26 +83,25 @@ export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
       required
     >
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select
           name="currency"
           aria-label="Moneda"
           defaultValue={budget?.currency ?? "PEN"}
-          className={inputClass}
         >
           {Object.entries(currencyLabels).map(([value, label]) => (
-            <option key={value} value={value} className="text-black">
+            <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
-        <input
+        </Select>
+        <Input
           name="budget"
           aria-label="Presupuesto máximo"
           inputMode="numeric"
           defaultValue={budget?.maxMonthly}
-          className={`w-28 ${inputClass}`}
+          className="w-28"
         />
-        <span className="text-sm">al mes, con mantenimiento</span>
+        <span className="text-sm text-muted">al mes, con mantenimiento</span>
       </div>
     </NeedRow>
   );
@@ -113,19 +117,20 @@ function DistrictChoices({
   if (state.status === "loading")
     return <p role="status">Cargando distritos…</p>;
   if (state.status === "error")
-    return <p role="alert">No cargaron los distritos. Recarga la página.</p>;
+    return (
+      <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
+    );
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2">
+    <div className="flex flex-wrap gap-x-4">
       {state.districts.map(({ slug, name }) => (
-        <label key={slug} className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            name="districts"
-            value={slug}
-            defaultChecked={selected.includes(slug)}
-          />
+        <CheckRow
+          key={slug}
+          name="districts"
+          value={slug}
+          defaultChecked={selected.includes(slug)}
+        >
           {name}
-        </label>
+        </CheckRow>
       ))}
     </div>
   );
@@ -166,13 +171,13 @@ export function MinimumField({
       selected={need?.priority ?? "must"}
       required
     >
-      <input
+      <Input
         name={name}
         aria-label={`${label}, mínimo`}
         placeholder="Mínimo"
         inputMode="numeric"
         defaultValue={need?.min}
-        className={`w-28 ${inputClass}`}
+        className="w-28"
       />
     </NeedRow>
   );

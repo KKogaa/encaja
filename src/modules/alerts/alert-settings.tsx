@@ -1,5 +1,10 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { Label, Select } from "@/components/field";
+import { TextButton } from "@/components/link";
+import { errorClass } from "@/components/notice";
+
 import { useState, type FormEvent } from "react";
 import { creditCount } from "@/modules/credits/labels";
 import { alertLimitSchema, defaultAlertLimit, type AlertLimit } from "./schema";
@@ -12,15 +17,9 @@ const messages = {
 };
 
 const looks = {
-  on: {
-    fields: "flex gap-2",
-    submit: "border border-current/30 px-4",
-  },
-  off: {
-    fields: "space-y-3",
-    submit: "bg-foreground text-background w-full px-4 py-3",
-  },
-};
+  on: { fields: "flex gap-2", kind: "secondary", compact: true },
+  off: { fields: "space-y-3", kind: "primary", compact: false },
+} as const;
 
 export function AlertSettings({
   limit,
@@ -53,44 +52,44 @@ export function AlertSettings({
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <label htmlFor="alert-limit" className="block">
-        Límite de gasto al mes
-      </label>
+      <Label htmlFor="alert-limit">Límite de gasto al mes</Label>
       <div className={look.fields}>
-        <select
+        <Select
           id="alert-limit"
           value={chosen}
           onChange={({ target }) => {
             setState("idle");
             setChosen(alertLimitSchema.parse(Number(target.value)));
           }}
-          className="w-full rounded border border-current/30 bg-transparent p-3"
+          className="w-full"
         >
           {[...alertLimitSchema.values].map((credits) => (
             <option key={credits} value={credits}>
               {creditCount(credits)}
             </option>
           ))}
-        </select>
-        <button
+        </Select>
+        <Button
           type="submit"
+          kind={look.kind}
+          compact={look.compact}
           disabled={state === "saving"}
-          className={`rounded font-semibold disabled:opacity-60 ${look.submit}`}
         >
           {limit ? "Guardar" : "Activar alertas"}
-        </button>
+        </Button>
       </div>
       {limit && (
-        <button
+        <TextButton
           type="button"
           onClick={() => change(turnOff)}
           disabled={state === "saving"}
-          className="underline disabled:opacity-60"
         >
           Desactivar alertas
-        </button>
+        </TextButton>
       )}
-      <p role="status">{messages[state]}</p>
+      <p role="status" className={state === "failed" ? errorClass : undefined}>
+        {messages[state]}
+      </p>
     </form>
   );
 }

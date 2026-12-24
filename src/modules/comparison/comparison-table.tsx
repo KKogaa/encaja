@@ -1,5 +1,7 @@
 "use client";
 
+import { TextButton } from "@/components/link";
+
 import { useState } from "react";
 import { SourceLink } from "@/modules/listings/listing-facts";
 import type { Needs } from "@/modules/needs/schema";
@@ -10,10 +12,12 @@ const cellStyle = "px-1 py-2 align-top break-words hyphens-auto";
 
 function Value({ value, missing, broken }: Cell) {
   return (
-    <td className={`${cellStyle} ${missing ? "italic" : ""}`}>
+    <td
+      className={`${cellStyle} ${missing ? "italic text-muted" : ""} ${broken ? "text-danger" : ""}`}
+    >
       {value}
       {broken && value !== "No cumple" && (
-        <span className="block font-semibold">No cumple</span>
+        <span className="block font-bold">No cumple</span>
       )}
     </td>
   );
@@ -25,12 +29,12 @@ function Values({ cells }: { cells: Cell[] }) {
 
 function Rows({ rows }: { rows: CompareRow[] }) {
   return rows.map(({ label, cells }) => (
-    <tbody key={label} className="border-t border-current/15">
+    <tbody key={label} className="border-t border-line">
       <tr>
         <th
           scope="rowgroup"
           colSpan={cells.length}
-          className="px-1 pt-3 text-left font-normal opacity-70"
+          className="px-1 pt-3 text-left text-sm font-normal text-muted"
         >
           {label}
         </th>
@@ -71,7 +75,7 @@ export function ComparisonTable({
         <Rows rows={rows} />
         {showSame && <Rows rows={same} />}
         {homes.some(({ listing }) => listing.source.url) && (
-          <tfoot className="border-t border-current/15">
+          <tfoot className="border-t border-line">
             <tr>
               {homes.map(({ listing }) => (
                 <td key={listing.id} className={cellStyle}>
@@ -85,14 +89,13 @@ export function ComparisonTable({
         )}
       </table>
       {same.length > 0 && (
-        <button
+        <TextButton
           type="button"
           aria-expanded={showSame}
           onClick={() => setShowSame(!showSame)}
-          className="py-2 underline"
         >
           {showSame ? "Ocultar iguales" : "Ver iguales"}
-        </button>
+        </TextButton>
       )}
     </div>
   );

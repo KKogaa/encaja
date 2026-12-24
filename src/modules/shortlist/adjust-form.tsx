@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { Hint, Input, Label } from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState, type FormEvent } from "react";
 import type { AdjustRequest, Adjuster } from "./adjust-request";
 
@@ -43,11 +47,9 @@ export function AdjustForm({
 
   return (
     <form onSubmit={send} className="space-y-1">
-      <label htmlFor="adjustment" className="block font-medium">
-        ¿Qué quieres ajustar?
-      </label>
+      <Label htmlFor="adjustment">¿Qué quieres ajustar?</Label>
       <div className="flex gap-2">
-        <input
+        <Input
           id="adjustment"
           aria-describedby="adjustment-hint"
           value={text}
@@ -55,20 +57,14 @@ export function AdjustForm({
           readOnly={reading}
           maxLength={maxTextLength}
           placeholder="Menos área, pero más barato"
-          className="min-w-0 flex-1 rounded border border-current/30 bg-transparent p-3"
+          className="min-w-0 flex-1"
         />
-        <button
-          type="submit"
-          disabled={reading || !text.trim()}
-          className="bg-foreground text-background rounded px-4 font-semibold disabled:opacity-60"
-        >
+        <Button type="submit" compact disabled={reading || !text.trim()}>
           {reading ? "Leyendo…" : "Ajustar"}
-        </button>
+        </Button>
       </div>
-      <p id="adjustment-hint" className="text-sm">
-        {cost} Una IA en EE. UU. leerá tu texto.
-      </p>
-      {error && <p role="alert">{error}</p>}
+      <Hint id="adjustment-hint">{cost} Una IA en EE. UU. leerá tu texto.</Hint>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
     </form>
   );
 }

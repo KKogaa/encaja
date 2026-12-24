@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { Input } from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState, type FormEvent } from "react";
 import { maxReasonLength, type Visit } from "./schema";
 
@@ -37,24 +41,25 @@ export function VisitQuestion({
   return (
     <form onSubmit={send}>
       <fieldset disabled={status === "saving"} className="space-y-2">
-        <legend className="mb-2 font-semibold">¿Lo visitarías?</legend>
+        <legend className="mb-2 font-bold">¿Lo visitarías?</legend>
         <div className="flex gap-2">
           {choices.map((choice) => (
-            <button
+            <Button
               key={choice.label}
+              kind="secondary"
               type="button"
               aria-pressed={wouldVisit === choice.wouldVisit}
               onClick={() => {
                 setWouldVisit(choice.wouldVisit);
                 setStatus("editing");
               }}
-              className="aria-pressed:bg-foreground aria-pressed:text-background flex-1 rounded border border-current/30 px-4 py-2"
+              className="flex-1"
             >
               {choice.label}
-            </button>
+            </Button>
           ))}
         </div>
-        <input
+        <Input
           aria-label="Motivo (opcional)"
           placeholder="Motivo (opcional)"
           value={reason}
@@ -63,21 +68,21 @@ export function VisitQuestion({
             setReason(event.target.value);
             setStatus("editing");
           }}
-          className="w-full rounded border border-current/30 bg-transparent p-3"
+          className="w-full"
         />
         {status === "failed" && (
-          <p role="alert">No se guardó. Inténtalo de nuevo.</p>
+          <ErrorNotice>No se guardó. Inténtalo de nuevo.</ErrorNotice>
         )}
         {status === "saved" ? (
           <p role="status">Respuesta guardada.</p>
         ) : (
-          <button
+          <Button
             type="submit"
+            kind="secondary"
             disabled={wouldVisit === undefined}
-            className="w-full rounded border border-current/30 px-4 py-2 font-semibold disabled:opacity-60"
           >
             {status === "saving" ? "Guardando…" : "Guardar respuesta"}
-          </button>
+          </Button>
         )}
       </fieldset>
     </form>

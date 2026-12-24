@@ -1,5 +1,8 @@
 "use client";
 
+import { TextButton } from "@/components/link";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState } from "react";
 import type { ChangedNeed } from "./compare-shortlists";
 
@@ -32,20 +35,20 @@ export function AdjustmentSummary({
     <section
       aria-label="Qué cambió"
       role="status"
-      className="space-y-2 rounded border border-current/30 p-3"
+      className="space-y-2 rounded-card bg-card p-4 md:p-5.5"
     >
       {notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
       {changed.length === 0 ? (
-        <p className="font-semibold">
+        <p className="font-bold">
           {notes.length > 0
             ? "No cambiamos nada."
             : "No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²»."}
         </p>
       ) : (
         <>
-          <p className="font-semibold">Cambiamos</p>
+          <p className="font-bold">Cambiamos</p>
           <ul>
             {changed.map(({ label, before, after }) => (
               <li key={label}>
@@ -64,10 +67,10 @@ export function AdjustmentSummary({
               </ul>
             </div>
           )}
-          {failed && <p role="alert">No pudimos deshacer el cambio.</p>}
-          <button type="button" onClick={revert} className="py-1 underline">
+          {failed && <ErrorNotice>No pudimos deshacer el cambio.</ErrorNotice>}
+          <TextButton type="button" onClick={revert}>
             Deshacer
-          </button>
+          </TextButton>
         </>
       )}
     </section>

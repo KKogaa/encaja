@@ -1,22 +1,22 @@
-import Link from "next/link";
+import { TextLink, linkClass } from "@/components/link";
 import { sourceUrl } from "@/lib/source-url";
 import { seller } from "@/modules/purchases/config";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-current/15 px-6 py-4 text-sm">
+    <footer className="px-5 py-5 text-sm text-muted md:px-8">
       encaja es software libre (AGPL-3.0).{" "}
-      <a href={sourceUrl()} className="underline">
+      <a href={sourceUrl()} className={linkClass}>
         Código fuente
       </a>
       {seller() && (
-        <nav className="mt-2 flex gap-4">
-          <Link href="/terminos" className="underline">
+        <nav className="flex flex-wrap gap-x-5">
+          <TextLink href="/terminos" layout="standalone">
             Términos
-          </Link>
-          <Link href="/reclamos" className="underline">
+          </TextLink>
+          <TextLink href="/reclamos" layout="standalone">
             Libro de reclamaciones
-          </Link>
+          </TextLink>
         </nav>
       )}
     </footer>

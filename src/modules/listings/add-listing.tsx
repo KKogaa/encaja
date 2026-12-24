@@ -1,12 +1,16 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { TextButton } from "@/components/link";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import { readStoredVisits, visitsIn } from "@/modules/visits/storage";
 import { correctFacts, typedListing } from "./correct-facts";
 import { DuplicateQuestion } from "./duplicate-question";
 import { duplicatePosition, mergeListings } from "./duplicates";
-import { FactsForm, primary, secondary } from "./facts-form";
+import { FactsForm } from "./facts-form";
 import { factRows, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import { PasteForm, type Reader } from "./paste-form";
@@ -216,9 +220,13 @@ function Workspace({
   }
 
   const succeeded = notice === "saved" || notice === "merged";
-  const message = notice && (
-    <p role={succeeded ? "status" : "alert"}>{notices[notice]}</p>
-  );
+  const message =
+    notice &&
+    (succeeded ? (
+      <p role="status">{notices[notice]}</p>
+    ) : (
+      <ErrorNotice>{notices[notice]}</ErrorNotice>
+    ));
 
   const form = {
     districts,
@@ -281,51 +289,62 @@ function Workspace({
         ) : (
           <p role="status">Revisa y guarda.</p>
         )}
-        {match && <h2 className="font-semibold">El nuevo</h2>}
+        {match && <h2>El nuevo</h2>}
         <ListingFacts
           rows={factRows(draft.facts)}
           url={draft.source.url}
           note={providedNote(draft)}
         />
         {message}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 md:items-start">
           {duplicate !== undefined && (
-            <button
+            <Button
               type="button"
               disabled={saving}
               onClick={() => mergeDraft(duplicate, draft)}
-              className={primary}
             >
               Unir en uno solo
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            kind={match ? "secondary" : "primary"}
             disabled={saving}
             onClick={() => saveDraft(draft)}
-            className={match ? secondary : primary}
           >
             {match ? "Guardar los dos" : "Guardar"}
-          </button>
-          <button
+          </Button>
+          <TextButton
             type="button"
             disabled={saving}
             onClick={() => open("draft")}
-            className={secondary}
           >
             Corregir datos
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => {
-              setNotice(undefined);
-              setDraft(undefined);
-            }}
-            className={secondary}
-          >
-            {draft.source.kind === "manual" ? "Cancelar" : "Cambiar el texto"}
-          </button>
+          </TextButton>
+          {draft.source.kind === "manual" ? (
+            <Button
+              type="button"
+              kind="secondary"
+              disabled={saving}
+              onClick={() => {
+                setNotice(undefined);
+                setDraft(undefined);
+              }}
+            >
+              Cancelar
+            </Button>
+          ) : (
+            <TextButton
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setNotice(undefined);
+                setDraft(undefined);
+              }}
+            >
+              Cambiar el texto
+            </TextButton>
+          )}
         </div>
       </section>
     );
@@ -345,11 +364,11 @@ function Workspace({
           setDraft(listing);
         }}
       />
-      <button type="button" onClick={() => open("new")} className={secondary}>
+      <TextButton type="button" onClick={() => open("new")}>
         ¿Sin texto? Llénalo a mano
-      </button>
+      </TextButton>
       {stored.status === "unreadable" && (
-        <p role="alert">No pudimos leer los avisos de este navegador.</p>
+        <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
       )}
       {message}
       <SavedListings
@@ -364,14 +383,13 @@ function Workspace({
         }
       />
       {account && inBrowser.length > 0 && (
-        <button
+        <TextButton
           type="button"
           disabled={saving}
           onClick={() => moveToAccount(account.save)}
-          className={secondary}
         >
           Pasar a tu cuenta los avisos de este navegador ({inBrowser.length})
-        </button>
+        </TextButton>
       )}
     </div>
   );

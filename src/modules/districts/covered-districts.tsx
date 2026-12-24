@@ -1,5 +1,7 @@
 "use client";
 
+import { ErrorNotice } from "@/components/notice";
+
 import { useDistricts } from "./use-districts";
 
 export function CoveredDistricts() {
@@ -9,20 +11,15 @@ export function CoveredDistricts() {
     return <p role="status">Cargando distritos…</p>;
   if (state.status === "error") {
     return (
-      <p role="alert">
+      <ErrorNotice>
         No pudimos cargar los distritos. Recarga la página para reintentar.
-      </p>
+      </ErrorNotice>
     );
   }
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1">
       {state.districts.map(({ slug, name }) => (
-        <li
-          key={slug}
-          className="rounded-full border border-current/20 px-3 py-1"
-        >
-          {name}
-        </li>
+        <li key={slug}>{name}</li>
       ))}
     </ul>
   );

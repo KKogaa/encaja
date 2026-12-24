@@ -1,10 +1,8 @@
-import Link from "next/link";
+import { TextLink } from "@/components/link";
 
 export function BuyCredits({ onSale }: { onSale: boolean }) {
   return onSale ? (
-    <Link href="/creditos" className="underline">
-      Comprar créditos
-    </Link>
+    <TextLink href="/creditos">Comprar créditos</TextLink>
   ) : (
     "Aún no se pueden comprar."
   );
