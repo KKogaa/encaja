@@ -3,7 +3,7 @@
 How encaja looks. [Screens](design.md) says what each screen is for and always wins: this document changes the
 look, not the content or the flow. Read both before an interface story.
 
-**Status:** agreed, not built. The slices at the end say in which order to build it.
+**Status:** agreed; slice 1 is built. The slices at the end say in which order to build the rest.
 
 ## The idea
 
@@ -59,6 +59,12 @@ measured before it is used.
 | foreground on line        | 10.01 | 8.84  |
 | focus on background       | 4.07  | 10.47 |
 | focus on card             | 4.66  | 9.10  |
+| on-primary on its hover   | 8.94  | 10.04 |
+| on-danger on its hover    | 8.01  | 9.42  |
+| primary on tinted card    | 7.02  | 7.28  |
+| primary on background 8%  | 6.16  | 8.50  |
+| primary on wait           | 6.10  | 8.65  |
+| muted on wait             | 5.20  | 4.56  |
 
 `line` on `card` is about 1.5, so it only separates. A field border uses `muted`.
 

@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { FieldError, Hint, Label, Textarea, invalid } from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
+
 import { useState, type FormEvent } from "react";
 import type { PastedReading, Rejection } from "./reading";
 import type { Listing } from "./schema";
@@ -31,6 +35,10 @@ export function PasteForm({
 }) {
   const [problem, setProblem] = useState<keyof typeof problems>();
   const [reading, setReading] = useState(false);
+  const textError =
+    problem === "too_long" || problem === "link_only"
+      ? problems[problem]
+      : undefined;
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,12 +60,12 @@ export function PasteForm({
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="space-y-2">
-        <label htmlFor="listing" className="block font-medium">
+        <Label htmlFor="listing">
           Pega el texto y, si lo tienes, el enlace
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="listing"
-          aria-describedby="listing-hint"
+          {...invalid("listing-error", textError, "listing-hint")}
           value={text}
           onChange={(event) => {
             onText(event.target.value);
@@ -66,20 +74,16 @@ export function PasteForm({
           readOnly={reading}
           rows={7}
           placeholder="Alquilo depa en Lince, 2 dormitorios, 70 m², S/ 2,200 más S/ 250 de mantenimiento"
-          className="w-full rounded border border-current/30 bg-transparent p-3"
         />
-        <p id="listing-hint" className="text-sm">
+        <FieldError id="listing-error" error={textError} />
+        <Hint id="listing-hint">
           Una IA en EE. UU. lo leerá, sin teléfonos ni correos.
-        </p>
+        </Hint>
       </div>
-      {problem && <p role="alert">{problems[problem]}</p>}
-      <button
-        type="submit"
-        disabled={reading || !text.trim()}
-        className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60"
-      >
+      {problem && !textError && <ErrorNotice>{problems[problem]}</ErrorNotice>}
+      <Button type="submit" disabled={reading || !text.trim()}>
         {reading ? "Leyendo…" : "Continuar"}
-      </button>
+      </Button>
     </form>
   );
 }

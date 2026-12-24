@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { ButtonAnchor } from "@/components/button";
+import { TextLink } from "@/components/link";
+import { PageTitle } from "@/components/page";
 import type { ReactNode } from "react";
 import { ListingFacts } from "@/modules/listings/listing-facts";
 import { NextStep } from "@/modules/shortlist/needs-gate";
@@ -9,17 +11,9 @@ const outcomes: Record<PurchaseStatus, (id: string) => ReactNode> = {
   pending: (id) => (
     <>
       <p>Aún no agregamos créditos. Si ya pagaste, espera unos minutos.</p>
-      <a
-        href={`/compras/${id}`}
-        className="bg-foreground text-background block rounded px-4 py-3 text-center font-semibold"
-      >
-        Actualizar
-      </a>
+      <ButtonAnchor href={`/compras/${id}`}>Actualizar</ButtonAnchor>
       <p>
-        ¿No pagaste?{" "}
-        <Link href="/creditos" className="underline">
-          Compra de nuevo
-        </Link>
+        ¿No pagaste? <TextLink href="/creditos">Compra de nuevo</TextLink>
       </p>
     </>
   ),
@@ -51,7 +45,7 @@ export function PurchaseDetails({ purchase }: { purchase: Purchase }) {
   ] as const;
   return (
     <>
-      <h1 className="text-3xl font-semibold">{statusTitles[status]}</h1>
+      <PageTitle>{statusTitles[status]}</PageTitle>
       {outcomes[status](id)}
       <ListingFacts
         rows={rows.map(([label, value]) => ({ label, value, missing: false }))}

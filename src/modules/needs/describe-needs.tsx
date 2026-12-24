@@ -1,5 +1,12 @@
 "use client";
 
+import { TextButton } from "@/components/link";
+import { waitClass } from "@/components/notice";
+
+import { Button } from "@/components/button";
+import { Hint, Input, Label, Textarea } from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
+
 import { useRef, useState, type FormEvent } from "react";
 import { type DescribeRequest, type ReadNeeds, type Reading } from "./reading";
 
@@ -14,11 +21,6 @@ export type Described = { text: string; reading?: ReadNeeds };
 type Turn =
   | { status: "writing" | "reading" | "failed" }
   | { status: "asking"; question: string };
-
-const primary =
-  "bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60";
-const secondary = "w-full py-2 underline";
-const boxClass = "w-full rounded border border-current/30 bg-transparent p-3";
 
 export function DescribeNeeds({
   reader: { read, maxTextLength },
@@ -61,13 +63,16 @@ export function DescribeNeeds({
     setTurn({ status: "writing" });
   }
 
+  function skip() {
+    skipped.current = true;
+    onDone({ text });
+  }
+
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="space-y-2">
-        <label htmlFor="description" className="block font-medium">
-          Cuéntalo con tus palabras
-        </label>
-        <textarea
+        <Label htmlFor="description">Cuéntalo con tus palabras</Label>
+        <Textarea
           id="description"
           aria-describedby="description-hint"
           value={text}
@@ -76,42 +81,39 @@ export function DescribeNeeds({
           maxLength={maxTextLength}
           rows={4}
           placeholder="2 cuartos en Lince, máximo 2500, ojalá con balcón"
-          className={boxClass}
         />
-        <p id="description-hint" className="text-sm">
-          Una IA en EE. UU. leerá tu texto.
-        </p>
+        <Hint id="description-hint">Una IA en EE. UU. leerá tu texto.</Hint>
       </div>
       {question && (
         <label className="block space-y-2">
-          <span className="block font-medium">{question}</span>
-          <input
+          <span className={`block ${waitClass}`}>{question}</span>
+          <Input
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             maxLength={maxTextLength}
-            className={boxClass}
+            className="w-full"
           />
         </label>
       )}
-      {failed && <p role="alert">No pudimos leerlo.</p>}
-      <div className="flex flex-col gap-2">
-        <button
+      {failed && <ErrorNotice>No pudimos leerlo.</ErrorNotice>}
+      <div className="flex flex-col gap-2 md:items-start">
+        <Button
           type="submit"
+          kind={failed ? "secondary" : "primary"}
           disabled={reading || !text.trim() || (!!question && !answer.trim())}
-          className={failed ? `order-2 ${secondary}` : primary}
+          className={failed ? "order-2" : ""}
         >
           {reading ? "Leyendo…" : failed ? "Reintentar" : "Continuar"}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            skipped.current = true;
-            onDone({ text });
-          }}
-          className={failed ? primary : secondary}
-        >
-          Llenar el formulario
-        </button>
+        </Button>
+        {failed ? (
+          <Button type="button" onClick={skip}>
+            Llenar el formulario
+          </Button>
+        ) : (
+          <TextButton type="button" onClick={skip}>
+            Llenar el formulario
+          </TextButton>
+        )}
       </div>
     </form>
   );

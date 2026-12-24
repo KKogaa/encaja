@@ -11,6 +11,8 @@ export type FormValues = {
   district: string;
 };
 
+export type Problem = { problem: string; field?: keyof Facts };
+
 const dotDecimalPattern = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
 
 function toNumberOrNaN(text: string): number | null {
@@ -28,7 +30,7 @@ function toMoney(text: string, currency: "" | Currency) {
 
 export function parseFormValues(
   values: FormValues,
-): { facts: Facts } | { problem: string } {
+): { facts: Facts } | Problem {
   const parsed = factsSchema.safeParse({
     rent: toMoney(values.rent, values.rentCurrency),
     maintenance:
@@ -39,9 +41,12 @@ export function parseFormValues(
     bedrooms: toNumberOrNaN(values.bedrooms),
     district: values.district || null,
   });
-  return parsed.success
-    ? { facts: parsed.data }
-    : { problem: String(parsed.error.issues[0]?.message) };
+  if (parsed.success) return { facts: parsed.data };
+  const [issue] = parsed.error.issues;
+  return {
+    problem: String(issue?.message),
+    field: issue?.path[0] as keyof Facts | undefined,
+  };
 }
 
 function amountOf(money: Money | null): string {

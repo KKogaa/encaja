@@ -169,7 +169,10 @@ describe("AddListing", () => {
     open();
     paste("a".repeat(201));
 
-    expect(screen.getByRole("alert").textContent).toContain("muy largo");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("muy largo");
+    expect(box().getAttribute("aria-invalid")).toBe("true");
+    expect(box().getAttribute("aria-describedby")).toContain(alert.id);
     expect(read).not.toHaveBeenCalled();
   });
 
@@ -303,7 +306,12 @@ describe("AddListing", () => {
     fill(label, value);
     click("Guardar");
 
-    expect(screen.getByRole("alert").textContent).toContain(reason);
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain(reason);
+    const input = screen.getByLabelText(label);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(input).toHaveProperty("value", value);
     expect(window.localStorage.length).toBe(0);
   });
 

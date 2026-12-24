@@ -2,7 +2,7 @@ import { features } from "./labels";
 import { needsSchema, type Needs } from "./schema";
 
 export type NeedsFormResult =
-  { ok: true; needs: Needs } | { ok: false; errors: string[] };
+  { ok: true; needs: Needs } | { ok: false; errors: FieldErrors };
 
 const messages = {
   budget: {
@@ -18,6 +18,8 @@ const messages = {
 };
 
 type CheckedField = keyof typeof messages;
+
+export type FieldErrors = Partial<Record<CheckedField, string>>;
 
 function text(form: FormData, name: string): string {
   return String(form.get(name) ?? "").trim();
@@ -70,6 +72,8 @@ export function readNeedsForm(form: FormData): NeedsFormResult {
   );
   return {
     ok: false,
-    errors: [...fields].map((field) => errorFor(form, field)),
+    errors: Object.fromEntries(
+      [...fields].map((field) => [field, errorFor(form, field)]),
+    ),
   };
 }

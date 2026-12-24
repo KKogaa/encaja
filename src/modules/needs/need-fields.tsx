@@ -1,3 +1,11 @@
+import {
+  CheckRow,
+  FieldError,
+  Input,
+  Select,
+  invalid,
+} from "@/components/field";
+import { ErrorNotice } from "@/components/notice";
 import type { ReactNode } from "react";
 import type { DistrictsState } from "@/modules/districts/use-districts";
 import {
@@ -10,7 +18,6 @@ import type { Needs, Priority } from "./schema";
 
 const columns =
   "grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_4.25rem] items-center gap-y-2";
-const inputClass = "rounded border border-current/30 bg-transparent px-2 py-1";
 
 type Choice = Priority | "";
 
@@ -24,7 +31,7 @@ const choices: Choice[] = ["", "nice", "must"];
 
 export function ColumnHeadings() {
   return (
-    <div aria-hidden className={`${columns} text-center text-xs`}>
+    <div aria-hidden className={`${columns} text-center text-sm`}>
       <span />
       {choices.map((choice) => (
         <span key={choice}>{choiceLabels[choice]}</span>
@@ -48,20 +55,24 @@ function NeedRow({
 }) {
   return (
     <div role="group" aria-label={label} className={`${columns} py-3`}>
-      <span className="font-medium">{label}</span>
+      <span className="font-bold">{label}</span>
       {choices.map((choice) =>
         required && !choice ? (
           <span key={choice} />
         ) : (
-          <input
+          <label
             key={choice}
-            type="radio"
-            name={name}
-            value={choice}
-            aria-label={`${label}: ${choiceLabels[choice]}`}
-            defaultChecked={choice === selected}
-            className="mx-auto size-5"
-          />
+            className="flex min-h-11 cursor-pointer items-center justify-center"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={choice}
+              aria-label={`${label}: ${choiceLabels[choice]}`}
+              defaultChecked={choice === selected}
+              className="size-5"
+            />
+          </label>
         ),
       )}
       {children && <div className="col-span-full">{children}</div>}
@@ -69,7 +80,13 @@ function NeedRow({
   );
 }
 
-export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
+export function BudgetField({
+  budget,
+  error,
+}: {
+  budget?: Needs["budget"];
+  error?: string;
+}) {
   return (
     <NeedRow
       name="budgetPriority"
@@ -78,27 +95,28 @@ export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
       required
     >
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select
           name="currency"
           aria-label="Moneda"
           defaultValue={budget?.currency ?? "PEN"}
-          className={inputClass}
         >
           {Object.entries(currencyLabels).map(([value, label]) => (
-            <option key={value} value={value} className="text-black">
+            <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
-        <input
+        </Select>
+        <Input
           name="budget"
           aria-label="Presupuesto máximo"
           inputMode="numeric"
           defaultValue={budget?.maxMonthly}
-          className={`w-28 ${inputClass}`}
+          className="w-28"
+          {...invalid("budget-error", error)}
         />
-        <span className="text-sm">al mes, con mantenimiento</span>
+        <span className="text-sm text-muted">al mes, con mantenimiento</span>
       </div>
+      <FieldError id="budget-error" error={error} />
     </NeedRow>
   );
 }
@@ -106,26 +124,32 @@ export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
 function DistrictChoices({
   state,
   selected,
+  error,
 }: {
   state: DistrictsState;
   selected: string[];
+  error?: string;
 }) {
   if (state.status === "loading")
     return <p role="status">Cargando distritos…</p>;
   if (state.status === "error")
-    return <p role="alert">No cargaron los distritos. Recarga la página.</p>;
+    return (
+      <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
+    );
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2">
+    <div
+      className={`flex flex-wrap gap-x-4 ${error ? "rounded-control border-2 border-danger px-3" : ""}`}
+    >
       {state.districts.map(({ slug, name }) => (
-        <label key={slug} className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            name="districts"
-            value={slug}
-            defaultChecked={selected.includes(slug)}
-          />
+        <CheckRow
+          key={slug}
+          name="districts"
+          value={slug}
+          defaultChecked={selected.includes(slug)}
+          {...invalid("districts-error", error)}
+        >
           {name}
-        </label>
+        </CheckRow>
       ))}
     </div>
   );
@@ -134,9 +158,11 @@ function DistrictChoices({
 export function DistrictsField({
   state,
   districts,
+  error,
 }: {
   state: DistrictsState;
   districts?: Needs["districts"];
+  error?: string;
 }) {
   return (
     <NeedRow
@@ -145,7 +171,12 @@ export function DistrictsField({
       selected={districts?.priority ?? "must"}
       required
     >
-      <DistrictChoices state={state} selected={districts?.slugs ?? []} />
+      <DistrictChoices
+        state={state}
+        selected={districts?.slugs ?? []}
+        error={error}
+      />
+      <FieldError id="districts-error" error={error} />
     </NeedRow>
   );
 }
@@ -154,10 +185,12 @@ export function MinimumField({
   name,
   label,
   need,
+  error,
 }: {
   name: "bedrooms" | "areaM2";
   label: string;
   need?: Needs["bedrooms"];
+  error?: string;
 }) {
   return (
     <NeedRow
@@ -166,14 +199,16 @@ export function MinimumField({
       selected={need?.priority ?? "must"}
       required
     >
-      <input
+      <Input
         name={name}
         aria-label={`${label}, mínimo`}
         placeholder="Mínimo"
         inputMode="numeric"
         defaultValue={need?.min}
-        className={`w-28 ${inputClass}`}
+        className="w-28"
+        {...invalid(`${name}-error`, error)}
       />
+      <FieldError id={`${name}-error`} error={error} />
     </NeedRow>
   );
 }

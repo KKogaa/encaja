@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { TextLink, summaryClass } from "@/components/link";
+import { WaitNotice } from "@/components/notice";
 import { creditCount } from "@/modules/credits/labels";
 import { formatDay, statusLabels, statusTitles } from "./labels";
 import type { Purchase } from "./schema";
@@ -10,12 +11,10 @@ export function UnfinishedPurchase({
 }) {
   if (latest?.status !== "pending" && latest?.status !== "failed") return null;
   return (
-    <p role="status" className="rounded border border-current/30 p-4">
+    <WaitNotice role="status">
       {statusTitles[latest.status]}. No agregamos créditos.{" "}
-      <Link href={`/compras/${latest.id}`} className="underline">
-        Ver compra
-      </Link>
-    </p>
+      <TextLink href={`/compras/${latest.id}`}>Ver compra</TextLink>
+    </WaitNotice>
   );
 }
 
@@ -28,13 +27,13 @@ export function OwnPurchases({ purchases }: { purchases: Purchase[] }) {
   if (purchases.length === 0) return null;
   return (
     <details>
-      <summary className="cursor-pointer py-2">Mis compras</summary>
-      <ul className="divide-y divide-current/15">
+      <summary className={summaryClass}>Mis compras</summary>
+      <ul className="divide-y divide-line">
         {purchases.map(({ id, credits, status, createdAt }) => (
-          <li key={id} className="flex justify-between gap-4 py-3">
-            <Link href={`/compras/${id}`} className="underline">
+          <li key={id} className="flex items-center justify-between gap-4 py-1">
+            <TextLink href={`/compras/${id}`} layout="standalone">
               {creditCount(credits)}, {formatDay(createdAt)}
-            </Link>
+            </TextLink>
             <span>{statusLabels[status]}</span>
           </li>
         ))}

@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Button } from "@/components/button";
+import { Hint } from "@/components/field";
+import { TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
 import {
   currencyLabels,
@@ -46,7 +48,7 @@ function Group({ priority, items }: { priority: Priority; items: Row[] }) {
   if (items.length === 0) return null;
   return (
     <div className="space-y-2">
-      <h2 className="font-semibold">{priorityLabels[priority]}</h2>
+      <h2>{priorityLabels[priority]}</h2>
       <ul aria-label={priorityLabels[priority]} className="list-disc pl-5">
         {items.map(({ label }) => (
           <li key={label}>{label}</li>
@@ -77,24 +79,20 @@ export function NeedsSummary({
           items={all.filter((row) => row.priority === priority)}
         />
       ))}
-      <p className="text-sm">
+      <Hint>
         {inAccount
           ? "Guardado en tu cuenta. Solo tú lo ves."
           : "Guardado solo en este navegador."}
-      </p>
-      <button
-        type="button"
-        onClick={onEdit}
-        className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold"
-      >
+      </Hint>
+      <Button type="button" onClick={onEdit}>
         Editar
-      </button>
-      <Link href="/avisos" className="block py-2 text-center underline">
+      </Button>
+      <TextLink href="/avisos" layout="centered">
         Agregar un aviso
-      </Link>
-      <Link href="/opciones" className="block py-2 text-center underline">
+      </TextLink>
+      <TextLink href="/opciones" layout="centered">
         Ver mis opciones
-      </Link>
+      </TextLink>
     </section>
   );
 }

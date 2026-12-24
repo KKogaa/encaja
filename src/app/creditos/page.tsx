@@ -1,3 +1,4 @@
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getBalance } from "@/modules/credits/data";
@@ -32,11 +33,11 @@ export default async function CreditsPage() {
   const pack = packOnSale();
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
-      <h1 className="text-3xl font-semibold">Comprar créditos</h1>
+    <Page>
+      <PageTitle>Comprar créditos</PageTitle>
       {!pack && <p>Aún no se pueden comprar créditos.</p>}
       {pack && !user && <p>Ingresa para comprar créditos.</p>}
       {pack && user && <Checkout ownerId={user.id} pack={pack} />}
-    </main>
+    </Page>
   );
 }

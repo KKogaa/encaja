@@ -1,3 +1,5 @@
+import { ButtonAnchor } from "@/components/button";
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -27,17 +29,14 @@ export default async function ComplaintsPage() {
   if (!identity) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
-      <h1 className="text-3xl font-semibold">Libro de reclamaciones</h1>
+    <Page>
+      <PageTitle>Libro de reclamaciones</PageTitle>
       <Draft missing="falta la hoja de reclamación oficial." />
       <p>Escríbenos tu reclamo o queja. El correo ya trae las preguntas.</p>
-      <a
-        href={complaintEmail(identity.email)}
-        className="bg-foreground text-background block rounded px-4 py-3 text-center font-semibold"
-      >
+      <ButtonAnchor href={complaintEmail(identity.email)}>
         Escribir por correo
-      </a>
+      </ButtonAnchor>
       <SellerDetails seller={identity} />
-    </main>
+    </Page>
   );
 }

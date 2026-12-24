@@ -26,6 +26,10 @@ function listed(priority: string) {
     .map((item) => item.textContent);
 }
 
+const describedBy = (field: Element) =>
+  document.getElementById(field.getAttribute("aria-describedby") ?? "")
+    ?.textContent;
+
 describe("NeedsForm", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -82,9 +86,13 @@ describe("NeedsForm", () => {
     type("Dormitorios, mínimo", "2");
     save();
 
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain("Falta el presupuesto.");
-    expect(alert.textContent).toContain("Falta el distrito");
+    const budget = screen.getByLabelText("Presupuesto máximo");
+    expect(budget.getAttribute("aria-invalid")).toBe("true");
+    expect(describedBy(budget)).toBe("Falta el presupuesto.");
+    expect(describedBy(screen.getByLabelText("Miraflores"))).toContain(
+      "Falta el distrito",
+    );
+    expect(document.activeElement).toBe(budget);
     expect(screen.getByLabelText("Dormitorios, mínimo")).toHaveProperty(
       "value",
       "2",

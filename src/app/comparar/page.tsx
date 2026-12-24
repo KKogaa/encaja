@@ -1,3 +1,4 @@
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { compareAction } from "@/modules/comparison/actions";
@@ -30,9 +31,9 @@ export default async function ComparePage() {
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 px-4 py-6">
-      <h1 className="text-3xl font-semibold">Compara</h1>
+    <Page>
+      <PageTitle>Compara</PageTitle>
       <Comparison account={account} districts={districts} rate={rate} />
-    </main>
+    </Page>
   );
 }

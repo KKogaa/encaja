@@ -1,3 +1,4 @@
+import { Page } from "@/components/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { findOwnPurchase } from "@/modules/purchases/data";
@@ -19,12 +20,12 @@ export default async function PurchasePage({
   const user = await optionalUser();
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
+    <Page>
       {user ? (
         <OwnPurchase ownerId={user.id} id={id} />
       ) : (
         <p>Ingresa para ver tu compra.</p>
       )}
-    </main>
+    </Page>
   );
 }

@@ -50,10 +50,15 @@ export const listingSchema = z
     if (!facts.rent?.currency)
       context.addIssue({
         code: "custom",
+        path: ["facts", "rent"],
         message: "Falta el alquiler y su moneda.",
       });
     if (!facts.district)
-      context.addIssue({ code: "custom", message: "Falta el distrito." });
+      context.addIssue({
+        code: "custom",
+        path: ["facts", "district"],
+        message: "Falta el distrito.",
+      });
   });
 
 export const correctionSchema = z.object({

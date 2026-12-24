@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { TextLink } from "@/components/link";
+import { WaitNotice } from "@/components/notice";
 import { BuyCredits } from "@/modules/credits/buy-credits";
 import { creditCount, refusals } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
@@ -11,21 +12,18 @@ import type { AlertLimit, AlertPause, OwnAlerts } from "./schema";
 
 function Paused({ pause, onSale }: { pause: AlertPause; onSale: boolean }) {
   return (
-    <p role="status" className="font-semibold">
+    <WaitNotice role="status">
       {refusals[pause]}{" "}
       {pause === "no_credits" && <BuyCredits onSale={onSale} />}
-    </p>
+    </WaitNotice>
   );
 }
 
 function NeedsGap({ gap }: { gap: string }) {
   return (
-    <p role="status" className="font-semibold">
-      {gap}{" "}
-      <Link href="/necesidades" className="underline">
-        Cambiar mis necesidades
-      </Link>
-    </p>
+    <WaitNotice role="status">
+      {gap} <TextLink href="/necesidades">Cambiar mis necesidades</TextLink>
+    </WaitNotice>
   );
 }
 

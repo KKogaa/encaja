@@ -1,6 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { Button } from "@/components/button";
+import { CheckRow, Hint } from "@/components/field";
+import { TextButton, TextLink } from "@/components/link";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
+
 import {
   useState,
   useSyncExternalStore,
@@ -93,37 +97,31 @@ function Picker({
     <form onSubmit={compare} className="space-y-4">
       <fieldset>
         <legend className="font-semibold">Elige avisos</legend>
-        <ul className="divide-y divide-current/15">
+        <ul className="divide-y divide-line">
           {listings.toReversed().map(({ id, facts }) => (
             <li key={id}>
-              <label className="flex cursor-pointer items-center gap-3 py-3">
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(id)}
-                  onChange={() => toggle(id)}
-                  className="size-5"
-                />
+              <CheckRow
+                checked={chosen.includes(id)}
+                onChange={() => toggle(id)}
+              >
                 {listingTitle(facts)}
-              </label>
+              </CheckRow>
             </li>
           ))}
         </ul>
       </fieldset>
       <div className="bg-background sticky bottom-0 space-y-2 py-2">
         {refused && (
-          <p role="alert">
+          <ErrorNotice>
             Elige de {min} a {max} avisos.
-          </p>
+          </ErrorNotice>
         )}
-        {problem && <p role="alert">{problem}</p>}
-        <button
-          type="submit"
-          disabled={disabled}
-          className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60"
-        >
+        {problem && <ErrorNotice>{problem}</ErrorNotice>}
+        <Button type="submit" disabled={disabled}>
           {label}
-        </button>
-        {note && <p className="text-sm">{note}</p>}
+        </Button>
+        {note &&
+          (disabled ? <WaitNotice>{note}</WaitNotice> : <Hint>{note}</Hint>)}
       </div>
     </form>
   );
@@ -168,9 +166,9 @@ function Compared({
     );
   return (
     <>
-      <button type="button" onClick={onBack} className="py-2 underline">
+      <TextButton type="button" onClick={onBack}>
         Elegir otros
-      </button>
+      </TextButton>
       <ComparisonTable needs={shown.needs} homes={shown.homes} />
       <RateNote rate={shown.rate} />
     </>
@@ -260,7 +258,9 @@ function FromStored({
 }: Setup & { needs: StoredNeeds; listings: Stored<SavedListing[]> }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   if (listings.status === "unreadable")
-    return <p role="alert">No pudimos leer los avisos de este navegador.</p>;
+    return (
+      <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
+    );
   return (
     <FreeComparison
       {...setup}
@@ -304,9 +304,9 @@ export function Comparison({
   return (
     <div className="space-y-4">
       {account ? <FromAccount {...account} /> : <FromBrowser {...setup} />}
-      <Link href="/opciones" className="block py-2 text-center underline">
+      <TextLink href="/opciones" layout="centered">
         Volver a mis opciones
-      </Link>
+      </TextLink>
     </div>
   );
 }

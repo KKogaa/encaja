@@ -1,3 +1,4 @@
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { deleteAccountAction } from "@/modules/account/actions";
@@ -53,8 +54,8 @@ export default async function AccountPage() {
   const user = await optionalUser();
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
-      <h1 className="text-3xl font-semibold">Tu cuenta</h1>
+    <Page>
+      <PageTitle>Tu cuenta</PageTitle>
       {user ? (
         <>
           <Credits ownerId={user.id} />
@@ -77,6 +78,6 @@ export default async function AccountPage() {
             : "Las cuentas aún no están disponibles."}
         </p>
       )}
-    </main>
+    </Page>
   );
 }

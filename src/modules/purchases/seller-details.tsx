@@ -1,3 +1,4 @@
+import { Card } from "@/components/card";
 import type { Seller } from "./schema";
 
 export function SellerDetails({ seller }: { seller: Seller }) {
@@ -16,8 +17,8 @@ export function SellerDetails({ seller }: { seller: Seller }) {
 
 export function Draft({ missing }: { missing: string }) {
   return (
-    <p className="rounded border border-current/30 p-4 text-sm">
-      Borrador: {missing}
-    </p>
+    <Card className="text-sm">
+      <p>Borrador: {missing}</p>
+    </Card>
   );
 }

@@ -1,5 +1,9 @@
 "use client";
 
+import { Button } from "@/components/button";
+import { Hint } from "@/components/field";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
+
 import { useState } from "react";
 import { BuyCredits } from "@/modules/credits/buy-credits";
 import {
@@ -51,32 +55,27 @@ export function Offer({
   if (!free && balance < resultPrice)
     return (
       <div className="space-y-4">
-        <div role="status">
-          <p className="font-semibold">Hay avisos que encajan.</p>
+        <WaitNotice role="status">
+          <p>Hay avisos que encajan.</p>
           <p>
             {noCredits} <BuyCredits onSale={onSale} />
           </p>
-        </div>
+        </WaitNotice>
         <NextStep href="/necesidades" label="Cambiar mis necesidades" />
       </div>
     );
   return (
     <div className="space-y-3">
       <p className="font-semibold">Hay avisos que encajan.</p>
-      <button
-        type="button"
-        onClick={show}
-        disabled={opening}
-        className="bg-foreground text-background w-full rounded px-4 py-3 font-semibold disabled:opacity-60"
-      >
+      <Button type="button" onClick={show} disabled={opening}>
         {opening ? "Abriendo…" : label}
-      </button>
-      <p className="text-sm">
+      </Button>
+      <Hint>
         {free
           ? `Gratis: ${freeRefinements === 1 ? "te queda" : "te quedan"} ${refinementCount(freeRefinements)}.`
           : `Incluye ${refinementCount(refinementsPerCredit)}. ${balanceText(balance)}`}
-      </p>
-      {problem && <p role="alert">{problem}</p>}
+      </Hint>
+      {problem && <ErrorNotice>{problem}</ErrorNotice>}
     </div>
   );
 }

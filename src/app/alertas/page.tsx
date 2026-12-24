@@ -1,3 +1,4 @@
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -21,8 +22,8 @@ export default async function AlertsPage() {
   const user = await optionalUser();
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
-      <h1 className="text-3xl font-semibold">Tus alertas</h1>
+    <Page>
+      <PageTitle>Tus alertas</PageTitle>
       {user ? (
         <OwnAlertsView
           needs={await getOwnNeeds(user.id)}
@@ -38,6 +39,6 @@ export default async function AlertsPage() {
             : "Las cuentas aún no están disponibles."}
         </p>
       )}
-    </main>
+    </Page>
   );
 }

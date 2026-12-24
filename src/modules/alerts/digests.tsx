@@ -1,3 +1,5 @@
+import { Hint } from "@/components/field";
+import { summaryClass } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
 import { MatchItem } from "@/modules/shortlist/match-item";
 import { RateNote } from "@/modules/shortlist/rate-note";
@@ -16,7 +18,7 @@ function Homes({
   start: number;
 }) {
   return (
-    <ol start={start} className="list-decimal divide-y divide-current/15 pl-6">
+    <ol start={start} className="list-decimal divide-y divide-line pl-6">
       {matches.map((match) => (
         <MatchItem
           key={match.listing.id}
@@ -44,13 +46,11 @@ function DigestHomes({ digest }: { digest: Digest }) {
       )}
       {rest.length > 0 && (
         <details>
-          <summary className="cursor-pointer py-2 underline">
-            Ver {rest.length} más
-          </summary>
+          <summary className={summaryClass}>Ver {rest.length} más</summary>
           <Homes matches={rest} currency={currency} start={maxMatches + 1} />
         </details>
       )}
-      {hidden > 0 && <p className="text-sm">{hiddenHomes(hidden)}</p>}
+      {hidden > 0 && <Hint>{hiddenHomes(hidden)}</Hint>}
       <RateNote rate={rate} />
     </>
   );
@@ -69,7 +69,7 @@ export function Digests({ digests }: { digests: Digest[] }) {
       </section>
       {earlier.length > 0 && (
         <details>
-          <summary className="cursor-pointer py-2">Alertas anteriores</summary>
+          <summary className={summaryClass}>Alertas anteriores</summary>
           {earlier.map((digest) => (
             <section key={digest.id} className="py-3">
               <p className="font-semibold">{formatDay(digest.createdAt)}</p>

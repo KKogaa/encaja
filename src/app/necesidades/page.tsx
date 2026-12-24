@@ -1,3 +1,4 @@
+import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { readingConfig } from "@/server/ai/reading-config";
@@ -17,8 +18,8 @@ export default async function NeedsPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-6 py-8">
-      <h1 className="text-3xl font-semibold">¿Qué necesitas?</h1>
+    <Page>
+      <PageTitle>¿Qué necesitas?</PageTitle>
       <NeedsForm
         key={user?.id}
         account={account ?? undefined}
@@ -27,6 +28,6 @@ export default async function NeedsPage() {
           maxTextLength: readingConfig().maxTextLength,
         }}
       />
-    </main>
+    </Page>
   );
 }

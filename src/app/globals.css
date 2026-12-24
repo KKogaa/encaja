@@ -2,16 +2,105 @@
 
 :root {
   color-scheme: light dark;
-  --page-background: light-dark(#fff, #111);
-  --page-foreground: light-dark(#111, #eee);
+  --page-background: light-dark(#e8eee7, #111b18);
+  --page-foreground: light-dark(#15241f, #edf2ec);
+  --page-card: light-dark(#fbfcf9, #1a2824);
+  --page-muted: light-dark(#4c5d56, #a9bab2);
+  --page-primary: light-dark(#17594a, #8fd0b8);
+  --page-on-primary: light-dark(#ffffff, #0d211b);
+  --page-line: light-dark(#c3cfc5, #34463f);
+  --page-wait: light-dark(#f7dc97, #5a4413);
+  --page-on-wait: light-dark(#4a3300, #ffe5a6);
+  --page-danger: light-dark(#9d3522, #ff9c86);
+  --page-on-danger: light-dark(#ffffff, #2b0f08);
+  --page-danger-tint: light-dark(#f6e3dc, #3a221c);
+  --page-focus: light-dark(#b05c00, #f4c04d);
+
+  --page-primary-hover: color-mix(
+    in srgb,
+    var(--page-primary),
+    var(--page-foreground) 12%
+  );
+  --page-danger-hover: color-mix(
+    in srgb,
+    var(--page-danger),
+    var(--page-foreground) 12%
+  );
+  --page-primary-tint: color-mix(in srgb, var(--page-primary) 8%, transparent);
 }
 
 @theme inline {
   --color-background: var(--page-background);
   --color-foreground: var(--page-foreground);
+  --color-card: var(--page-card);
+  --color-muted: var(--page-muted);
+  --color-primary: var(--page-primary);
+  --color-on-primary: var(--page-on-primary);
+  --color-line: var(--page-line);
+  --color-wait: var(--page-wait);
+  --color-on-wait: var(--page-on-wait);
+  --color-danger: var(--page-danger);
+  --color-on-danger: var(--page-on-danger);
+  --color-danger-tint: var(--page-danger-tint);
+  --color-primary-hover: var(--page-primary-hover);
+  --color-danger-hover: var(--page-danger-hover);
+  --color-primary-tint: var(--page-primary-tint);
+  --font-sans: var(--font-figtree);
+  --font-display: var(--font-gabarito);
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --breakpoint-md: 50rem;
 }
 
-body {
-  background: var(--page-background);
-  color: var(--page-foreground);
+@layer base {
+  body {
+    background: var(--page-background);
+    color: var(--page-foreground);
+    line-height: 1.45;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-gabarito);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+    line-height: 1.05;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  h3 {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+  }
+
+  @media (width >= 50rem) {
+    h1 {
+      font-size: 3rem;
+    }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--page-focus);
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--page-primary);
+  }
+
+  ::placeholder {
+    color: var(--page-muted);
+    opacity: 1;
+  }
 }

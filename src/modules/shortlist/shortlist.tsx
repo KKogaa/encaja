@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { TextLink } from "@/components/link";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import { creditCount, refinementCount } from "@/modules/credits/labels";
@@ -129,7 +131,7 @@ function Matches({
 }) {
   const importance = useImportance(matches, explain);
   return (
-    <ol className="list-decimal divide-y divide-current/15 pl-6">
+    <ol className="list-decimal divide-y divide-line pl-6">
       {matches.map((match, position) => (
         <MatchItem
           key={match.listing.id}
@@ -176,11 +178,11 @@ function Result({
     case "nothing_fits":
       return (
         <>
-          <div role="status">
-            <p className="font-semibold">Ningún aviso encaja.</p>
+          <WaitNotice role="status">
+            <p>Ningún aviso encaja.</p>
             <p>{mostExcluding(result)}</p>
             {charges && <p>Si nada encaja, no pagas.</p>}
-          </div>
+          </WaitNotice>
           <NextStep href="/necesidades" label="Cambiar mis necesidades" />
         </>
       );
@@ -318,14 +320,14 @@ function Ranked({
         </>
       )}
       {hasOwnListings && (
-        <Link href="/comparar" className="block py-2 text-center underline">
+        <TextLink href="/comparar" layout="centered">
           Comparar avisos
-        </Link>
+        </TextLink>
       )}
       {!hasOwnListings && hasHomes && (
-        <Link href="/avisos" className="block py-2 text-center underline">
+        <TextLink href="/avisos" layout="centered">
           Agregar un aviso
-        </Link>
+        </TextLink>
       )}
     </div>
   );
@@ -345,7 +347,9 @@ function FromStored({
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   if (stored.status === "unreadable")
-    return <p role="alert">No pudimos leer los avisos de este navegador.</p>;
+    return (
+      <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
+    );
   const { districts, rate } = setup;
   const own = stored.status === "saved" ? stored.value : [];
   const listings = [...own, ...shared];
