@@ -1,3 +1,4 @@
+import "./use-worktree-database.mjs";
 import { runRefundsCommand } from "@/modules/purchases/refunds-command";
 import { getDb } from "@/server/db";
 

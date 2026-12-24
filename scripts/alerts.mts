@@ -1,3 +1,4 @@
+import "./use-worktree-database.mjs";
 import { runAlertsCommand } from "@/modules/alerts/alerts-command";
 import { getDb } from "@/server/db";
 
