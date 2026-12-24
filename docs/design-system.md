@@ -3,7 +3,7 @@
 How encaja looks. [Screens](design.md) says what each screen is for and always wins: this document changes the
 look, not the content or the flow. Read both before an interface story.
 
-**Status:** agreed; slice 1 is built. The slices at the end say in which order to build the rest.
+**Status:** agreed; slices 1 and 2 are built. The slices at the end say in which order to build the rest.
 
 ## The idea
 
