@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { applyWorktreeDatabase } from "./scripts/dev-database.mjs";
+
+applyWorktreeDatabase();
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

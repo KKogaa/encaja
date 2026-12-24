@@ -10,6 +10,7 @@ Spanish (Peru); code, docs, commits and issues in English.
 | Install                         | `pnpm install`                                 |
 | Start / stop local Postgres     | `pnpm db:up` / `pnpm db:down`                  |
 | Apply migrations                | `pnpm db:deploy`                               |
+| Drop a worktree's databases     | `pnpm db:drop`                                 |
 | Create a migration              | `pnpm db:migrate --name <name>`                |
 | Run locally                     | `pnpm dev`                                     |
 | Format / lint / types           | `pnpm format` / `pnpm lint` / `pnpm typecheck` |
@@ -22,10 +23,15 @@ Spanish (Peru); code, docs, commits and issues in English.
 | Check for new matches           | `pnpm alerts` (docs/deploy.md)                 |
 | Build, then check the built app | `pnpm build && pnpm smoke`                     |
 
-First run: `cp .env.example .env`. No accounts or keys are needed. To run a second
-worktree at the same time, set another `DB_PORT` in its `.env`, uncomment
-`TEST_DATABASE_URL`, and change the port in it and in `DATABASE_URL`. `pnpm smoke` uses port 3199;
-`SMOKE_PORT=<port> pnpm smoke` changes it.
+First run, in the main checkout: `cp .env.example .env`. No accounts or keys are needed.
+
+Every checkout shares one Postgres server on port 5433. The main checkout uses the `encaja` and
+`encaja_test` databases. A linked git worktree uses `encaja_dev_<folder>` and `encaja_test_<folder>`,
+created by `pnpm db:deploy` and by the tests. Don't copy the example env file into a worktree: a
+`DATABASE_URL` or `TEST_DATABASE_URL` that is set wins over its own databases. `pnpm db:drop` drops
+them, and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout.
+
+`pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
 
 CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above. It uses no
 repository secrets; keep it that way.
@@ -72,7 +78,7 @@ level.
 
 ## Tests
 
-- `*.test.ts(x)` run in jsdom without a database. `*.int.test.ts` run against the `encaja_test` database,
+- `*.test.ts(x)` run in jsdom without a database. `*.int.test.ts` run against the checkout's test database,
   which the test setup migrates.
 - Test behaviour through the module's public function, route or rendered text.
 - No test calls a paid or external service.
