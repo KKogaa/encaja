@@ -1,3 +1,4 @@
+import { Card } from "@/components/card";
 import { TextLink } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import { BuyCredits } from "@/modules/credits/buy-credits";
@@ -41,27 +42,30 @@ export function OwnAlertsView({
   turnOff: () => Promise<void>;
 }) {
   const gap = needs.status === "saved" ? needsGap(needs.needs) : undefined;
-  const showsDigests = limit !== undefined || digests.length > 0;
+  const digestList = (limit !== undefined || digests.length > 0) && (
+    <Digests key="digests" digests={digests} />
+  );
+  const settings = (needs.status === "saved" || limit) && (
+    <Card key="settings" as="section" className="space-y-3">
+      <p>
+        Cada alerta cuesta {creditCount(resultPrice)} y aparece aquí. Si nada
+        nuevo cumple lo obligatorio, no pagas.
+      </p>
+      <AlertSettings
+        key={limit ? "on" : "off"}
+        limit={limit}
+        save={save}
+        turnOff={turnOff}
+      />
+    </Card>
+  );
+  const sections = limit ? [digestList, settings] : [settings, digestList];
   return (
     <>
       {needs.status !== "saved" && <NeedsMissing status={needs.status} />}
       {gap && <NeedsGap gap={gap} />}
       {pause && <Paused pause={pause} onSale={onSale} />}
-      {showsDigests && <Digests digests={digests} />}
-      {(needs.status === "saved" || limit) && (
-        <section className="space-y-3">
-          <p>
-            Cada alerta cuesta {creditCount(resultPrice)} y aparece aquí. Si
-            nada nuevo cumple lo obligatorio, no pagas.
-          </p>
-          <AlertSettings
-            key={limit ? "on" : "off"}
-            limit={limit}
-            save={save}
-            turnOff={turnOff}
-          />
-        </section>
-      )}
+      {sections}
     </>
   );
 }

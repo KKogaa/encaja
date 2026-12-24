@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Hint } from "@/components/field";
 import { summaryClass } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
@@ -7,6 +8,8 @@ import { maxMatches, type Match } from "@/modules/shortlist/schema";
 import type { Currency } from "@/modules/needs/schema";
 import { hiddenHomes } from "./labels";
 import type { Digest } from "./schema";
+
+const disclosureClass = `${summaryClass} block w-fit list-none [&::-webkit-details-marker]:hidden`;
 
 function Homes({
   matches,
@@ -18,18 +21,23 @@ function Homes({
   start: number;
 }) {
   return (
-    <ol start={start} className="list-decimal divide-y divide-line pl-6">
-      {matches.map((match) => (
+    <ol className="space-y-2.5 md:space-y-3">
+      {matches.map((match, index) => (
         <MatchItem
           key={match.listing.id}
           match={match}
           currency={currency}
           explaining={false}
           question={null}
+          number={start + index}
         />
       ))}
     </ol>
   );
+}
+
+function DateHeading({ children }: { children: ReactNode }) {
+  return <h2 className="text-[1.0625rem]">{children}</h2>;
 }
 
 function DigestHomes({ digest }: { digest: Digest }) {
@@ -46,7 +54,7 @@ function DigestHomes({ digest }: { digest: Digest }) {
       )}
       {rest.length > 0 && (
         <details>
-          <summary className={summaryClass}>Ver {rest.length} más</summary>
+          <summary className={disclosureClass}>Ver {rest.length} más</summary>
           <Homes matches={rest} currency={currency} start={maxMatches + 1} />
         </details>
       )}
@@ -61,18 +69,16 @@ export function Digests({ digests }: { digests: Digest[] }) {
   if (!latest) return <p>Aún no has recibido alertas.</p>;
   return (
     <>
-      <section>
-        <p className="font-semibold">
-          Alerta del {formatDay(latest.createdAt)}
-        </p>
+      <section className="space-y-2.5 md:space-y-3">
+        <DateHeading>Alerta del {formatDay(latest.createdAt)}</DateHeading>
         <DigestHomes digest={latest} />
       </section>
       {earlier.length > 0 && (
         <details>
-          <summary className={summaryClass}>Alertas anteriores</summary>
+          <summary className={disclosureClass}>Alertas anteriores</summary>
           {earlier.map((digest) => (
-            <section key={digest.id} className="py-3">
-              <p className="font-semibold">{formatDay(digest.createdAt)}</p>
+            <section key={digest.id} className="space-y-2.5 py-3 md:space-y-3">
+              <DateHeading>{formatDay(digest.createdAt)}</DateHeading>
               <DigestHomes digest={digest} />
             </section>
           ))}

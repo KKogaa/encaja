@@ -166,4 +166,48 @@ describe("OwnAlertsView", () => {
     ).toBeDefined();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("puts the settings above past alerts only when alerts are off", () => {
+    const digests = [digest("old", 1)];
+    const before = () =>
+      screen
+        .getByText("Límite de gasto al mes")
+        .compareDocumentPosition(screen.getByText("Alerta del 20 dic. 2026"));
+
+    const { unmount } = show({ alerts: { ...off, digests } });
+    expect(before()).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    unmount();
+    show({ alerts: { ...on, digests } });
+    expect(before()).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+  });
+
+  it.each([
+    [off, "Activar alertas", "Activando…"],
+    [on, "Guardar", "Guardando…"],
+    [on, "Desactivar alertas", "Desactivando…"],
+  ])("says it is busy on the pressed button", async (alerts, name, busy) => {
+    const pending = () => new Promise<void>(() => {});
+    show({ alerts, save: pending, turnOff: pending });
+    click(name);
+
+    expect(await screen.findByRole("button", { name: busy })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByRole("combobox")).toHaveProperty("disabled", true);
+  });
+
+  it("shows a failure to turn off above that button", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    show({
+      alerts: on,
+      turnOff: async () => {
+        throw new Error("down");
+      },
+    });
+    click("Desactivar alertas");
+
+    const notice = await screen.findByRole("alert");
+    expect(notice.nextElementSibling?.textContent).toBe("Desactivar alertas");
+  });
 });
