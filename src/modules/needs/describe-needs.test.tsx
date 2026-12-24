@@ -74,6 +74,7 @@ describe("describing needs in one's own words", () => {
     open(read);
 
     await screen.findByLabelText("¿Qué precio?");
+    expect(screen.getByRole("alert").textContent).toBe("¿Qué precio?");
     type("¿Qué precio?", "2500");
     click("Continuar");
     await screen.findByRole("alert");

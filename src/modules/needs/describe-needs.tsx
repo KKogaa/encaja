@@ -86,7 +86,9 @@ export function DescribeNeeds({
       </div>
       {question && (
         <label className="block space-y-2">
-          <span className={`block ${waitClass}`}>{question}</span>
+          <span role="alert" className={`block ${waitClass}`}>
+            {question}
+          </span>
           <Input
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
@@ -97,20 +99,20 @@ export function DescribeNeeds({
       )}
       {failed && <ErrorNotice>No pudimos leerlo.</ErrorNotice>}
       <div className="flex flex-col gap-2 md:items-start">
+        {failed && (
+          <Button type="button" onClick={skip}>
+            Llenar el formulario
+          </Button>
+        )}
         <Button
           type="submit"
           kind={failed ? "secondary" : "primary"}
           disabled={reading || !text.trim() || (!!question && !answer.trim())}
-          className={failed ? "order-2" : ""}
         >
           {reading ? "Leyendo…" : failed ? "Reintentar" : "Continuar"}
         </Button>
-        {failed ? (
-          <Button type="button" onClick={skip}>
-            Llenar el formulario
-          </Button>
-        ) : (
-          <TextButton type="button" onClick={skip}>
+        {!failed && (
+          <TextButton type="button" layout="centered" onClick={skip}>
             Llenar el formulario
           </TextButton>
         )}

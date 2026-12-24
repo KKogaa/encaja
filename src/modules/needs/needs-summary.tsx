@@ -1,4 +1,5 @@
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import { TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
@@ -44,17 +45,26 @@ function rows(needs: Needs, districts: District[]): Row[] {
   ];
 }
 
+const markerFills: Record<Priority, string> = {
+  must: "before:bg-primary",
+  nice: "",
+};
+
 function Group({ priority, items }: { priority: Priority; items: Row[] }) {
-  if (items.length === 0) return null;
   return (
-    <div className="space-y-2">
-      <h2>{priorityLabels[priority]}</h2>
-      <ul aria-label={priorityLabels[priority]} className="list-disc pl-5">
+    <Card as="section">
+      <h2 className="mb-2">{priorityLabels[priority]}</h2>
+      <ul aria-label={priorityLabels[priority]}>
         {items.map(({ label }) => (
-          <li key={label}>{label}</li>
+          <li
+            key={label}
+            className={`flex items-center gap-3 border-t border-line py-2.25 text-[1.0625rem] font-medium before:size-5 before:shrink-0 before:rotate-45 before:scale-80 before:border-2 before:border-primary ${markerFills[priority]}`}
+          >
+            {label}
+          </li>
         ))}
       </ul>
-    </div>
+    </Card>
   );
 }
 
@@ -70,15 +80,21 @@ export function NeedsSummary({
   onEdit: () => void;
 }) {
   const all = rows(needs, districts);
+  const groups = prioritySchema.options
+    .map((priority) => ({
+      priority,
+      items: all.filter((row) => row.priority === priority),
+    }))
+    .filter(({ items }) => items.length > 0);
   return (
     <section aria-label="Tus necesidades guardadas" className="space-y-6">
-      {prioritySchema.options.map((priority) => (
-        <Group
-          key={priority}
-          priority={priority}
-          items={all.filter((row) => row.priority === priority)}
-        />
-      ))}
+      <div
+        className={`grid gap-2.5 md:gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
+      >
+        {groups.map((group) => (
+          <Group key={group.priority} {...group} />
+        ))}
+      </div>
       <Hint>
         {inAccount
           ? "Guardado en tu cuenta. Solo tú lo ves."
@@ -87,12 +103,14 @@ export function NeedsSummary({
       <Button type="button" onClick={onEdit}>
         Editar
       </Button>
-      <TextLink href="/avisos" layout="centered">
-        Agregar un aviso
-      </TextLink>
-      <TextLink href="/opciones" layout="centered">
-        Ver mis opciones
-      </TextLink>
+      <div className="flex flex-wrap justify-center gap-x-7 md:justify-start">
+        <TextLink href="/avisos" layout="standalone">
+          Agregar un aviso
+        </TextLink>
+        <TextLink href="/opciones" layout="standalone">
+          Ver mis opciones
+        </TextLink>
+      </div>
     </section>
   );
 }

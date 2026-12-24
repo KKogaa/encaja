@@ -174,6 +174,23 @@ describe("NeedsForm", () => {
       expect(window.localStorage.length).toBe(0);
     });
 
+    it("says it is saving and blocks a second save", async () => {
+      const account = {
+        stored: { status: "empty" as const },
+        save: vi.fn(() => new Promise<void>(() => {})),
+      };
+      render(<NeedsForm account={account} />);
+      await screen.findByLabelText("Miraflores");
+      type("Presupuesto máximo", "2500");
+      choose("Miraflores");
+      save();
+
+      expect(screen.getByRole("button", { name: "Guardando…" })).toHaveProperty(
+        "disabled",
+        true,
+      );
+    });
+
     it("keeps the entries when the account cannot save", async () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       const account = {
