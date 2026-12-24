@@ -127,6 +127,14 @@ describe("Comparison", () => {
     expect(screen.getAllByText("(incom\u00adpleto)")).toHaveLength(4);
   });
 
+  it("keeps an amount on the same line as its currency", () => {
+    open([home(), home({ maintenance: null })]);
+    compare();
+
+    for (const amount of screen.getAllByText(/^S\/ [\d,]+$/))
+      expect(amount.className).toContain("whitespace-nowrap");
+  });
+
   it("announces loading with shapes while the route loads", () => {
     render(<ComparisonSkeleton />);
 

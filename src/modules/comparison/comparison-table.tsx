@@ -9,6 +9,7 @@ import type { Needs } from "@/modules/needs/schema";
 import type { Match } from "@/modules/shortlist/schema";
 import { compareRows, type Cell, type CompareRow } from "./compare-rows";
 
+const money = /^(S\/|US\$) [\d,.]+$/;
 const costLabel = "Costo al mes";
 const incomplete = " (incompleto)";
 const softHyphenated = " (incom\u00adpleto)";
@@ -31,7 +32,7 @@ const dense: typeof roomy = {
   tile: "md:h-27.5",
   label: "px-1 text-[0.8125rem] md:px-3 md:text-sm",
   cell: "px-1 md:px-3",
-  value: "text-[0.8125rem] md:text-base",
+  value: "text-xs min-[390px]:text-[0.8125rem] md:text-base",
   cost: "text-xs min-[390px]:text-sm md:text-[1.625rem]",
   aside: "text-xs md:text-sm",
   broken: "text-xs md:text-sm",
@@ -69,6 +70,11 @@ function Cost({
   );
 }
 
+function valueStyle(value: string, unstated: boolean) {
+  if (unstated) return "font-normal italic text-muted";
+  return money.test(value) ? "whitespace-nowrap" : "";
+}
+
 function Value({
   cell: { value, missing, broken },
   cost,
@@ -87,9 +93,7 @@ function Value({
     <td className={`${cellStyle} ${size.cell} ${size.value}`}>
       {priced && <Cost value={value} size={size} many={many} />}
       {!priced && !verdictOnly && (
-        <span className={unstated ? "font-normal italic text-muted" : ""}>
-          {value}
-        </span>
+        <span className={valueStyle(value, unstated)}>{value}</span>
       )}
       {broken && (
         <span className={`block font-bold text-danger ${size.broken}`}>

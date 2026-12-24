@@ -286,7 +286,7 @@ export function ComparisonSkeleton() {
       >
         {skeletonColumns.map((column) => (
           <div key={column} className="space-y-3">
-            <span className="block aspect-square bg-line sm:aspect-auto sm:h-32.5" />
+            <span className="block aspect-square bg-line md:aspect-auto md:h-32.5" />
             <span className={`${shape} mx-2.5 h-4.5 w-24`} />
             <span className={`${shape} mx-2.5 h-6.5 w-28`} />
           </div>
