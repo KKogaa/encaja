@@ -58,6 +58,7 @@ describe("redactContacts", () => {
     ["S/ 968 985 166 445 2233", "S/ [teléfono] [teléfono]"],
     ["S/ 968 985 166\n120 m2", "S/ [teléfono]\n120 m2"],
     ["S/ 995 987 654     321", "S/ [teléfono]     321"],
+    ["S/ 995 987 654 321 Metro Lima", "S/ 995 [teléfono] Metro Lima"],
   ])("removes only the phone number in %j", (text, redacted) => {
     expect(redactContacts(text)).toBe(redacted);
   });

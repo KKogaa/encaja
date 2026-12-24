@@ -17,7 +17,7 @@ const landline = `0(?:1(?:${separator}\\d){7}|[4-8]\\d(?:${separator}\\d){6})`;
 const landlineWithoutCode = /[2-7]\d{2}[ .\/_()–\-]{1,3}\d{4}(?!\d)/u.source;
 const followingPhone = `(?:9(?:${separator}\\d){8}|${landline}|${landlineWithoutCode})(?!\\d)`;
 const mobileBeforePhone = `9(?:${separator}\\d){8}[\\s./_()–-]{1,4}\\(?${followingPhone}`;
-const area = /[^\S\n]{0,3}(?:m[2²t]|metro)/u.source;
+const area = /[^\S\n]{0,3}(?:m[2²t]|metros)/u.source;
 const priceBeforeWholePhone = `(?<=${currencySign})(?!${mobileBeforePhone})9\\d\\d\\s{1,3}\\(?(?:${consistentlySeparatedMobile}|${landline})(?!\\d|${area})`;
 const peruvianMobile = `(?:\\+?51${separator})?(?!${priceFirst}|${priceBeforeWholePhone})9(?:${separator}\\d){8}`;
 const limaLandline = `(?:0|\\+?51${separator})1(?:${separator}\\d){7}`;
