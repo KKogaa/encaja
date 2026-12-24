@@ -9,7 +9,13 @@ const currencySign = /(?:(?<!\p{L})S\/\.?|\$)\s{0,2}/u.source;
 const twoMobiles = `9(?:${separator}\\d){8}[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)`;
 /** "950" before a phone, "900 - 1200" and "950.00" are prices, not a mobile. */
 const priceFirst = `(?!${twoMobiles})9\\d0(?:[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)|\\s{0,3}[-–]\\s{0,3}[1-9][ .]?\\d[05]0(?!\\d)|\\.00(?!\\d))`;
-const peruvianMobile = `(?:\\+?51${separator})?(?!${priceFirst})9(?:${separator}\\d){8}`;
+const consistentlySeparatedMobile = [
+  /9\d\d\s*\d{3}\s*\d{3}/.source,
+  /9\d\d(?<join>\s*[-–/_.]\s*)\d{3}\k<join>\d{3}/.source,
+].join("|");
+const landline = `0(?:1(?:${separator}\\d){7}|[4-8]\\d(?:${separator}\\d){6})`;
+const priceBeforeWholePhone = `(?<=${currencySign})9\\d\\d\\s{1,3}\\(?(?:${consistentlySeparatedMobile}|${landline})(?!\\d)`;
+const peruvianMobile = `(?:\\+?51${separator})?(?!${priceFirst}|${priceBeforeWholePhone})9(?:${separator}\\d){8}`;
 const limaLandline = `(?:0|\\+?51${separator})1(?:${separator}\\d){7}`;
 const regionalLandline = `0[4-8]\\d(?:${separator}\\d){6}`;
 const priceEndingItsLine = `(?<=${currencySign})\\d\\d0[^\\S\\n]*\\n`;
