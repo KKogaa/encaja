@@ -67,6 +67,7 @@ export function Offer({
   return (
     <div className="space-y-3">
       <p className="font-semibold">Hay avisos que encajan.</p>
+      {problem && <ErrorNotice>{problem}</ErrorNotice>}
       <Button type="button" onClick={show} disabled={opening}>
         {opening ? "Abriendo…" : label}
       </Button>
@@ -75,7 +76,6 @@ export function Offer({
           ? `Gratis: ${freeRefinements === 1 ? "te queda" : "te quedan"} ${refinementCount(freeRefinements)}.`
           : `Incluye ${refinementCount(refinementsPerCredit)}. ${balanceText(balance)}`}
       </Hint>
-      {problem && <ErrorNotice>{problem}</ErrorNotice>}
     </div>
   );
 }

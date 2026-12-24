@@ -46,8 +46,9 @@ export function AdjustForm({
   }
 
   return (
-    <form onSubmit={send} className="space-y-1">
+    <form onSubmit={send} className="space-y-1.5">
       <Label htmlFor="adjustment">¿Qué quieres ajustar?</Label>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
       <div className="flex gap-2">
         <Input
           id="adjustment"
@@ -64,7 +65,6 @@ export function AdjustForm({
         </Button>
       </div>
       <Hint id="adjustment-hint">{cost} Una IA en EE. UU. leerá tu texto.</Hint>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
     </form>
   );
 }
