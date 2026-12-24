@@ -56,7 +56,9 @@ describe("PurchaseDetails", () => {
     render(<PurchaseDetails purchase={purchase} />);
 
     expect(screen.getByRole("heading").textContent).toBe("Pago pendiente");
-    expect(screen.getByText(/^Aún no agregamos créditos/)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(
+      /^Aún no agregamos créditos/,
+    );
     expect(link("Actualizar")).toBe("/compras/compra1");
     expect(link("Compra de nuevo")).toBe("/creditos");
     expect(screen.queryByText(receipt)).toBeNull();
@@ -68,7 +70,9 @@ describe("PurchaseDetails", () => {
     expect(screen.getByRole("heading").textContent).toBe(
       "El pago no se completó",
     );
-    expect(screen.getByText("No agregamos créditos.")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "No agregamos créditos.",
+    );
     expect(link("Intentar de nuevo")).toBe("/creditos");
     expect(screen.queryByText(receipt)).toBeNull();
   });
@@ -87,14 +91,24 @@ describe("PurchaseDetails", () => {
 
 describe("a refunded purchase", () => {
   it.each([
-    ["refund_pending", "Devolución en curso", /no puedes usar los créditos/],
-    ["refund_completed", "Compra devuelta", /retiramos los créditos/],
-    ["refund_failed", "La devolución falló", /Tus créditos no cambiaron/],
-  ] as const)("says that it is %s", (status, title, text) => {
+    [
+      "refund_pending",
+      "Devolución en curso",
+      /no puedes usar los créditos/,
+      "status",
+    ],
+    ["refund_completed", "Compra devuelta", /retiramos los créditos/, null],
+    [
+      "refund_failed",
+      "La devolución falló",
+      /Tus créditos no cambiaron/,
+      "alert",
+    ],
+  ] as const)("says that it is %s", (status, title, text, role) => {
     render(<PurchaseDetails purchase={{ ...paid, status }} />);
 
     expect(screen.getByRole("heading").textContent).toBe(title);
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(text).getAttribute("role")).toBe(role);
     expect(screen.getByText(receipt)).toBeTruthy();
   });
 });
