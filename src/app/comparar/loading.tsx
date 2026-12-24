@@ -1,9 +1,11 @@
 import { Page, PageTitle } from "@/components/page";
+import { ComparisonSkeleton } from "@/modules/comparison/comparison";
+
 export default function Loading() {
   return (
     <Page>
       <PageTitle>Compara</PageTitle>
-      <p role="status">Cargando…</p>
+      <ComparisonSkeleton />
     </Page>
   );
 }

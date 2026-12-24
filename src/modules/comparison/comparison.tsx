@@ -95,9 +95,12 @@ function Picker({
 
   return (
     <form onSubmit={compare} className="space-y-4">
-      <fieldset>
-        <legend className="font-semibold">Elige avisos</legend>
-        <ul className="divide-y divide-line">
+      <fieldset className="rounded-card bg-card px-4 py-2 md:px-5.5">
+        <legend className="sr-only">Elige avisos</legend>
+        <p aria-hidden="true" className="py-2 font-bold">
+          Elige avisos
+        </p>
+        <ul className="divide-y divide-line border-t border-line">
           {listings.toReversed().map(({ id, facts }) => (
             <li key={id}>
               <CheckRow
@@ -110,7 +113,7 @@ function Picker({
           ))}
         </ul>
       </fieldset>
-      <div className="bg-background sticky bottom-0 space-y-2 py-2">
+      <div className="sticky bottom-0 -mx-5 space-y-2 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-5.5">
         {refused && (
           <ErrorNotice>
             Elige de {min} a {max} avisos.
@@ -270,6 +273,29 @@ function FromStored({
   );
 }
 
+const skeletonColumns = ["first", "second"];
+const shape = "block rounded bg-line";
+
+export function ComparisonSkeleton() {
+  return (
+    <div role="status">
+      <span className="sr-only">Cargando…</span>
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-2 gap-1 overflow-hidden rounded-card bg-card pb-4"
+      >
+        {skeletonColumns.map((column) => (
+          <div key={column} className="space-y-3">
+            <span className="block aspect-square bg-line sm:aspect-auto sm:h-32.5" />
+            <span className={`${shape} mx-2.5 h-4.5 w-24`} />
+            <span className={`${shape} mx-2.5 h-6.5 w-28`} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function FromBrowser(setup: Setup) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
@@ -282,7 +308,7 @@ function FromBrowser(setup: Setup) {
     () => undefined,
   );
   if (needs === undefined || listings === undefined)
-    return <p role="status">Cargando…</p>;
+    return <ComparisonSkeleton />;
   return (
     <FromStored
       {...setup}

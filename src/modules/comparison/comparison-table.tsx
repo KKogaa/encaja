@@ -1,6 +1,7 @@
 "use client";
 
 import { TextButton } from "@/components/link";
+import { Tile } from "@/components/tile";
 
 import { useState } from "react";
 import { SourceLink } from "@/modules/listings/listing-facts";
@@ -8,39 +9,127 @@ import type { Needs } from "@/modules/needs/schema";
 import type { Match } from "@/modules/shortlist/schema";
 import { compareRows, type Cell, type CompareRow } from "./compare-rows";
 
-const cellStyle = "px-1 py-2 align-top break-words hyphens-auto";
+const costLabel = "Costo al mes";
+const incomplete = " (incompleto)";
+const softHyphenated = " (incom\u00adpleto)";
 
-function Value({ value, missing, broken }: Cell) {
+const roomy = {
+  head: "px-2.5 md:px-4.5",
+  name: "text-lg md:text-2xl",
+  tile: "md:h-32.5",
+  label: "px-2.5 text-sm md:px-4.5",
+  cell: "px-2.5 md:px-4.5",
+  value: "text-base",
+  cost: "text-[1.375rem] md:text-[2rem]",
+  aside: "text-sm",
+  broken: "text-sm",
+};
+
+const dense: typeof roomy = {
+  head: "px-1 md:px-3",
+  name: "text-xs min-[390px]:text-[0.8125rem] md:text-xl",
+  tile: "md:h-27.5",
+  label: "px-1 text-[0.8125rem] md:px-3 md:text-sm",
+  cell: "px-1 md:px-3",
+  value: "text-[0.8125rem] md:text-base",
+  cost: "text-xs min-[390px]:text-sm md:text-[1.625rem]",
+  aside: "text-xs md:text-sm",
+  broken: "text-xs md:text-sm",
+};
+
+type Sizes = typeof roomy;
+const cellStyle = "pb-2.5 pt-0.5 align-top break-words hyphens-auto";
+
+function Cost({
+  value,
+  size,
+  many,
+}: {
+  value: string;
+  size: Sizes;
+  many: boolean;
+}) {
+  const amount = value.replace(incomplete, "");
   return (
-    <td
-      className={`${cellStyle} ${missing ? "italic text-muted" : ""} ${broken ? "text-danger" : ""}`}
-    >
-      {value}
-      {broken && value !== "No cumple" && (
-        <span className="block font-bold">No cumple</span>
+    <>
+      <span
+        className={`block whitespace-nowrap font-display font-bold leading-[1.15] ${size.cost}`}
+      >
+        {amount}
+      </span>
+      {amount !== value && " "}
+      {amount !== value && (
+        <span
+          className={`block font-normal hyphens-manual [overflow-wrap:normal] ${size.aside}`}
+        >
+          {(many ? softHyphenated : incomplete).trimStart()}
+        </span>
+      )}
+    </>
+  );
+}
+
+function Value({
+  cell: { value, missing, broken },
+  cost,
+  size,
+  many,
+}: {
+  cell: Cell;
+  cost: boolean;
+  size: Sizes;
+  many: boolean;
+}) {
+  const unstated = missing && !value.endsWith(incomplete);
+  const verdictOnly = broken && value === "No cumple";
+  const priced = cost && !unstated;
+  return (
+    <td className={`${cellStyle} ${size.cell} ${size.value}`}>
+      {priced && <Cost value={value} size={size} many={many} />}
+      {!priced && !verdictOnly && (
+        <span className={unstated ? "font-normal italic text-muted" : ""}>
+          {value}
+        </span>
+      )}
+      {broken && (
+        <span className={`block font-bold text-danger ${size.broken}`}>
+          No cumple
+        </span>
       )}
     </td>
   );
 }
 
-function Values({ cells }: { cells: Cell[] }) {
-  return cells.map((cell, position) => <Value key={position} {...cell} />);
-}
-
-function Rows({ rows }: { rows: CompareRow[] }) {
+function Rows({
+  rows,
+  size,
+  many,
+}: {
+  rows: CompareRow[];
+  size: Sizes;
+  many: boolean;
+}) {
   return rows.map(({ label, cells }) => (
     <tbody key={label} className="border-t border-line">
       <tr>
         <th
           scope="rowgroup"
           colSpan={cells.length}
-          className="px-1 pt-3 text-left text-sm font-normal text-muted"
+          className={`pt-2 text-left font-medium text-muted ${size.label}`}
         >
           {label}
         </th>
       </tr>
-      <tr className="font-semibold">
-        <Values cells={cells} />
+      <tr className="font-semibold tabular-nums">
+        {cells.map((cell, position) => (
+          <Value
+            key={position}
+            cell={cell}
+            cost={label.startsWith(costLabel)}
+            size={size}
+            many={many}
+          />
+        ))}
       </tr>
     </tbody>
   ));
@@ -55,41 +144,55 @@ export function ComparisonTable({
 }) {
   const [showSame, setShowSame] = useState(false);
   const { rows, same } = compareRows(needs, homes);
+  const many = homes.length > 3;
+  const size = many ? dense : roomy;
   return (
     <div className="space-y-4">
-      <table
-        className={`w-full table-fixed sm:text-base ${homes.length > 3 ? "text-[0.8125rem]" : "text-sm"}`}
-      >
-        <caption className="sr-only">Comparación de avisos</caption>
-        <thead>
-          <tr>
-            {homes.map(({ listing }) => (
-              <th
-                key={listing.id}
-                scope="col"
-                className={`${cellStyle} text-left`}
-              >
-                {listing.facts.district ?? "Distrito no indicado"}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <Rows rows={rows} />
-        {showSame && <Rows rows={same} />}
-        {homes.some(({ listing }) => listing.source.url) && (
-          <tfoot className="border-t border-line">
+      <div className="overflow-hidden rounded-card bg-card">
+        <table className="w-full table-fixed">
+          <caption className="sr-only">Comparación de avisos</caption>
+          <thead>
             <tr>
-              {homes.map(({ listing }) => (
-                <td key={listing.id} className={cellStyle}>
-                  {listing.source.url && (
-                    <SourceLink url={listing.source.url} />
-                  )}
-                </td>
+              {homes.map(({ listing }, position) => (
+                <th
+                  key={listing.id}
+                  scope="col"
+                  className="pb-2.5 text-left align-top"
+                >
+                  <Tile
+                    id={listing.id ?? ""}
+                    grid="4x2"
+                    className={`mb-2 aspect-square w-full md:aspect-auto ${size.tile} ${position ? "border-l-4 border-card" : ""}`}
+                  />
+                  <span
+                    className={`block break-words font-display font-bold leading-[1.1] hyphens-auto ${size.head} ${size.name}`}
+                  >
+                    {listing.facts.district ?? "Distrito no indicado"}
+                  </span>
+                </th>
               ))}
             </tr>
-          </tfoot>
-        )}
-      </table>
+          </thead>
+          <Rows rows={rows} size={size} many={many} />
+          {showSame && <Rows rows={same} size={size} many={many} />}
+          {homes.some(({ listing }) => listing.source.url) && (
+            <tfoot className="border-t border-line">
+              <tr>
+                {homes.map(({ listing }) => (
+                  <td
+                    key={listing.id}
+                    className={`py-1 align-top ${size.cell} ${size.aside}`}
+                  >
+                    {listing.source.url && (
+                      <SourceLink url={listing.source.url} />
+                    )}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
       {same.length > 0 && (
         <TextButton
           type="button"
