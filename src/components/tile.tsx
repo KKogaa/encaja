@@ -101,6 +101,22 @@ function Quarter({
   );
 }
 
+function Center({
+  shapes,
+  colors,
+}: {
+  shapes: readonly Shape[];
+  colors: TileColors;
+}) {
+  return shapes.map((shape) =>
+    "r" in shape ? (
+      <circle key="dot" cx="50" cy="50" r={shape.r} fill={colors[shape.fill]} />
+    ) : (
+      <path key={shape.d} d={shape.d} fill={colors[shape.fill]} />
+    ),
+  );
+}
+
 /** One 100 by 100 tile, to place inside an <svg>. */
 export function TileArt({
   motif,
@@ -110,13 +126,7 @@ export function TileArt({
   colors: TileColors;
 }) {
   const { quarters, center, centerBelow } = drawings[motif];
-  const middle = center.map((shape) =>
-    "r" in shape ? (
-      <circle key="dot" cx="50" cy="50" r={shape.r} fill={colors[shape.fill]} />
-    ) : (
-      <path key={shape.d} d={shape.d} fill={colors[shape.fill]} />
-    ),
-  );
+  const middle = <Center shapes={center} colors={colors} />;
   return (
     <>
       <rect x="-.4" y="-.4" width="100.8" height="100.8" fill={colors[a]} />
