@@ -1,13 +1,24 @@
 "use client";
 
 import { Button } from "@/components/button";
-import { Field, Hint, Input, Select } from "@/components/field";
+import { Field, Hint, Input, Select, invalid } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { currencyLabels } from "@/modules/needs/labels";
 import { currencySchema } from "@/modules/needs/schema";
-import { formValues, parseFormValues, type FormValues } from "./form-values";
+import {
+  formValues,
+  parseFormValues,
+  type FormValues,
+  type Problem,
+} from "./form-values";
 import type { Facts } from "./schema";
 
 const currencies = currencySchema.options.map((currency) => (
@@ -31,12 +42,20 @@ export function FactsForm({
   submitLabel: string;
   saving?: boolean;
   message?: ReactNode;
-  check: (facts: Facts) => string | undefined;
+  check: (facts: Facts) => Problem | undefined;
   onSubmit: (facts: Facts) => void;
   onCancel: () => void;
 }) {
   const [values, setValues] = useState(() => formValues(initial));
-  const [problem, setProblem] = useState<string>();
+  const [problem, setProblem] = useState<Problem>();
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+  }, [problem]);
+  const errorOf = (field: keyof Facts) =>
+    problem?.field === field ? problem.problem : undefined;
+  const marked = (field: keyof Facts) =>
+    invalid(`${field}-error`, errorOf(field));
   const current = initial?.district;
   const names =
     current && !districts.includes(current)
@@ -62,6 +81,7 @@ export function FactsForm({
     return (
       <Input
         {...bind(name)}
+        {...marked(name as keyof Facts)}
         placeholder={placeholder}
         inputMode={mode}
         autoComplete="off"
@@ -73,23 +93,31 @@ export function FactsForm({
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = parseFormValues(values);
-    if ("problem" in parsed) return setProblem(parsed.problem);
+    if ("problem" in parsed) return setProblem(parsed);
     const refused = check(parsed.facts);
     if (refused) return setProblem(refused);
     onSubmit(parsed.facts);
   }
 
   return (
-    <form onSubmit={send} className="space-y-4">
-      <Field id="rent" label="Alquiler al mes">
-        <Select {...bind("rentCurrency")} aria-label="Moneda del alquiler">
+    <form ref={form} onSubmit={send} className="space-y-4">
+      <Field id="rent" label="Alquiler al mes" error={errorOf("rent")}>
+        <Select
+          {...bind("rentCurrency")}
+          {...marked("rent")}
+          aria-label="Moneda del alquiler"
+        >
           <option value="">Moneda</option>
           {currencies}
         </Select>
         {number("rent", "decimal")}
       </Field>
-      <Field id="district" label="Distrito">
-        <Select {...bind("district")} className="w-full">
+      <Field id="district" label="Distrito" error={errorOf("district")}>
+        <Select
+          {...bind("district")}
+          {...marked("district")}
+          className="w-full"
+        >
           <option value="">Elige</option>
           {names.map((name) => (
             <option key={name}>{name}</option>
@@ -97,9 +125,14 @@ export function FactsForm({
         </Select>
       </Field>
       <Hint className="pt-2">Si no lo sabes, déjalo vacío.</Hint>
-      <Field id="maintenance" label="Mantenimiento">
+      <Field
+        id="maintenance"
+        label="Mantenimiento"
+        error={errorOf("maintenance")}
+      >
         <Select
           {...bind("maintenanceCurrency")}
+          {...marked("maintenance")}
           aria-label="Moneda del mantenimiento"
         >
           <option value="">Moneda</option>
@@ -110,14 +143,16 @@ export function FactsForm({
           number("maintenance", "decimal")}
       </Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field id="areaM2" label="Área (m²)">
+        <Field id="areaM2" label="Área (m²)" error={errorOf("areaM2")}>
           {number("areaM2", "decimal")}
         </Field>
-        <Field id="bedrooms" label="Dormitorios">
+        <Field id="bedrooms" label="Dormitorios" error={errorOf("bedrooms")}>
           {number("bedrooms", "numeric", "0 = mono")}
         </Field>
       </div>
-      {problem ? <ErrorNotice>{problem}</ErrorNotice> : message}
+      {problem
+        ? !problem.field && <ErrorNotice>{problem.problem}</ErrorNotice>
+        : message}
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <Button type="submit" disabled={saving}>
           {submitLabel}

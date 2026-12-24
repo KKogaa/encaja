@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
-import { Hint, Label, Textarea } from "@/components/field";
+import { FieldError, Hint, Label, Textarea, invalid } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState, type FormEvent } from "react";
@@ -35,6 +35,10 @@ export function PasteForm({
 }) {
   const [problem, setProblem] = useState<keyof typeof problems>();
   const [reading, setReading] = useState(false);
+  const textError =
+    problem === "too_long" || problem === "link_only"
+      ? problems[problem]
+      : undefined;
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,7 +65,7 @@ export function PasteForm({
         </Label>
         <Textarea
           id="listing"
-          aria-describedby="listing-hint"
+          {...invalid("listing-error", textError, "listing-hint")}
           value={text}
           onChange={(event) => {
             onText(event.target.value);
@@ -71,11 +75,12 @@ export function PasteForm({
           rows={7}
           placeholder="Alquilo depa en Lince, 2 dormitorios, 70 m², S/ 2,200 más S/ 250 de mantenimiento"
         />
+        <FieldError id="listing-error" error={textError} />
         <Hint id="listing-hint">
           Una IA en EE. UU. lo leerá, sin teléfonos ni correos.
         </Hint>
       </div>
-      {problem && <ErrorNotice>{problems[problem]}</ErrorNotice>}
+      {problem && !textError && <ErrorNotice>{problems[problem]}</ErrorNotice>}
       <Button type="submit" disabled={reading || !text.trim()}>
         {reading ? "Leyendo…" : "Continuar"}
       </Button>

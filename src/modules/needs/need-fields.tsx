@@ -1,4 +1,10 @@
-import { CheckRow, Input, Select } from "@/components/field";
+import {
+  CheckRow,
+  FieldError,
+  Input,
+  Select,
+  invalid,
+} from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 import type { ReactNode } from "react";
 import type { DistrictsState } from "@/modules/districts/use-districts";
@@ -25,7 +31,7 @@ const choices: Choice[] = ["", "nice", "must"];
 
 export function ColumnHeadings() {
   return (
-    <div aria-hidden className={`${columns} text-center text-xs`}>
+    <div aria-hidden className={`${columns} text-center text-sm`}>
       <span />
       {choices.map((choice) => (
         <span key={choice}>{choiceLabels[choice]}</span>
@@ -74,7 +80,13 @@ function NeedRow({
   );
 }
 
-export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
+export function BudgetField({
+  budget,
+  error,
+}: {
+  budget?: Needs["budget"];
+  error?: string;
+}) {
   return (
     <NeedRow
       name="budgetPriority"
@@ -100,9 +112,11 @@ export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
           inputMode="numeric"
           defaultValue={budget?.maxMonthly}
           className="w-28"
+          {...invalid("budget-error", error)}
         />
         <span className="text-sm text-muted">al mes, con mantenimiento</span>
       </div>
+      <FieldError id="budget-error" error={error} />
     </NeedRow>
   );
 }
@@ -110,9 +124,11 @@ export function BudgetField({ budget }: { budget?: Needs["budget"] }) {
 function DistrictChoices({
   state,
   selected,
+  error,
 }: {
   state: DistrictsState;
   selected: string[];
+  error?: string;
 }) {
   if (state.status === "loading")
     return <p role="status">Cargando distritos…</p>;
@@ -121,13 +137,16 @@ function DistrictChoices({
       <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
     );
   return (
-    <div className="flex flex-wrap gap-x-4">
+    <div
+      className={`flex flex-wrap gap-x-4 ${error ? "rounded-control border-2 border-danger px-3" : ""}`}
+    >
       {state.districts.map(({ slug, name }) => (
         <CheckRow
           key={slug}
           name="districts"
           value={slug}
           defaultChecked={selected.includes(slug)}
+          {...invalid("districts-error", error)}
         >
           {name}
         </CheckRow>
@@ -139,9 +158,11 @@ function DistrictChoices({
 export function DistrictsField({
   state,
   districts,
+  error,
 }: {
   state: DistrictsState;
   districts?: Needs["districts"];
+  error?: string;
 }) {
   return (
     <NeedRow
@@ -150,7 +171,12 @@ export function DistrictsField({
       selected={districts?.priority ?? "must"}
       required
     >
-      <DistrictChoices state={state} selected={districts?.slugs ?? []} />
+      <DistrictChoices
+        state={state}
+        selected={districts?.slugs ?? []}
+        error={error}
+      />
+      <FieldError id="districts-error" error={error} />
     </NeedRow>
   );
 }
@@ -159,10 +185,12 @@ export function MinimumField({
   name,
   label,
   need,
+  error,
 }: {
   name: "bedrooms" | "areaM2";
   label: string;
   need?: Needs["bedrooms"];
+  error?: string;
 }) {
   return (
     <NeedRow
@@ -178,7 +206,9 @@ export function MinimumField({
         inputMode="numeric"
         defaultValue={need?.min}
         className="w-28"
+        {...invalid(`${name}-error`, error)}
       />
+      <FieldError id={`${name}-error`} error={error} />
     </NeedRow>
   );
 }

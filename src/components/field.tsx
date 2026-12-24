@@ -1,7 +1,25 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const control =
-  "min-h-11 rounded-control border-[1.5px] border-muted bg-card px-3.5 py-3 text-foreground";
+  "min-h-11 rounded-control border-[1.5px] border-muted bg-card px-3.5 py-3 text-foreground aria-invalid:border-2 aria-invalid:border-danger";
+
+export function invalid(errorId: string, error: unknown, hintId?: string) {
+  return {
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby":
+      [hintId, error ? errorId : undefined].filter(Boolean).join(" ") ||
+      undefined,
+  };
+}
+
+export function FieldError({ id, error }: { id: string; error?: string }) {
+  if (!error) return null;
+  return (
+    <p id={id} role="alert" className="font-semibold text-danger">
+      {error}
+    </p>
+  );
+}
 
 export function Input({ className = "", ...props }: ComponentProps<"input">) {
   return <input {...props} className={`${control} text-base ${className}`} />;
@@ -24,16 +42,19 @@ export function Label(props: ComponentProps<"label">) {
 export function Field({
   id,
   label,
+  error,
   children,
 }: {
   id: string;
   label: string;
+  error?: string;
   children: ReactNode;
 }) {
   return (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
       <div className="flex gap-2">{children}</div>
+      <FieldError id={`${id}-error`} error={error} />
     </div>
   );
 }

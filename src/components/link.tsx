@@ -7,7 +7,7 @@ export const linkClass =
 export const summaryClass = `${linkClass} cursor-pointer py-3`;
 
 const layouts = {
-  inline: "",
+  inline: "py-3.5",
   standalone: "inline-flex min-h-11 items-center",
   centered: "flex min-h-11 items-center justify-center md:justify-start",
 };

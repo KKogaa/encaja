@@ -11,6 +11,7 @@ import { correctFacts, typedListing } from "./correct-facts";
 import { DuplicateQuestion } from "./duplicate-question";
 import { duplicatePosition, mergeListings } from "./duplicates";
 import { FactsForm } from "./facts-form";
+import type { Problem } from "./form-values";
 import { factRows, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import { PasteForm, type Reader } from "./paste-form";
@@ -45,8 +46,14 @@ export type AccountListings = {
 type Target = { position: number; listing: Listing; id?: string };
 type Editing = "new" | "draft" | Target;
 
-function refusal(listing: Listing): string | undefined {
-  return listingSchema.safeParse(listing).error?.issues[0]?.message;
+function refusal(listing: Listing): Problem | undefined {
+  const issue = listingSchema.safeParse(listing).error?.issues[0];
+  return (
+    issue && {
+      problem: issue.message,
+      field: issue.path[1] as Problem["field"],
+    }
+  );
 }
 
 type Notice =

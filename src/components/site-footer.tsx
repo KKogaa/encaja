@@ -6,7 +6,7 @@ export function SiteFooter() {
   return (
     <footer className="px-5 py-5 text-sm text-muted md:px-8">
       encaja es software libre (AGPL-3.0).{" "}
-      <a href={sourceUrl()} className={linkClass}>
+      <a href={sourceUrl()} className={`py-3.5 ${linkClass}`}>
         Código fuente
       </a>
       {seller() && (

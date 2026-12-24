@@ -57,7 +57,9 @@ export function ComparisonTable({
   const { rows, same } = compareRows(needs, homes);
   return (
     <div className="space-y-4">
-      <table className="w-full table-fixed text-xs sm:text-base">
+      <table
+        className={`w-full table-fixed sm:text-base ${homes.length > 3 ? "text-[0.8125rem]" : "text-sm"}`}
+      >
         <caption className="sr-only">Comparación de avisos</caption>
         <thead>
           <tr>
