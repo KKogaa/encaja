@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
@@ -59,7 +60,7 @@ export function DeleteAccount({
   }
 
   return (
-    <div className="space-y-3">
+    <Card className="space-y-3">
       <p>
         Se borrará todo lo que guardaste y perderás tus créditos. No se puede
         deshacer.
@@ -73,7 +74,7 @@ export function DeleteAccount({
         onClick={confirm}
         disabled={step === "deleting"}
       >
-        Sí, eliminar
+        {step === "deleting" ? "Eliminando…" : "Sí, eliminar"}
       </Button>
       <Button
         type="button"
@@ -83,6 +84,6 @@ export function DeleteAccount({
       >
         Cancelar
       </Button>
-    </div>
+    </Card>
   );
 }

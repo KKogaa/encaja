@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { TextButton } from "@/components/link";
-import { ErrorNotice } from "@/components/notice";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState } from "react";
 import { creditCount } from "@/modules/credits/labels";
@@ -41,7 +42,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
           {copyLabels[state]}
         </TextButton>
       </div>
-      <code className="block text-sm break-all">{value}</code>
+      <code className="block text-sm break-all select-all">{value}</code>
     </div>
   );
 }
@@ -49,7 +50,9 @@ function CopyRow({ label, value }: { label: string; value: string }) {
 function NewConnection({ token }: { token: string }) {
   return (
     <div role="status">
-      <p>Copia esto en tu asistente. La clave no se volverá a mostrar.</p>
+      <WaitNotice>
+        Copia esto en tu asistente. La clave no se volverá a mostrar.
+      </WaitNotice>
       <div className="divide-y divide-line">
         <CopyRow
           label="Dirección (MCP)"
@@ -92,25 +95,30 @@ export function ConnectAssistant({
     }
   }
 
+  const failure = failed && (
+    <ErrorNotice>No se pudo. Inténtalo de nuevo.</ErrorNotice>
+  );
+
   async function end() {
     await disconnect();
     return undefined;
   }
 
   return (
-    <section className="space-y-3">
+    <Card as="section" className="space-y-3">
       <h2>Tu asistente de IA</h2>
       {active ? (
         <>
           {created && <NewConnection token={created.token} />}
           <p>Conectado hasta el {formatDay(active.expiresAt)}.</p>
           <DailyLimitForm limit={dailyLimit} save={saveDailyLimit} />
+          {failure}
           <TextButton
             type="button"
             onClick={() => change(end)}
             disabled={working}
           >
-            Desconectar
+            {working ? "Desconectando…" : "Desconectar"}
           </TextButton>
         </>
       ) : (
@@ -120,20 +128,17 @@ export function ConnectAssistant({
               ? "La conexión venció."
               : `Podrá ver tus opciones y gastar hasta ${creditCount(dailyLimit)} al día.`}
           </p>
-          {failed && <ErrorNotice>No se pudo. Inténtalo de nuevo.</ErrorNotice>}
+          {failure}
           <Button
             type="button"
             kind="secondary"
             onClick={() => change(connect)}
             disabled={working}
           >
-            Conectar mi asistente
+            {working ? "Conectando…" : "Conectar mi asistente"}
           </Button>
         </>
       )}
-      {failed && active && (
-        <ErrorNotice>No se pudo. Inténtalo de nuevo.</ErrorNotice>
-      )}
-    </section>
+    </Card>
   );
 }

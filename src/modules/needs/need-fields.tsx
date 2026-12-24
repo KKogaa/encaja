@@ -17,7 +17,7 @@ import {
 import type { Needs, Priority } from "./schema";
 
 const columns =
-  "grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_4.25rem] items-center gap-y-2";
+  "grid grid-cols-[minmax(0,1fr)_repeat(3,4.25rem)] items-center gap-y-2";
 
 type Choice = Priority | "";
 
@@ -55,14 +55,18 @@ function NeedRow({
 }) {
   return (
     <div role="group" aria-label={label} className={`${columns} py-3`}>
-      <span className="font-bold">{label}</span>
+      <span
+        className={`font-bold ${required ? "" : "max-[390px]:col-span-full"}`}
+      >
+        {label}
+      </span>
       {choices.map((choice) =>
         required && !choice ? (
           <span key={choice} />
         ) : (
           <label
             key={choice}
-            className="flex min-h-11 cursor-pointer items-center justify-center"
+            className={`flex min-h-12 cursor-pointer items-center justify-center ${choice ? "" : "max-[390px]:col-start-2"}`}
           >
             <input
               type="radio"

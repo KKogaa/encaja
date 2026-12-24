@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { ErrorNotice } from "@/components/notice";
 
 import {
@@ -128,7 +129,7 @@ function Editor({
           No pudimos leer lo guardado. Llénalo de nuevo.
         </ErrorNotice>
       )}
-      <div className="divide-y divide-line">
+      <Card className="divide-y divide-line">
         <ColumnHeadings />
         <BudgetField budget={entries?.budget} error={errors.budget} />
         <DistrictsField
@@ -149,10 +150,10 @@ function Editor({
           error={errors.areaM2}
         />
         <FeatureFields needs={entries} />
-      </div>
+      </Card>
       {failure && <ErrorNotice>{failure}</ErrorNotice>}
       <Button type="submit" disabled={saving}>
-        Guardar
+        {saving ? "Guardando…" : "Guardar"}
       </Button>
     </form>
   );
