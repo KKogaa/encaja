@@ -91,17 +91,22 @@ describe("OwnAlertsView", () => {
     await vi.waitFor(() => expect(turnOff).toHaveBeenCalledOnce());
   });
 
-  it("says when a change failed", async () => {
+  it.each([
+    [off, "Activar alertas"],
+    [on, "Guardar"],
+  ])("shows a failed change above its button", async (alerts, name) => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     show({
-      alerts: on,
+      alerts,
       save: async () => {
         throw new Error("down");
       },
     });
-    click("Guardar");
+    click(name);
 
-    expect(await screen.findByText(/No se pudo/)).toBeDefined();
+    const notice = await screen.findByRole("alert");
+    expect(notice.textContent).toMatch(/No se pudo/);
+    expect(notice.nextElementSibling?.textContent).toContain(name);
   });
 
   it("shows 5 homes of the latest alert and the rest on request", () => {
@@ -111,6 +116,8 @@ describe("OwnAlertsView", () => {
     const rest = screen.getByText("Ver 2 más").closest("details");
     expect(rest?.querySelectorAll("ol > li")).toHaveLength(2);
     expect(rest?.open).toBe(false);
+    expect(screen.getByText("6").closest("details")).toBe(rest);
+    expect(screen.getByText("7").closest("details")).toBe(rest);
     const earlier = screen.getByText("Alertas anteriores").closest("details");
     expect(earlier?.open).toBe(false);
   });
