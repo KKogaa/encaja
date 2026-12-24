@@ -35,6 +35,7 @@
     "eval": "vitest run -c vitest.eval.config.mts",
     "eval:live": "EVAL_MODE=live vitest run -c vitest.eval.config.mts",
     "smoke": "node scripts/smoke.mjs",
+    "shots": "node scripts/shots.mjs",
     "sources": "tsx --conditions=react-server --env-file-if-exists=.env scripts/sources.mts",
     "refunds": "tsx --conditions=react-server --env-file-if-exists=.env scripts/refunds.mts",
     "alerts": "tsx --tsconfig scripts/tsconfig.json --env-file-if-exists=.env scripts/alerts.mts",

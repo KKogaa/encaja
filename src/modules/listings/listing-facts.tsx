@@ -16,6 +16,7 @@ export function SourceLink({
   return (
     <a
       href={url}
+      data-compact-target={tight ? 31 : undefined}
       target="_blank"
       rel="noopener noreferrer nofollow"
       className={`${size} ${linkClass}`}

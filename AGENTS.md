@@ -21,6 +21,7 @@ Spanish (Peru); code, docs, commits and issues in English.
 | Refund a purchase               | `pnpm refunds` (docs/deploy.md)                |
 | Check for new matches           | `pnpm alerts` (docs/deploy.md)                 |
 | Build, then check the built app | `pnpm build && pnpm smoke`                     |
+| Screenshot a screen (by hand)   | `pnpm shots <path>...`                         |
 
 First run, in the main checkout: `cp .env.example .env`. No accounts or keys are needed.
 
@@ -30,6 +31,10 @@ file into a worktree: a `DATABASE_URL` that is set wins over its own database. `
 and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout.
 
 `pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
+
+`pnpm shots` reads the app at `SHOTS_URL` (`http://localhost:3000`) and saves to `SHOTS_DIR` (the temp folder).
+`CHROME` names the browser, `SHOTS_TIMEOUT_MS` limits how long it may run and `SHOTS_CLEANUP_RETRIES`
+(5) how often it retries removing its browser profile.
 
 CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above, except
 `pnpm eval`. It uses no
