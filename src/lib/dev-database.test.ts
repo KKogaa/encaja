@@ -1,6 +1,12 @@
 // @vitest-environment node
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { databaseNames } from "../../scripts/dev-database.mjs";
+import {
+  databaseNames,
+  worktreeDatabases,
+} from "../../scripts/dev-database.mjs";
 
 describe("databaseNames", () => {
   it("names a dev and a test database after the worktree folder", () => {
@@ -8,6 +14,14 @@ describe("databaseNames", () => {
       dev: "encaja_dev_feat_54_loseta_tiles",
       test: "encaja_test_feat_54_loseta_tiles",
     });
+  });
+
+  it("keeps apart folders that differ only in punctuation", () => {
+    const names = ["feat-a-b", "feat_a_b", "feat-a.b", "feat-a--b"].map(
+      (folder) => databaseNames(folder).dev,
+    );
+
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it("never returns the main checkout's databases", () => {
@@ -25,5 +39,15 @@ describe("databaseNames", () => {
 
     expect(first.test.length).toBeLessThanOrEqual(63);
     expect(first.test).not.toBe(second.test);
+  });
+});
+
+describe("worktreeDatabases", () => {
+  it("fails in a linked worktree that git can't read", () => {
+    const folder = mkdtempSync(join(tmpdir(), "worktree-"));
+    writeFileSync(join(folder, ".git"), "gitdir: /nonexistent\n");
+
+    expect(() => worktreeDatabases(folder)).toThrow();
+    rmSync(folder, { recursive: true });
   });
 });

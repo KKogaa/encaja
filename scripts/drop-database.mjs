@@ -5,9 +5,19 @@ import { worktreeDatabases } from "./dev-database.mjs";
 const compose = (...args) =>
   spawnSync("docker", ["compose", ...args], { encoding: "utf8" });
 
+function readNames() {
+  try {
+    return worktreeDatabases();
+  } catch (error) {
+    // Failing here would abort `workmux remove`.
+    console.warn(`Git can't read this worktree: ${error.message}`);
+    return null;
+  }
+}
+
 function drop() {
-  const names = worktreeDatabases();
-  if (!names) return console.log("Not a linked worktree: nothing to drop.");
+  const names = readNames();
+  if (!names) return console.log("No worktree databases: nothing to drop.");
 
   const server = compose("ps", "--quiet", "--status", "running", "postgres");
   if (server.status !== 0 || !server.stdout.trim()) {

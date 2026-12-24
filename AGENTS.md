@@ -78,7 +78,7 @@ level.
 
 ## Tests
 
-- `*.test.ts(x)` run in jsdom without a database. `*.int.test.ts` run against the `encaja_test` database,
+- `*.test.ts(x)` run in jsdom without a database. `*.int.test.ts` run against the checkout's test database,
   which the test setup migrates.
 - Test behaviour through the module's public function, route or rendered text.
 - No test calls a paid or external service.

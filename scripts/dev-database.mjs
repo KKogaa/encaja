@@ -2,19 +2,21 @@
 // dropping a worktree's databases must work without node_modules.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { basename } from "node:path";
+import { statSync } from "node:fs";
+import { basename, join } from "node:path";
 
 // PostgreSQL cuts identifiers at 63 characters.
 const SLUG_LENGTH = 40;
 
 /** @param {string} folder */
 export function databaseNames(folder) {
-  const slug = folder.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  const slug = folder.toLowerCase().replace(/[^a-z0-9]/g, "_");
   const hash = createHash("sha256").update(folder).digest("hex").slice(0, 6);
-  const short =
-    slug.length > SLUG_LENGTH
-      ? `${slug.slice(0, SLUG_LENGTH - hash.length - 1)}_${hash}`
-      : slug;
+  // A hash keeps apart folders that would otherwise get the same slug.
+  const plain = /^[a-z0-9-]+$/.test(folder) && folder.length <= SLUG_LENGTH;
+  const short = plain
+    ? slug
+    : `${slug.slice(0, SLUG_LENGTH - hash.length - 1)}_${hash}`;
   return { dev: `encaja_dev_${short}`, test: `encaja_test_${short}` };
 }
 
@@ -33,7 +35,10 @@ export function worktreeDatabases(directory = process.cwd()) {
       ],
       { cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
     );
-  } catch {
+  } catch (error) {
+    // A .git file marks a linked worktree, which must not fall back to encaja.
+    const link = statSync(join(directory, ".git"), { throwIfNoEntry: false });
+    if (link?.isFile()) throw error;
     return null;
   }
   const [gitDir, commonDir, root] = output.trim().split("\n");
