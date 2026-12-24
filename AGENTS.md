@@ -10,24 +10,34 @@ Spanish (Peru); code, docs, commits and issues in English.
 | Install                         | `pnpm install`                                 |
 | Start / stop local Postgres     | `pnpm db:up` / `pnpm db:down`                  |
 | Apply migrations                | `pnpm db:deploy`                               |
+| Drop a worktree's databases     | `pnpm db:drop`                                 |
 | Create a migration              | `pnpm db:migrate --name <name>`                |
 | Run locally                     | `pnpm dev`                                     |
 | Format / lint / types           | `pnpm format` / `pnpm lint` / `pnpm typecheck` |
-| All tests (needs `db:up`)       | `pnpm test`                                    |
-| Unit tests, no database         | `pnpm test:unit`                               |
+| Unit tests, no database         | `pnpm test`                                    |
 | One test file                   | `pnpm vitest run <path>`                       |
 | Match quality (needs `db:up`)   | `pnpm eval`; paid: `pnpm eval:live`            |
 | Import a shared CSV             | `pnpm sources` (docs/shared-listings.md)       |
 | Refund a purchase               | `pnpm refunds` (docs/deploy.md)                |
 | Check for new matches           | `pnpm alerts` (docs/deploy.md)                 |
 | Build, then check the built app | `pnpm build && pnpm smoke`                     |
+| Screenshot a screen (by hand)   | `pnpm shots <path>...`                         |
 
-First run: `cp .env.example .env`. No accounts or keys are needed. To run a second
-worktree at the same time, set another `DB_PORT` in its `.env`, uncomment
-`TEST_DATABASE_URL`, and change the port in it and in `DATABASE_URL`. `pnpm smoke` uses port 3199;
-`SMOKE_PORT=<port> pnpm smoke` changes it.
+First run, in the main checkout: `cp .env.example .env`. No accounts or keys are needed.
 
-CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above. It uses no
+Every checkout shares one Postgres server on port 5433. The main checkout uses the `encaja` database. A
+linked git worktree uses `encaja_dev_<folder>`, created by `pnpm db:deploy`. Don't copy the example env
+file into a worktree: a `DATABASE_URL` that is set wins over its own database. `pnpm db:drop` drops it,
+and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout.
+
+`pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
+
+`pnpm shots` reads the app at `SHOTS_URL` (`http://localhost:3000`) and saves to `SHOTS_DIR` (the temp folder).
+`CHROME` names the browser, `SHOTS_TIMEOUT_MS` limits how long it may run and `SHOTS_CLEANUP_RETRIES`
+(5) how often it retries removing its browser profile.
+
+CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above, except
+`pnpm eval`. It uses no
 repository secrets; keep it that way.
 
 ## Structure
@@ -72,19 +82,19 @@ level.
 
 ## Tests
 
-- `*.test.ts(x)` run in jsdom without a database. `*.int.test.ts` run against the `encaja_test` database,
-  which the test setup migrates.
+- Unit tests only (ADR 0017): `*.test.ts(x)` run in jsdom without a database. Don't write integration tests.
+  Fake the database (`tests/fake-db.ts`), terminal and network.
 - Test behaviour through the module's public function, route or rendered text.
 - No test calls a paid or external service.
 
 ## Services
 
-| Service                  | Use                                                     | Decision                                   |
-| ------------------------ | ------------------------------------------------------- | ------------------------------------------ |
-| Vercel, Neon             | Hosting (`iad1`), Postgres                              | ADR 0004, ADR 0002                         |
-| Clerk                    | Sign-in; optional locally                               | ADR 0003                                   |
-| Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006 |
-| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                   |
+| Service                  | Use                                                     | Decision                                         |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------ |
+| Vercel, Neon             | Hosting (`iad1`), Postgres                              | ADR 0004, ADR 0002                               |
+| Clerk                    | Sign-in; optional locally                               | ADR 0003                                         |
+| Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006, 0017 |
+| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                         |
 
 ## Git
 

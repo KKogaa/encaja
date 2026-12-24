@@ -25,7 +25,7 @@ export function SavedListings({
   const items = listings.map((listing, position) => (
     <li key={position}>
       <details>
-        <summary className="cursor-pointer py-3 font-semibold">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
           {listingTitle(listing.facts)}
         </summary>
         <div className="space-y-2 pb-3">

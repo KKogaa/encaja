@@ -65,10 +65,10 @@ characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a list
 included).
 
 To measure match quality on the fixed test set with the real models, which costs money, run
-`pnpm db:up`, then `pnpm eval:live` with `ANTHROPIC_API_KEY` in the shell. It records the answers in
-`src/modules/evaluation/saved-answers.json` (commit them so pull requests replay them) and writes the
-explanations to `private/evaluation-report.md` for a person to read. `EVAL_MODE` is set by the `eval`
-scripts; don't set it elsewhere.
+`pnpm db:up` and `pnpm db:deploy`, then `pnpm eval:live` with `ANTHROPIC_API_KEY` in the shell. It records the answers in
+`src/modules/evaluation/saved-answers.json` (commit them so `pnpm eval` replays them) and writes the
+explanations to `private/evaluation-report.md` for a person to read. `EVAL_MODE` is set by the
+`eval:live` script; don't set it elsewhere.
 
 ### 5. Exchange rate
 

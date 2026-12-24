@@ -1,3 +1,4 @@
+import "./use-worktree-database.mjs";
 import { runSourcesCommand } from "@/modules/shared-listings/command";
 import { getDb } from "@/server/db";
 

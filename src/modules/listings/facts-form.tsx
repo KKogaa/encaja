@@ -155,7 +155,7 @@ export function FactsForm({
         : message}
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <Button type="submit" disabled={saving}>
-          {submitLabel}
+          {saving ? "Guardando…" : submitLabel}
         </Button>
         <Button
           type="button"

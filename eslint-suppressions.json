@@ -1,0 +1,22 @@
+{
+  "src/modules/alerts/schema.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/assistant/config.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/shortlist/schema.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/modules/visits/schema.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  }
+}
