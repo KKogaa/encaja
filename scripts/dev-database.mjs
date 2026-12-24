@@ -17,10 +17,10 @@ export function databaseNames(folder) {
   const short = plain
     ? slug
     : `${slug.slice(0, SLUG_LENGTH - hash.length - 1)}_${hash}`;
-  return { dev: `encaja_dev_${short}`, test: `encaja_test_${short}` };
+  return { dev: `encaja_dev_${short}`, legacyTest: `encaja_test_${short}` };
 }
 
-/** Null in the main checkout and outside git, which keep encaja and encaja_test. */
+/** Null in the main checkout and outside git, which keep encaja. */
 export function worktreeDatabases(directory = process.cwd()) {
   let output;
   try {

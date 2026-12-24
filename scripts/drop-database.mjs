@@ -24,7 +24,7 @@ function drop() {
     return console.log("The database server isn't running: nothing dropped.");
   }
 
-  for (const name of [names.dev, names.test]) {
+  for (const name of [names.dev, names.legacyTest]) {
     const result = compose(
       ...["exec", "-T", "postgres", "dropdb", "-U", "encaja"],
       ...["--if-exists", "--force", name],
