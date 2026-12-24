@@ -38,9 +38,9 @@ export function DailyLimitForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-1">
-      <Label htmlFor="daily-limit">Puede gastar al día</Label>
+    <form onSubmit={submit} className="space-y-1 md:max-w-95">
       {state === "failed" && <ErrorNotice>{messages.failed}</ErrorNotice>}
+      <Label htmlFor="daily-limit">Puede gastar al día</Label>
       <div className="flex gap-2">
         <Select
           id="daily-limit"
@@ -63,7 +63,7 @@ export function DailyLimitForm({
           compact
           disabled={state === "saving"}
         >
-          Guardar
+          {state === "saving" ? "Guardando…" : "Guardar"}
         </Button>
       </div>
       <p role="status">{state === "failed" ? "" : messages[state]}</p>

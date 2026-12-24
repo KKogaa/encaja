@@ -1,3 +1,4 @@
+import { Card } from "@/components/card";
 import { summaryClass } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
 import { changeAmount, changeReasons } from "./labels";
@@ -8,16 +9,23 @@ export function BalanceHistory({ changes }: { changes: BalanceChange[] }) {
   return (
     <details>
       <summary className={summaryClass}>Historial de créditos</summary>
-      <ul className="divide-y divide-line">
-        {changes.map(({ id, reason, amount, createdAt }) => (
-          <li key={id} className="flex justify-between gap-4 py-3">
-            <span>
-              {changeReasons[reason]}, {formatDay(createdAt)}
-            </span>
-            <span className="font-semibold">{changeAmount(amount)}</span>
-          </li>
-        ))}
-      </ul>
+      <Card>
+        <ul className="divide-y divide-line">
+          {changes.map(({ id, reason, amount, createdAt }) => (
+            <li
+              key={id}
+              className="flex justify-between gap-4 py-3 first:pt-0 last:pb-0"
+            >
+              <span>
+                {changeReasons[reason]}, {formatDay(createdAt)}
+              </span>
+              <span className="font-semibold whitespace-nowrap">
+                {changeAmount(amount)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </details>
   );
 }
