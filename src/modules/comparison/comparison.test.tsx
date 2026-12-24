@@ -128,10 +128,18 @@ describe("Comparison", () => {
   });
 
   it("keeps an amount on the same line as its currency", () => {
-    open([home(), home({ maintenance: null })]);
+    open([
+      home(),
+      home({ rent: { amount: 2400, currency: "PEN" }, maintenance: null }),
+    ]);
     compare();
 
-    for (const amount of screen.getAllByText(/^S\/ [\d,]+$/))
+    const rent = screen.getByRole("rowheader", { name: "Alquiler" });
+    const amounts = rent
+      .closest("tbody")!
+      .querySelectorAll("td > span:first-child");
+    expect(amounts).toHaveLength(2);
+    for (const amount of amounts)
       expect(amount.className).toContain("whitespace-nowrap");
   });
 

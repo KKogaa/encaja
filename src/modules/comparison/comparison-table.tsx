@@ -21,6 +21,7 @@ const roomy = {
   label: "px-2.5 text-sm md:px-4.5",
   cell: "px-2.5 md:px-4.5",
   value: "text-base",
+  amount: "",
   cost: "text-[1.375rem] md:text-[2rem]",
   aside: "text-sm",
   broken: "text-sm",
@@ -32,7 +33,8 @@ const dense: typeof roomy = {
   tile: "md:h-27.5",
   label: "px-1 text-[0.8125rem] md:px-3 md:text-sm",
   cell: "px-1 md:px-3",
-  value: "text-xs min-[390px]:text-[0.8125rem] md:text-base",
+  value: "text-[0.8125rem] md:text-base",
+  amount: "text-xs min-[390px]:text-[0.8125rem] md:text-base",
   cost: "text-xs min-[390px]:text-sm md:text-[1.625rem]",
   aside: "text-xs md:text-sm",
   broken: "text-xs md:text-sm",
@@ -70,9 +72,9 @@ function Cost({
   );
 }
 
-function valueStyle(value: string, unstated: boolean) {
+function valueStyle(value: string, unstated: boolean, size: Sizes) {
   if (unstated) return "font-normal italic text-muted";
-  return money.test(value) ? "whitespace-nowrap" : "";
+  return money.test(value) ? `whitespace-nowrap ${size.amount}` : "";
 }
 
 function Value({
@@ -93,7 +95,7 @@ function Value({
     <td className={`${cellStyle} ${size.cell} ${size.value}`}>
       {priced && <Cost value={value} size={size} many={many} />}
       {!priced && !verdictOnly && (
-        <span className={valueStyle(value, unstated)}>{value}</span>
+        <span className={valueStyle(value, unstated, size)}>{value}</span>
       )}
       {broken && (
         <span className={`block font-bold text-danger ${size.broken}`}>
