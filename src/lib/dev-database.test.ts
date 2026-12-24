@@ -12,7 +12,7 @@ describe("databaseNames", () => {
   it("names a dev and a test database after the worktree folder", () => {
     expect(databaseNames("feat-54-loseta-tiles")).toEqual({
       dev: "encaja_dev_feat_54_loseta_tiles",
-      test: "encaja_test_feat_54_loseta_tiles",
+      legacyTest: "encaja_test_feat_54_loseta_tiles",
     });
   });
 
@@ -26,9 +26,9 @@ describe("databaseNames", () => {
 
   it("never returns the main checkout's databases", () => {
     for (const folder of ["", "test", "encaja"]) {
-      const { dev, test } = databaseNames(folder);
-      expect([dev, test]).not.toContain("encaja");
-      expect([dev, test]).not.toContain("encaja_test");
+      const { dev, legacyTest } = databaseNames(folder);
+      expect([dev, legacyTest]).not.toContain("encaja");
+      expect([dev, legacyTest]).not.toContain("encaja_test");
     }
   });
 
@@ -37,8 +37,8 @@ describe("databaseNames", () => {
     const first = databaseNames(`${folder}-one`);
     const second = databaseNames(`${folder}-two`);
 
-    expect(first.test.length).toBeLessThanOrEqual(63);
-    expect(first.test).not.toBe(second.test);
+    expect(first.legacyTest.length).toBeLessThanOrEqual(63);
+    expect(first.legacyTest).not.toBe(second.legacyTest);
   });
 });
 

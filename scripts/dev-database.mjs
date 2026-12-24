@@ -8,10 +8,7 @@ import { basename, join } from "node:path";
 // PostgreSQL cuts identifiers at 63 characters.
 const SLUG_LENGTH = 40;
 
-/**
- * `test` is only dropped: branches made before unit tests only still create it.
- * @param {string} folder
- */
+/** @param {string} folder */
 export function databaseNames(folder) {
   const slug = folder.toLowerCase().replace(/[^a-z0-9]/g, "_");
   const hash = createHash("sha256").update(folder).digest("hex").slice(0, 6);
@@ -20,7 +17,7 @@ export function databaseNames(folder) {
   const short = plain
     ? slug
     : `${slug.slice(0, SLUG_LENGTH - hash.length - 1)}_${hash}`;
-  return { dev: `encaja_dev_${short}`, test: `encaja_test_${short}` };
+  return { dev: `encaja_dev_${short}`, legacyTest: `encaja_test_${short}` };
 }
 
 /** Null in the main checkout and outside git, which keep encaja. */

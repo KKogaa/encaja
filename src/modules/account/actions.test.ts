@@ -13,7 +13,6 @@ vi.mock("@/server/auth", () => ({
   deleteSignInAccount: (id: string) => deleteUser(id),
 }));
 
-// Every table with an ownerId, read from the schema so a new one can't be missed.
 const tables = readFileSync("prisma/schema.prisma", "utf8")
   .split(/^model /m)
   .slice(1)

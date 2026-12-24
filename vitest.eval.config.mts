@@ -1,4 +1,3 @@
-// `pnpm eval`: match quality on the fixed test set, against this checkout's database.
 import "dotenv/config";
 import { defineConfig } from "vitest/config";
 import { applyWorktreeDatabase, databaseUrl } from "./scripts/dev-database.mjs";

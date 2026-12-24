@@ -1,5 +1,3 @@
-// An in-memory stand-in for the Prisma client, with only the queries that the
-// tests' code paths use. It has no locks and no rollback.
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
 type Args = {
@@ -54,7 +52,6 @@ export function fakeDb() {
     return table;
   };
 
-  // A purchase is always read with its refund.
   const related = (name: string, row: Row): Row =>
     name === "purchase"
       ? {
@@ -102,7 +99,6 @@ export function fakeDb() {
   const sorted = (found: Row[], orderBy: Args["orderBy"]) => {
     const [field, direction] = Object.entries(orderBy ?? {})[0] ?? [];
     if (!field) return found;
-    // Reversing first puts the newest of two rows of one millisecond first.
     const start = direction === "desc" ? [...found].reverse() : [...found];
     const sign = direction === "desc" ? -1 : 1;
     return start.sort(
