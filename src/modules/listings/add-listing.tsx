@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
@@ -302,51 +303,60 @@ function Workspace({
           <p role="status">Revisa y guarda.</p>
         )}
         {match && <h2>El nuevo</h2>}
-        <ListingFacts
-          rows={factRows(draft.facts)}
-          url={draft.source.url}
-          note={providedNote(draft)}
-        />
+        <Card className="py-2 md:py-3">
+          <ListingFacts
+            rows={factRows(draft.facts)}
+            url={draft.source.url}
+            note={providedNote(draft)}
+          />
+        </Card>
         {message}
-        <div className="flex flex-col gap-2 md:items-start">
-          {duplicate !== undefined && (
+        <div className="space-y-2">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+            {duplicate !== undefined && (
+              <Button
+                type="button"
+                disabled={saving}
+                onClick={() => mergeDraft(duplicate, draft)}
+              >
+                Unir en uno solo
+              </Button>
+            )}
             <Button
               type="button"
+              kind={match ? "secondary" : "primary"}
               disabled={saving}
-              onClick={() => mergeDraft(duplicate, draft)}
+              onClick={() => saveDraft(draft)}
             >
-              Unir en uno solo
+              {match ? "Guardar los dos" : "Guardar"}
             </Button>
-          )}
-          <Button
-            type="button"
-            kind={match ? "secondary" : "primary"}
-            disabled={saving}
-            onClick={() => saveDraft(draft)}
-          >
-            {match ? "Guardar los dos" : "Guardar"}
-          </Button>
-          <TextButton
-            type="button"
-            disabled={saving}
-            onClick={() => open("draft")}
-          >
-            Corregir datos
-          </TextButton>
-          {draft.source.kind === "manual" ? (
-            <Button
+            {draft.source.kind === "manual" && (
+              <Button
+                type="button"
+                kind="secondary"
+                compact
+                disabled={saving}
+                onClick={closeDraft}
+                className="w-full md:w-auto"
+              >
+                Cancelar
+              </Button>
+            )}
+          </div>
+          <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-6">
+            <TextButton
               type="button"
-              kind="secondary"
               disabled={saving}
-              onClick={closeDraft}
+              onClick={() => open("draft")}
             >
-              Cancelar
-            </Button>
-          ) : (
-            <TextButton type="button" disabled={saving} onClick={closeDraft}>
-              Cambiar el texto
+              Corregir datos
             </TextButton>
-          )}
+            {draft.source.kind !== "manual" && (
+              <TextButton type="button" disabled={saving} onClick={closeDraft}>
+                Cambiar el texto
+              </TextButton>
+            )}
+          </div>
         </div>
       </section>
     );
@@ -354,21 +364,23 @@ function Workspace({
 
   return (
     <div className="space-y-8">
-      <PasteForm
-        reader={reader}
-        text={text}
-        onText={(value) => {
-          setNotice(undefined);
-          setText(value);
-        }}
-        onRead={(listing) => {
-          setNotice(undefined);
-          setDraft(listing);
-        }}
-      />
-      <TextButton type="button" onClick={() => open("new")}>
-        ¿Sin texto? Llénalo a mano
-      </TextButton>
+      <div className="space-y-2">
+        <PasteForm
+          reader={reader}
+          text={text}
+          onText={(value) => {
+            setNotice(undefined);
+            setText(value);
+          }}
+          onRead={(listing) => {
+            setNotice(undefined);
+            setDraft(listing);
+          }}
+        />
+        <TextButton type="button" onClick={() => open("new")}>
+          ¿Sin texto? Llénalo a mano
+        </TextButton>
+      </div>
       {stored.status === "unreadable" && (
         <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
       )}
