@@ -2,6 +2,7 @@
 node_modules/
 src/generated/
 pnpm-lock.yaml
+eslint-suppressions.json
 next-env.d.ts
 LICENSE
 .workmux/
