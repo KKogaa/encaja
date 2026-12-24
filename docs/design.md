@@ -2,6 +2,7 @@
 
 What each screen is for, so it stays simple. Read this before an interface story. **Built** screens exist
 today; **not built** names the story that adds them. The story that builds a screen updates its status here.
+How everything looks is in the [design system](design-system.md).
 
 ## Promises
 

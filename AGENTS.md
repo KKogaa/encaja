@@ -41,6 +41,7 @@ src/proxy.ts             Clerk wiring
 prisma/                  schema and migrations
 docs/adr/                technical decisions; docs/deploy.md is the deploy guide
 docs/design.md           what each screen is for; read it before changing the interface
+docs/design-system.md    how it looks: tokens, components, states; read it too
 ```
 
 `src/modules/districts` is the example to copy: table → `data.ts` → route → component, with tests at each
