@@ -209,6 +209,11 @@ function Workspace({
     if (done) discardDraft();
   }
 
+  function closeDraft() {
+    setNotice(undefined);
+    setDraft(undefined);
+  }
+
   function open(next?: Editing) {
     setNotice(undefined);
     setEditing(next);
@@ -333,22 +338,12 @@ function Workspace({
               type="button"
               kind="secondary"
               disabled={saving}
-              onClick={() => {
-                setNotice(undefined);
-                setDraft(undefined);
-              }}
+              onClick={closeDraft}
             >
               Cancelar
             </Button>
           ) : (
-            <TextButton
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                setNotice(undefined);
-                setDraft(undefined);
-              }}
-            >
+            <TextButton type="button" disabled={saving} onClick={closeDraft}>
               Cambiar el texto
             </TextButton>
           )}

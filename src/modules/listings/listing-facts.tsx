@@ -3,13 +3,22 @@ import { linkClass } from "@/components/link";
 import type { FactRow } from "./fact-rows";
 import type { Listing } from "./schema";
 
-export function SourceLink({ url }: { url: string }) {
+export function SourceLink({
+  url,
+  tight = false,
+}: {
+  url: string;
+  tight?: boolean;
+}) {
+  const size = tight
+    ? "inline-block py-1"
+    : "inline-flex min-h-11 items-center";
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className={`inline-block py-1 ${linkClass}`}
+      className={`${size} ${linkClass}`}
     >
       Ver aviso original
     </a>

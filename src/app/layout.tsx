@@ -44,6 +44,7 @@ const signInAppearance = {
     colorRing: "var(--page-focus)",
     fontFamily: "var(--font-figtree)",
     borderRadius: "0.5rem",
+    fontSize: { xs: "0.875rem", sm: "0.875rem", md: "1rem" },
   },
 };
 

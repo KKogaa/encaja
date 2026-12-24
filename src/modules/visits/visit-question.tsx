@@ -47,6 +47,7 @@ export function VisitQuestion({
             <Button
               key={choice.label}
               kind="secondary"
+              compact
               type="button"
               aria-pressed={wouldVisit === choice.wouldVisit}
               onClick={() => {

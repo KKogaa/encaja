@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/button";
 import { Label, Select } from "@/components/field";
-import { errorClass } from "@/components/notice";
+import { ErrorNotice } from "@/components/notice";
 
 import { useState, type FormEvent } from "react";
 import { creditCount } from "@/modules/credits/labels";
@@ -40,6 +40,7 @@ export function DailyLimitForm({
   return (
     <form onSubmit={submit} className="space-y-1">
       <Label htmlFor="daily-limit">Puede gastar al día</Label>
+      {state === "failed" && <ErrorNotice>{messages.failed}</ErrorNotice>}
       <div className="flex gap-2">
         <Select
           id="daily-limit"
@@ -65,9 +66,7 @@ export function DailyLimitForm({
           Guardar
         </Button>
       </div>
-      <p role="status" className={state === "failed" ? errorClass : undefined}>
-        {messages[state]}
-      </p>
+      <p role="status">{state === "failed" ? "" : messages[state]}</p>
     </form>
   );
 }

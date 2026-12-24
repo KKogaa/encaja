@@ -1,8 +1,12 @@
 import type { ComponentProps } from "react";
 
-export function Card({ className = "", ...props }: ComponentProps<"div">) {
+export function Card({
+  as: Tag = "div",
+  className = "",
+  ...props
+}: ComponentProps<"div"> & { as?: "div" | "section" }) {
   return (
-    <div
+    <Tag
       {...props}
       className={`rounded-card bg-card p-4 md:p-5.5 ${className}`}
     />

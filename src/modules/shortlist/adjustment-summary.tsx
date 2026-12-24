@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/card";
 import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
@@ -32,10 +33,11 @@ export function AdjustmentSummary({
   }
 
   return (
-    <section
+    <Card
+      as="section"
       aria-label="Qué cambió"
       role="status"
-      className="space-y-2 rounded-card bg-card p-4 md:p-5.5"
+      className="space-y-2"
     >
       {notes.map((note) => (
         <p key={note}>{note}</p>
@@ -73,6 +75,6 @@ export function AdjustmentSummary({
           </TextButton>
         </>
       )}
-    </section>
+    </Card>
   );
 }

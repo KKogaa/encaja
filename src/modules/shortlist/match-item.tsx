@@ -40,7 +40,7 @@ function WhyItFits({
         <Claims title="Por confirmar" claims={unknowns} />
         <Claims title="Lo que cedes" claims={tradeoffs} />
         <Claims title="Por qué encaja" claims={reasons} />
-        {url && <SourceLink url={url} />}
+        {url && <SourceLink url={url} tight />}
         {question}
         {others.length > 0 && (
           <details>

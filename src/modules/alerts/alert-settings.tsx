@@ -3,7 +3,7 @@
 import { Button } from "@/components/button";
 import { Label, Select } from "@/components/field";
 import { TextButton } from "@/components/link";
-import { errorClass } from "@/components/notice";
+import { ErrorNotice } from "@/components/notice";
 
 import { useState, type FormEvent } from "react";
 import { creditCount } from "@/modules/credits/labels";
@@ -53,6 +53,7 @@ export function AlertSettings({
   return (
     <form onSubmit={submit} className="space-y-3">
       <Label htmlFor="alert-limit">Límite de gasto al mes</Label>
+      {state === "failed" && <ErrorNotice>{messages.failed}</ErrorNotice>}
       <div className={look.fields}>
         <Select
           id="alert-limit"
@@ -87,9 +88,7 @@ export function AlertSettings({
           Desactivar alertas
         </TextButton>
       )}
-      <p role="status" className={state === "failed" ? errorClass : undefined}>
-        {messages[state]}
-      </p>
+      <p role="status">{state === "failed" ? "" : messages[state]}</p>
     </form>
   );
 }
