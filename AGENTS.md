@@ -33,7 +33,8 @@ and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout
 `pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
 
 `pnpm shots` reads the app at `SHOTS_URL` (`http://localhost:3000`) and saves to `SHOTS_DIR` (the temp folder).
-`CHROME` names the browser and `SHOTS_TIMEOUT_MS` limits how long it may run.
+`CHROME` names the browser, `SHOTS_TIMEOUT_MS` limits how long it may run and `SHOTS_CLEANUP_RETRIES`
+(5) how often it retries removing its browser profile.
 
 CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above, except
 `pnpm eval`. It uses no

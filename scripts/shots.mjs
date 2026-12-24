@@ -49,7 +49,7 @@ async function checkRoute(url) {
   if (response.status !== 200) {
     throw new Error(`${url} answered ${response.status}`);
   }
-  if (response.url !== url.href) {
+  if (response.url !== url.href.replace(url.hash, "")) {
     console.log(`note: ${url.pathname} redirects to ${response.url}`);
   }
 }
@@ -118,6 +118,8 @@ async function openPage(browser) {
 }
 
 async function load(browser, page, url) {
+  // From the same page, a URL with a #fragment would not load a new document.
+  await page("Page.navigate", { url: "about:blank" });
   const { loaderId, errorText } = await page("Page.navigate", {
     url: url.href,
   });
@@ -148,7 +150,10 @@ async function capture(browser, page, url, viewport) {
     returnByValue: true,
   });
   const { data } = await page("Page.captureScreenshot", { format: "png" });
-  const route = `${url.pathname}${url.search}`.replace(/[^a-z0-9]+/gi, "-");
+  const route = `${url.pathname}${url.search}${url.hash}`.replace(
+    /[^a-z0-9]+/gi,
+    "-",
+  );
   const file = join(
     outDir,
     `${route.replace(/^-|-$/g, "") || "home"}-${name}.png`,
@@ -177,7 +182,7 @@ function killGroup(pid) {
   }
 }
 
-async function captureAll(chromePath, urls) {
+async function captureAll(chromePath, urls, deadline) {
   const profile = await mkdtemp(join(tmpdir(), "encaja-chrome-"));
   const chrome = spawn(
     chromePath,
@@ -192,7 +197,8 @@ async function captureAll(chromePath, urls) {
       stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
       // Its own process group, so that its children can be killed with it.
       detached: true,
-      timeout: timeoutMs,
+      // What the route check left of the limit, so that the whole run keeps to it.
+      timeout: Math.max(1, deadline - Date.now()),
       killSignal: "SIGKILL",
     },
   );
@@ -208,7 +214,10 @@ async function captureAll(chromePath, urls) {
     clean();
     process.exit(130);
   };
-  process.once("SIGINT", interrupt).once("SIGTERM", interrupt);
+  process
+    .once("SIGINT", interrupt)
+    .once("SIGTERM", interrupt)
+    .once("SIGHUP", interrupt);
   try {
     await once(chrome, "spawn").catch((error) => {
       throw new Error(`Chrome didn't start (${error.code}): check CHROME`);
@@ -228,9 +237,10 @@ async function main(paths) {
   if (!paths.length) throw new Error("usage: pnpm shots <path>...");
   const chromePath = findChrome();
   const urls = paths.map((path) => new URL(path, baseUrl));
+  const deadline = Date.now() + timeoutMs;
   await Promise.all(urls.map(checkRoute));
   await mkdir(outDir, { recursive: true });
-  await captureAll(chromePath, urls);
+  await captureAll(chromePath, urls, deadline);
 }
 
 main(process.argv.slice(2)).catch((error) => {
