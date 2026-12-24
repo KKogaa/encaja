@@ -7,8 +7,13 @@ import { useDistricts } from "./use-districts";
 export function CoveredDistricts() {
   const state = useDistricts();
 
-  if (state.status === "loading")
-    return <p role="status">Cargando distritos…</p>;
+  if (state.status === "loading") {
+    return (
+      <p role="status" className="text-muted">
+        Cargando distritos…
+      </p>
+    );
+  }
   if (state.status === "error") {
     return (
       <ErrorNotice>
@@ -17,7 +22,7 @@ export function CoveredDistricts() {
     );
   }
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1">
+    <ul className="flex flex-wrap gap-x-4.5 gap-y-1 font-semibold">
       {state.districts.map(({ slug, name }) => (
         <li key={slug}>{name}</li>
       ))}

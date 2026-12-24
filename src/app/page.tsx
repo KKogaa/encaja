@@ -1,21 +1,27 @@
-import { TextLink } from "@/components/link";
-import { Page, PageTitle } from "@/components/page";
+import { ButtonLink } from "@/components/button";
+import { StartFloor } from "@/components/start-floor";
 import { CoveredDistricts } from "@/modules/districts/covered-districts";
 
 export default function HomePage() {
   return (
-    <Page>
-      <PageTitle>encaja</PageTitle>
-      <p className="text-lg">Encuentra el depa que encaja contigo.</p>
-      <p>
-        <TextLink href="/necesidades" layout="standalone">
-          Indica lo que necesitas
-        </TextLink>
-      </p>
-      <section className="space-y-3">
-        <h2>Empezamos en estos distritos de Lima</h2>
+    <main className="flex flex-1 flex-col">
+      <div className="flex flex-col md:grid md:min-h-140 md:flex-1 md:grid-cols-2">
+        <div className="relative h-84 shrink-0 md:order-2 md:h-auto">
+          <StartFloor className="absolute inset-0 size-full" />
+        </div>
+        <div className="space-y-5.5 px-5 pt-6.5 md:self-center md:py-10 md:pr-14 md:pl-16">
+          <h1 className="text-[2.75rem] leading-none md:text-[clamp(3rem,7vw,4.5rem)]">
+            Encuentra el depa que encaja contigo.
+          </h1>
+          <ButtonLink href="/necesidades">Indica lo que necesitas</ButtonLink>
+        </div>
+      </div>
+      <section className="space-y-2 px-5 pt-4.5 pb-7 md:flex md:items-baseline md:gap-8 md:space-y-0 md:px-16 md:pt-7">
+        <h2 className="font-sans text-sm font-semibold tracking-normal text-muted">
+          Empezamos en estos distritos de Lima
+        </h2>
         <CoveredDistricts />
       </section>
-    </Page>
+    </main>
   );
 }

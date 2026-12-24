@@ -17,6 +17,12 @@ describe("CoveredDistricts", () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/districts");
   });
 
+  it("says it is loading until the API answers", () => {
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    render(<CoveredDistricts />);
+    expect(screen.getByRole("status").textContent).toBe("Cargando distritos…");
+  });
+
   it.each([
     ["the API fails", new Response(null, { status: 500 })],
     [
