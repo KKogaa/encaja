@@ -8,16 +8,6 @@ type Known = { bug: string; inputs: RegExp; count: number };
 
 const knownLeaks: Known[] = [
   {
-    bug: "after a 9xx price, a mobile keeps its last group",
-    inputs: /^(?:S\/|US\$) 9\d\d[ \n]9/,
-    count: 80,
-  },
-  {
-    bug: "after a 9xx price, an (044) landline keeps its last group",
-    inputs: /^(?:S\/|US\$) 9\d\d[ \n]\(044\)/,
-    count: 70,
-  },
-  {
     bug: "after a currency sign, 950 / 100 200 wrapped after 950 is kept whole",
     inputs: /^(?:S\/ |Cel \$)950\n100 200$/,
     count: 2,
