@@ -166,9 +166,9 @@ Colourways (a, b, c), all checked with all five motifs:
 
 **Logo.** One petal tile in colourway 1, 26 wide, next to "encaja" in Gabarito 24.
 
-**Start page floor.** One SVG of 8 by 8 petal tiles, viewBox 800 by 800, with `preserveAspectRatio="xMidYMid
-slice"`: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`. Joints are lines of 1.5 along every tile edge,
-`#0d3b31` at 35%. Over them, in this order and in viewBox units:
+**Start page floor.** One SVG of 8 by 8 petal tiles, viewBox 800 by 800, with `preserveAspectRatio="xMidYMin
+slice"`, so the loose tile is never cut: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`. Joints are
+lines of 1.5 along every tile edge, `#0d3b31` at 35%. Over them, in this order and in viewBox units:
 
 1. The gap: a square of 100 at x 300, y 200 (fourth column, third row), `#0b2b24`.
 2. The tile that fills it: a petal tile in mustard, cream, brick, moved to x 316, y 178 and turned 9 degrees
@@ -241,6 +241,7 @@ for a nice-to-have. On desktop they sit side by side, 3 to 2.
   width: "Por confirmar", the main reason, "Ver detalles".
 - **Desktop:** tile 152 wide and as tall as the card, number on a 38 square. The cost and the prices under it
   go in their own column of 260, aligned right.
+- The number is Gabarito 18, or 23 on desktop. "Costo al mes" is a `muted` 14 label above the cost.
 - The monthly cost is the biggest thing on the card. "(incompleto)" is always next to it or under it, in 14. A
   cost "sin calcular" is Figtree italic 21 in `muted`.
 - **Prices the cost leaves out:** the original price of a converted one ("Alquiler US$ 620") or a missing one
@@ -255,7 +256,7 @@ A card between the adjust box and the first home:
 3. "Tus opciones quedaron en el mismo orden.", or "Salieron de la lista:" with one line per home.
 4. "Deshacer", a text link. If it fails, the error notice goes above it.
 
-If nothing changed, the message is a `wait` notice in the same place, without the card.
+If nothing changed, a `wait` notice takes the place of the card: first what can't be judged, then the message.
 
 ### Why a home fits
 
@@ -267,7 +268,7 @@ It opens in the same card, in this order:
 4. The source link, a `line` and "¿Lo visitarías?" with Sí and No on the same row, the reason and "Guardar
    respuesta" (secondary). At most 380 wide on desktop.
 5. "Ver más datos", a text link that opens the other facts as rows with a `line` between them, also at most
-   380 wide.
+   380 wide. The 44 of the link is its space: add none above or below it.
 
 On desktop the first three are columns. While open, the tile stays 152 tall.
 
@@ -280,8 +281,8 @@ On desktop the first three are columns. While open, the tile stays 152 tall.
 - "(incompleto)" goes under the amount in 14, regular. A cost "sin calcular" looks like "no indicado".
 - **4 or 5 homes on a phone:** row names and values 13, "No cumple" 12, 4 at the sides of each cell. The
   amount of the monthly cost is 14 and doesn't break. "(incompleto)" is 12, with a soft hyphen after "incom",
-  because it is wider than the column. It fits 5 columns in 350 without scrolling sideways. On desktop: values
-  16, cost 26.
+  because it is wider than the column. It fits 5 columns in 350 without scrolling sideways. Below 390 wide,
+  the amount and the district are 12. On desktop: values 16, cost 26.
 
 ### Notices
 
@@ -342,7 +343,8 @@ and dark, and keeps the existing tests passing.
    "Encuentra el depa que encaja contigo." becomes the title, because the logo already says encaja, and the
    link becomes the primary button.
 3. **Shortlist.** `/opciones` with the home card, why it fits, the visit question and its loading, empty and
-   paid states. With 4 homes and one opened it stays within two phone screens (1,688).
+   paid states. With 4 homes and one opened it stays within two phone screens (1,688), with "Ver más datos"
+   closed and one incomplete cost.
 4. **Comparison.** `/comparar`: picker, sticky bar and table, checked with 2, 3 and 5 homes, one with an
    incomplete cost.
 5. **Needs and listings.** `/necesidades` and `/avisos`, including the fact form and the duplicate question.
