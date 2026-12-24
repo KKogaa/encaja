@@ -409,6 +409,27 @@ describe("AddListing", () => {
 
     expect(await screen.findByText(/cambió en otra pestaña/)).toBeDefined();
   });
+
+  it("shows a busy disabled button while saving a correction", async () => {
+    let finish!: (saved: boolean) => void;
+    const correct = () =>
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      });
+    open({
+      listings: [{ ...listing, id: "a1" }],
+      save: async () => {},
+      correct,
+    });
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    const busy = screen.getByRole("button", { name: "Guardando…" });
+    expect(busy).toHaveProperty("disabled", true);
+    finish(true);
+    expect(await screen.findByText("Guardado.")).toBeDefined();
+  });
 });
 
 describe("AddListing with a likely duplicate", () => {
