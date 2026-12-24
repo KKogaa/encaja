@@ -76,6 +76,31 @@ const drawings: Record<Motif, Drawing> = {
 
 const motifs = Object.keys(drawings) as Motif[];
 
+function Quarter({
+  turn,
+  shapes,
+  colors,
+}: {
+  turn: number;
+  shapes: readonly PathShape[];
+  colors: TileColors;
+}) {
+  return (
+    <g transform={`rotate(${turn} 50 50)`}>
+      {shapes.map(({ fill, d, opacity }) => (
+        <path
+          key={d}
+          d={d}
+          fill={colors[fill]}
+          stroke={colors[fill]}
+          strokeWidth=".8"
+          opacity={opacity}
+        />
+      ))}
+    </g>
+  );
+}
+
 /** One 100 by 100 tile, to place inside an <svg>. */
 export function TileArt({
   motif,
@@ -97,18 +122,7 @@ export function TileArt({
       <rect x="-.4" y="-.4" width="100.8" height="100.8" fill={colors[a]} />
       {centerBelow && middle}
       {[0, 90, 180, 270].map((turn) => (
-        <g key={turn} transform={`rotate(${turn} 50 50)`}>
-          {quarters.map(({ fill, d, opacity }) => (
-            <path
-              key={d}
-              d={d}
-              fill={colors[fill]}
-              stroke={colors[fill]}
-              strokeWidth=".8"
-              opacity={opacity}
-            />
-          ))}
-        </g>
+        <Quarter key={turn} turn={turn} shapes={quarters} colors={colors} />
       ))}
       {!centerBelow && middle}
     </>

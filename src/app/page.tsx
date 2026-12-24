@@ -10,7 +10,7 @@ export default function HomePage() {
           <StartFloor className="absolute inset-0 size-full" />
         </div>
         <div className="space-y-5.5 px-5 pt-6.5 md:self-center md:py-10 md:pr-14 md:pl-16">
-          <h1 className="text-[2.75rem] leading-none md:text-[4.5rem]">
+          <h1 className="text-[2.75rem] leading-none md:text-[clamp(3rem,7vw,4.5rem)]">
             Encuentra el depa que encaja contigo.
           </h1>
           <ButtonLink href="/necesidades">Indica lo que necesitas</ButtonLink>
