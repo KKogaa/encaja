@@ -21,6 +21,20 @@ describe("loop restrictions", () => {
     );
     expect(breaks("for (const a of as) pairAll(a, bs);")).toBe(0);
   });
+
+  it("counts loops per function, so a callback may have its own", () => {
+    const inCallback = (body: string) =>
+      `for (const a of as) register(() => { ${body} });`;
+
+    expect(breaks(inCallback("for (const b of bs) check(a, b);"))).toBe(0);
+    expect(breaks(inCallback("for (const b of bs) for (;;) check(b);"))).toBe(
+      1,
+    );
+  });
+
+  it("accepts a field contract's maximum length", () => {
+    expect(breaks('const field = { type: "string", maxLength: 64 };')).toBe(0);
+  });
 });
 
 describe("hardcoded timeout and limit restrictions", () => {
