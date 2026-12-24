@@ -10,11 +10,15 @@ const twoMobiles = `9(?:${separator}\\d){8}[\\s./_()–-]{1,4}9(?:${separator}\\
 /** "950" before a phone, "900 - 1200" and "950.00" are prices, not a mobile. */
 const priceFirst = `(?!${twoMobiles})9\\d0(?:[\\s./_()–-]{1,4}9(?:${separator}\\d){8}(?!\\d)|\\s{0,3}[-–]\\s{0,3}[1-9][ .]?\\d[05]0(?!\\d)|\\.00(?!\\d))`;
 const consistentlySeparatedMobile = [
-  /9\d\d\s*\d{3}\s*\d{3}/.source,
-  /9\d\d(?<join>\s*[-–/_.]\s*)\d{3}\k<join>\d{3}/.source,
+  /9\d\d\s{0,4}\d{3}\s{0,4}\d{3}/.source,
+  /9\d\d(?<join>\s?[-–/_.]\s?)\d{3}\k<join>\d{3}/.source,
 ].join("|");
 const landline = `0(?:1(?:${separator}\\d){7}|[4-8]\\d(?:${separator}\\d){6})`;
-const priceBeforeWholePhone = `(?<=${currencySign})9\\d\\d\\s{1,3}\\(?(?:${consistentlySeparatedMobile}|${landline})(?!\\d)`;
+const landlineWithoutCode = /[2-7]\d{2}[ .\/_()–\-]{1,3}\d{4}(?!\d)/u.source;
+const followingPhone = `(?:9(?:${separator}\\d){8}|${landline}|${landlineWithoutCode})(?!\\d)`;
+const mobileBeforePhone = `9(?:${separator}\\d){8}[\\s./_()–-]{1,4}\\(?${followingPhone}`;
+const area = /[^\S\n]{0,3}(?:m[2²t]|metro)/u.source;
+const priceBeforeWholePhone = `(?<=${currencySign})(?!${mobileBeforePhone})9\\d\\d\\s{1,3}\\(?(?:${consistentlySeparatedMobile}|${landline})(?!\\d|${area})`;
 const peruvianMobile = `(?:\\+?51${separator})?(?!${priceFirst}|${priceBeforeWholePhone})9(?:${separator}\\d){8}`;
 const limaLandline = `(?:0|\\+?51${separator})1(?:${separator}\\d){7}`;
 const regionalLandline = `0[4-8]\\d(?:${separator}\\d){6}`;
@@ -23,7 +27,6 @@ const peruvianPhone = new RegExp(
   `(?<!\\d[.,]?)(?!${priceEndingItsLine}|51\\d\\d(?!\\d))\\(?(?:${peruvianMobile}|${limaLandline}|${regionalLandline})(?!\\d)`,
   "giu",
 );
-const landlineWithoutCode = /[2-7]\d{2}[ .\/_()–\-]{1,3}\d{4}(?!\d)/u.source;
 const amount = /(?:\d{1,3}[,.]\d{3}|\d{3,5})(?:\.\d\d)?(?!\.?\d)/u.source;
 const priceOrDigits = new RegExp(
   `((?<=${currencySign})(?!${landlineWithoutCode})${amount})|${digitRun.source}`,
