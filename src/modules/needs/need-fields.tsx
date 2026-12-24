@@ -17,7 +17,7 @@ import {
 import type { Needs, Priority } from "./schema";
 
 const columns =
-  "grid grid-cols-[minmax(0,1fr)_4.25rem_4.25rem_4.25rem] items-center gap-y-2";
+  "grid grid-cols-[minmax(0,1fr)_repeat(3,4.25rem)] items-center gap-y-2";
 
 type Choice = Priority | "";
 
@@ -62,7 +62,7 @@ function NeedRow({
         ) : (
           <label
             key={choice}
-            className="flex min-h-11 cursor-pointer items-center justify-center"
+            className="flex min-h-12 cursor-pointer items-center justify-center"
           >
             <input
               type="radio"
