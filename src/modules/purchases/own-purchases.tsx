@@ -1,3 +1,4 @@
+import { Card } from "@/components/card";
 import { TextLink, summaryClass } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import { creditCount } from "@/modules/credits/labels";
@@ -28,16 +29,21 @@ export function OwnPurchases({ purchases }: { purchases: Purchase[] }) {
   return (
     <details>
       <summary className={summaryClass}>Mis compras</summary>
-      <ul className="divide-y divide-line">
-        {purchases.map(({ id, credits, status, createdAt }) => (
-          <li key={id} className="flex items-center justify-between gap-4 py-1">
-            <TextLink href={`/compras/${id}`} layout="standalone">
-              {creditCount(credits)}, {formatDay(createdAt)}
-            </TextLink>
-            <span>{statusLabels[status]}</span>
-          </li>
-        ))}
-      </ul>
+      <Card className="py-1 md:py-1">
+        <ul className="divide-y divide-line">
+          {purchases.map(({ id, credits, status, createdAt }) => (
+            <li
+              key={id}
+              className="flex flex-wrap items-center justify-between gap-x-4 py-1"
+            >
+              <TextLink href={`/compras/${id}`} layout="standalone">
+                {creditCount(credits)}, {formatDay(createdAt)}
+              </TextLink>
+              <span className="ml-auto">{statusLabels[status]}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </details>
   );
 }

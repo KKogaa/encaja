@@ -44,10 +44,7 @@ async function Credits({ ownerId }: { ownerId: string }) {
       </p>
       <RefundInProcess purchases={purchases} />
       <BalanceHistory changes={changes} />
-      {/* Only the open list is a card; the closed line stays on the page. */}
-      <div className="[&_ul]:rounded-card [&_ul]:bg-card [&_ul]:px-4 [&_ul]:py-1 md:[&_ul]:px-5.5">
-        <OwnPurchases purchases={purchases} />
-      </div>
+      <OwnPurchases purchases={purchases} />
     </div>
   );
 }

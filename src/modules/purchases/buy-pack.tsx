@@ -29,7 +29,7 @@ export function BuyPack({
       <Card className="flex items-start justify-between gap-4">
         <p className="font-display text-xl font-bold">{creditCount(credits)}</p>
         <p className="text-right">
-          <span className="block font-display text-xl font-bold">
+          <span className="block font-display text-xl font-bold whitespace-nowrap">
             {formatPrice(priceInCentimos)}
           </span>
           <span className="text-sm text-muted">Precio total, con IGV</span>
