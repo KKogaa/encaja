@@ -1,5 +1,8 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
+import { applyWorktreeDatabase } from "./scripts/dev-database.mjs";
+
+applyWorktreeDatabase();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
