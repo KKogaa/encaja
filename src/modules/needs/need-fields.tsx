@@ -55,14 +55,18 @@ function NeedRow({
 }) {
   return (
     <div role="group" aria-label={label} className={`${columns} py-3`}>
-      <span className="font-bold">{label}</span>
+      <span
+        className={`font-bold ${required ? "" : "max-[390px]:col-span-full"}`}
+      >
+        {label}
+      </span>
       {choices.map((choice) =>
         required && !choice ? (
           <span key={choice} />
         ) : (
           <label
             key={choice}
-            className="flex min-h-12 cursor-pointer items-center justify-center"
+            className={`flex min-h-12 cursor-pointer items-center justify-center ${choice ? "" : "max-[390px]:col-start-2"}`}
           >
             <input
               type="radio"
