@@ -13,6 +13,7 @@ const uniqueKeys: Record<string, string[][]> = {
   creditResult: [["ownerId", "kind", "request"]],
   paymentNotice: [["id"]],
   refund: [["purchaseId"]],
+  alertedHome: [["ownerId", "homeId"]],
 };
 
 const defaults: Record<string, Row> = {
@@ -29,6 +30,9 @@ const operators: Record<string, (actual: never, wanted: never) => boolean> = {
   gt: (actual, wanted) => actual > wanted,
   gte: (actual, wanted) => actual >= wanted,
   lte: (actual, wanted) => actual <= wanted,
+  in: (actual, wanted) => (wanted as unknown[]).includes(actual),
+  some: (actual, wanted) =>
+    (actual as Row[]).some((row) => matchesField(row, wanted)),
   not: (actual, wanted) => actual !== wanted,
 };
 
@@ -38,7 +42,10 @@ function matchesField(actual: unknown, wanted: unknown): boolean {
   return Object.entries(wanted).every(([name, value]) => {
     const operator = operators[name];
     if (operator) return operator(actual as never, value as never);
-    return isFilter(actual) && matchesField(actual[name], value);
+    if (actual === null) return false;
+    if (isFilter(actual) && name in actual)
+      return matchesField(actual[name], value);
+    throw new Error(`fakeDb doesn't support the filter "${name}"`);
   });
 }
 
@@ -52,15 +59,20 @@ export function fakeDb() {
     return table;
   };
 
-  const related = (name: string, row: Row): Row =>
-    name === "purchase"
-      ? {
-          ...row,
-          refund:
-            rows("refund").find(({ purchaseId }) => purchaseId === row.id) ??
-            null,
-        }
-      : { ...row };
+  const relations: Record<string, (row: Row) => Row> = {
+    purchase: (row) => ({
+      refund:
+        rows("refund").find(({ purchaseId }) => purchaseId === row.id) ?? null,
+    }),
+    alertDigest: (row) => ({
+      homes: rows("alertedHome").filter(({ digestId }) => digestId === row.id),
+    }),
+  };
+
+  const related = (name: string, row: Row): Row => ({
+    ...row,
+    ...relations[name]?.(row),
+  });
 
   const find = (name: string, where: Where = {}) =>
     rows(name).filter((row) =>
@@ -76,7 +88,7 @@ export function fakeDb() {
       ),
     );
 
-  const insert = (name: string, { results, ...data }: Row): Row => {
+  const insert = (name: string, { results, homes, ...data }: Row): Row => {
     const row = {
       id: `${name}_${++ids}`,
       createdAt: new Date(),
@@ -87,6 +99,10 @@ export function fakeDb() {
     rows(name).push(row);
     const nested = (results as { create: Row } | undefined)?.create;
     if (nested) insert("creditResult", { ...nested, entryId: row.id });
+    const sent = (homes as { create: Row[] } | undefined)?.create ?? [];
+    sent.forEach((home) =>
+      insert("alertedHome", { ...home, digestId: row.id }),
+    );
     return row;
   };
 

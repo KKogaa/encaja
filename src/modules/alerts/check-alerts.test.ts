@@ -49,8 +49,10 @@ beforeEach(() => {
 
 describe("match alerts", () => {
   it("send a home once, for 1 credit", async () => {
+    fake.rows("alertSetting")[0]!.monthlyCredits = 5;
+
     expect(await checkAlerts()).toEqual(["sent"]);
-    await checkAlerts();
+    expect(await checkAlerts()).toEqual(["no_match"]);
 
     expect(fake.rows("alertDigest")).toHaveLength(1);
     expect(await getBalance("renter")).toBe(2);
