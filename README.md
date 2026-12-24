@@ -35,6 +35,7 @@ break a balcony, parking, pets or furnished must-have, because the app doesn't r
 
 - [Technical decisions](docs/adr)
 - [Screens](docs/design.md)
+- [Design system](docs/design-system.md)
 - [Deploy](docs/deploy.md)
 - [Guide for coding agents](AGENTS.md)
 
