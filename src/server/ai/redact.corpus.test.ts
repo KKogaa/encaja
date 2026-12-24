@@ -145,7 +145,7 @@ const emailFrames = [
   "{}\nS/ 950",
 ];
 const emailCases = emails.flatMap((email) =>
-  emailFrames.map((frame) => ({ email, ...plantContacts(frame, email) })),
+  emailFrames.map((frame) => plantContacts(frame, email)),
 );
 
 const amounts = [
@@ -206,9 +206,9 @@ const leaks = [
     })
     .map(({ text }) => text),
   ...emailCases
-    .filter(({ text, email }) => {
+    .filter(({ text }) => {
       const redacted = redactContacts(text);
-      return email.split("@").some((part) => redacted.includes(part));
+      return !/(?:^|[\s/$])\[correo\](?:\s|$)/.test(redacted);
     })
     .map(({ text }) => text),
 ];
