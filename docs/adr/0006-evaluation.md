@@ -1,6 +1,6 @@
 # 0006. Our own evaluation runner
 
-- **Status:** accepted
+- **Status:** accepted; CI no longer runs it ([ADR 0017](0017-unit-tests-only.md))
 - **Date:** 2026-12-22
 - **Deciders:** Andrés
 

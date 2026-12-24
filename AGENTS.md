@@ -14,8 +14,7 @@ Spanish (Peru); code, docs, commits and issues in English.
 | Create a migration              | `pnpm db:migrate --name <name>`                |
 | Run locally                     | `pnpm dev`                                     |
 | Format / lint / types           | `pnpm format` / `pnpm lint` / `pnpm typecheck` |
-| All tests (needs `db:up`)       | `pnpm test`                                    |
-| Unit tests, no database         | `pnpm test:unit`                               |
+| Unit tests, no database         | `pnpm test`                                    |
 | One test file                   | `pnpm vitest run <path>`                       |
 | Match quality (needs `db:up`)   | `pnpm eval`; paid: `pnpm eval:live`            |
 | Import a shared CSV             | `pnpm sources` (docs/shared-listings.md)       |
@@ -25,15 +24,15 @@ Spanish (Peru); code, docs, commits and issues in English.
 
 First run, in the main checkout: `cp .env.example .env`. No accounts or keys are needed.
 
-Every checkout shares one Postgres server on port 5433. The main checkout uses the `encaja` and
-`encaja_test` databases. A linked git worktree uses `encaja_dev_<folder>` and `encaja_test_<folder>`,
-created by `pnpm db:deploy` and by the tests. Don't copy the example env file into a worktree: a
-`DATABASE_URL` or `TEST_DATABASE_URL` that is set wins over its own databases. `pnpm db:drop` drops
-them, and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout.
+Every checkout shares one Postgres server on port 5433. The main checkout uses the `encaja` database. A
+linked git worktree uses `encaja_dev_<folder>`, created by `pnpm db:deploy`. Don't copy the example env
+file into a worktree: a `DATABASE_URL` that is set wins over its own database. `pnpm db:drop` drops it,
+and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout.
 
 `pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
 
-CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above. It uses no
+CI (`.github/workflows/ci.yml`, job `ci`) runs a secret scan and then the checks above, except
+`pnpm eval`. It uses no
 repository secrets; keep it that way.
 
 ## Structure
@@ -78,19 +77,19 @@ level.
 
 ## Tests
 
-- `*.test.ts(x)` run in jsdom without a database. `*.int.test.ts` run against the checkout's test database,
-  which the test setup migrates.
+- Unit tests only (ADR 0017): `*.test.ts(x)` run in jsdom without a database. Don't write integration tests.
+  Fake the database (`tests/fake-db.ts`), terminal and network.
 - Test behaviour through the module's public function, route or rendered text.
 - No test calls a paid or external service.
 
 ## Services
 
-| Service                  | Use                                                     | Decision                                   |
-| ------------------------ | ------------------------------------------------------- | ------------------------------------------ |
-| Vercel, Neon             | Hosting (`iad1`), Postgres                              | ADR 0004, ADR 0002                         |
-| Clerk                    | Sign-in; optional locally                               | ADR 0003                                   |
-| Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006 |
-| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                   |
+| Service                  | Use                                                     | Decision                                         |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------ |
+| Vercel, Neon             | Hosting (`iad1`), Postgres                              | ADR 0004, ADR 0002                               |
+| Clerk                    | Sign-in; optional locally                               | ADR 0003                                         |
+| Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006, 0017 |
+| Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                         |
 
 ## Git
 
