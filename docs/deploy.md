@@ -42,8 +42,7 @@ preview ([ADR 0018](adr/0018-turso-database.md)). You need the [Turso CLI](https
 3. For each one, get the address with `turso db show <name> --url` and a token with
    `turso db tokens create <name>`. Never use a group token: it opens both databases.
 4. In Vercel, add these two variables twice: with `encaja`'s values for **Production** only, and with
-   `encaja-preview`'s for **Preview** only. Paste them straight into Vercel. Remove `DATABASE_URL` and
-   `DATABASE_URL_UNPOOLED` if they are there.
+   `encaja-preview`'s for **Preview** only. Paste them straight into Vercel.
 
    | Variable             | Value                                     |
    | -------------------- | ----------------------------------------- |

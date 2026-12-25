@@ -27,9 +27,6 @@ First run: `pnpm install && pnpm db:deploy`. No `.env`, account or server is nee
 Each checkout and worktree has its own database, the git-ignored file `data/encaja.db`. `TURSO_DATABASE_URL`
 names another one. To start again, delete the file with its `-wal` and `-shm` files and run `pnpm db:deploy`.
 
-The Postgres server on port 5433 is no longer used by this version, but older checkouts share it: don't run
-`pnpm db:down`. #89 removes it with `db:up`, `db:down` and `db:drop`.
-
 `pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
 
 `pnpm shots` reads the app at `SHOTS_URL` (`http://localhost:3000`) and saves to `SHOTS_DIR` (the temp folder).
