@@ -4,6 +4,13 @@ import { readRows } from "./read-rows";
 const header =
   "codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito";
 
+const noFeatures = {
+  balcony: null,
+  parking: null,
+  petsAllowed: null,
+  furnished: null,
+};
+
 function read(...rows: string[]) {
   const result = readRows([header, ...rows].join("\r\n"), (name) => name);
   if (result.status !== "read") throw new Error(result.message);
@@ -28,6 +35,7 @@ describe("readRows", () => {
           areaM2: 70.5,
           bedrooms: 2,
           district: "Lince",
+          ...noFeatures,
         },
       },
       {
@@ -39,6 +47,7 @@ describe("readRows", () => {
           areaM2: null,
           bedrooms: 0,
           district: "Jesús María",
+          ...noFeatures,
         },
       },
     ]);
@@ -53,6 +62,34 @@ describe("readRows", () => {
       areaM2: null,
       bedrooms: null,
       district: null,
+      ...noFeatures,
+    });
+  });
+
+  it("reads the optional yes or no columns", () => {
+    const result = readRows(
+      [
+        "codigo,alquiler,balcon,estacionamiento,mascotas,amoblado",
+        "A,2500,si,NO,,no",
+        "B,2500,,,solo gatos,",
+      ].join("\n"),
+      (name) => name,
+    );
+
+    expect(result).toMatchObject({
+      listings: [
+        {
+          code: "A",
+          facts: {
+            balcony: true,
+            parking: false,
+            petsAllowed: null,
+            furnished: false,
+          },
+        },
+      ],
+      errors: [{ row: 3, message: "mascotas: escribe si o no." }],
+      ignoredColumns: [],
     });
   });
 

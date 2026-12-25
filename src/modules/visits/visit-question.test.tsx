@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Listing } from "@/modules/listings/schema";
 import { forgetStoredListings, storeListing } from "@/modules/listings/storage";
 import type { Needs } from "@/modules/needs/schema";
@@ -14,6 +15,7 @@ const needs: Needs = {
 const districts = [{ slug: "lince", name: "Lince" }];
 const home: Listing = {
   facts: {
+    ...nothingStated,
     rent: { amount: 2000, currency: "PEN" },
     maintenance: "included",
     areaM2: 60,

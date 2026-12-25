@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { byImportance, explainMatch } from "./explain-match";
@@ -24,6 +25,7 @@ function explain(
     listings: [
       {
         facts: {
+          ...nothingStated,
           rent: soles(2000),
           maintenance: "included",
           areaM2: 60,
@@ -133,16 +135,22 @@ describe("claims from stored facts", () => {
     ]);
   });
 
+  it.each([
+    ["balcony", "Tiene balcón", "No tiene balcón"],
+    ["parking", "Tiene estacionamiento", "No tiene estacionamiento"],
+    ["petsAllowed", "Acepta mascotas", "No acepta mascotas"],
+    ["furnished", "Está amoblado", "No está amoblado"],
+  ] as const)("says whether the home has %s", (feature, yes, no) => {
+    const wish = { [feature]: { priority: "nice" } };
+
+    expect(texts(explain({ [feature]: true }, wish).reasons)).toContain(yes);
+    expect(texts(explain({ [feature]: false }, wish).tradeoffs)).toEqual([no]);
+  });
+
   it("removes a claim without a stored fact", () => {
     const explanation = explainMatch({
       needs: { ...needs, balcony: { priority: "nice" } },
-      facts: {
-        rent: null,
-        maintenance: null,
-        areaM2: null,
-        bedrooms: null,
-        district: null,
-      },
+      facts: nothingStated,
       cost: { status: "unknown" },
       checks: [
         { need: "budget", priority: "must", outcome: "met" },

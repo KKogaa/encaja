@@ -1,10 +1,12 @@
 import {
   detailRows,
+  featureRows,
   formatMoney,
   moneyRow,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import type { Facts, Money } from "@/modules/listings/schema";
+import { features } from "@/modules/needs/labels";
 import type { Currency } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import type { Match, MonthlyCost } from "./schema";
@@ -44,7 +46,13 @@ export function otherRows(match: Match, currency: Currency): FactRow[] {
     ...matchRows(match, currency).map(({ label }) => label),
     ...match.checks.map(({ need }) => needLabels[need]),
   ]);
-  return [moneyRow("Alquiler", facts.rent), ...detailRows(facts)].filter(
-    ({ label }) => !shown.has(label),
+  const others = features.filter(
+    (feature) => !match.checks.some(({ need }) => need === feature),
   );
+  return [
+    ...[moneyRow("Alquiler", facts.rent), ...detailRows(facts)].filter(
+      ({ label }) => !shown.has(label),
+    ),
+    ...featureRows(facts, others),
+  ];
 }

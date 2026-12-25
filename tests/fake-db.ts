@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
 type Args = {
@@ -34,6 +36,7 @@ const operators: Record<string, (actual: never, wanted: never) => boolean> = {
   some: (actual, wanted) =>
     (actual as Row[]).some((row) => matchesField(row, wanted)),
   not: (actual, wanted) => actual !== wanted,
+  equals: (actual, wanted) => isDeepStrictEqual(actual, wanted),
 };
 
 function matchesField(actual: unknown, wanted: unknown): boolean {

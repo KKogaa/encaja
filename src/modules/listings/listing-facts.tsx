@@ -44,7 +44,7 @@ export function ListingFacts({
             <dd
               className={
                 missing
-                  ? "text-right text-muted italic"
+                  ? "text-right whitespace-nowrap text-muted italic"
                   : "text-right font-semibold"
               }
             >

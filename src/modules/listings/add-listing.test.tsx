@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AddListing, type AccountListings } from "./add-listing";
+import { nothingStated } from "./correct-facts";
 import type { PastedReading } from "./reading";
 import type { Listing } from "./schema";
 
 const listing: Listing = {
   facts: {
+    ...nothingStated,
     rent: { amount: 2500, currency: "PEN" },
     maintenance: null,
     areaM2: null,
@@ -97,6 +99,7 @@ describe("AddListing", () => {
     expect(facts()).toEqual([
       "Mantenimiento: no indicado",
       "Área: no indicado",
+      "Balcón, estacionamiento, mascotas, amoblado: no indicado",
       "Alquiler al mes: S/ 2,500",
       "Dormitorios: 2",
       "Distrito: Miraflores",
@@ -207,7 +210,7 @@ describe("AddListing", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "No pudimos guardar",
     );
-    expect(facts()).toHaveLength(5);
+    expect(facts()).toHaveLength(6);
   });
 
   it("also moves a listing that another tab saved later", async () => {
@@ -277,10 +280,8 @@ describe("AddListing", () => {
     expect(stored()).toEqual([
       {
         facts: {
+          ...nothingStated,
           rent: { amount: 2200, currency: "PEN" },
-          maintenance: null,
-          areaM2: null,
-          bedrooms: null,
           district: "Lince",
         },
         providedByRenter: ["rent", "district"],
@@ -328,6 +329,50 @@ describe("AddListing", () => {
     click("Guardar");
     expect(stored()[0]?.providedByRenter).toEqual(["areaM2"]);
     expect(stored()[0]?.source.kind).toBe("pasted");
+  });
+
+  it("sets, changes and clears whether a home has a feature", () => {
+    const parking = { ...listing.facts, parking: true, petsAllowed: true };
+    window.localStorage.setItem(
+      "encaja:listings:v1",
+      JSON.stringify([{ ...listing, facts: parking }]),
+    );
+    open();
+    click("Corregir datos");
+    expect(screen.getByLabelText("Balcón")).toHaveProperty("value", "");
+    expect(screen.getByLabelText("Mascotas")).toHaveProperty("value", "yes");
+    fill("Balcón", "yes");
+    fill("Mascotas", "no");
+    fill("Estacionamiento", "");
+    click("Guardar");
+
+    expect(facts().slice(-3)).toEqual([
+      "Balcón: Sí",
+      "Mascotas: No",
+      "Estacionamiento, amoblado: no indicado",
+    ]);
+    expect(
+      screen.getByText("Corregido por ti: balcón, estacionamiento, mascotas."),
+    ).toBeDefined();
+  });
+
+  it("corrects a listing saved before features were read", () => {
+    const { rent, maintenance, areaM2, bedrooms, district } = listing.facts;
+    const older = {
+      ...listing,
+      facts: { rent, maintenance, areaM2, bedrooms, district },
+    };
+    window.localStorage.setItem("encaja:listings:v1", JSON.stringify([older]));
+    open();
+    expect(facts().at(-1)).toBe(
+      "Balcón, estacionamiento, mascotas, amoblado: no indicado",
+    );
+    click("Corregir datos");
+    fill("Dormitorios", "3");
+    click("Guardar");
+
+    expect(screen.getByText("Corregido por ti: dormitorios.")).toBeDefined();
+    expect(stored()[0]?.facts).toEqual({ ...listing.facts, bedrooms: 3 });
   });
 
   it("corrects a listing saved before facts were marked", () => {
@@ -494,6 +539,33 @@ describe("AddListing with a likely duplicate", () => {
     ]);
     expect(window.localStorage.getItem("encaja:visits:v1")).toBe(visits);
     expect(box()).toHaveProperty("value", "");
+  });
+
+  it("merges into one saved before features were read", async () => {
+    const { rent, maintenance, areaM2, bedrooms, district } = first.facts;
+    const older = {
+      ...first,
+      facts: { rent, maintenance, areaM2, bedrooms, district },
+    };
+    read.mockResolvedValue({
+      status: "read",
+      listing: { ...second, facts: { ...second.facts, petsAllowed: false } },
+    });
+    window.localStorage.setItem("encaja:listings:v1", JSON.stringify([older]));
+    open();
+    await addSecond();
+    click("Unir en uno solo");
+
+    expect(stored()).toEqual([
+      {
+        ...first,
+        facts: {
+          ...first.facts,
+          maintenance: "included",
+          petsAllowed: false,
+        },
+      },
+    ]);
   });
 
   it("keeps both when asked", async () => {

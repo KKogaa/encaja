@@ -11,7 +11,11 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { currencyLabels } from "@/modules/needs/labels";
+import {
+  currencyLabels,
+  featureLabels,
+  features,
+} from "@/modules/needs/labels";
 import { currencySchema } from "@/modules/needs/schema";
 import {
   formValues,
@@ -151,6 +155,15 @@ export function FactsForm({
         <Field id="bedrooms" label="Dormitorios" error={errorOf("bedrooms")}>
           {number("bedrooms", "numeric", "0 = mono")}
         </Field>
+        {features.map((feature) => (
+          <Field key={feature} id={feature} label={featureLabels[feature]}>
+            <Select {...bind(feature)} className="w-full">
+              <option value="" />
+              <option value="yes">Sí</option>
+              <option value="no">No</option>
+            </Select>
+          </Field>
+        ))}
       </div>
       {problem
         ? !problem.field && <ErrorNotice>{problem.problem}</ErrorNotice>

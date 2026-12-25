@@ -13,7 +13,11 @@
       },
       "areaM2": 68,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": true,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L02": {
       "offer": "rental",
@@ -24,7 +28,11 @@
       "maintenance": "included",
       "areaM2": 75,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L03": {
       "offer": "rental",
@@ -35,7 +43,11 @@
       "maintenance": null,
       "areaM2": 60,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L04": {
       "offer": "rental",
@@ -46,7 +58,11 @@
       "maintenance": "included",
       "areaM2": 40,
       "bedrooms": 1,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L05": {
       "offer": "rental",
@@ -60,7 +76,11 @@
       },
       "areaM2": 90,
       "bedrooms": 3,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L06": {
       "offer": "rental",
@@ -71,7 +91,11 @@
       "maintenance": "included",
       "areaM2": 28,
       "bedrooms": 0,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L07": {
       "offer": "rental",
@@ -82,7 +106,11 @@
       "maintenance": "included",
       "areaM2": 70,
       "bedrooms": 2,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": true,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L08": {
       "offer": "rental",
@@ -96,7 +124,11 @@
       },
       "areaM2": 95,
       "bedrooms": 3,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L09": {
       "offer": "rental",
@@ -110,7 +142,11 @@
       },
       "areaM2": 65,
       "bedrooms": 2,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L10": {
       "offer": "rental",
@@ -121,7 +157,11 @@
       "maintenance": null,
       "areaM2": 45,
       "bedrooms": 1,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": true,
+      "furnished": null
     },
     "L11": {
       "offer": "rental",
@@ -135,7 +175,11 @@
       },
       "areaM2": 72,
       "bedrooms": null,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L12": {
       "offer": "rental",
@@ -149,7 +193,11 @@
       },
       "areaM2": 66,
       "bedrooms": 2,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": false,
+      "furnished": null
     },
     "L13": {
       "offer": "rental",
@@ -163,7 +211,11 @@
       },
       "areaM2": 80,
       "bedrooms": 2,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L14": {
       "offer": "rental",
@@ -177,7 +229,11 @@
       },
       "areaM2": 70,
       "bedrooms": 2,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L15": {
       "offer": "rental",
@@ -188,7 +244,11 @@
       "maintenance": "included",
       "areaM2": 48,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": true
     },
     "L16": {
       "offer": "rental",
@@ -202,7 +262,11 @@
       },
       "areaM2": 50,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": false
     },
     "L17": {
       "offer": "rental",
@@ -216,7 +280,11 @@
       },
       "areaM2": 130,
       "bedrooms": 3,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L18": {
       "offer": "rental",
@@ -227,7 +295,11 @@
       "maintenance": "included",
       "areaM2": null,
       "bedrooms": 2,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L19": {
       "offer": "rental",
@@ -235,7 +307,11 @@
       "maintenance": null,
       "areaM2": 75,
       "bedrooms": 2,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L20": {
       "offer": "rental",
@@ -249,7 +325,11 @@
       },
       "areaM2": 85,
       "bedrooms": 2,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L21": {
       "offer": "rental",
@@ -260,7 +340,11 @@
       "maintenance": "included",
       "areaM2": 120,
       "bedrooms": 3,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L22": {
       "offer": "rental",
@@ -274,7 +358,11 @@
       },
       "areaM2": 55,
       "bedrooms": 1,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L23": {
       "offer": "rental",
@@ -285,7 +373,11 @@
       "maintenance": "included",
       "areaM2": 75,
       "bedrooms": 2,
-      "district": "Santiago de Surco"
+      "district": "Santiago de Surco",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L24": {
       "offer": "rental",
@@ -299,7 +391,11 @@
       },
       "areaM2": 42,
       "bedrooms": 1,
-      "district": "Barranco"
+      "district": "Barranco",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L25": {
       "offer": "rental",
@@ -313,7 +409,11 @@
       },
       "areaM2": 78,
       "bedrooms": 2,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": false,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L26": {
       "offer": "rental",
@@ -327,7 +427,11 @@
       },
       "areaM2": 64,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": false,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L27": {
       "offer": "rental",
@@ -338,7 +442,11 @@
       "maintenance": "included",
       "areaM2": 60,
       "bedrooms": 2,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L28": {
       "offer": "rental",
@@ -346,7 +454,11 @@
       "maintenance": null,
       "areaM2": 62,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L29": {
       "offer": "rental",
@@ -357,7 +469,11 @@
       "maintenance": "included",
       "areaM2": 50,
       "bedrooms": 1,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L30": {
       "offer": "rental",
@@ -371,7 +487,11 @@
       },
       "areaM2": 30,
       "bedrooms": 0,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L31": {
       "offer": "rental",
@@ -382,7 +502,11 @@
       "maintenance": "included",
       "areaM2": 62,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L32": {
       "offer": "rental",
@@ -393,7 +517,11 @@
       "maintenance": "included",
       "areaM2": 58,
       "bedrooms": 2,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L34": {
       "offer": "rental",
@@ -404,7 +532,11 @@
       "maintenance": "included",
       "areaM2": 88,
       "bedrooms": 3,
-      "district": "Lince"
+      "district": "Lince",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L35": {
       "offer": "rental",
@@ -415,7 +547,11 @@
       "maintenance": "included",
       "areaM2": 92,
       "bedrooms": 3,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L36": {
       "offer": "rental",
@@ -426,7 +562,11 @@
       "maintenance": "included",
       "areaM2": 61,
       "bedrooms": 2,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L37": {
       "offer": "rental",
@@ -437,7 +577,11 @@
       "maintenance": "included",
       "areaM2": 59,
       "bedrooms": 2,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L38": {
       "offer": "rental",
@@ -448,7 +592,11 @@
       "maintenance": "included",
       "areaM2": 38,
       "bedrooms": 1,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L40": {
       "offer": "rental",
@@ -459,7 +607,11 @@
       "maintenance": "included",
       "areaM2": 78,
       "bedrooms": 2,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L41": {
       "offer": "rental",
@@ -470,7 +622,11 @@
       "maintenance": "included",
       "areaM2": 42,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L42": {
       "offer": "rental",
@@ -481,7 +637,11 @@
       "maintenance": null,
       "areaM2": 46,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L43": {
       "offer": "rental",
@@ -492,7 +652,11 @@
       "maintenance": "included",
       "areaM2": 40,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": true
     },
     "L44": {
       "offer": "rental",
@@ -503,7 +667,11 @@
       "maintenance": "included",
       "areaM2": 26,
       "bedrooms": 0,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L45": {
       "offer": "rental",
@@ -514,7 +682,11 @@
       "maintenance": null,
       "areaM2": 35,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L46": {
       "offer": "rental",
@@ -525,7 +697,11 @@
       "maintenance": "included",
       "areaM2": 65,
       "bedrooms": 2,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L47": {
       "offer": "rental",
@@ -536,7 +712,11 @@
       "maintenance": "included",
       "areaM2": 47,
       "bedrooms": 1,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L48": {
       "offer": "rental",
@@ -547,7 +727,11 @@
       "maintenance": "included",
       "areaM2": 80,
       "bedrooms": 2,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L49": {
       "offer": "rental",
@@ -558,7 +742,11 @@
       "maintenance": null,
       "areaM2": 72,
       "bedrooms": 2,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L50": {
       "offer": "rental",
@@ -569,7 +757,11 @@
       "maintenance": "included",
       "areaM2": 75,
       "bedrooms": 2,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": true,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L51": {
       "offer": "rental",
@@ -580,7 +772,11 @@
       "maintenance": "included",
       "areaM2": 105,
       "bedrooms": 3,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L52": {
       "offer": "rental",
@@ -591,7 +787,11 @@
       "maintenance": "included",
       "areaM2": 100,
       "bedrooms": 3,
-      "district": "Miraflores"
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L53": {
       "offer": "rental",
@@ -602,7 +802,11 @@
       "maintenance": null,
       "areaM2": 110,
       "bedrooms": 3,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     },
     "L54": {
       "offer": "rental",
@@ -613,7 +817,56 @@
       "maintenance": "included",
       "areaM2": 36,
       "bedrooms": 1,
-      "district": "Jesús María"
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
+    },
+    "L55": {
+      "offer": "rental",
+      "rent": {
+        "amount": 2350,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 46,
+      "bedrooms": 1,
+      "district": "Miraflores",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
+    },
+    "L56": {
+      "offer": "rental",
+      "rent": {
+        "amount": 1650,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "areaM2": 42,
+      "bedrooms": 1,
+      "district": "Jesús María",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
+    },
+    "L57": {
+      "offer": "rental",
+      "rent": {
+        "amount": 3600,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "areaM2": 74,
+      "bedrooms": 2,
+      "district": "San Isidro",
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null
     }
   },
   "requests": {

@@ -1,7 +1,12 @@
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import { TextButton, TextLink } from "@/components/link";
-import { detailRows, formatMoney, providedNote } from "./fact-rows";
+import {
+  detailRows,
+  featureRows,
+  formatMoney,
+  providedNote,
+} from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import type { Facts, Listing } from "./schema";
 
@@ -30,7 +35,7 @@ export function SavedListings({
         </summary>
         <div className="space-y-2 pb-3">
           <ListingFacts
-            rows={detailRows(listing.facts)}
+            rows={[...detailRows(listing.facts), ...featureRows(listing.facts)]}
             url={listing.source.url}
             note={providedNote(listing)}
           />

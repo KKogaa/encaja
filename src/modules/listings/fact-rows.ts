@@ -1,4 +1,9 @@
-import { currencyLabels } from "@/modules/needs/labels";
+import {
+  currencyLabels,
+  featureLabels,
+  features,
+  type Feature,
+} from "@/modules/needs/labels";
 import type { FactKey, Facts, Listing, Money } from "./schema";
 
 export type FactRow = { label: string; value: string; missing: boolean };
@@ -11,6 +16,10 @@ const factNames: Record<FactKey, string> = {
   areaM2: "área",
   bedrooms: "dormitorios",
   district: "distrito",
+  balcony: "balcón",
+  parking: "estacionamiento",
+  petsAllowed: "mascotas",
+  furnished: "amoblado",
 };
 
 export function providedNote({
@@ -58,11 +67,30 @@ export function detailRows({ maintenance, areaM2, bedrooms }: Facts) {
   ];
 }
 
+export function featureRows(
+  facts: Facts,
+  shown: readonly Feature[] = features,
+): FactRow[] {
+  const [first, ...others] = shown.filter((feature) => facts[feature] === null);
+  const stated = shown
+    .filter((feature) => facts[feature] !== null)
+    .map((feature) =>
+      row(featureLabels[feature], facts[feature] ? "Sí" : "No"),
+    );
+  if (!first) return stated;
+  const unstated = [
+    featureLabels[first],
+    ...others.map((feature) => factNames[feature]),
+  ];
+  return [...stated, row(unstated.join(", "), null)];
+}
+
 export function factRows(facts: Facts): FactRow[] {
   const rows = [
     moneyRow("Alquiler al mes", facts.rent),
     ...detailRows(facts),
     row("Distrito", facts.district),
+    ...featureRows(facts),
   ];
   return [
     ...rows.filter(({ missing }) => missing),
