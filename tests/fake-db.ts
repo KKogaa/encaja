@@ -16,7 +16,21 @@ const uniqueKeys: Record<string, string[][]> = {
   paymentNotice: [["id"]],
   refund: [["purchaseId"]],
   alertedHome: [["ownerId", "homeId"]],
+  exchangeRate: [["date"]],
+  listingSource: [["id"]],
 };
+
+export const moneyTables = [
+  "purchase",
+  "paymentNotice",
+  "refund",
+  "creditEntry",
+  "creditResult",
+  "creditReservation",
+];
+
+const writeLock =
+  "SELECT pg_advisory_xact_lock(hashtextextended('encaja_writes', 0))";
 
 const defaults: Record<string, Row> = {
   creditEntry: { byAssistant: false },
@@ -41,7 +55,7 @@ const operators: Record<string, (actual: never, wanted: never) => boolean> = {
 
 function matchesField(actual: unknown, wanted: unknown): boolean {
   if (wanted === undefined) return true;
-  if (!isFilter(wanted)) return actual === wanted;
+  if (!isFilter(wanted)) return isDeepStrictEqual(actual, wanted);
   return Object.entries(wanted).every(([name, value]) => {
     const operator = operators[name];
     if (operator) return operator(actual as never, value as never);
@@ -52,9 +66,19 @@ function matchesField(actual: unknown, wanted: unknown): boolean {
   });
 }
 
+function flatten(name: string, where: Where): [string, unknown][] {
+  const keys = (uniqueKeys[name] ?? []).map((key) => key.join("_"));
+  return Object.entries(where).flatMap(([field, wanted]) =>
+    field.includes("_") && keys.includes(field)
+      ? Object.entries(wanted as Row)
+      : [[field, wanted] as [string, unknown]],
+  );
+}
+
 export function fakeDb() {
   const tables = new Map<string, Row[]>();
   let ids = 0;
+  let openTransactions = 0;
 
   const rows = (name: string) => {
     const table = tables.get(name) ?? [];
@@ -79,7 +103,7 @@ export function fakeDb() {
 
   const find = (name: string, where: Where = {}) =>
     rows(name).filter((row) =>
-      Object.entries(where).every(([field, wanted]) =>
+      flatten(name, where).every(([field, wanted]) =>
         matchesField(related(name, row)[field], wanted),
       ),
     );
@@ -125,7 +149,7 @@ export function fakeDb() {
     );
   };
 
-  const model = (name: string) => ({
+  const reads = (name: string) => ({
     findMany: async ({ where, orderBy }: Args = {}) =>
       sorted(find(name, where), orderBy).map((row) => related(name, row)),
     findFirst: async ({ where }: Args = {}) => {
@@ -146,17 +170,10 @@ export function fakeDb() {
       const total = found.reduce((sum, row) => sum + Number(row[field]), 0);
       return { _sum: { [field]: found.length ? total : null } };
     },
+  });
+
+  const writes = (name: string) => ({
     create: async ({ data }: Args) => ({ ...insert(name, data as Row) }),
-    createMany: async ({
-      data,
-      skipDuplicates,
-    }: Args & { skipDuplicates?: boolean }) => {
-      const fresh = (data as Row[]).filter(
-        (row) => !skipDuplicates || !duplicate(name, row),
-      );
-      fresh.forEach((row) => insert(name, row));
-      return { count: fresh.length };
-    },
     update: async (args: Args) => ({ ...change(name, args)[0]! }),
     updateMany: async (args: Args) => ({ count: change(name, args).length }),
     upsert: async ({ where, create, update }: Args) => {
@@ -173,20 +190,63 @@ export function fakeDb() {
     },
   });
 
-  const client: Record<string, unknown> = {
-    $executeRaw: async () => 0,
-    $transaction: async (
-      work: Promise<unknown>[] | ((db: unknown) => Promise<unknown>),
-    ) => (Array.isArray(work) ? Promise.all(work) : work(db)),
+  const refusedWrites = (name: string) =>
+    Object.fromEntries(
+      Object.keys(writes(name)).map((method) => [
+        method,
+        async () => {
+          throw new Error(`${name}.${method} outside inWriteTransaction()`);
+        },
+      ]),
+    );
+
+  const clientOf = (
+    base: Record<string, unknown>,
+    holdsWriteLock: () => boolean,
+  ): unknown =>
+    new Proxy(base, {
+      get: (target, name: string) => {
+        if (target[name]) return target[name];
+        const refused = moneyTables.includes(name) && !holdsWriteLock();
+        return {
+          ...reads(name),
+          ...(refused ? refusedWrites(name) : writes(name)),
+        };
+      },
+    });
+
+  const transactionClient = () => {
+    let locked = false;
+    const $executeRaw = async (sql: readonly string[]) => {
+      locked ||= sql.join("?") === writeLock;
+      return 0;
+    };
+    return clientOf({ $executeRaw }, () => locked);
   };
-  const db: unknown = new Proxy(client, {
-    get: (target, name: string) => target[name] ?? model(name),
-  });
+
+  const inTransaction = async (work: (db: unknown) => Promise<unknown>) => {
+    openTransactions += 1;
+    try {
+      return await work(transactionClient());
+    } finally {
+      openTransactions -= 1;
+    }
+  };
+
+  const db = clientOf(
+    {
+      $transaction: async (
+        work: Promise<unknown>[] | ((db: unknown) => Promise<unknown>),
+      ) => (Array.isArray(work) ? Promise.all(work) : inTransaction(work)),
+    },
+    () => false,
+  );
 
   return {
     db,
     rows,
     insert,
+    hasOpenTransaction: () => openTransactions > 0,
     reset: () => tables.clear(),
   };
 }

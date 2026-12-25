@@ -43,6 +43,24 @@ describe("starting a purchase", () => {
     expect(await getBalance("renter")).toBe(3);
   });
 
+  it("calls the provider while no transaction is open", async () => {
+    const open: boolean[] = [];
+    const watched: typeof provider = {
+      ...provider,
+      startPurchase: async (input) => {
+        open.push(fake.hasOpenTransaction());
+        return provider.startPurchase(input);
+      },
+    };
+
+    await startPurchase("renter", pack, watched, "http://a.test");
+
+    expect(open).toEqual([false]);
+    expect(fake.rows("purchase")).toMatchObject([
+      { status: "pending", providerReference: expect.any(String) },
+    ]);
+  });
+
   it("marks the purchase failed when the provider can't start it", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const broken = {
@@ -70,6 +88,19 @@ describe("payment notices", () => {
     await notify(id, "paid", "two");
 
     expect(await getBalance("renter")).toBe(13);
+  });
+
+  it("are processed once when the same id names two purchases", async () => {
+    const first = buy();
+    const second = buy();
+
+    expect(await notify(first, "paid", "one")).toBe(204);
+    expect(await notify(second, "paid", "one")).toBe(204);
+
+    expect(await getBalance("renter")).toBe(13);
+    expect(await findOwnPurchase("renter", second)).toMatchObject({
+      status: "pending",
+    });
   });
 
   it("add nothing for a failure, until it is paid", async () => {

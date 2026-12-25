@@ -71,9 +71,11 @@ export async function removeRefundedCredits(
 ): Promise<void> {
   const { id, ownerId, credits } = purchase;
   await lockAccount(db, ownerId);
+  const key = `refund:${id}`;
   const amount = -Math.min(credits, await balanceOf(db, ownerId));
-  await db.creditEntry.createMany({
-    data: [{ ownerId, key: `refund:${id}`, amount }],
-    skipDuplicates: true,
+  await db.creditEntry.upsert({
+    where: { ownerId_key: { ownerId, key } },
+    create: { ownerId, key, amount },
+    update: {},
   });
 }

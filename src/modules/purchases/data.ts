@@ -7,6 +7,7 @@ import type {
   PaymentProvider,
   PaymentStatus,
 } from "@/server/payments/provider";
+import { inWriteTransaction } from "@/server/write-transaction";
 import { lockPurchase, type LockedPurchase } from "./lock-purchase";
 import { closeRefund } from "./refunds";
 import type { Pack, PaymentState, Purchase, RefundState } from "./schema";
@@ -36,8 +37,9 @@ export async function startPurchase(
   provider: PaymentProvider,
   origin: string,
 ): Promise<string | undefined> {
-  const db = getDb();
-  const { id } = await db.purchase.create({ data: { ownerId, ...pack } });
+  const { id } = await inWriteTransaction((db) =>
+    db.purchase.create({ data: { ownerId, ...pack } }),
+  );
   try {
     const { checkoutUrl, providerReference } = await provider.startPurchase({
       purchaseId: id,
@@ -45,14 +47,18 @@ export async function startPurchase(
       currency: "PEN",
       returnUrl: new URL(`/compras/${id}`, origin).href,
     });
-    await db.purchase.update({ where: { id }, data: { providerReference } });
+    await inWriteTransaction((db) =>
+      db.purchase.update({ where: { id }, data: { providerReference } }),
+    );
     return checkoutUrl;
   } catch (error) {
     console.error("The payment cannot be started", error);
-    await db.purchase.updateMany({
-      where: { id, status: "pending" },
-      data: { status: "failed" },
-    });
+    await inWriteTransaction((db) =>
+      db.purchase.updateMany({
+        where: { id, status: "pending" },
+        data: { status: "failed" },
+      }),
+    );
     return undefined;
   }
 }
@@ -77,17 +83,15 @@ export async function applyNotice({
   purchaseId,
   status,
 }: Notice): Promise<void> {
-  await getDb().$transaction(async (db) => {
+  await inWriteTransaction(async (db) => {
     const purchase = await lockPurchase(db, purchaseId);
     if (!purchase) {
       console.warn("A payment notice has no purchase", purchaseId);
       return;
     }
-    const { count } = await db.paymentNotice.createMany({
-      data: [{ id: noticeId, purchaseId }],
-      skipDuplicates: true,
-    });
-    if (count === 0) return;
+    const id = noticeId;
+    if (await db.paymentNotice.findUnique({ where: { id } })) return;
+    await db.paymentNotice.create({ data: { id, purchaseId } });
     if (status === "refunded" || status === "refund_failed")
       await closeRefund(db, purchase, status);
     else await closePayment(db, purchase, status);

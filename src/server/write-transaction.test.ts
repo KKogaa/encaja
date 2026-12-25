@@ -1,0 +1,67 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeDb, moneyTables } from "../../tests/fake-db";
+import { inWriteTransaction } from "./write-transaction";
+
+const fake = fakeDb();
+const getDb = vi.fn<() => unknown>();
+vi.mock("@/server/db", () => ({ getDb: () => getDb() }));
+
+type Writer = Record<string, { create: (args: object) => Promise<unknown> }>;
+type Transaction = (work: (db: Writer) => Promise<unknown>) => Promise<unknown>;
+
+const writeTo = (table: string) => (db: unknown) =>
+  (db as Writer)[table]!.create({ data: { ownerId: "renter" } });
+
+beforeEach(() => {
+  fake.reset();
+  getDb.mockReturnValue(fake.db);
+});
+
+describe("inWriteTransaction", () => {
+  it("takes the lock before the change and returns its result", async () => {
+    const steps: string[] = [];
+    const client = {
+      $executeRaw: async (sql: readonly string[]) => steps.push(sql.join("?")),
+    };
+    getDb.mockReturnValue({
+      $transaction: (work: (db: unknown) => Promise<unknown>) => work(client),
+    });
+
+    const result = await inWriteTransaction(async (db) => {
+      expect(db).toBe(client);
+      steps.push("change");
+      return "done";
+    });
+
+    expect(result).toBe("done");
+    expect(steps).toEqual([
+      expect.stringContaining("pg_advisory_xact_lock"),
+      "change",
+    ]);
+  });
+
+  it("passes on the error of a change that fails", async () => {
+    await expect(
+      inWriteTransaction(async () => {
+        throw new Error("no balance");
+      }),
+    ).rejects.toThrow("no balance");
+  });
+});
+
+describe.each(moneyTables)("a write to %s", (table) => {
+  it("fails outside the helper", async () => {
+    const { $transaction } = fake.db as { $transaction: Transaction };
+
+    await expect(writeTo(table)(fake.db)).rejects.toThrow("outside");
+    await expect($transaction(writeTo(table))).rejects.toThrow("outside");
+    expect(fake.rows(table)).toEqual([]);
+  });
+
+  it("is saved inside the helper", async () => {
+    await inWriteTransaction(writeTo(table));
+
+    expect(fake.rows(table)).toHaveLength(1);
+  });
+});

@@ -1,22 +1,21 @@
 import "server-only";
-import { getDb } from "@/server/db";
+import { inWriteTransaction } from "@/server/write-transaction";
 
 /** Every table with an ownerId has to be emptied here. */
 export async function deleteAccountData(ownerId: string): Promise<void> {
-  const db = getDb();
-  await db.$transaction([
-    db.assistantToken.deleteMany({ where: { ownerId } }),
-    db.assistantLimit.deleteMany({ where: { ownerId } }),
-    db.assistantResult.deleteMany({ where: { ownerId } }),
-    db.alertSetting.deleteMany({ where: { ownerId } }),
-    db.alertedHome.deleteMany({ where: { ownerId } }),
-    db.alertDigest.deleteMany({ where: { ownerId } }),
-    db.purchase.deleteMany({ where: { ownerId } }),
-    db.creditReservation.deleteMany({ where: { ownerId } }),
-    db.creditResult.deleteMany({ where: { ownerId } }),
-    db.creditEntry.deleteMany({ where: { ownerId } }),
-    db.visit.deleteMany({ where: { ownerId } }),
-    db.search.deleteMany({ where: { ownerId } }),
-    db.listing.deleteMany({ where: { ownerId } }),
-  ]);
+  await inWriteTransaction(async (db) => {
+    await db.assistantToken.deleteMany({ where: { ownerId } });
+    await db.assistantLimit.deleteMany({ where: { ownerId } });
+    await db.assistantResult.deleteMany({ where: { ownerId } });
+    await db.alertSetting.deleteMany({ where: { ownerId } });
+    await db.alertedHome.deleteMany({ where: { ownerId } });
+    await db.alertDigest.deleteMany({ where: { ownerId } });
+    await db.purchase.deleteMany({ where: { ownerId } });
+    await db.creditReservation.deleteMany({ where: { ownerId } });
+    await db.creditResult.deleteMany({ where: { ownerId } });
+    await db.creditEntry.deleteMany({ where: { ownerId } });
+    await db.visit.deleteMany({ where: { ownerId } });
+    await db.search.deleteMany({ where: { ownerId } });
+    await db.listing.deleteMany({ where: { ownerId } });
+  });
 }
