@@ -19,6 +19,6 @@ by hand, not a check: it sees the first screenful of a page as it loads, signed 
 
 ## Safety limits
 
-- The Postgres server on port 5433 is still used by older worktrees. Never stop, recreate or re-port it
-  (`pnpm db:down`, `docker compose down`), and never delete its volume.
+- Older checkouts may still use the Postgres server on port 5433. Don't stop, recreate or re-port it, and
+  don't delete its volume. The note stays until the human removes that server.
 - Never point a local command at a hosted Turso database.

@@ -1,7 +1,2 @@
 pre_remove:
-  # Older worktrees lack the script; a failing hook would abort their removal.
-  - |
-    if [ -f scripts/drop-database.mjs ] && command -v node >/dev/null; then
-      node scripts/drop-database.mjs
-    fi
   - "<cleanup-node-modules>"
