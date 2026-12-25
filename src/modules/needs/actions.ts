@@ -15,6 +15,7 @@ export async function describeNeedsAction(input: unknown): Promise<Reading> {
 export async function saveNeedsAction(input: unknown): Promise<void> {
   const user = await requireUser();
   await saveSearch(user.id, needsSchema.parse(input));
+  revalidatePath("/");
   revalidatePath("/necesidades");
   revalidatePath("/opciones");
 }

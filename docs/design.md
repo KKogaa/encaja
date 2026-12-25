@@ -15,14 +15,15 @@ How everything looks is in the [design system](design-system.md).
 
 ### Start: built, `/`
 
-- **Matters most:** one action, saying what you need.
+- **Matters most:** saying what you need in one text box, with the form one tap away. With saved needs,
+  seeing the options. The one clarifying question and a failed reading show under the text.
 - **Leave out:** feature lists, a tour, anything about credits.
 
 ### Needs: built, `/necesidades`
 
-- **Matters most:** what is a must-have and what is a nice-to-have. A new search starts with one text box,
-  with the form one tap away. Both end in the same editable list.
-- **Leave out:** a chat history, more than one clarifying question, the form and the saved list together.
+- **Matters most:** what is a must-have and what is a nice-to-have. A description written on `/` arrives
+  here above the filled, editable form. Without one, the form links to `/`. Both end in the same saved list.
+- **Leave out:** the text box, a chat history, the form and the saved list together.
 
 ### Add a listing: built, `/avisos`
 

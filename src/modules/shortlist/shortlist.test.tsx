@@ -219,7 +219,7 @@ describe("Shortlist", () => {
   });
 
   it.each([
-    ["needs", {}, "/necesidades"],
+    ["needs", {}, "/"],
     ["listings", { needs }, "/avisos"],
   ])("leads to the missing %s", (_missing, stored, href) => {
     keep(stored);

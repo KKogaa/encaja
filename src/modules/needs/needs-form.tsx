@@ -12,8 +12,9 @@ import {
   type FormEvent,
 } from "react";
 import { useDistricts } from "@/modules/districts/use-districts";
-import { DescribeNeeds, type Described, type Reader } from "./describe-needs";
 import { DescribedNotes } from "./described-notes";
+import { forgetDescribed, readDescribed } from "./described-storage";
+import { TextLink } from "@/components/link";
 import {
   BudgetField,
   ColumnHeadings,
@@ -48,13 +49,11 @@ function Editor({
   initial,
   draft,
   saveToAccount,
-  reader,
 }: {
   initial: StoredNeeds;
   /** Needs typed before signing in, offered to an account with none. */
   draft?: Needs;
   saveToAccount?: AccountSearch["save"];
-  reader?: Reader;
 }) {
   const [saved, setSaved] = useState(savedNeeds(initial));
   const [editing, setEditing] = useState(!saved);
@@ -65,16 +64,14 @@ function Editor({
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
   }, [errors]);
-  const [described, setDescribed] = useState<Described>();
+  const [kept] = useState(readDescribed);
   const districts = useDistricts();
+  const takesDescription = initial.status === "empty" && !saved && !draft;
+  const described = takesDescription ? kept : undefined;
   const entries = saved ?? draft ?? described?.reading?.draft;
-  // Only an empty search is described, so a reading never replaces a saved need.
-  const describeWith =
-    initial.status === "empty" && !saved && !draft && !described
-      ? reader
-      : undefined;
 
   function showSaved(needs: Needs) {
+    forgetDescribed();
     setErrors({});
     setFailure(undefined);
     setSaved(needs);
@@ -118,12 +115,14 @@ function Editor({
     );
   }
 
-  if (describeWith)
-    return <DescribeNeeds reader={describeWith} onDone={setDescribed} />;
-
   return (
     <form ref={form} onSubmit={save} noValidate className="space-y-4">
-      {described && !saved && <DescribedNotes {...described} />}
+      {described && <DescribedNotes {...described} />}
+      {takesDescription && !described && (
+        <TextLink href="/" layout="standalone">
+          Descríbelo con tus palabras
+        </TextLink>
+      )}
       {initial.status === "unreadable" && !saved && (
         <ErrorNotice>
           No pudimos leer lo guardado. Llénalo de nuevo.
@@ -159,14 +158,7 @@ function Editor({
   );
 }
 
-export function NeedsForm({
-  account,
-  reader,
-}: {
-  account?: AccountSearch;
-  /** Reads a description in the renter's words; without it there is only the form. */
-  reader?: Reader;
-}) {
+export function NeedsForm({ account }: { account?: AccountSearch }) {
   const stored = useSyncExternalStore(
     subscribeToNothing,
     readStoredText,
@@ -174,13 +166,14 @@ export function NeedsForm({
   );
   if (stored === undefined) return <p role="status">Cargando…</p>;
   const inBrowser = parseStoredNeeds(stored);
-  if (!account) return <Editor initial={inBrowser} reader={reader} />;
+  if (!account) return <Editor initial={inBrowser} />;
+  const onlyCopyUnreadable =
+    account.stored.status === "empty" && inBrowser.status === "unreadable";
   return (
     <Editor
-      initial={account.stored}
+      initial={onlyCopyUnreadable ? inBrowser : account.stored}
       draft={savedNeeds(inBrowser)}
       saveToAccount={account.save}
-      reader={reader}
     />
   );
 }

@@ -181,11 +181,11 @@ lines of 1.5 along every tile edge, `#0d3b31` at 35%. Over them, in this order a
    around its centre. It has a drawn shadow under it, turned with it: a rectangle of 108 by 106 at -3, 4 from
    the tile's corner, `#0b2b24` at 45%. It is the only shadow in the app, and the tile doesn't move.
 
-| Start page | Phone                                         | Desktop                                                        |
-| ---------- | --------------------------------------------- | -------------------------------------------------------------- |
-| Floor      | Full width, 336 tall, right under the header  | Right half, edge to edge, at least 560 tall                    |
-| Text       | Under the floor: 26 above, 20 at the sides    | Left half, centred vertically, 64 on the left, 56 on the right |
-| Order      | Title, 22, primary button, then the districts | The same; the districts are one row under both halves          |
+| Start page | Phone                                                                                                                                   | Desktop                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Floor      | Full width, 160 tall, right under the header                                                                                            | Right half, edge to edge, at least 560 tall                    |
+| Text       | Under the floor: 20 above, 20 at the sides                                                                                              | Left half, centred vertically, 64 on the left, 56 on the right |
+| Order      | Title, text box, AI notice, primary button, form link; with saved needs, primary button and the link to change them. Then the districts | The same; the districts are one row under both halves          |
 
 The districts are a `muted` 14 label and the names in 16, weight 600, 18 apart.
 

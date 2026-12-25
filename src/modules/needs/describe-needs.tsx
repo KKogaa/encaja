@@ -7,16 +7,14 @@ import { Button } from "@/components/button";
 import { Hint, Input, Label, Textarea } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
-import { useRef, useState, type FormEvent } from "react";
-import { type DescribeRequest, type ReadNeeds, type Reading } from "./reading";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Described } from "./described-storage";
+import type { DescribeRequest, Reading } from "./reading";
 
 export type Read = (request: DescribeRequest) => Promise<Reading>;
 
 /** How a description is read, and how long it may be. */
 export type Reader = { read: Read; maxTextLength: number };
-
-/** What the renter wrote and, when the model read it, what it understood. */
-export type Described = { text: string; reading?: ReadNeeds };
 
 type Turn =
   | { status: "writing" | "reading" | "failed" }
@@ -24,19 +22,27 @@ type Turn =
 
 export function DescribeNeeds({
   reader: { read, maxTextLength },
+  initialText = "",
   onDone,
 }: {
   reader: Reader;
+  initialText?: string;
   onDone: (described: Described) => void;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [answer, setAnswer] = useState("");
   const [turn, setTurn] = useState<Turn>({ status: "writing" });
   const question = turn.status === "asking" ? turn.question : undefined;
   const failed = turn.status === "failed";
   const reading = turn.status === "reading";
   // A reading that arrives after the renter left must not change their form.
-  const skipped = useRef(false);
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +50,7 @@ export function DescribeNeeds({
     setTurn({ status: "reading" });
     try {
       const result = await read({ text, followUp });
-      if (skipped.current) return;
+      if (left.current) return;
       if (result.status === "read") return onDone({ text, reading: result });
       setTurn(
         result.status === "question"
@@ -64,7 +70,7 @@ export function DescribeNeeds({
   }
 
   function skip() {
-    skipped.current = true;
+    left.current = true;
     onDone({ text });
   }
 
@@ -90,6 +96,7 @@ export function DescribeNeeds({
             {question}
           </span>
           <Input
+            autoFocus
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}
             maxLength={maxTextLength}

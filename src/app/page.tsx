@@ -1,19 +1,36 @@
-import { ButtonLink } from "@/components/button";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { StartFloor } from "@/components/start-floor";
 import { CoveredDistricts } from "@/modules/districts/covered-districts";
+import { describeNeedsAction } from "@/modules/needs/actions";
+import { getOwnNeeds } from "@/modules/needs/data";
+import { StartNeeds } from "@/modules/needs/start-needs";
+import { readingConfig } from "@/server/ai/reading-config";
+import { optionalUser } from "@/server/auth";
 
-export default function HomePage() {
+export default async function HomePage() {
+  await connection();
+  const user = await optionalUser();
+  const stored = user ? await getOwnNeeds(user.id) : undefined;
+  if (stored?.status === "unreadable") redirect("/necesidades");
+
   return (
     <main className="flex flex-1 flex-col">
       <div className="flex flex-col md:grid md:min-h-140 md:flex-1 md:grid-cols-2">
-        <div className="relative h-84 shrink-0 md:order-2 md:h-auto">
+        <div className="relative h-40 shrink-0 md:order-2 md:h-auto">
           <StartFloor className="absolute inset-0 size-full" />
         </div>
-        <div className="space-y-5.5 px-5 pt-6.5 md:self-center md:py-10 md:pr-14 md:pl-16">
+        <div className="space-y-4 px-5 pt-5 md:self-center md:py-10 md:pr-14 md:pl-16">
           <h1 className="text-[2.75rem] leading-none md:text-[clamp(3rem,7vw,4.5rem)]">
             Encuentra el depa que encaja contigo.
           </h1>
-          <ButtonLink href="/necesidades">Indica lo que necesitas</ButtonLink>
+          <StartNeeds
+            account={stored}
+            reader={{
+              read: describeNeedsAction,
+              maxTextLength: readingConfig().maxTextLength,
+            }}
+          />
         </div>
       </div>
       <section className="space-y-2 px-5 pt-4.5 pb-7 md:flex md:items-baseline md:gap-8 md:space-y-0 md:px-16 md:pt-7">
