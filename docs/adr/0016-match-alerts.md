@@ -50,5 +50,5 @@ A monthly limit, and ids only.
 - A renter has to open the app to see a digest.
 - A digest shows today's facts. A home that was withdrawn, or now breaks a must-have, is counted but not shown.
   Its credit isn't returned. One that no longer states a must-have stays, marked "Por confirmar".
-- Balcony, parking, pets and furnished are never stated in a listing yet. While one is a must-have, no alert
-  can arrive, and the screen says so.
+- Balcony, parking, pets and furnished are read from listings since #81. While one is a must-have, only homes
+  that state it can arrive.
