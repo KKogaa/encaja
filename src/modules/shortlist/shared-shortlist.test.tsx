@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { sharedHome } from "./shared-home";
@@ -13,6 +14,7 @@ const districts = [{ slug: "lince", name: "Lince" }];
 
 function facts(rent: number, other: Partial<Facts> = {}): Facts {
   return {
+    ...nothingStated,
     rent: { amount: rent, currency: "PEN" },
     maintenance: "included",
     areaM2: 60,

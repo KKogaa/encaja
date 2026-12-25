@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import type { AdjustReading, AdjustRequest } from "./adjust-request";
@@ -19,6 +20,7 @@ const adjuster = { read, maxTextLength: 600, stepShare: 0.1 };
 function home(amount: number, areaM2: number): Listing {
   return {
     facts: {
+      ...nothingStated,
       rent: { amount, currency: "PEN" },
       maintenance: "included",
       areaM2,

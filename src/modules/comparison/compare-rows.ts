@@ -84,7 +84,7 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
       .map((feature) => ({
         label: featureLabels[feature],
         need: feature,
-        fact: () => verdicts.unknown,
+        fact: (home: Match) => verdicts[outcomeOf(home, feature) ?? "unknown"],
       })),
   ];
 }

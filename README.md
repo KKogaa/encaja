@@ -30,8 +30,7 @@ The tests are unit tests and need no database.
 `pnpm eval` reports match quality on 30 invented requests and fails below the targets of
 [ADR 0006](docs/adr/0006-evaluation.md). It needs `pnpm db:up`, `pnpm db:deploy` and no key. The saved AI answers it
 replays are hand-written placeholders until someone records real ones, so it doesn't measure the model
-yet. CI doesn't run it. Today it fails on homes that break a balcony, parking, pets or furnished
-must-have, because the app doesn't read those from a listing.
+yet. CI doesn't run it.
 
 ## Documentation
 

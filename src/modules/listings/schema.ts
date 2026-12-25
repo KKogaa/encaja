@@ -16,6 +16,8 @@ function moneyOf(error: string) {
 const maintenanceError = "El mantenimiento debe ser un número mayor que 0.";
 const bedroomsError = "Los dormitorios van en número entero: 0 o más.";
 
+const yesNoOrNotStated = z.boolean().nullable().default(null);
+
 export const factsSchema = z.object({
   rent: moneyOf("El alquiler debe ser un número mayor que 0.").nullable(),
   maintenance: z
@@ -29,6 +31,10 @@ export const factsSchema = z.object({
     .nonnegative({ error: bedroomsError })
     .nullable(),
   district: z.string().min(1).max(60).nullable(),
+  balcony: yesNoOrNotStated,
+  parking: yesNoOrNotStated,
+  petsAllowed: yesNoOrNotStated,
+  furnished: yesNoOrNotStated,
 });
 
 export const sourceUrlSchema = z.url({ protocol: /^https?$/ }).max(2048);

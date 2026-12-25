@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { assessListings } from "@/modules/shortlist/rank-listings";
@@ -22,6 +23,7 @@ function digest(id: string, homes: number, hidden = 0): Digest {
   const listings = Array.from({ length: homes }, (_, index): SharedHome => ({
     id: `${id}/${index}`,
     facts: {
+      ...nothingStated,
       rent: { amount: 1000 + index, currency: "PEN" },
       maintenance: "included",
       areaM2: 60,
@@ -137,20 +139,21 @@ describe("OwnAlertsView", () => {
     expect(screen.getByText(new RegExp(text))).toBeDefined();
   });
 
-  it("names a must-have that no listing states", () => {
-    const stored: StoredNeeds = {
-      status: "saved",
-      needs: { ...needs, petsAllowed: { priority: "must" } },
-    };
-    show({ alerts: on, stored });
+  it.each(["balcony", "parking", "petsAllowed", "furnished"])(
+    "does not say that a must-have %s stops alerts",
+    (feature) => {
+      const stored: StoredNeeds = {
+        status: "saved",
+        needs: { ...needs, [feature]: { priority: "must" } },
+      };
+      show({ alerts: on, stored });
 
-    expect(
-      screen.getByText(/Los avisos no dicen esto: Mascotas/),
-    ).toBeDefined();
-    expect(
-      screen.getByRole("link", { name: "Cambiar mis necesidades" }),
-    ).toBeDefined();
-  });
+      expect(screen.queryByText(/Los avisos no dicen/)).toBeNull();
+      expect(
+        screen.queryByRole("link", { name: "Cambiar mis necesidades" }),
+      ).toBeNull();
+    },
+  );
 
   it("asks for a must-have when there is none", () => {
     const stored: StoredNeeds = {

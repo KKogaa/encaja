@@ -31,6 +31,10 @@ function atLeast(value: number | null, min?: number): Outcome {
   return outcomeOf(value >= min);
 }
 
+function ifStated(value: boolean | null): Outcome {
+  return value === null ? "unknown" : outcomeOf(value);
+}
+
 export function checkNeeds(
   needs: Needs,
   facts: Facts,
@@ -42,10 +46,10 @@ export function checkNeeds(
     districts: inDistricts(facts.district, needs.districts.slugs, findDistrict),
     bedrooms: atLeast(facts.bedrooms, needs.bedrooms?.min),
     areaM2: atLeast(facts.areaM2, needs.areaM2?.min),
-    balcony: "unknown",
-    parking: "unknown",
-    petsAllowed: "unknown",
-    furnished: "unknown",
+    balcony: ifStated(facts.balcony),
+    parking: ifStated(facts.parking),
+    petsAllowed: ifStated(facts.petsAllowed),
+    furnished: ifStated(facts.furnished),
   };
   return needKeySchema.options.flatMap((need) => {
     const stated = needs[need];

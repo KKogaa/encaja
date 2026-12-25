@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 import { correctFacts } from "./correct-facts";
 import { mergeListings } from "./duplicates";
@@ -53,7 +54,7 @@ async function replaceOwnListing(
     where: {
       id,
       ownerId,
-      facts: { equals: current.facts },
+      facts: { equals: row.facts as Prisma.InputJsonObject },
       providedByRenter: { equals: current.providedByRenter },
       sourceUrl: current.source.url,
     },

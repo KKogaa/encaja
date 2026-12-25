@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { compareHomes } from "./compare-homes";
@@ -17,6 +18,7 @@ const rate = { date: "2026-12-21", solesPerDollar: 3.481 };
 function home(facts: Partial<Facts> = {}, url: string | null = null): Listing {
   return {
     facts: {
+      ...nothingStated,
       rent: { amount: 2000, currency: "PEN" },
       maintenance: "included",
       areaM2: 60,
@@ -71,6 +73,23 @@ describe("Comparison", () => {
       ["Mantenimiento", "no indicado", "incluido"],
       ["Área", "no indicado", "60 m²"],
     ]);
+  });
+
+  it("says whether each home meets a feature I need", () => {
+    open([
+      home(),
+      home({ parking: false }),
+      home({ parking: true, balcony: true }),
+    ]);
+    compare();
+
+    const parking = rows().find(([label]) => label?.startsWith("Estac"));
+    expect(parking?.slice(1).toSorted()).toEqual([
+      "Cumple",
+      "No cumple",
+      "no indicado",
+    ]);
+    expect(rows().map(([label]) => label)).not.toContain("Balcón");
   });
 
   it("keeps rows where every home is the same behind ver iguales", () => {

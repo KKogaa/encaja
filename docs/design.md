@@ -28,7 +28,8 @@ How everything looks is in the [design system](design-system.md).
 ### Add a listing: built, `/avisos`
 
 - **Matters most:** one box to paste the text. Then the facts we read, with missing ones first. Saved
-  listings are one line each, below the box.
+  listings are one line each, below the box. Balcony, parking, pets and furnished read "Sí" or "No"; those
+  not stated share one "no indicado" line.
 - **By hand and corrections:** one form, in place of the paste box, for typing a listing (rent, currency and
   district are required) or correcting one before or after saving. Corrected facts are named as such.
 - **Likely duplicate:** same district and bedrooms, area and rent each within 5%. Before saving, ask "merge or
@@ -88,7 +89,7 @@ How everything looks is in the [design system](design-system.md).
 
 - **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
   alerts on, what one costs and the most they can spend in a month.
-- **What stops them comes first:** no credits, the month's limit, or a must-have that no listing states.
+- **What stops them comes first:** no credits, the month's limit, or no must-have at all.
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
 - **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
   count of unread alerts. Earlier alerts and homes after the fifth open on request.

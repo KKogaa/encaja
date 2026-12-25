@@ -1,4 +1,5 @@
 import type { Facts, Money } from "@/modules/listings/schema";
+import type { Feature } from "@/modules/needs/labels";
 
 /**
  * Invented listings; none is copied from a portal or describes a real home.
@@ -20,11 +21,23 @@ function listing(
     Facts["bedrooms"],
     Facts["district"],
   ],
+  features: Partial<Pick<Facts, Feature>> = {},
 ): TestListing {
   return {
     id,
     text,
-    facts: { rent, maintenance, areaM2, bedrooms, district },
+    facts: {
+      rent,
+      maintenance,
+      areaM2,
+      bedrooms,
+      district,
+      balcony: null,
+      parking: null,
+      petsAllowed: null,
+      furnished: null,
+      ...features,
+    },
   };
 }
 
@@ -33,6 +46,7 @@ export const listings: TestListing[] = [
     "L01",
     "Alquilo departamento en Lince, 2 dormitorios, 68 m2, con balcón. S/ 2,000 más S/ 200 de mantenimiento.",
     [pen(2000), pen(200), 68, 2, "Lince"],
+    { balcony: true },
   ),
   listing(
     "L02",
@@ -63,6 +77,7 @@ export const listings: TestListing[] = [
     "L07",
     "Alquiler en Jesús María: 2 dormitorios, 70 m2, S/ 2,300 incluido mantenimiento. Cochera incluida.",
     [pen(2300), "included", 70, 2, "Jesús María"],
+    { parking: true },
   ),
   listing(
     "L08",
@@ -78,6 +93,7 @@ export const listings: TestListing[] = [
     "L10",
     "Jesús María, 1 dormitorio, 45 m2, S/ 1,500. Se aceptan mascotas.",
     [pen(1500), null, 45, 1, "Jesús María"],
+    { petsAllowed: true },
   ),
   listing(
     "L11",
@@ -88,6 +104,7 @@ export const listings: TestListing[] = [
     "L12",
     "Departamento en Jesús María, 2 cuartos, 66 m2, S/ 2,000 más S/ 150 de mantenimiento. No se aceptan mascotas.",
     [pen(2000), pen(150), 66, 2, "Jesús María"],
+    { petsAllowed: false },
   ),
   listing(
     "L13",
@@ -103,11 +120,13 @@ export const listings: TestListing[] = [
     "L15",
     "Miraflores: 1 dormitorio amoblado, 48 m2, US$ 700, incluye mantenimiento.",
     [usd(700), "included", 48, 1, "Miraflores"],
+    { furnished: true },
   ),
   listing(
     "L16",
     "Alquilo en Miraflores departamento de 1 dormitorio, 50 m2, sin amoblar. S/ 2,200 más S/ 250 de mantenimiento.",
     [pen(2200), pen(250), 50, 1, "Miraflores"],
+    { furnished: false },
   ),
   listing(
     "L17",
@@ -153,11 +172,13 @@ export const listings: TestListing[] = [
     "L25",
     "San Isidro, 2 dormitorios, 78 m2, S/ 3,200 más S/ 380 de mantenimiento. No cuenta con cochera.",
     [pen(3200), pen(380), 78, 2, "San Isidro"],
+    { parking: false },
   ),
   listing(
     "L26",
     "Departamento interior en Lince, sin balcón. 2 dormitorios, 64 m2, S/ 1,900 más S/ 180 de mantenimiento.",
     [pen(1900), pen(180), 64, 2, "Lince"],
+    { balcony: false },
   ),
   listing(
     "L27",
@@ -233,6 +254,7 @@ export const listings: TestListing[] = [
     "L43",
     "Miraflores: 1 dormitorio amoblado, 40 m2, S/ 2,550 con mantenimiento incluido.",
     [pen(2550), "included", 40, 1, "Miraflores"],
+    { furnished: true },
   ),
   listing(
     "L44",
@@ -270,6 +292,7 @@ export const listings: TestListing[] = [
     "L50",
     "San Isidro, 2 dormitorios, 75 m2, con cochera. S/ 3,950 incluido mantenimiento.",
     [pen(3950), "included", 75, 2, "San Isidro"],
+    { parking: true },
   ),
   listing(
     "L51",
@@ -292,5 +315,20 @@ export const listings: TestListing[] = [
     "L54",
     "Jesús María, 1 dormitorio, 36 m2, S/ 1,580 incluido mantenimiento.",
     [pen(1580), "included", 36, 1, "Jesús María"],
+  ),
+  listing(
+    "L55",
+    "Miraflores, 1 dormitorio semiamoblado, 46 m2, S/ 2,350 incluido mantenimiento.",
+    [pen(2350), "included", 46, 1, "Miraflores"],
+  ),
+  listing(
+    "L56",
+    "Jesús María, 1 dormitorio, 42 m2, S/ 1,650 al mes. Mascotas: solo gatos.",
+    [pen(1650), null, 42, 1, "Jesús María"],
+  ),
+  listing(
+    "L57",
+    "San Isidro, 2 dormitorios, 74 m2, S/ 3,600 incluye mantenimiento. Cochera opcional por S/ 200.",
+    [pen(3600), "included", 74, 2, "San Isidro"],
   ),
 ];

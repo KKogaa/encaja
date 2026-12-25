@@ -5,9 +5,16 @@ export function pastedTextSchema(maxLength: number) {
   return z.string().trim().min(1).max(maxLength);
 }
 
+const { balcony, parking, petsAllowed, furnished, ...otherFacts } =
+  factsSchema.shape;
+
 export const answerSchema = z.object({
   offer: z.enum(["rental", "sale", "other"]),
-  ...factsSchema.shape,
+  ...otherFacts,
+  balcony: balcony.unwrap(),
+  parking: parking.unwrap(),
+  petsAllowed: petsAllowed.unwrap(),
+  furnished: furnished.unwrap(),
 });
 
 export type Answer = z.infer<typeof answerSchema>;
