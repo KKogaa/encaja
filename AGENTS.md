@@ -5,30 +5,30 @@ Spanish (Peru); code, docs, commits and issues in English.
 
 ## Commands
 
-| Task                            | Command                                        |
-| ------------------------------- | ---------------------------------------------- |
-| Install                         | `pnpm install`                                 |
-| Start / stop local Postgres     | `pnpm db:up` / `pnpm db:down`                  |
-| Apply migrations                | `pnpm db:deploy`                               |
-| Drop a worktree's databases     | `pnpm db:drop`                                 |
-| Create a migration              | `pnpm db:migrate --name <name>`                |
-| Run locally                     | `pnpm dev`                                     |
-| Format / lint / types           | `pnpm format` / `pnpm lint` / `pnpm typecheck` |
-| Unit tests, no database         | `pnpm test`                                    |
-| One test file                   | `pnpm vitest run <path>`                       |
-| Match quality (needs `db:up`)   | `pnpm eval`; paid: `pnpm eval:live`            |
-| Import a shared CSV             | `pnpm sources` (docs/shared-listings.md)       |
-| Refund a purchase               | `pnpm refunds` (docs/deploy.md)                |
-| Check for new matches           | `pnpm alerts` (docs/deploy.md)                 |
-| Build, then check the built app | `pnpm build && pnpm smoke`                     |
-| Screenshot a screen (by hand)   | `pnpm shots <path>...`                         |
+| Task                              | Command                                        |
+| --------------------------------- | ---------------------------------------------- |
+| Install                           | `pnpm install`                                 |
+| Apply migrations                  | `pnpm db:deploy`                               |
+| Create a migration                | `pnpm db:migrate --name <name>`                |
+| Run locally                       | `pnpm dev`                                     |
+| Format / lint / types             | `pnpm format` / `pnpm lint` / `pnpm typecheck` |
+| Unit tests, no database           | `pnpm test`                                    |
+| Credits under concurrent writes   | `pnpm test:money`                              |
+| One test file                     | `pnpm vitest run <path>`                       |
+| Match quality (`db:deploy` first) | `pnpm eval`; paid: `pnpm eval:live`            |
+| Import a shared CSV               | `pnpm sources` (docs/shared-listings.md)       |
+| Refund a purchase                 | `pnpm refunds` (docs/deploy.md)                |
+| Check for new matches             | `pnpm alerts` (docs/deploy.md)                 |
+| Build, then check the built app   | `pnpm build && pnpm smoke`                     |
+| Screenshot a screen (by hand)     | `pnpm shots <path>...`                         |
 
-First run, in the main checkout: `cp .env.example .env`. No accounts or keys are needed.
+First run: `pnpm install && pnpm db:deploy`. No `.env`, account or server is needed.
 
-Every checkout shares one Postgres server on port 5433. The main checkout uses the `encaja` database. A
-linked git worktree uses `encaja_dev_<folder>`, created by `pnpm db:deploy`. Don't copy the example env
-file into a worktree: a `DATABASE_URL` that is set wins over its own database. `pnpm db:drop` drops it,
-and `workmux remove` runs it. `pnpm db:down` stops the server for every checkout.
+Each checkout and worktree has its own database, the git-ignored file `data/encaja.db`. `TURSO_DATABASE_URL`
+names another one. To start again, delete the file with its `-wal` and `-shm` files and run `pnpm db:deploy`.
+
+The Postgres server on port 5433 is no longer used by this version, but older checkouts share it: don't run
+`pnpm db:down`. #89 removes it with `db:up`, `db:down` and `db:drop`.
 
 `pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
 
@@ -71,6 +71,8 @@ level.
   alone protects nothing. `/api/mcp` takes the owner from the assistant's key instead (ADR 0014).
 - Only `src/server/auth`, `src/proxy.ts` and `src/app/layout.tsx` import Clerk.
 - Get the database client with `getDb()` inside a function. The build runs without a database.
+- Every change to credits, purchases or refunds runs in `inWriteTransaction()` (ADR 0018). It can run its
+  callback more than once: use only its `db` inside, and no AI, payment or other network call.
 - Validate requests, AI output and external responses with Zod.
 - Migrations must work with the version already running: add first, remove in a later release. Never edit
   an applied migration.
@@ -83,6 +85,7 @@ level.
 ## Tests
 
 - Unit tests only (ADR 0017): `*.test.ts(x)` run in jsdom without a database. Don't write integration tests.
+  The one exception is `pnpm test:money` (ADR 0018).
   Fake the database (`tests/fake-db.ts`), terminal and network.
 - Test behaviour through the module's public function, route or rendered text.
 - No test calls a paid or external service.
@@ -91,7 +94,7 @@ level.
 
 | Service                  | Use                                                     | Decision                                         |
 | ------------------------ | ------------------------------------------------------- | ------------------------------------------------ |
-| Vercel, Neon             | Hosting (`iad1`), Postgres                              | ADR 0004, ADR 0002                               |
+| Vercel, Turso            | Hosting (`iad1`), libSQL database                       | ADR 0004, ADR 0018                               |
 | Clerk                    | Sign-in; optional locally                               | ADR 0003                                         |
 | Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006, 0017 |
 | Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                         |

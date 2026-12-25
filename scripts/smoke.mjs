@@ -57,7 +57,7 @@ try {
   const { districts } = await api.json();
   check(
     districts.length > 0,
-    "GET /api/districts returns districts from Postgres",
+    "GET /api/districts returns districts from the database",
   );
 } catch (error) {
   console.error(`FAILED  ${error.message}`);

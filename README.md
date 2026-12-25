@@ -7,18 +7,16 @@ The project is at an early stage: this version is the technical base, without th
 
 ## Run it
 
-You need Node.js 26, pnpm 9 and Docker.
+You need Node.js 26 and pnpm 9.
 
 ```bash
-cp .env.example .env
 pnpm install
-pnpm db:up
 pnpm db:deploy
 pnpm dev
 ```
 
-Open http://localhost:3000. No accounts or keys are needed. To try sign-in, add your own
-[Clerk development keys](docs/deploy.md#clerk-on-your-own-machine).
+Open http://localhost:3000. The database is a file, `data/encaja.db`. No accounts or keys are needed. To try
+sign-in, add your own [Clerk development keys](docs/deploy.md#clerk-on-your-own-machine).
 
 ## Test it
 
@@ -26,10 +24,11 @@ Open http://localhost:3000. No accounts or keys are needed. To try sign-in, add 
 pnpm test
 ```
 
-The tests are unit tests and need no database.
+The tests are unit tests and need no database. `pnpm test:money` checks that credits stay right when two
+processes write at once, on a temporary database file.
 
 `pnpm eval` reports match quality on 30 invented requests and fails below the targets of
-[ADR 0006](docs/adr/0006-evaluation.md). It needs `pnpm db:up`, `pnpm db:deploy` and no key. The saved AI answers it
+[ADR 0006](docs/adr/0006-evaluation.md). It needs `pnpm db:deploy` and no key. The saved AI answers it
 replays are hand-written placeholders until someone records real ones, so it doesn't measure the model
 yet. CI doesn't run it.
 

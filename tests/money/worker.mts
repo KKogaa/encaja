@@ -1,0 +1,71 @@
+import { setTimeout as pause } from "node:timers/promises";
+import { deliverResult, getBalance } from "@/modules/credits/data";
+import { applyNotice } from "@/modules/purchases/data";
+import { approveRefund } from "@/modules/purchases/refunds";
+import type { PaymentProvider } from "@/server/payments/provider";
+
+export type Action = keyof typeof actions;
+export type Order = {
+  action: Action;
+  startAt: number;
+  calls: number;
+  target: Target;
+};
+export type Answer = { result: unknown } | { error: string };
+
+type Target = { ownerId: string; purchaseId: string; tag: string };
+
+const provider: PaymentProvider = {
+  startPurchase: async () => ({ checkoutUrl: "", providerReference: "" }),
+  confirmNotice: async () => {
+    throw new Error("No case confirms a notice");
+  },
+  refund: async () => {},
+};
+
+const spend = (ownerId: string, request: string) =>
+  deliverResult(
+    ownerId,
+    { kind: "comparison", request, pay: true },
+    async () => request,
+  );
+
+const actions = {
+  readBalance: ({ ownerId }: Target) => getBalance(ownerId),
+  spend: ({ ownerId, tag }: Target, call: number) =>
+    spend(ownerId, `${tag}-${call}`),
+  repeatRequest: ({ ownerId }: Target) => spend(ownerId, "same"),
+  repeatNotice: ({ purchaseId }: Target) =>
+    applyNotice({ noticeId: purchaseId, purchaseId, status: "paid" }),
+  sendNotice: ({ purchaseId, tag }: Target, call: number) =>
+    applyNotice({
+      noticeId: `${purchaseId}-${tag}-${call}`,
+      purchaseId,
+      status: "paid",
+    }),
+  sendRefundNotice: ({ purchaseId, tag }: Target, call: number) =>
+    applyNotice({
+      noticeId: `${purchaseId}-${tag}-${call}`,
+      purchaseId,
+      status: "refunded",
+    }),
+  refundOrSpend: ({ ownerId, purchaseId, tag }: Target, call: number) =>
+    call % 2
+      ? approveRefund(purchaseId, provider)
+      : spend(ownerId, `${tag}-${call}`),
+};
+
+function toAnswer(settled: PromiseSettledResult<unknown>): Answer {
+  return settled.status === "fulfilled"
+    ? { result: settled.value }
+    : { error: String(settled.reason) };
+}
+
+process.on("message", async ({ action, startAt, calls, target }: Order) => {
+  await pause(Math.max(0, startAt - Date.now()));
+  const settled = await Promise.allSettled(
+    Array.from({ length: calls }, (_, call) => actions[action](target, call)),
+  );
+  process.send?.(settled.map(toAnswer));
+});
+process.send?.("ready");

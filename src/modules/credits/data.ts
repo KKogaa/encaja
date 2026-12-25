@@ -7,7 +7,6 @@ import { creditsConfig } from "./config";
 import { coverage } from "./coverage";
 import {
   balanceOf,
-  lockAccount,
   reservedCredits,
   spentByAssistantToday,
   type Db,
@@ -44,16 +43,6 @@ export type Delivery<Result> =
 type Start = { status: "ready"; reservationId?: string } | { status: Refusal };
 
 const startingKey = "starting";
-
-async function withAccountLock<Result>(
-  ownerId: string,
-  change: (db: Db) => Promise<Result>,
-): Promise<Result> {
-  return inWriteTransaction(async (db) => {
-    await lockAccount(db, ownerId);
-    return change(db);
-  });
-}
 
 async function grantStartingCredits(ownerId: string): Promise<void> {
   const key = startingKey;
@@ -116,7 +105,7 @@ async function start(
   request: ResultRequest,
   spender: Spender,
 ): Promise<Start> {
-  return withAccountLock(ownerId, async (db) => {
+  return inWriteTransaction(async (db) => {
     await db.creditReservation.deleteMany({
       where: { ownerId, expiresAt: { lte: new Date() } },
     });
@@ -176,7 +165,7 @@ async function settle<Result>(
   result: Result,
   call: LimitedCall<Result> | undefined,
 ): Promise<Delivery<Result>> {
-  return withAccountLock(ownerId, async (db) => {
+  return inWriteTransaction(async (db) => {
     if (reservationId)
       await db.creditReservation.deleteMany({
         where: { id: reservationId, ownerId },

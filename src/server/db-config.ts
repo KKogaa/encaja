@@ -1,11 +1,12 @@
 import "server-only";
 import { z } from "zod";
+import { busyWaitMs } from "@/lib/database-url";
 
 const environment = z.object({
   DATABASE_TRANSACTION_TIMEOUT_MS: z.coerce
     .number()
     .int()
-    .positive()
+    .gt(busyWaitMs)
     .catch(10_000),
 });
 

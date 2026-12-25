@@ -8,7 +8,7 @@ import type {
   PaymentStatus,
 } from "@/server/payments/provider";
 import { inWriteTransaction } from "@/server/write-transaction";
-import { lockPurchase, type LockedPurchase } from "./lock-purchase";
+import { findPurchase, type FoundPurchase } from "./find-purchase";
 import { closeRefund } from "./refunds";
 import type { Pack, PaymentState, Purchase, RefundState } from "./schema";
 
@@ -65,7 +65,7 @@ export async function startPurchase(
 
 async function closePayment(
   db: Prisma.TransactionClient,
-  purchase: LockedPurchase,
+  purchase: FoundPurchase,
   status: PaymentStatus,
 ): Promise<void> {
   const next = afterPayment[purchase.status][status];
@@ -84,7 +84,7 @@ export async function applyNotice({
   status,
 }: Notice): Promise<void> {
   await inWriteTransaction(async (db) => {
-    const purchase = await lockPurchase(db, purchaseId);
+    const purchase = await findPurchase(db, purchaseId);
     if (!purchase) {
       console.warn("A payment notice has no purchase", purchaseId);
       return;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import {
-  lockUnspentCredits,
+  hasUnspentCredits,
   removeRefundedCredits,
 } from "@/modules/credits/ledger";
 import { getDb } from "@/server/db";
@@ -11,7 +11,7 @@ import {
   type RefundResult,
 } from "@/server/payments/provider";
 import { inWriteTransaction } from "@/server/write-transaction";
-import { lockPurchase, type LockedPurchase } from "./lock-purchase";
+import { findPurchase, type FoundPurchase } from "./find-purchase";
 import type { RefundState } from "./schema";
 
 export type RefundRefusal =
@@ -31,14 +31,14 @@ const afterRefund: Record<RefundState, Record<RefundResult, RefundState>> = {
 
 async function openRefund(purchaseId: string): Promise<Opened> {
   return inWriteTransaction(async (db) => {
-    const purchase = await lockPurchase(db, purchaseId);
+    const purchase = await findPurchase(db, purchaseId);
     if (!purchase) return { status: "not_found" };
     const { status, providerReference, refund } = purchase;
     if (status !== "paid" || !providerReference) return { status: "not_paid" };
     if (refund?.status === "completed") return { status: "already_refunded" };
     if (refund?.status === "pending")
       return { status: "open", providerReference };
-    if (!(await lockUnspentCredits(db, purchase))) return { status: "spent" };
+    if (!(await hasUnspentCredits(db, purchase))) return { status: "spent" };
     await db.refund.upsert({
       where: { purchaseId },
       create: { purchaseId },
@@ -73,7 +73,7 @@ export async function approveRefund(
 
 export async function closeRefund(
   db: Prisma.TransactionClient,
-  purchase: LockedPurchase,
+  purchase: FoundPurchase,
   result: RefundResult,
 ): Promise<void> {
   const { id, refund } = purchase;
