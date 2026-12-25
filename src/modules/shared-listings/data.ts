@@ -1,6 +1,7 @@
 import "server-only";
 import { factsSchema } from "@/modules/listings/schema";
 import { getDb } from "@/server/db";
+import { inWriteTransaction } from "@/server/write-transaction";
 import {
   todayInLima,
   type ImportedListing,
@@ -16,19 +17,23 @@ function activeSource() {
 }
 
 export async function recordSource({
+  id,
   grantedOn,
   expiresOn,
   ...source
 }: SourceRecord): Promise<"recorded" | "exists"> {
-  const { count } = await getDb().listingSource.createMany({
-    data: {
-      ...source,
-      grantedOn: new Date(grantedOn),
-      expiresOn: expiresOn && new Date(expiresOn),
-    },
-    skipDuplicates: true,
+  return inWriteTransaction(async (db) => {
+    if (await db.listingSource.findUnique({ where: { id } })) return "exists";
+    await db.listingSource.create({
+      data: {
+        ...source,
+        id,
+        grantedOn: new Date(grantedOn),
+        expiresOn: expiresOn && new Date(expiresOn),
+      },
+    });
+    return "recorded";
   });
-  return count ? "recorded" : "exists";
 }
 
 export async function getPermission(

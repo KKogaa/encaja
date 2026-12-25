@@ -3,10 +3,14 @@ import { getDb } from "@/server/db";
 import { fetchPublishedRate } from "./bcrp";
 import type { ExchangeRate } from "./schema";
 
-async function storeRate({ date, solesPerDollar }: ExchangeRate) {
-  await getDb().exchangeRate.createMany({
-    data: [{ date: new Date(date), solesPerDollar }],
-    skipDuplicates: true,
+async function storeRate({ solesPerDollar, ...published }: ExchangeRate) {
+  const { exchangeRate } = getDb();
+  const date = new Date(published.date);
+  if (await exchangeRate.findUnique({ where: { date } })) return;
+  await exchangeRate.upsert({
+    where: { date },
+    create: { date, solesPerDollar },
+    update: { solesPerDollar },
   });
 }
 
