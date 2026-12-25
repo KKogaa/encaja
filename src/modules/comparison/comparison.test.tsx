@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { compareHomes } from "./compare-homes";
-import { Comparison, type Account } from "./comparison";
+import { Comparison, ComparisonSkeleton, type Account } from "./comparison";
 
 const needs: Needs = {
   budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
@@ -110,6 +110,43 @@ describe("Comparison", () => {
     expect(
       screen.getByRole("link", { name: "Ver aviso original" }),
     ).toHaveProperty("href", url);
+  });
+
+  it("puts a tile over each home's district", () => {
+    open([home(), home()]);
+    compare();
+
+    for (const header of screen.getAllByRole("columnheader"))
+      expect(header.querySelector("svg[aria-hidden]")).toBeTruthy();
+  });
+
+  it("breaks (incompleto) with a soft hyphen when 4 homes share the width", () => {
+    open(Array.from({ length: 4 }, () => home({ maintenance: null })));
+    compare();
+
+    expect(screen.getAllByText("(incom\u00adpleto)")).toHaveLength(4);
+  });
+
+  it("keeps an amount on the same line as its currency", () => {
+    open([
+      home(),
+      home({ rent: { amount: 2400, currency: "PEN" }, maintenance: null }),
+    ]);
+    compare();
+
+    const rent = screen.getByRole("rowheader", { name: "Alquiler" });
+    const amounts = rent
+      .closest("tbody")!
+      .querySelectorAll("td > span:first-child");
+    expect(amounts).toHaveLength(2);
+    for (const amount of amounts)
+      expect(amount.className).toContain("whitespace-nowrap");
+  });
+
+  it("announces loading with shapes while the route loads", () => {
+    render(<ComparisonSkeleton />);
+
+    expect(screen.getByRole("status").textContent).toBe("Cargando…");
   });
 
   it("shows the original price of a converted cost and the rate", () => {
