@@ -1,5 +1,8 @@
 import type { Currency } from "@/modules/needs/schema";
+import type { Feature } from "@/modules/needs/labels";
 import { factsSchema, type Facts, type Money } from "./schema";
+
+type YesNo = "" | "yes" | "no";
 
 export type FormValues = {
   rent: string;
@@ -9,7 +12,7 @@ export type FormValues = {
   areaM2: string;
   bedrooms: string;
   district: string;
-};
+} & Record<Feature, YesNo>;
 
 export type Problem = { problem: string; field?: keyof Facts };
 
@@ -28,6 +31,15 @@ function toMoney(text: string, currency: "" | Currency) {
   return amount === null ? null : { amount, currency: currency || null };
 }
 
+function toBoolean(choice: YesNo): boolean | null {
+  return choice ? choice === "yes" : null;
+}
+
+function toYesNo(stated: boolean | null = null): YesNo {
+  if (stated === null) return "";
+  return stated ? "yes" : "no";
+}
+
 export function parseFormValues(
   values: FormValues,
 ): { facts: Facts } | Problem {
@@ -40,6 +52,10 @@ export function parseFormValues(
     areaM2: toNumberOrNaN(values.areaM2),
     bedrooms: toNumberOrNaN(values.bedrooms),
     district: values.district || null,
+    balcony: toBoolean(values.balcony),
+    parking: toBoolean(values.parking),
+    petsAllowed: toBoolean(values.petsAllowed),
+    furnished: toBoolean(values.furnished),
   });
   if (parsed.success) return { facts: parsed.data };
   const [issue] = parsed.error.issues;
@@ -65,5 +81,9 @@ export function formValues(facts?: Facts): FormValues {
     areaM2: facts?.areaM2?.toString() ?? "",
     bedrooms: facts?.bedrooms?.toString() ?? "",
     district: facts?.district ?? "",
+    balcony: toYesNo(facts?.balcony),
+    parking: toYesNo(facts?.parking),
+    petsAllowed: toYesNo(facts?.petsAllowed),
+    furnished: toYesNo(facts?.furnished),
   };
 }

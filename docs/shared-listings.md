@@ -30,9 +30,9 @@ pnpm sources import demo-agency /path/to/file.csv
 Comma-separated, UTF-8, with this first row. Only `codigo` is required; an empty cell means not stated.
 
 ```csv
-codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito
-A-1,https://agencia.example/a-1,2500,PEN,incluido,,70.5,2,Lince
-A-2,,900,USD,300,PEN,,0,Jesús María
+codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito,balcon,estacionamiento,mascotas,amoblado
+A-1,https://agencia.example/a-1,2500,PEN,incluido,,70.5,2,Lince,si,,no,
+A-2,,900,USD,300,PEN,,0,Jesús María,,,,
 ```
 
 - `codigo`: the owner's own code, unique in the file. Importing it again updates that listing. A listing the
@@ -41,6 +41,7 @@ A-2,,900,USD,300,PEN,,0,Jesús María
 - Numbers have no thousands separator (`2500`, not `2,500` or `2.500`).
 - `moneda` and `moneda_mantenimiento`: `PEN` or `USD`.
 - `mantenimiento`: a number or `incluido`.
+- `balcon`, `estacionamiento`, `mascotas` and `amoblado`: `si` or `no`. A file without these columns still works.
 
 Valid rows are loaded and each invalid row is listed with its number; the command then exits with code 1.
 Other columns are ignored and named in the output. No photos are stored.

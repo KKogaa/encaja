@@ -20,6 +20,10 @@ export const columns = [
   "area_m2",
   "dormitorios",
   "distrito",
+  "balcon",
+  "estacionamiento",
+  "mascotas",
+  "amoblado",
 ] as const;
 
 type Column = (typeof columns)[number];
@@ -44,6 +48,14 @@ function currency(column: Column) {
     .pipe(
       z.enum(currencySchema.options, { error: `${column}: usa PEN o USD.` }),
     );
+}
+
+function yesOrNo(column: Column) {
+  return z
+    .string()
+    .toLowerCase()
+    .pipe(z.enum(["si", "no"], { error: `${column}: escribe si o no.` }))
+    .transform((cell) => cell === "si");
 }
 
 function withoutContacts(text: string): boolean {
@@ -99,6 +111,10 @@ const rowSchema = z.object({
       .max(60, { error: "distrito: es demasiado largo." })
       .transform(redactContacts),
   ),
+  balcon: optional(yesOrNo("balcon")),
+  estacionamiento: optional(yesOrNo("estacionamiento")),
+  mascotas: optional(yesOrNo("mascotas")),
+  amoblado: optional(yesOrNo("amoblado")),
 });
 
 type Cells = z.infer<typeof rowSchema>;
@@ -117,6 +133,10 @@ function toFacts(cells: Cells, officialName: (name: string) => string) {
     areaM2: cells.area_m2,
     bedrooms: cells.dormitorios,
     district: cells.distrito && officialName(cells.distrito),
+    balcony: cells.balcon,
+    parking: cells.estacionamiento,
+    petsAllowed: cells.mascotas,
+    furnished: cells.amoblado,
   });
 }
 

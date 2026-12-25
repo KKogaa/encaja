@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { nothingStated } from "./correct-facts";
 import { duplicatePosition, mergeListings } from "./duplicates";
 import type { Facts, Listing } from "./schema";
 
 const facts: Facts = {
+  ...nothingStated,
   rent: { amount: 2000, currency: "PEN" },
   maintenance: null,
   areaM2: 60,
@@ -27,6 +29,7 @@ describe("duplicatePosition", () => {
     ["the same facts", {}],
     ["a rent 5% higher", { rent: soles(2100) }],
     ["an area 5% higher", { areaM2: 63 }],
+    ["other features", { balcony: true, petsAllowed: false }],
   ])("flags %s, in both orders", (_, change) => {
     expect(duplicatePosition([listing()], listing(change))).toBe(0);
     expect(duplicatePosition([listing(change)], listing())).toBe(0);
@@ -106,6 +109,17 @@ describe("mergeListings", () => {
 
     expect(merged.facts.maintenance).toBeNull();
     expect(merged.providedByRenter).toEqual(["maintenance"]);
+  });
+
+  it("fills a feature it lacked and keeps a stated no", () => {
+    const saved = listing({ petsAllowed: false });
+    const added = listing({ petsAllowed: true, parking: true });
+
+    expect(mergeListings(saved, added).facts).toMatchObject({
+      petsAllowed: false,
+      parking: true,
+      balcony: null,
+    });
   });
 
   it("prefers what the renter provided over what was read", () => {

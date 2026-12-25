@@ -22,11 +22,15 @@ export function inventedFields(
     .map(([key]) => key);
 }
 
-const factOfNeed: Partial<Record<NeedKey, (facts: Facts) => unknown>> = {
+const factOfNeed: Record<NeedKey, (facts: Facts) => unknown> = {
   budget: (facts) => facts.rent?.currency,
   districts: (facts) => facts.district,
   bedrooms: (facts) => facts.bedrooms,
   areaM2: (facts) => facts.areaM2,
+  balcony: (facts) => facts.balcony,
+  parking: (facts) => facts.parking,
+  petsAllowed: (facts) => facts.petsAllowed,
+  furnished: (facts) => facts.furnished,
 };
 
 export function unsupportedClaims(
@@ -36,7 +40,7 @@ export function unsupportedClaims(
 ): NeedKey[] {
   return claims
     .filter(({ need }) => {
-      const fact = factOfNeed[need]?.(stated);
+      const fact = factOfNeed[need](stated);
       return !needs[need] || fact === null || fact === undefined;
     })
     .map(({ need }) => need);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { rankListings } from "./rank-listings";
@@ -25,6 +26,7 @@ function dollars(amount: number) {
 function home(facts: Partial<Facts> = {}): Listing {
   return {
     facts: {
+      ...nothingStated,
       rent: soles(2000),
       maintenance: "included",
       areaM2: 60,
@@ -98,6 +100,26 @@ describe("filtering", () => {
       districts: "met",
     });
   });
+});
+
+describe("a must-have the listing answers", () => {
+  it.each(["balcony", "parking", "petsAllowed", "furnished"] as const)(
+    "leaves out a home that says no to %s and counts it",
+    (feature) => {
+      const wish = { [feature]: { priority: "must" as const } };
+      const no = home({ [feature]: false });
+
+      expect(outcomes({ [feature]: true }, wish)).toMatchObject({
+        [feature]: "met",
+      });
+      expect(rents([no, home({ rent: soles(1500) })], wish)).toEqual([1500]);
+      expect(run([no, no], wish).result).toMatchObject({
+        status: "nothing_fits",
+        need: feature,
+        excluded: 2,
+      });
+    },
+  );
 });
 
 describe("unknown must-haves", () => {

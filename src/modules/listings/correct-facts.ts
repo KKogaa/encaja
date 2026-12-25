@@ -1,11 +1,15 @@
 import { factKeySchema, type Facts, type Listing } from "./schema";
 
-const nothingStated: Facts = {
+export const nothingStated: Facts = {
   rent: null,
   maintenance: null,
   areaM2: null,
   bedrooms: null,
   district: null,
+  balcony: null,
+  parking: null,
+  petsAllowed: null,
+  furnished: null,
 };
 
 export function correctFacts(listing: Listing, facts: Facts): Listing {

@@ -224,6 +224,7 @@ without underline. Footer in `muted` 14, with the source link always visible.
 - Checkbox: the browser's own, 20 wide, in `primary` (`accent-color`), in a row at least 48 tall that is all
   tappable.
 - Yes or no: two secondary buttons side by side with `aria-pressed`. The chosen one is filled.
+- Yes, no or not stated, in a form: a select with an empty option, "Sí" and "No", two per row.
 - The button may sit beside a one-line field, as in "Ajustar".
 
 ### Card, list and facts
@@ -232,6 +233,8 @@ without underline. Footer in `muted` 14, with the source link always visible.
 - Rows in a card are separated by a `line`. A list of listings, purchases or alerts is one card with rows.
 - A fact is its label on the left and its value on the right in weight 600. A missing one reads "no indicado"
   in italic `muted`.
+- Yes or no facts that are missing share one row: their names on the left, one "no indicado" on the right. The
+  names wrap; the value doesn't.
 - Districts and similar short lists are plain text in a row, not pills.
 
 ### Needs, saved

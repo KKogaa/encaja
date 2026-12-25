@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { LoadingHomes } from "./loading-homes";
@@ -18,6 +19,7 @@ const explain = vi.fn<(explanations: Explanation[]) => Promise<Importance[]>>();
 function home(facts: Partial<Facts> = {}): Listing {
   return {
     facts: {
+      ...nothingStated,
       rent: { amount: 2000, currency: "PEN" },
       maintenance: "included",
       areaM2: 60,
@@ -307,7 +309,7 @@ describe("Shortlist", () => {
         "Costo al mes: S/ 1,800",
         "Costo al mes: S/ 2,000",
       ]);
-      expect(screen.queryByText(/Balcón/)).toBeNull();
+      expect(screen.queryByText(/Tiene balcón/)).toBeNull();
     });
 
     it("still shows the ranking, facts and reasons when explaining fails", async () => {
@@ -323,7 +325,13 @@ describe("Shortlist", () => {
       fireEvent.click(details.getByText("Ver más datos"));
       expect(
         details.getAllByRole("term").map(({ textContent }) => textContent),
-      ).toEqual(["Alquiler", "Mantenimiento", "Área", "Dormitorios"]);
+      ).toEqual([
+        "Alquiler",
+        "Mantenimiento",
+        "Área",
+        "Dormitorios",
+        "Balcón, estacionamiento, mascotas, amoblado",
+      ]);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
 import type { Facts } from "@/modules/listings/schema";
+import type { Feature } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import type {
@@ -50,6 +51,18 @@ function districtText({ needs, facts }: Subject, met: boolean): string | null {
     : "Está fuera de los distritos que pediste";
 }
 
+const featureTexts: Record<Feature, { yes: string; no: string }> = {
+  balcony: { yes: "Tiene balcón", no: "No tiene balcón" },
+  parking: { yes: "Tiene estacionamiento", no: "No tiene estacionamiento" },
+  petsAllowed: { yes: "Acepta mascotas", no: "No acepta mascotas" },
+  furnished: { yes: "Está amoblado", no: "No está amoblado" },
+};
+
+function featureText({ facts }: Subject, feature: Feature): string | null {
+  if (facts[feature] === null) return null;
+  return featureTexts[feature][facts[feature] ? "yes" : "no"];
+}
+
 function factText({ need, outcome }: Check, subject: Subject): string | null {
   switch (need) {
     case "budget":
@@ -61,7 +74,7 @@ function factText({ need, outcome }: Check, subject: Subject): string | null {
     case "areaM2":
       return areaText(subject);
     default:
-      return null;
+      return featureText(subject, need);
   }
 }
 

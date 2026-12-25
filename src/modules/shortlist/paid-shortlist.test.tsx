@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Credits } from "@/modules/credits/schema";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { SavedListing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import type { AdjustReading } from "./adjust-request";
@@ -22,6 +23,7 @@ function home(amount: number): SavedListing {
   return {
     id: `home-${amount}`,
     facts: {
+      ...nothingStated,
       rent: { amount, currency: "PEN" },
       maintenance: "included",
       areaM2: 60,

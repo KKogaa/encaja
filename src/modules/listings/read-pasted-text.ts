@@ -23,6 +23,7 @@ Report only what the text states; use null for everything else. Never estimate o
 - areaM2 is the home's area. Prefer the roofed area when there are several.
 - "cuartos", "habitaciones" and "dormitorios" are bedrooms. A studio ("monoambiente") has 0. Do not count a service room.
 - district is the official name of a Lima district (for example "Jesús María"), only when the text names it.
+- balcony, parking ("cochera", "estacionamiento"), petsAllowed ("mascotas") and furnished ("amoblado") are true only when the text clearly says yes and false only when it clearly says no. A condition, an option, an extra cost or a partial answer is null: "solo gatos", "mascotas previa consulta", "cochera opcional por S/ 200", "semiamoblado".
 - If the text mentions several homes, read only the main one.`;
 
 function reject(reason: Rejection): PastedReading {
@@ -50,10 +51,13 @@ export async function readPastedText(input: unknown): Promise<PastedReading> {
   });
   if (!answer) return { status: "failed" };
   const { offer, ...facts } = answer;
+  const { rent, maintenance, areaM2, bedrooms, district } = facts;
   if (offer === "sale") return reject("sale");
   if (offer === "other") return reject("not_a_rental");
-  if (Object.values(facts).every((fact) => fact === null))
-    return reject("no_facts");
+  const describesHome = [rent, maintenance, areaM2, bedrooms, district].some(
+    (fact) => fact !== null,
+  );
+  if (!describesHome) return reject("no_facts");
   return {
     status: "read",
     listing: {
