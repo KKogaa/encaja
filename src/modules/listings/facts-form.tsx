@@ -21,6 +21,8 @@ import {
 } from "./form-values";
 import type { Facts } from "./schema";
 
+export const actionsClass = "flex flex-col gap-2 md:flex-row md:items-center";
+
 const currencies = currencySchema.options.map((currency) => (
   <option key={currency} value={currency}>
     {currencyLabels[currency]}
@@ -153,7 +155,7 @@ export function FactsForm({
       {problem
         ? !problem.field && <ErrorNotice>{problem.problem}</ErrorNotice>
         : message}
-      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+      <div className={actionsClass}>
         <Button type="submit" disabled={saving}>
           {saving ? "Guardando…" : submitLabel}
         </Button>

@@ -1,5 +1,5 @@
 import { Hint } from "@/components/field";
-import { summaryClass } from "@/components/link";
+import { disclosureClass } from "@/components/link";
 import { waitClass } from "@/components/notice";
 import { Tile } from "@/components/tile";
 import type { ReactNode } from "react";
@@ -11,7 +11,6 @@ import { matchRows, otherRows } from "./match-rows";
 import type { Claim, Match, MonthlyCost } from "./schema";
 
 const hiddenWhenOpen = "group-has-[details[data-why][open]]:hidden";
-const disclosureClass = `${summaryClass} block w-fit list-none [&::-webkit-details-marker]:hidden`;
 const diamond =
   "relative pl-5.5 before:absolute before:top-[0.42em] before:left-0.75 before:size-2.25 before:rotate-45";
 

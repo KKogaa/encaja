@@ -6,6 +6,8 @@ export const linkClass =
 
 export const summaryClass = `${linkClass} cursor-pointer py-3`;
 
+export const disclosureClass = `${summaryClass} block w-fit list-none [&::-webkit-details-marker]:hidden`;
+
 const layouts = {
   inline: "py-3.5",
   standalone: "inline-flex min-h-11 items-center",
