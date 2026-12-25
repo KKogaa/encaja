@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { ButtonLink } from "@/components/button";
 import { TextLink } from "@/components/link";
 import { DescribeNeeds, type Reader } from "./describe-needs";
@@ -10,9 +10,8 @@ import {
   storeDescribed,
   type Described,
 } from "./described-storage";
-import { parseStoredNeeds, readStoredText, type StoredNeeds } from "./storage";
-
-const subscribeToNothing = () => () => {};
+import { parseStoredNeeds, type StoredNeeds } from "./storage";
+import { useStoredText } from "./use-stored-text";
 
 function DescribeBoxPlaceholder() {
   return (
@@ -43,11 +42,7 @@ export function StartNeeds({
   reader: Reader;
 }) {
   const router = useRouter();
-  const stored = useSyncExternalStore(
-    subscribeToNothing,
-    readStoredText,
-    () => undefined,
-  );
+  const stored = useStoredText();
   const inAccount = account?.status === "saved";
   const inBrowser =
     stored === undefined ? undefined : parseStoredNeeds(stored).status;

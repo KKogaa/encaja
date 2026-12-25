@@ -4,13 +4,7 @@ import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ErrorNotice } from "@/components/notice";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-} from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useDistricts } from "@/modules/districts/use-districts";
 import { DescribedNotes } from "./described-notes";
 import { forgetDescribed, readDescribed } from "./described-storage";
@@ -28,12 +22,10 @@ import type { Needs } from "./schema";
 import {
   forgetStoredNeeds,
   parseStoredNeeds,
-  readStoredText,
   storeNeeds,
   type StoredNeeds,
 } from "./storage";
-
-const subscribeToNothing = () => () => {};
+import { useStoredText } from "./use-stored-text";
 
 /** A signed-in renter's search, kept in their account instead of the browser. */
 export type AccountSearch = {
@@ -159,11 +151,7 @@ function Editor({
 }
 
 export function NeedsForm({ account }: { account?: AccountSearch }) {
-  const stored = useSyncExternalStore(
-    subscribeToNothing,
-    readStoredText,
-    () => undefined,
-  );
+  const stored = useStoredText();
   if (stored === undefined) return <p role="status">Cargando…</p>;
   const inBrowser = parseStoredNeeds(stored);
   if (!account) return <Editor initial={inBrowser} />;
