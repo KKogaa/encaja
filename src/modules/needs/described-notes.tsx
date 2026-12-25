@@ -1,5 +1,5 @@
 import { WaitNotice } from "@/components/notice";
-import type { Described } from "./describe-needs";
+import type { Described } from "./described-storage";
 
 export function DescribedNotes({ text, reading }: Described) {
   if (!text.trim()) return null;

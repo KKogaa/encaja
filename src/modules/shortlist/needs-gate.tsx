@@ -14,7 +14,7 @@ export function NeedsMissing({ status }: { status: StoredNeeds["status"] }) {
       ) : (
         <ErrorNotice>No pudimos leer tus necesidades.</ErrorNotice>
       )}
-      <NextStep href="/necesidades" label="Indicar lo que necesito" />
+      <NextStep href="/" label="Indicar lo que necesito" />
     </div>
   );
 }

@@ -1,15 +1,50 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Read } from "./describe-needs";
+import type { Needs } from "./schema";
 import { NeedsForm } from "./needs-form";
+import { StartNeeds } from "./start-needs";
+import type { StoredNeeds } from "./storage";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const text = "2 cuartos en Lince, máximo 2500, ojalá con balcón";
 
-function open(read: Read) {
-  render(<NeedsForm reader={{ read, maxTextLength: 600 }} />);
+function start(account?: StoredNeeds) {
+  return render(
+    <StartNeeds account={account} reader={{ read, maxTextLength: 600 }} />,
+  );
+}
+
+function open() {
+  const view = start();
   type("Cuéntalo con tus palabras", text);
   click("Continuar");
+  return view;
 }
+
+async function arrive(view: ReturnType<typeof start>) {
+  await waitFor(() => expect(router.push).toHaveBeenCalledWith("/necesidades"));
+  view.unmount();
+  return render(<NeedsForm />);
+}
+
+const link = (name: string) =>
+  screen.getByRole("link", { name }).getAttribute("href");
+
+const needs: Needs = {
+  budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
 
 function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -32,6 +67,9 @@ describe("describing needs in one's own words", () => {
     vi.restoreAllMocks();
     read.mockReset();
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    router.push.mockReset();
+    router.replace.mockReset();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -52,9 +90,14 @@ describe("describing needs in one's own words", () => {
       uncovered: ["Barranco"],
       ignored: [],
     });
-    open(read);
+    const page = await arrive(open());
     await screen.findByLabelText("Lince");
 
+    page.unmount();
+    render(<NeedsForm />);
+    await screen.findByLabelText("Lince");
+    expect(window.localStorage.length).toBe(0);
+    expect(screen.getByText(text)).toBeDefined();
     expect(screen.getByText("Aún no cubrimos: Barranco.")).toBeDefined();
     type("Presupuesto máximo", "2600");
     click("Guardar");
@@ -65,13 +108,15 @@ describe("describing needs in one's own words", () => {
       "Dormitorios: 2 o más",
     ]);
     expect(listed("Deseable")).toEqual(["Balcón"]);
+    expect(screen.queryByText(text)).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it("asks the clarifying question and sends the answer", async () => {
     read
       .mockResolvedValueOnce({ status: "question", question: "¿Qué precio?" })
       .mockResolvedValueOnce({ status: "failed" });
-    open(read);
+    open();
 
     await screen.findByLabelText("¿Qué precio?");
     expect(screen.getByRole("alert").textContent).toBe("¿Qué precio?");
@@ -86,23 +131,17 @@ describe("describing needs in one's own words", () => {
   });
 
   it("ignores a reading that arrives after the renter left", async () => {
-    let arrive: (reading: Awaited<ReturnType<Read>>) => void = () => {};
-    read.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
-    open(read);
+    let answer: (reading: Awaited<ReturnType<Read>>) => void = () => {};
+    read.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const view = open();
 
     click("Llenar el formulario");
-    await screen.findByLabelText("Lince");
     await act(async () =>
-      arrive({
-        status: "read",
-        draft: {
-          budget: { maxMonthly: 900, currency: "USD", priority: "must" },
-        },
-        uncovered: [],
-        ignored: [],
-      }),
+      answer({ status: "read", draft: needs, uncovered: [], ignored: [] }),
     );
+    await arrive(view);
 
+    expect(router.push).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Revisa y guarda.")).toBeNull();
     expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
       "value",
@@ -116,13 +155,114 @@ describe("describing needs in one's own words", () => {
   ])("keeps the text and offers the form when it %s", async (_, answer) => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     read.mockImplementation(answer);
-    open(read);
+    const view = open();
 
     await screen.findByRole("alert");
     expect(screen.getByRole("textbox")).toHaveProperty("value", text);
     click("Llenar el formulario");
+    await arrive(view);
 
     expect(await screen.findByLabelText("Lince")).toBeDefined();
     expect(screen.getByText(text)).toBeDefined();
+  });
+
+  it("keeps the text in the box when the renter goes back", async () => {
+    read.mockResolvedValue({
+      status: "read",
+      draft: needs,
+      uncovered: [],
+      ignored: [],
+    });
+    const page = await arrive(open());
+    page.unmount();
+
+    start();
+
+    expect(screen.getByRole("textbox")).toHaveProperty("value", text);
+  });
+
+  it("never replaces saved needs with a kept reading", async () => {
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    window.sessionStorage.setItem(
+      "encaja:described:v1",
+      JSON.stringify({
+        text,
+        reading: {
+          status: "read",
+          draft: { bedrooms: { min: 3, priority: "must" } },
+          uncovered: [],
+          ignored: [],
+        },
+      }),
+    );
+
+    render(<NeedsForm />);
+    await screen.findByText("Lince");
+
+    expect(listed("Obligatorio")).toEqual(["Hasta S/ 2,500 al mes", "Lince"]);
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("links the form to the first page when nothing was described", async () => {
+    render(<NeedsForm />);
+    await screen.findByLabelText("Lince");
+
+    expect(link("Descríbelo con tus palabras")).toBe("/");
+    expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
+  });
+});
+
+describe("the first page with saved needs", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    router.replace.mockReset();
+  });
+
+  const saveInBrowser = (value: string) =>
+    window.localStorage.setItem("encaja:needs:v1", value);
+
+  it.each([
+    ["this browser", undefined, JSON.stringify(needs), "/opciones"],
+    ["the account", { status: "saved", needs }, null, "/opciones"],
+    [
+      "this browser but not yet the account",
+      { status: "empty" },
+      JSON.stringify(needs),
+      "/necesidades",
+    ],
+  ] as const)("offers the options for needs in %s", (_, account, kept, to) => {
+    if (kept) saveInBrowser(kept);
+
+    start(account);
+
+    expect(link("Ver mis opciones")).toBe(to);
+    expect(link("Cambiar lo que necesito")).toBe("/necesidades");
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("never sends the box from the server", () => {
+    const html = renderToString(
+      <StartNeeds reader={{ read, maxTextLength: 600 }} />,
+    );
+
+    expect(html).toContain("Cargando…");
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("goes to the form for needs that cannot be read, keeping them", async () => {
+    saveInBrowser("{");
+
+    const view = start();
+
+    expect(router.replace).toHaveBeenCalledWith("/necesidades");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    view.unmount();
+    render(
+      <NeedsForm account={{ stored: { status: "empty" }, save: vi.fn() }} />,
+    );
+    expect(screen.getByRole("alert").textContent).toBe(
+      "No pudimos leer lo guardado. Llénalo de nuevo.",
+    );
+    expect(window.localStorage.getItem("encaja:needs:v1")).toBe("{");
   });
 });
