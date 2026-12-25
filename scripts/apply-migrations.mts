@@ -1,8 +1,28 @@
+import { setTimeout as pause } from "node:timers/promises";
 import type { Client } from "@libsql/client";
 
 export type Migration = { name: string; sql: string };
 
 type MigrationClient = Pick<Client, "execute" | "migrate">;
+
+const walRepeats = 5;
+const walPauseMs = 50;
+
+export async function turnOnWal(
+  client: Pick<Client, "execute">,
+  repeatsLeft = walRepeats,
+): Promise<void> {
+  try {
+    await client.execute("PRAGMA journal_mode=WAL");
+    return;
+  } catch (error) {
+    const isBusy =
+      error instanceof Error && error.message.includes("SQLITE_BUSY");
+    if (!repeatsLeft || !isBusy) throw error;
+  }
+  await pause(walPauseMs);
+  return turnOnWal(client, repeatsLeft - 1);
+}
 
 const isOnlyComments = (statement: string) =>
   statement.split("\n").every((line) => /^\s*(--.*)?$/.test(line));

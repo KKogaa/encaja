@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { createClient } from "@libsql/client";
 import { databaseConfig } from "../src/lib/database-url.ts";
-import { applyMigrations } from "./apply-migrations.mts";
+import { applyMigrations, turnOnWal } from "./apply-migrations.mts";
 
 const root = join(import.meta.dirname, "..");
 const folder = join(root, "prisma", "migrations");
@@ -28,7 +28,7 @@ const migrations = readdirSync(folder, { withFileTypes: true })
 
 const client = createClient(config);
 try {
-  if (isFile) await client.execute("PRAGMA journal_mode=WAL");
+  if (isFile) await turnOnWal(client);
   const applied = await applyMigrations(client, migrations);
   console.log(
     applied.length

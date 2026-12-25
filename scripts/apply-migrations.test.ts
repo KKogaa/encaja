@@ -1,6 +1,10 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it } from "vitest";
-import { applyMigrations, splitStatements } from "./apply-migrations.mts";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  applyMigrations,
+  splitStatements,
+  turnOnWal,
+} from "./apply-migrations.mts";
 
 type Client = Parameters<typeof applyMigrations>[0];
 type Statements = Parameters<Client["migrate"]>[0];
@@ -69,6 +73,32 @@ describe("applyMigrations", () => {
       "no such table",
     );
     expect(recorded).toEqual([]);
+  });
+});
+
+describe("turnOnWal", () => {
+  it("tries again while another run holds the file", async () => {
+    const execute = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("SQLITE_BUSY: database is locked"))
+      .mockResolvedValue({ rows: [] });
+
+    await turnOnWal({ execute });
+
+    expect(execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops when the file stays busy", async () => {
+    const execute = vi.fn().mockRejectedValue(new Error("SQLITE_BUSY"));
+
+    await expect(turnOnWal({ execute })).rejects.toThrow("SQLITE_BUSY");
+  });
+
+  it("doesn't repeat another error", async () => {
+    const execute = vi.fn().mockRejectedValue(new Error("SQLITE_CANTOPEN"));
+
+    await expect(turnOnWal({ execute })).rejects.toThrow("SQLITE_CANTOPEN");
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 });
 
