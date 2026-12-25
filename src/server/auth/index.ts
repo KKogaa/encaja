@@ -1,4 +1,5 @@
 import "server-only";
+import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { isClerkConfigured } from "./config";
 
@@ -29,18 +30,32 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
+// A session outlives its deleted user for about a minute.
+function isUserGone(error: unknown): boolean {
+  return isClerkAPIResponseError(error) && error.status === 404;
+}
+
 export async function hasVerifiedEmail(id: string): Promise<boolean> {
   if (!isClerkConfigured()) return true;
   const client = await clerkClient();
-  const { emailAddresses } = await client.users.getUser(id);
-  return emailAddresses.some(
-    ({ verification }) => verification?.status === "verified",
-  );
+  try {
+    const { emailAddresses } = await client.users.getUser(id);
+    return emailAddresses.some(
+      ({ verification }) => verification?.status === "verified",
+    );
+  } catch (error) {
+    if (isUserGone(error)) return false;
+    throw error;
+  }
 }
 
 /** Removes the sign-in account. Without Clerk there is none to remove. */
 export async function deleteSignInAccount(id: string): Promise<void> {
   if (!isClerkConfigured()) return;
   const client = await clerkClient();
-  await client.users.deleteUser(id);
+  try {
+    await client.users.deleteUser(id);
+  } catch (error) {
+    if (!isUserGone(error)) throw error;
+  }
 }

@@ -25,7 +25,7 @@ import {
   RefundInProcess,
 } from "@/modules/purchases/own-purchases";
 import { optionalUser } from "@/server/auth";
-import { isClerkConfigured } from "@/server/auth/config";
+import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Tu cuenta · encaja" };
 
@@ -72,11 +72,7 @@ export default async function AccountPage() {
           <DeleteAccount deleteAccount={deleteAccountAction} />
         </>
       ) : (
-        <p>
-          {isClerkConfigured()
-            ? "Ingresa para ver tu cuenta."
-            : "Las cuentas aún no están disponibles."}
-        </p>
+        <SignedOut invitation="Ingresa para ver tu cuenta." />
       )}
     </Page>
   );

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { findOwnPurchase } from "@/modules/purchases/data";
 import { PurchaseDetails } from "@/modules/purchases/purchase-details";
 import { optionalUser } from "@/server/auth";
+import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Tu compra · encaja" };
 
@@ -24,7 +25,7 @@ export default async function PurchasePage({
       {user ? (
         <OwnPurchase ownerId={user.id} id={id} />
       ) : (
-        <p>Ingresa para ver tu compra.</p>
+        <SignedOut invitation="Ingresa para ver tu compra." />
       )}
     </Page>
   );

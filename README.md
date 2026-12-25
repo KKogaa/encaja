@@ -17,7 +17,8 @@ pnpm db:deploy
 pnpm dev
 ```
 
-Open http://localhost:3000. No accounts or keys are needed.
+Open http://localhost:3000. No accounts or keys are needed. To try sign-in, add your own
+[Clerk development keys](docs/deploy.md#clerk-on-your-own-machine).
 
 ## Test it
 

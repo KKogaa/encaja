@@ -102,6 +102,8 @@ How everything looks is in the [design system](design-system.md).
 ### Account: built, `/cuenta`
 
 - **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
+- **Signed out:** one sentence and "Ingresar", and you stay on the page after signing in. The same on alerts,
+  buying credits and a purchase. When accounts are off, only a sentence saying so.
 - **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
   once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
   replaces nothing.

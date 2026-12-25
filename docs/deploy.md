@@ -37,15 +37,42 @@ retention of preview deployments in the Vercel project settings.
 
 Without these keys, private features deny access and public pages work.
 
-1. In [Clerk](https://dashboard.clerk.com), create an application named `encaja` with email and Google.
+1. Create the application and set it up as in [on your own machine](#clerk-on-your-own-machine), steps
+   1 to 4.
 2. In Vercel, add `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` for Production and Preview.
    Add both before redeploying: with only one, the build fails on purpose.
-3. In the Clerk application, turn off the setting that lets users delete their own account. Accounts are
-   deleted on `/cuenta`, which removes our rows too; deleting one in Clerk alone leaves them behind.
-4. Redeploy.
+3. Redeploy.
+
+Never delete a user by hand in the Clerk dashboard: only `/cuenta` removes their rows too. Deleted in
+Clerk alone, the rows stay behind and an assistant key of theirs keeps working.
 
 A verified account receives `CREDITS_STARTING` credits once (optional, 3). Changing it doesn't affect
 accounts that already received theirs.
+
+#### Clerk on your own machine
+
+Not needed to run the app: without keys `pnpm dev` works with no accounts. Use a **development** instance
+only, never production keys.
+
+1. In [Clerk](https://dashboard.clerk.com), create an application named `encaja`. A new application comes
+   with a development instance.
+2. Under **User & authentication**, turn on email with **Email verification code**. Test emails need the
+   code; Clerk sends them no links. Password sign-in may stay on too.
+3. Under **SSO connections**, add **Google** for sign-up and sign-in. Development uses Clerk's shared Google
+   credentials.
+4. Under **User & authentication > User model**, turn **Allow users to delete their accounts** off.
+   Accounts are deleted on `/cuenta`, which removes our rows too.
+5. Copy both keys from **API keys** into `.env`, as `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and
+   `CLERK_SECRET_KEY`. Set both or neither: with only one, the app fails on purpose. With both set,
+   `AUTH_DEV_USER_ID` is ignored.
+6. Restart `pnpm dev`, press **Ingresar** and sign up with a
+   [test email](https://clerk.com/docs/guides/development/testing/test-emails-and-phones), such as
+   `name+clerk_test@example.com`, and the code `424242`. No email is sent. If the application requires a
+   password, the window also asks for one.
+
+In the main checkout, `.env` is the file you copied from the example. In a worktree, create a `.env` there
+with the two Clerk keys only: never add `DATABASE_URL`, which would replace the worktree's own database.
+Keys never go in an issue, a pull request, a chat or the repo.
 
 ### 4. Anthropic
 
@@ -121,7 +148,8 @@ code, not the database, so every migration has to work with the previous version
 ## Before real users
 
 - A domain, connected to Vercel.
-- A Clerk production instance on that domain, with our own Google OAuth credentials.
+- A Clerk production instance on that domain, with our own Google OAuth credentials and **Allow users to
+  delete their accounts** off.
 - Preview databases that don't copy user data. By default a preview starts as a copy of production.
 
 ## Before selling or promoting

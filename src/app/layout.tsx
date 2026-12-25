@@ -1,16 +1,12 @@
 import { esMX } from "@clerk/localizations";
-import {
-  ClerkProvider,
-  Show,
-  SignInButton,
-  SignOutButton,
-} from "@clerk/nextjs";
+import { ClerkProvider, Show, SignOutButton } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Figtree, Gabarito } from "next/font/google";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { isClerkConfigured } from "@/server/auth/config";
+import { SignIn } from "@/server/auth/sign-in-button";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -58,9 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ClerkProvider localization={esMX} appearance={signInAppearance}>
             <SiteHeader>
               <Show when="signed-out">
-                <SignInButton mode="modal">
-                  <button type="button">Ingresar</button>
-                </SignInButton>
+                <SignIn inHeader />
               </Show>
               <Show when="signed-in">
                 {accountLink}

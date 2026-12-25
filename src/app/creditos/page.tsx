@@ -10,6 +10,7 @@ import { listOwnPurchases } from "@/modules/purchases/data";
 import { UnfinishedPurchase } from "@/modules/purchases/own-purchases";
 import type { Pack } from "@/modules/purchases/schema";
 import { optionalUser } from "@/server/auth";
+import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Comprar créditos · encaja" };
 
@@ -36,7 +37,9 @@ export default async function CreditsPage() {
     <Page>
       <PageTitle>Comprar créditos</PageTitle>
       {!pack && <p>Aún no se pueden comprar créditos.</p>}
-      {pack && !user && <p>Ingresa para comprar créditos.</p>}
+      {pack && !user && (
+        <SignedOut invitation="Ingresa para comprar créditos." />
+      )}
       {pack && user && <Checkout ownerId={user.id} pack={pack} />}
     </Page>
   );
