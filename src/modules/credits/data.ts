@@ -2,6 +2,7 @@ import "server-only";
 import { packOnSale } from "@/modules/purchases/config";
 import { hasVerifiedEmail } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { inWriteTransaction } from "@/server/write-transaction";
 import { creditsConfig } from "./config";
 import { coverage } from "./coverage";
 import {
@@ -48,21 +49,23 @@ async function withAccountLock<Result>(
   ownerId: string,
   change: (db: Db) => Promise<Result>,
 ): Promise<Result> {
-  return getDb().$transaction(async (db) => {
+  return inWriteTransaction(async (db) => {
     await lockAccount(db, ownerId);
     return change(db);
   });
 }
 
 async function grantStartingCredits(ownerId: string): Promise<void> {
-  const db = getDb();
   const key = startingKey;
-  const granted = await db.creditEntry.count({ where: { ownerId, key } });
+  const granted = await getDb().creditEntry.count({ where: { ownerId, key } });
   if (granted || !(await hasVerifiedEmail(ownerId))) return;
-  await db.creditEntry.createMany({
-    data: [{ ownerId, key, amount: creditsConfig().starting }],
-    skipDuplicates: true,
-  });
+  await inWriteTransaction((db) =>
+    db.creditEntry.upsert({
+      where: { ownerId_key: { ownerId, key } },
+      create: { ownerId, key, amount: creditsConfig().starting },
+      update: {},
+    }),
+  );
 }
 
 function paidResults(db: Db, ownerId: string, kind: ResultKind) {
@@ -131,7 +134,9 @@ async function start(
 
 async function release(ownerId: string, id: string | undefined) {
   if (id)
-    await getDb().creditReservation.deleteMany({ where: { id, ownerId } });
+    await inWriteTransaction((db) =>
+      db.creditReservation.deleteMany({ where: { id, ownerId } }),
+    );
 }
 
 async function charge(
@@ -143,9 +148,10 @@ async function charge(
   const { kind, request: text } = request;
   const { entryId } = await coverageOf(db, ownerId, request);
   if (entryId) {
-    await db.creditResult.createMany({
-      data: [{ ownerId, kind, request: text, entryId }],
-      skipDuplicates: true,
+    await db.creditResult.upsert({
+      where: { ownerId_kind_request: { ownerId, kind, request: text } },
+      create: { ownerId, kind, request: text, entryId },
+      update: {},
     });
     return undefined;
   }
@@ -215,9 +221,11 @@ export async function addPurchasedCredits(
   purchase: { id: string; ownerId: string; credits: number },
 ): Promise<void> {
   const { id, ownerId, credits } = purchase;
-  await db.creditEntry.createMany({
-    data: [{ ownerId, key: `purchase:${id}`, amount: credits }],
-    skipDuplicates: true,
+  const key = `purchase:${id}`;
+  await db.creditEntry.upsert({
+    where: { ownerId_key: { ownerId, key } },
+    create: { ownerId, key, amount: credits },
+    update: {},
   });
 }
 

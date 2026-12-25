@@ -95,6 +95,18 @@ describe("refunds", () => {
     expect(await getBalance("renter")).toBe(13);
   });
 
+  it("call the provider while no transaction is open", async () => {
+    const id = await buy();
+    const open: boolean[] = [];
+    const refund = async () => {
+      open.push(fake.hasOpenTransaction());
+      throw new RefundRefusedError("too old");
+    };
+
+    expect(await approveRefund(id, { ...provider, refund })).toBe("failed");
+    expect(open).toEqual([false]);
+  });
+
   it("return only credits that nobody spent", async () => {
     const id = await buy();
     for (const request of ["a", "b", "c", "d"]) await spend(request);

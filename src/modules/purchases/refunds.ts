@@ -10,6 +10,7 @@ import {
   type PaymentProvider,
   type RefundResult,
 } from "@/server/payments/provider";
+import { inWriteTransaction } from "@/server/write-transaction";
 import { lockPurchase, type LockedPurchase } from "./lock-purchase";
 import type { RefundState } from "./schema";
 
@@ -29,7 +30,7 @@ const afterRefund: Record<RefundState, Record<RefundResult, RefundState>> = {
 };
 
 async function openRefund(purchaseId: string): Promise<Opened> {
-  return getDb().$transaction(async (db) => {
+  return inWriteTransaction(async (db) => {
     const purchase = await lockPurchase(db, purchaseId);
     if (!purchase) return { status: "not_found" };
     const { status, providerReference, refund } = purchase;
@@ -60,10 +61,12 @@ export async function approveRefund(
   } catch (error) {
     console.error("The refund cannot be requested", purchaseId, error);
     if (!(error instanceof RefundRefusedError)) return "unconfirmed";
-    await getDb().refund.updateMany({
-      where: { purchaseId, status: "pending" },
-      data: { status: "failed" },
-    });
+    await inWriteTransaction((db) =>
+      db.refund.updateMany({
+        where: { purchaseId, status: "pending" },
+        data: { status: "failed" },
+      }),
+    );
     return "failed";
   }
 }

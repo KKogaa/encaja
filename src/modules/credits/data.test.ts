@@ -27,6 +27,28 @@ describe("starting credits", () => {
     expect(await getBalance("renter")).toBe(3);
   });
 
+  it("are granted once to simultaneous requests", async () => {
+    const balances = await Promise.all([
+      getBalance("renter"),
+      getBalance("renter"),
+    ]);
+
+    expect(balances).toEqual([3, 3]);
+    expect(fake.rows("creditEntry")).toHaveLength(1);
+  });
+
+  it("check the email while no transaction is open", async () => {
+    const open: boolean[] = [];
+    verified.mockImplementation(async () => {
+      open.push(fake.hasOpenTransaction());
+      return true;
+    });
+
+    await getBalance("renter");
+
+    expect(open).toEqual([false]);
+  });
+
   it("wait until the email is verified", async () => {
     verified.mockResolvedValue(false);
 
@@ -41,6 +63,25 @@ describe("spending", () => {
     await spend("a");
 
     expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("makes the result while no transaction is open", async () => {
+    const delivery = await spend("a", async () =>
+      String(fake.hasOpenTransaction()),
+    );
+
+    expect(delivery).toEqual({ status: "delivered", result: "false" });
+  });
+
+  it("records a repeated free refinement once", async () => {
+    for (const request of ["a", "b", "b"])
+      await spend(request, undefined, "shortlist");
+
+    expect(await getBalance("renter")).toBe(2);
+    expect(fake.rows("creditResult")).toMatchObject([
+      { request: "a" },
+      { request: "b" },
+    ]);
   });
 
   it("charges nothing without agreement to pay", async () => {
