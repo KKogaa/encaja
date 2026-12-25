@@ -1,6 +1,6 @@
 # 0002. Neon Postgres with Prisma
 
-- **Status:** accepted
+- **Status:** superseded by 0018
 - **Date:** 2026-12-22
 - **Deciders:** Andrés
 
