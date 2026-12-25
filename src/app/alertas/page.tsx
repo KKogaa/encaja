@@ -12,7 +12,7 @@ import { OwnAlertsView } from "@/modules/alerts/own-alerts";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { packOnSale } from "@/modules/purchases/config";
 import { optionalUser } from "@/server/auth";
-import { isClerkConfigured } from "@/server/auth/config";
+import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Tus alertas · encaja" };
 
@@ -33,11 +33,7 @@ export default async function AlertsPage() {
           turnOff={turnOffAlertsAction}
         />
       ) : (
-        <p>
-          {isClerkConfigured()
-            ? "Ingresa para recibir alertas."
-            : "Las cuentas aún no están disponibles."}
-        </p>
+        <SignedOut invitation="Ingresa para recibir alertas." />
       )}
     </Page>
   );

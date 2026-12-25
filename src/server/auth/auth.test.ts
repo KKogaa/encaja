@@ -1,8 +1,23 @@
+import { ClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { requireUser, UnauthenticatedError } from ".";
+import {
+  deleteSignInAccount,
+  hasVerifiedEmail,
+  requireUser,
+  UnauthenticatedError,
+} from ".";
 
-const { clerkAuth } = vi.hoisted(() => ({ clerkAuth: vi.fn() }));
-vi.mock("@clerk/nextjs/server", () => ({ auth: clerkAuth }));
+const { clerkAuth, users } = vi.hoisted(() => ({
+  clerkAuth: vi.fn(),
+  users: { getUser: vi.fn(), deleteUser: vi.fn() },
+}));
+vi.mock("@clerk/nextjs/server", () => ({
+  auth: clerkAuth,
+  clerkClient: async () => ({ users }),
+}));
+
+const apiError = (status: number) =>
+  new ClerkAPIResponseError("Clerk error", { data: [], status });
 
 function setKeys(publishableKey: string, secretKey: string) {
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", publishableKey);
@@ -51,4 +66,31 @@ describe("requireUser", () => {
     setKeys("publishable", "");
     await expect(requireUser()).rejects.toThrow("Set both");
   });
+});
+
+describe("a user Clerk no longer has", () => {
+  beforeEach(() => {
+    setKeys("publishable", "secret");
+    users.getUser.mockReset().mockRejectedValue(apiError(404));
+    users.deleteUser.mockReset().mockRejectedValue(apiError(404));
+  });
+
+  it("counts as already deleted", async () => {
+    await expect(deleteSignInAccount("user_1")).resolves.toBeUndefined();
+  });
+
+  it("has no verified email", async () => {
+    await expect(hasVerifiedEmail("user_1")).resolves.toBe(false);
+  });
+
+  it.each([new Error("network"), apiError(500), apiError(403)])(
+    "is not assumed on any other error",
+    async (error) => {
+      users.getUser.mockRejectedValue(error);
+      users.deleteUser.mockRejectedValue(error);
+
+      await expect(deleteSignInAccount("user_1")).rejects.toBe(error);
+      await expect(hasVerifiedEmail("user_1")).rejects.toBe(error);
+    },
+  );
 });
