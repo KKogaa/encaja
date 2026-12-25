@@ -33,6 +33,9 @@ Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. The Free plan allows 10 da
 preview's branch lives until Vercel deletes that deployment (after 30 days by default), so shorten the
 retention of preview deployments in the Vercel project settings.
 
+Writes to the credit and purchase tables run one at a time. Optional: `DATABASE_TRANSACTION_TIMEOUT_MS`
+(10000) limits how long each one waits to start, and then how long it may run.
+
 ### 3. Clerk
 
 Without these keys, private features deny access and public pages work.
