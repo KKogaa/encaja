@@ -1,6 +1,7 @@
 import "server-only";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "@/generated/prisma/client";
+import { databaseConfig } from "@/lib/database-url";
 import { dbConfig } from "./db-config";
 
 const globalForPrisma = globalThis as typeof globalThis & {
@@ -9,11 +10,9 @@ const globalForPrisma = globalThis as typeof globalThis & {
 
 export function getDb(): PrismaClient {
   if (!globalForPrisma.prisma) {
-    const connectionString = process.env.DATABASE_URL;
-    if (!connectionString) throw new Error("DATABASE_URL is not set");
     const { transactionTimeoutMs } = dbConfig();
     globalForPrisma.prisma = new PrismaClient({
-      adapter: new PrismaPg({ connectionString }),
+      adapter: new PrismaLibSql(databaseConfig(process.env, process.cwd())),
       transactionOptions: {
         maxWait: transactionTimeoutMs,
         timeout: transactionTimeoutMs,

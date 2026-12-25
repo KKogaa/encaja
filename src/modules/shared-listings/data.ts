@@ -72,18 +72,21 @@ export async function saveSharedListings(
   sourceId: string,
   listings: ImportedListing[],
 ): Promise<void> {
-  const db = getDb();
   const importedAt = new Date();
-  await db.$transaction(
-    listings.map(({ code, facts, url }) => {
-      const stated = { facts, sourceUrl: url, importedAt };
-      return db.sharedListing.upsert({
-        where: { sourceId_code: { sourceId, code } },
-        create: { sourceId, code, ...stated },
-        update: stated,
-      });
-    }),
-  );
+  const codes = listings.map(({ code }) => code);
+  const data = listings.map(({ code, facts, url }) => ({
+    sourceId,
+    code,
+    facts,
+    sourceUrl: url,
+    importedAt,
+  }));
+  await inWriteTransaction(async (db) => {
+    await db.sharedListing.deleteMany({
+      where: { sourceId, code: { in: codes } },
+    });
+    await db.sharedListing.createMany({ data });
+  });
 }
 
 export async function getActiveSharedListings(

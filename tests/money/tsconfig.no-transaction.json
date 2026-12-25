@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/server/write-transaction": ["./no-transaction.ts"],
+      "@/*": ["../../src/*"],
+      "server-only": ["../../scripts/server-only.ts"]
+    }
+  }
+}

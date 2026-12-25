@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
 }
 
 model District {
@@ -25,10 +25,10 @@ model Search {
 }
 
 model Listing {
-  id         String   @id @default(cuid())
-  ownerId    String
+  id               String   @id @default(cuid())
+  ownerId          String
   facts            Json
-  providedByRenter String[] @default([])
+  providedByRenter Json
   source           String
   permission       String
   sourceUrl        String?
@@ -55,12 +55,12 @@ model ListingSource {
   id             String          @id
   name           String
   evidence       String
-  grantedOn      DateTime        @db.Date
+  grantedOn      DateTime
   allowPhotos    Boolean         @default(false)
   allowPaidUse   Boolean         @default(false)
   allowAssistant Boolean         @default(false)
   createdAt      DateTime        @default(now())
-  expiresOn      DateTime?       @db.Date
+  expiresOn      DateTime?
   withdrawnAt    DateTime?
   listings       SharedListing[]
 
@@ -185,7 +185,7 @@ model AssistantResult {
   operationId String?
   request     String
   answer      String
-  homeIds     String[]
+  homeIds     Json
   createdAt   DateTime @default(now())
 
   @@unique([ownerId, operationId])
@@ -222,8 +222,8 @@ model AlertedHome {
 }
 
 model ExchangeRate {
-  date           DateTime @id @db.Date
-  solesPerDollar Decimal  @db.Decimal(8, 4)
+  date           DateTime @id
+  solesPerDollar Decimal
 
   @@map("exchange_rates")
 }

@@ -5,10 +5,6 @@ import { resultPrice } from "./schema";
 
 export type Db = Prisma.TransactionClient;
 
-export async function lockAccount(db: Db, ownerId: string): Promise<void> {
-  await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${ownerId}, 0))`;
-}
-
 async function ledgerTotal(db: Db, ownerId: string): Promise<number> {
   const { _sum } = await db.creditEntry.aggregate({
     where: { ownerId },
@@ -56,11 +52,10 @@ export async function spentByAssistantToday(
   return -(_sum.amount ?? 0);
 }
 
-export async function lockUnspentCredits(
+export async function hasUnspentCredits(
   db: Db,
   { ownerId, credits }: { ownerId: string; credits: number },
 ): Promise<boolean> {
-  await lockAccount(db, ownerId);
   const balance = await balanceOf(db, ownerId);
   return balance - (await reservedCredits(db, ownerId)) >= credits;
 }
@@ -70,7 +65,6 @@ export async function removeRefundedCredits(
   purchase: { id: string; ownerId: string; credits: number },
 ): Promise<void> {
   const { id, ownerId, credits } = purchase;
-  await lockAccount(db, ownerId);
   const key = `refund:${id}`;
   const amount = -Math.min(credits, await balanceOf(db, ownerId));
   await db.creditEntry.upsert({

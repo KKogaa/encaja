@@ -6,7 +6,9 @@
 - only the tests of the change: `pnpm vitest run <path>`
 
 Unit tests only, no database (ADR 0017). CI runs everything; don't run the whole `pnpm test` locally.
-Running the app or `pnpm eval` needs `pnpm db:up` and `pnpm db:deploy` once in the worktree.
+A change to credits, purchases, refunds or `src/server/write-transaction.ts` also needs `pnpm test:money`, the
+one exception (ADR 0018). Running the app or `pnpm eval` needs `pnpm db:deploy` once in the worktree: it
+makes the worktree's own file, `data/encaja.db`, unless `TURSO_DATABASE_URL` is set.
 
 ## Screen changes
 
@@ -17,6 +19,6 @@ by hand, not a check: it sees the first screenful of a page as it loads, signed 
 
 ## Safety limits
 
-- The Postgres server on port 5433 is shared by every worktree. Never stop, recreate or re-port it
+- The Postgres server on port 5433 is still used by older worktrees. Never stop, recreate or re-port it
   (`pnpm db:down`, `docker compose down`), and never delete its volume.
-- Drop only your own worktree's database (`pnpm db:drop`).
+- Never point a local command at a hosted Turso database.

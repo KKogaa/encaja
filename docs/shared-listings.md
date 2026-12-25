@@ -7,8 +7,9 @@ A renter's shortlist ranks active shared listings together with their own, by th
 each with the source's name. The name, the facts and the link are sent to the renter's browser; the code is
 part of the home's key, and the evidence and the dates stay on the server.
 
-The command uses `DATABASE_URL` from the shell, or else from `.env`. For production, set it in the shell
-and don't save it in a file of this repo. Keep the files you receive and the permissions outside the repo.
+The command uses `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` from the shell, or else from `.env`. Without them it
+uses the checkout's own file. For production, set both in the shell and don't save them in a file of this
+repo. Keep the files you receive and the permissions outside the repo.
 
 ## 1. Record the permission
 

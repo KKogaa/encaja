@@ -1,9 +1,12 @@
 import "server-only";
+import { z } from "zod";
 import type { Db } from "@/modules/credits/ledger";
 import { homesFor } from "@/modules/shortlist/own-shortlist";
 import { getDb } from "@/server/db";
 import { assistantConfig } from "./config";
 import { dailyLimitSchema, type DailyLimit } from "./schema";
+
+const homeIdsSchema = z.array(z.string());
 
 export type Operation = {
   ownerId: string;
@@ -62,7 +65,9 @@ export async function findSavedResult(
     where: { ownerId: operation.ownerId, ...same },
     orderBy: { createdAt: "desc" },
   });
-  return row ?? undefined;
+  return row
+    ? { ...row, homeIds: homeIdsSchema.parse(row.homeIds) }
+    : undefined;
 }
 
 export async function saveResult(

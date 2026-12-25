@@ -18,6 +18,7 @@ const uniqueKeys: Record<string, string[][]> = {
   alertedHome: [["ownerId", "homeId"]],
   exchangeRate: [["date"]],
   listingSource: [["id"]],
+  sharedListing: [["sourceId", "code"]],
 };
 
 export const moneyTables = [
@@ -29,8 +30,7 @@ export const moneyTables = [
   "creditReservation",
 ];
 
-const writeLock =
-  "SELECT pg_advisory_xact_lock(hashtextextended('encaja_writes', 0))";
+const writeLock = "UPDATE districts SET slug = slug WHERE false";
 
 const defaults: Record<string, Row> = {
   creditEntry: { byAssistant: false },
@@ -174,6 +174,9 @@ export function fakeDb() {
 
   const writes = (name: string) => ({
     create: async ({ data }: Args) => ({ ...insert(name, data as Row) }),
+    createMany: async ({ data }: Args) => ({
+      count: (data as Row[]).map((row) => insert(name, row)).length,
+    }),
     update: async (args: Args) => ({ ...change(name, args)[0]! }),
     updateMany: async (args: Args) => ({ count: change(name, args).length }),
     upsert: async ({ where, create, update }: Args) => {

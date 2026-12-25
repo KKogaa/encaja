@@ -14,7 +14,7 @@ import {
 
 type Row = {
   facts: unknown;
-  providedByRenter: string[];
+  providedByRenter: unknown;
   source: string;
   permission: string;
   sourceUrl: string | null;
@@ -55,7 +55,7 @@ async function replaceOwnListing(
       id,
       ownerId,
       facts: { equals: row.facts as Prisma.InputJsonObject },
-      providedByRenter: { equals: current.providedByRenter },
+      providedByRenter: { equals: row.providedByRenter as string[] },
       sourceUrl: current.source.url,
     },
     data: {

@@ -1,8 +1,11 @@
 # Deploy
 
-GitHub Actions checks the code. Vercel builds and deploys it: every pull request gets a preview with its
-own database, and merging to `master` deploys to production. Migrations run inside the Vercel build
-(`vercel-build` in `package.json`).
+GitHub Actions checks the code. Vercel builds and deploys it: every pull request gets a preview, all on one
+shared preview database, and merging to `master` deploys to production. Migrations run inside the Vercel
+build (`vercel-build` in `package.json`).
+
+**Not tested yet:** no one has run encaja on a hosted Turso database or deployed this version to Vercel. The
+checks run on a local libSQL file.
 
 CI needs no secrets. Never paste a key into an issue, a pull request, a chat or a file in this repo.
 
@@ -16,25 +19,50 @@ The account owner does this once, in this order.
    and leave the build command empty so Vercel uses `vercel-build`.
 2. Deploy. **The first deployment fails** because there is no database yet.
 3. In the project settings check: Node.js **26.x**, function region **Washington, D.C. (iad1)**,
-   production branch **master**.
+   production branch **master**, and that system environment variables are exposed: the build needs
+   `VERCEL_ENV`.
 4. Keep **Deployment Protection** and **Git Fork Protection** on, so previews stay private and a fork
    can't read the variables without approval.
 
-### 2. Neon database
+### 2. Turso databases
 
-1. Open [Neon in the Vercel Marketplace](https://vercel.com/marketplace/neon), choose **Install**, then
-   **Create New Neon Account**.
-2. Region **US East (N. Virginia)**, plan **Free**. Turn **Auth off** (we use Clerk) and leave Realtime off.
-3. On **Connect a Project** pick `encaja` with **Production** and **Preview**. Under **Create database
-   branch for deployment** select **Preview** and leave **Production** unchecked. Set no prefix.
-4. Redeploy production. The home page should list the covered districts.
+Two libSQL databases: `encaja` for production and `encaja-preview`, with invented data only, shared by every
+preview ([ADR 0018](adr/0018-turso-database.md)). You need the [Turso CLI](https://docs.turso.tech/cli).
 
-Neon sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`. The Free plan allows 10 database branches, and a
-preview's branch lives until Vercel deletes that deployment (after 30 days by default), so shorten the
-retention of preview deployments in the Vercel project settings.
+1. Run `turso auth login`, then `turso group list`. If there is no group, run
+   `turso group create default --location aws-us-east-1`. The free plan allows one group. If yours is in
+   another region, every write is slower: accept that or pay for a second group.
+2. Create both databases, without `--tursodb`: that engine wasn't tested with our money rules.
+
+   ```bash
+   turso db create encaja --group <group>
+   turso db create encaja-preview --group <group>
+   ```
+
+3. For each one, get the address with `turso db show <name> --url` and a token with
+   `turso db tokens create <name>`. Never use a group token: it opens both databases.
+4. In Vercel, add these two variables twice: with `encaja`'s values for **Production** only, and with
+   `encaja-preview`'s for **Preview** only. Paste them straight into Vercel. Remove `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED` if they are there.
+
+   | Variable             | Value                                     |
+   | -------------------- | ----------------------------------------- |
+   | `TURSO_DATABASE_URL` | The database's address, `libsql://…`      |
+   | `TURSO_AUTH_TOKEN`   | That database's token. Mark it sensitive. |
+
+5. Deploy a preview first. Its build log should say `Applied:` and the migration's name. Sign in there and
+   spend a starting credit.
+6. Deploy production. The home page should list the covered districts.
+
+The build and the app stop, and never use a file, when the address is missing, isn't `libsql://` or belongs to
+the other environment: a preview needs a host that starts with `encaja-preview-`, and production refuses one.
+
+Migrations of every open pull request reach the shared preview database. If one that is never merged breaks
+it, delete `encaja-preview` and create it again.
 
 Writes to the credit and purchase tables run one at a time. Optional: `DATABASE_TRANSACTION_TIMEOUT_MS`
-(10000) limits how long each one waits to start, and then how long it may run.
+(10000) limits how long each one waits to start, and then how long it may run. A value of 5000 or less is
+ignored: a write can wait 5 seconds for another process.
 
 ### 3. Clerk
 
@@ -73,9 +101,9 @@ only, never production keys.
    `name+clerk_test@example.com`, and the code `424242`. No email is sent. If the application requires a
    password, the window also asks for one.
 
-In the main checkout, `.env` is the file you copied from the example. In a worktree, create a `.env` there
-with the two Clerk keys only: never add `DATABASE_URL`, which would replace the worktree's own database.
-Keys never go in an issue, a pull request, a chat or the repo.
+Each checkout reads its own `.env`, so create one in a worktree too. Leave the two `TURSO_` variables out of it:
+without them the app uses the checkout's own file. Keys never go in an issue, a pull request, a chat or the
+repo.
 
 ### 4. Anthropic
 
@@ -95,7 +123,7 @@ characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a list
 included).
 
 To measure match quality on the fixed test set with the real models, which costs money, run
-`pnpm db:up` and `pnpm db:deploy`, then `pnpm eval:live` with `ANTHROPIC_API_KEY` in the shell. It records the answers in
+`pnpm db:deploy`, then `pnpm eval:live` with `ANTHROPIC_API_KEY` in the shell. It records the answers in
 `src/modules/evaluation/saved-answers.json` (commit them so `pnpm eval` replays them) and writes the
 explanations to `private/evaluation-report.md` for a person to read. `EVAL_MODE` is set by the
 `eval:live` script; don't set it elsewhere.
@@ -125,7 +153,7 @@ Off by default. Keep them off until `pnpm eval` shows no broken must-have. `MATC
 it.
 
 Nothing runs the check on its own. After importing listings, run it with `MATCH_ALERTS=on` and the
-`DATABASE_URL` and Clerk keys of that environment:
+`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and Clerk keys of that environment:
 
 ```bash
 pnpm alerts
@@ -153,7 +181,7 @@ code, not the database, so every migration has to work with the previous version
 - A domain, connected to Vercel.
 - A Clerk production instance on that domain, with our own Google OAuth credentials and **Allow users to
   delete their accounts** off.
-- Preview databases that don't copy user data. By default a preview starts as a copy of production.
+- Only invented data in `encaja-preview`: every preview reads it.
 
 ## Before selling or promoting
 
@@ -185,8 +213,8 @@ To try a purchase on your machine, set all of them to invented values in `.env`,
 
 ### Refund a purchase
 
-A renter gives you the number on their purchase page. Run these with the `DATABASE_URL` and payment variables
-of the environment where the purchase was made ([ADR 0013](adr/0013-refunding-credits.md)):
+A renter gives you the number on their purchase page. Run these with the `TURSO_DATABASE_URL`,
+`TURSO_AUTH_TOKEN` and payment variables of the environment where the purchase was made ([ADR 0013](adr/0013-refunding-credits.md)):
 
 ```bash
 pnpm refunds approve <purchase number>
