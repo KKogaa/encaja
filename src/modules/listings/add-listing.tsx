@@ -11,7 +11,7 @@ import { readStoredVisits, visitsIn } from "@/modules/visits/storage";
 import { correctFacts, typedListing } from "./correct-facts";
 import { DuplicateQuestion } from "./duplicate-question";
 import { duplicatePosition, mergeListings } from "./duplicates";
-import { FactsForm } from "./facts-form";
+import { actionsClass, FactsForm } from "./facts-form";
 import type { Problem } from "./form-values";
 import { factRows, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
@@ -312,7 +312,7 @@ function Workspace({
         </Card>
         {message}
         <div className="space-y-2">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className={actionsClass}>
             {duplicate !== undefined && (
               <Button
                 type="button"

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Hint } from "@/components/field";
-import { summaryClass } from "@/components/link";
+import { disclosureClass } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
 import { MatchItem } from "@/modules/shortlist/match-item";
 import { RateNote } from "@/modules/shortlist/rate-note";
@@ -8,8 +8,6 @@ import { maxMatches, type Match } from "@/modules/shortlist/schema";
 import type { Currency } from "@/modules/needs/schema";
 import { hiddenHomes } from "./labels";
 import type { Digest } from "./schema";
-
-const disclosureClass = `${summaryClass} block w-fit list-none [&::-webkit-details-marker]:hidden`;
 
 function Homes({
   matches,
