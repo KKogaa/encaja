@@ -1,5 +1,5 @@
 import "server-only";
-import { packsOnSale } from "@/modules/purchases/config";
+import { lowestPrice } from "@/modules/purchases/config";
 import { hasVerifiedEmail } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
@@ -198,7 +198,7 @@ export async function getCredits(
   const { freeRefinements } = coverage(paid, undefined, refinementsPerCredit);
   return {
     balance,
-    onSale: packsOnSale() !== undefined,
+    priceFrom: lowestPrice(),
     freeRefinements,
     refinementsPerCredit,
     paid: paid.map(({ request }) => request),

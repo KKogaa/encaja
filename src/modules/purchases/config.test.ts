@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { packsOnSale } from "./config";
+import { lowestPrice, packsOnSale } from "./config";
 
 const warn = vi.spyOn(console, "warn");
 
@@ -48,6 +48,20 @@ describe("packsOnSale", () => {
     expect(warn).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining("CREDITS_PACKS is missing or invalid"),
     );
+  });
+
+  it("sells nothing without a seller", () => {
+    vi.stubEnv("CREDITS_PACKS", "10:1500");
+    vi.stubEnv("SELLER_NAME", "");
+
+    expect(packsOnSale()).toBeUndefined();
+    expect(lowestPrice()).toBeUndefined();
+  });
+
+  it("names the lowest price, whichever pack has it", () => {
+    vi.stubEnv("CREDITS_PACKS", "10:1500,25:900");
+
+    expect(lowestPrice()).toBe(900);
   });
 
   it("logs nothing while sales are off", () => {

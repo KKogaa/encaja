@@ -30,7 +30,9 @@ export function ListingFacts({
   rows,
   url,
   note,
+  stacked = false,
 }: {
+  stacked?: boolean;
   rows: FactRow[];
   url?: Listing["source"]["url"];
   note?: string;
@@ -39,13 +41,20 @@ export function ListingFacts({
     <div className="space-y-3">
       <dl className="divide-y divide-line">
         {rows.map(({ label, value, missing }) => (
-          <div key={label} className="flex justify-between gap-4 py-2">
-            <dt className="text-muted">{label}</dt>
+          <div
+            key={label}
+            className={stacked ? "py-2" : "flex justify-between gap-4 py-2"}
+          >
+            <dt className={stacked ? "text-sm text-muted" : "text-muted"}>
+              {label}
+            </dt>
             <dd
               className={
                 missing
                   ? "text-right whitespace-nowrap text-muted italic"
-                  : "text-right font-semibold"
+                  : stacked
+                    ? "font-semibold wrap-anywhere"
+                    : "text-right font-semibold"
               }
             >
               {value}

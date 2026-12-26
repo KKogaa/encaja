@@ -55,3 +55,8 @@ export function packsOnSale(): Packs | undefined {
   console.warn("Nothing is on sale: CREDITS_PACKS is missing or invalid");
   return undefined;
 }
+
+export function lowestPrice(): number | undefined {
+  const packs = packsOnSale();
+  return packs && Math.min(...packs.map((pack) => pack.priceInCentimos));
+}

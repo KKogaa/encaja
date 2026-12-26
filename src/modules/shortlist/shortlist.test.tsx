@@ -143,7 +143,6 @@ describe("Shortlist", () => {
           }),
           credits: {
             balance: 0,
-            onSale: false,
             freeRefinements: 3,
             refinementsPerCredit: 3,
             paid: [],

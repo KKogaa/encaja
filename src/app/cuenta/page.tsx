@@ -13,7 +13,8 @@ import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { ConnectAssistant } from "@/modules/assistant/connect-assistant";
 import { getConnection } from "@/modules/assistant/data";
 import { getDailyLimit } from "@/modules/assistant/spending";
-import { BuyCredits } from "@/modules/credits/buy-credits";
+import { TextLink } from "@/components/link";
+import { notOnSale } from "@/modules/credits/buy-credits";
 import { BalanceHistory } from "@/modules/credits/balance-history";
 import { getBalance, getBalanceHistory } from "@/modules/credits/data";
 import { balanceText } from "@/modules/credits/labels";
@@ -40,7 +41,11 @@ async function Credits({ ownerId }: { ownerId: string }) {
     <div className="space-y-1">
       <p>
         {balanceText(balance)}{" "}
-        {(onSale || balance < resultPrice) && <BuyCredits onSale={onSale} />}
+        {onSale ? (
+          <TextLink href="/creditos">Comprar créditos</TextLink>
+        ) : (
+          balance < resultPrice && notOnSale
+        )}
       </p>
       <RefundInProcess purchases={purchases} />
       <BalanceHistory changes={changes} />

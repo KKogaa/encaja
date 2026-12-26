@@ -213,6 +213,7 @@ without underline. Footer in `muted` 14, with the source link always visible.
 
 - On desktop a primary button fits its text, with a minimum of 260.
 - A link that looks like a button uses the same component as the button.
+- A primary button may carry the price it charges ("Pagar S/ 9.90"). One line at 390, or shorten the label.
 - Hover: a filled button mixes in 12% of `foreground`; a secondary one gets an 8% `primary` fill; a link's
   underline gets thicker.
 
@@ -237,6 +238,13 @@ without underline. Footer in `muted` 14, with the source link always visible.
 - Yes or no facts that are missing share one row: their names on the left, one "no indicado" on the right. The
   names wrap; the value doesn't.
 - Districts and similar short lists are plain text in a row, not pills.
+
+- **Stacked facts** (`ListingFacts` with `stacked`): for sentences. The label is 14 `muted` above, the value
+  16 in weight 600 below, with a `line` between rows.
+- **Pack row:** a radio row at least 56 tall: "N créditos" in Gabarito 700 at 18 with the price per credit
+  below in `muted` 14, and the price in Gabarito 700 at 20 at the right.
+- **Buying layout:** on desktop `/creditos` has two columns under the title, 480 for the packs and button and
+  the rest for "Antes de pagar", 32 apart. The button fills its column.
 
 ### Needs, saved
 
@@ -340,6 +348,7 @@ Clerk draws it. In `src/app/layout.tsx` set `appearance.variables` from the `--p
 | Keep one filled action per screen. A chosen Sí or No is an answer, not an action | Make two filled buttons compete                       |
 | Leave empty space where a photo would be missed                                  | Use stock photos, house icons, emoji or illustrations |
 | Use a component from here, or add it here first                                  | Copy a string of classes from another screen          |
+| State prices in words and figures                                                | Add payment logos, lock icons or "seguro" seals       |
 
 ## Building it
 
