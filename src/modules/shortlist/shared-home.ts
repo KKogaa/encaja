@@ -23,6 +23,10 @@ export function sharedHome({
 
 const extractoPrefix = `${extractoSourceId}/`;
 
+export function isSharedHome(id: string): boolean {
+  return id.includes("/");
+}
+
 export function isExtractoHome(id: string): boolean {
   return id.startsWith(extractoPrefix);
 }
