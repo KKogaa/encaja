@@ -94,6 +94,7 @@ level.
 | Vercel, Turso            | Hosting (`iad1`), libSQL database                       | ADR 0004, ADR 0018                               |
 | Clerk                    | Sign-in; optional locally                               | ADR 0003                                         |
 | Claude API               | Reads needs and listings; picks each home's main reason | ADR 0005, ADR 0008, evaluation in ADR 0006, 0017 |
+| Gemini API (optional)    | The same two jobs, when the model variable names it     | ADR 0022                                         |
 | Banco Central (BCRP) API | Soles/dollar rate, series `PD04640PD`                   | ADR 0001                                         |
 
 ## Git

@@ -121,8 +121,26 @@ characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a list
 `AI_EXPLAIN_TIMEOUT_MS` (10000), `AI_EXPLAIN_MAX_RETRIES` (0) and `AI_EXPLAIN_MAX_TOKENS` (4096, thinking
 included).
 
+#### Gemini (optional)
+
+Claude is the default. A job goes to Gemini when its model variable names a Gemini model:
+`AI_READ_MODEL` or `AI_EXPLAIN_MODEL` set to `gemini-3.5-flash-lite` or `gemini-2.5-flash-lite`
+([ADR 0022](adr/0022-gemini-as-an-optional-provider.md)). Google limits the 2.5 models to accounts that
+have used them before, so a new key needs 3.5. Each job can use a different provider.
+
+Create a key in [Google AI Studio](https://aistudio.google.com) and set it as `GEMINI_API_KEY`, marked
+sensitive on Vercel. Without it, a job on Gemini behaves as a job on Claude does without its key. The other
+`AI_` variables apply to both providers. `AI_EXPLAIN_EFFORT` sets how much the model thinks.
+
+**Use the free tier for invented data only.** There, Google may use what you send and what it answers to
+improve its products, and people may review it. Real users need a key from a project with active billing.
+Set a spend limit first. See the [terms](https://ai.google.dev/gemini-api/terms).
+
+#### Evaluation
+
 To measure match quality on the fixed test set with the real models, which costs money, run
-`pnpm db:deploy`, then `pnpm eval:live` with `ANTHROPIC_API_KEY` in the shell. It records the answers in
+`pnpm db:deploy`, then `pnpm eval:live` with the chosen models' keys in the shell: `ANTHROPIC_API_KEY`,
+`GEMINI_API_KEY` or both. To try Gemini, set `AI_READ_MODEL` and `AI_EXPLAIN_MODEL` there too. It records the answers in
 `src/modules/evaluation/saved-answers.json` (commit them so `pnpm eval` replays them) and writes the
 explanations to `private/evaluation-report.md` for a person to read. `EVAL_MODE` is set by the
 `eval:live` script; don't set it elsewhere.
