@@ -436,6 +436,23 @@ describe("Chat on / (signed out)", () => {
     ).toBeDefined();
   });
 
+  it("says that nothing fits when there is no home of the asked kind", async () => {
+    const asked = { ...needs, homeKind: "room" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sseResponse(selectionEvents({ needs: asked, homes: [] })),
+      ),
+    );
+    renderChat();
+    sendFirst();
+
+    expect(
+      await screen.findByText("Ningún aviso encaja en Lince hasta S/ 2,500."),
+    ).toBeDefined();
+    expect(screen.queryByText("Aún no tienes avisos.")).toBeNull();
+  });
+
   it("shows nothing fits and no homes states clearly", async () => {
     vi.stubGlobal(
       "fetch",
