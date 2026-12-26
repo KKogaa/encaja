@@ -238,16 +238,20 @@ code, not the database, so every migration has to work with the previous version
 Sales are off by default. They need every variable below; without one, nothing can be bought. Redeploy after
 changing them.
 
-| Variable                      | Value                                                                        |
-| ----------------------------- | ---------------------------------------------------------------------------- |
-| `PAYMENT_PROVIDER`            | Only `fake` exists, for development and tests. Production ignores it.        |
-| `PAYMENT_NOTICE_SECRET`       | Signs the fake provider's notices, 16 characters or more. Mark it sensitive. |
-| `CREDITS_PACK_SIZE`           | Credits in the pack. Remove it to stop sales.                                |
-| `CREDITS_PACK_PRICE_CENTIMOS` | Total price in céntimos of a sol, IGV included.                              |
-| `SELLER_NAME`                 | Legal name of the seller.                                                    |
-| `SELLER_RUC`                  | Its RUC, 11 digits.                                                          |
-| `SELLER_ADDRESS`              | Its address.                                                                 |
-| `SELLER_EMAIL`                | Where complaints arrive.                                                     |
+| Variable                | Value                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `PAYMENT_PROVIDER`      | Only `fake` exists, for development and tests. Production ignores it.        |
+| `PAYMENT_NOTICE_SECRET` | Signs the fake provider's notices, 16 characters or more. Mark it sensitive. |
+| `CREDITS_PACKS`         | The packs, as below. Remove it to stop sales.                                |
+| `SELLER_NAME`           | Legal name of the seller.                                                    |
+| `SELLER_RUC`            | Its RUC, 11 digits.                                                          |
+| `SELLER_ADDRESS`        | Its address.                                                                 |
+| `SELLER_EMAIL`          | Where complaints arrive.                                                     |
+
+`CREDITS_PACKS` lists 1 to 4 packs as `credits:céntimos`, separated by commas and without spaces, such as
+`10:1500,25:3000` (invented prices). The price is the total, IGV included, and each size appears once. If the
+setting is missing or any pack in it is invalid, nothing is on sale. The log says so once the provider and the
+four `SELLER_` variables are set.
 
 The four `SELLER_` variables alone show `/terminos` and `/reclamos`, linked in the footer.
 

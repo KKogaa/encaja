@@ -28,7 +28,7 @@ vi.mock("@/server/db", () => ({ getDb: mocks.readData }));
 vi.mock("@/modules/alerts/config", () => ({
   alertsConfig: () => ({ enabled: true }),
 }));
-vi.mock("@/modules/purchases/config", () => ({ packOnSale: () => ({}) }));
+vi.mock("@/modules/purchases/config", () => ({ packsOnSale: () => [] }));
 
 const pages = [
   ["/cuenta", "Ingresa para ver tu cuenta.", () => AccountPage()],

@@ -80,8 +80,9 @@ How everything looks is in the [design system](design-system.md).
 
 - **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
   taxes. A pending or failed payment comes first.
-- **Buying:** one pack and one button on `/creditos`. The purchase page says if it is pending, failed or paid,
-  and is the receipt. While nothing is on sale, one sentence says so.
+- **Buying:** 1 to 4 packs, smallest first and chosen, and one button on `/creditos`. A single pack
+  shows without a choice. The purchase page says if it is pending, failed or paid, and is the receipt. While
+  nothing is on sale, one sentence says so.
 - **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount.
 - **Refunds:** the purchase page says if one is in process, done or failed.
 - **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions.

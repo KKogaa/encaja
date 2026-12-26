@@ -10,7 +10,7 @@ import { alertsConfig } from "@/modules/alerts/config";
 import { getOwnAlerts } from "@/modules/alerts/data";
 import { OwnAlertsView } from "@/modules/alerts/own-alerts";
 import { getOwnNeeds } from "@/modules/needs/data";
-import { packOnSale } from "@/modules/purchases/config";
+import { packsOnSale } from "@/modules/purchases/config";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
 
@@ -28,7 +28,7 @@ export default async function AlertsPage() {
         <OwnAlertsView
           needs={await getOwnNeeds(user.id)}
           alerts={await getOwnAlerts(user.id)}
-          onSale={packOnSale() !== undefined}
+          onSale={packsOnSale() !== undefined}
           save={setAlertLimitAction}
           turnOff={turnOffAlertsAction}
         />

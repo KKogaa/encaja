@@ -18,7 +18,7 @@ import { BalanceHistory } from "@/modules/credits/balance-history";
 import { getBalance, getBalanceHistory } from "@/modules/credits/data";
 import { balanceText } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
-import { packOnSale } from "@/modules/purchases/config";
+import { packsOnSale } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
 import {
   OwnPurchases,
@@ -35,7 +35,7 @@ async function Credits({ ownerId }: { ownerId: string }) {
     getBalanceHistory(ownerId),
     listOwnPurchases(ownerId),
   ]);
-  const onSale = packOnSale() !== undefined;
+  const onSale = packsOnSale() !== undefined;
   return (
     <div className="space-y-1">
       <p>
