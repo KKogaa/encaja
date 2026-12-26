@@ -7,45 +7,10 @@ import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState } from "react";
 import { formatDay } from "@/modules/purchases/labels";
+import { CopyRow } from "./copy-row";
 import { beforeConnectingText, dailySpendingText } from "./cost-text";
 import { DailyLimitForm } from "./daily-limit";
 import type { Connection, DailyLimit, NewToken } from "./schema";
-
-const copyLabels = {
-  idle: "Copiar",
-  copied: "Copiado",
-  failed: "Cópialo a mano",
-};
-
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const [state, setState] = useState<keyof typeof copyLabels>("idle");
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setState("copied");
-    } catch (error) {
-      console.warn("The browser does not allow copying", error);
-      setState("failed");
-    }
-  }
-
-  return (
-    <div className="space-y-1 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <span>{label}</span>
-        <TextButton
-          type="button"
-          aria-label={`${copyLabels[state]}: ${label}`}
-          onClick={copy}
-        >
-          {copyLabels[state]}
-        </TextButton>
-      </div>
-      <code className="block text-sm break-all select-all">{value}</code>
-    </div>
-  );
-}
 
 function NewConnection({ token }: { token: string }) {
   return (

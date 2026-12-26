@@ -1,7 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ButtonLink } from "@/components/button";
 import { TileArt, colourways } from "@/components/tile";
+
+export function ConnectLink() {
+  return (
+    <ButtonLink
+      href="/conectar"
+      kind="secondary"
+      compact
+      className="px-4! max-md:hidden!"
+    >
+      Agregar a Claude o ChatGPT
+    </ButtonLink>
+  );
+}
 
 export function SiteHeader({ children }: { children: ReactNode }) {
   return (
