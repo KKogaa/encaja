@@ -5,6 +5,7 @@ import HomePage from "./page";
 const mocks = vi.hoisted(() => ({
   optionalUser: vi.fn(),
   getOwnNeeds: vi.fn(),
+  getCredits: vi.fn(),
   redirect: vi.fn((to: string) => {
     throw new Error(`redirect ${to}`);
   }),
@@ -16,7 +17,14 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/server/auth", () => ({ optionalUser: mocks.optionalUser }));
 vi.mock("@/modules/needs/data", () => ({ getOwnNeeds: mocks.getOwnNeeds }));
-vi.mock("@/modules/needs/actions", () => ({ describeNeedsAction: vi.fn() }));
+vi.mock("@/modules/credits/data", () => ({ getCredits: mocks.getCredits }));
+vi.mock("@/modules/shortlist/own-shortlist", () => ({
+  requestFor: () => "request",
+}));
+vi.mock("@/modules/visits/data", () => ({ getOwnVisits: async () => ({}) }));
+vi.mock("@/modules/visits/actions", () => ({ saveVisitAction: vi.fn() }));
+vi.mock("@/server/auth/config", () => ({ isClerkConfigured: () => false }));
+vi.mock("@/server/auth/sign-in-button", () => ({ SignIn: () => null }));
 vi.mock("@/modules/shortlist/actions", () => ({
   explainShortlistAction: vi.fn(),
 }));
@@ -29,6 +37,12 @@ describe("HomePage", () => {
     window.localStorage.clear();
     mocks.optionalUser.mockReset().mockResolvedValue(null);
     mocks.getOwnNeeds.mockReset();
+    mocks.getCredits.mockReset().mockResolvedValue({
+      balance: 3,
+      freeRefinements: 0,
+      refinementsPerCredit: 3,
+      paid: [],
+    });
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
   });
 
@@ -53,16 +67,50 @@ describe("HomePage", () => {
     ).toBe("/creditos");
   });
 
-  it("keeps today's box for a signed-in renter without saved needs", async () => {
+  it("says what the first list costs to a signed-in renter without saved needs", async () => {
     mocks.optionalUser.mockResolvedValue({ id: "user_1" });
     mocks.getOwnNeeds.mockResolvedValue({ status: "empty" });
 
     render(await HomePage());
 
-    expect(screen.getByRole("button", { name: "Continuar" })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "Incluye 3 ajustes. Te quedan 3 créditos. Si nada encaja, no pagas.",
+      ),
+    ).toBeDefined();
+    expect(mocks.getCredits).toHaveBeenCalledWith("user_1", "shortlist");
     expect(
       screen.getByRole("link", { name: "Cuánto cuesta" }).getAttribute("href"),
     ).toBe("/creditos");
+  });
+
+  it("opens needs that were already paid for without paying", async () => {
+    mocks.optionalUser.mockResolvedValue({ id: "user_1" });
+    mocks.getOwnNeeds.mockResolvedValue({
+      status: "saved",
+      needs: {
+        budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+      },
+    });
+    mocks.getCredits.mockResolvedValue({
+      balance: 2,
+      freeRefinements: 3,
+      refinementsPerCredit: 3,
+      paid: ["request"],
+    });
+
+    render(await HomePage());
+
+    const init = vi.mocked(fetch).mock.calls[0]?.[1];
+    expect(JSON.parse(String(init?.body)).forwardedProps).toMatchObject({
+      intent: "show",
+      account: true,
+      pay: false,
+    });
   });
 
   it("sends an account with unreadable needs to the form", async () => {
