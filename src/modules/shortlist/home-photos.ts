@@ -1,4 +1,5 @@
 import "server-only";
+import { photoCredits } from "@/modules/extracto-homes/config";
 import type { HomePhoto } from "@/modules/extracto-homes/photos";
 import { getExtractoPhotos } from "@/modules/shared-listings/data";
 import { matchConfig } from "./match-config";
@@ -15,16 +16,30 @@ type AddPhotos = <Home extends RankedListing>(home: Home) => Home;
 
 const addNothing: AddPhotos = (home) => home;
 
-function shownPhotos(photos: HomePhoto[] = []): HomePhotos | undefined {
-  const [first] = photos;
+function shownPhotos(
+  photos: HomePhoto[],
+  credits: Map<string, string>,
+): HomePhotos | undefined {
+  const addresses = [
+    ...new Set(photos.map(({ code, id }) => `/fotos/${code}/${id}`)),
+  ].slice(0, matchConfig.photosPerHome);
+  const [first, ...rest] = addresses;
+  const sites = new Set(
+    photos.flatMap(
+      ({ url }) => credits.get(URL.parse(url)?.hostname ?? "") ?? [],
+    ),
+  );
   return homePhotosSchema.safeParse({
-    first: first && `/fotos/${first.code}/${first.id}`,
-    total: photos.length,
+    first,
+    total: addresses.length,
+    ...(rest.length && { rest }),
+    ...(sites.size && { site: [...sites].join(", ") }),
   }).data;
 }
 
 export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
   const codes = new Set(homes.flatMap(({ id }) => extractoCode(id) ?? []));
+  const credits = photoCredits();
   if (codes.size === 0) return addNothing;
   const read = await getExtractoPhotos(
     [...codes].slice(0, matchConfig.homesPerPhotoRead),
@@ -32,7 +47,10 @@ export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
   if (read.status !== "read") return addNothing;
   const byCode = Map.groupBy(read.photos, ({ code }) => code);
   return (home) => {
-    const photos = shownPhotos(byCode.get(extractoCode(home.id) ?? ""));
+    const photos = shownPhotos(
+      byCode.get(extractoCode(home.id) ?? "") ?? [],
+      credits,
+    );
     return photos ? { ...home, photos } : home;
   };
 }

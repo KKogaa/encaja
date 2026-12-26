@@ -4,4 +4,5 @@ export const matchConfig = {
   maintenanceAllowanceShare: 0.25,
   photoPatienceMs: 4_000,
   homesPerPhotoRead: 50,
+  photosPerHome: 50,
 };

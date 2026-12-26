@@ -1,0 +1,316 @@
+"use client";
+
+import { TextButton } from "@/components/link";
+import { Hint } from "@/components/field";
+import { SourceLink } from "@/modules/listings/listing-facts";
+import Image from "next/image";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { addressFor } from "./home-photo";
+
+export type Gallery = {
+  id: string;
+  district: string;
+  home: string;
+  addresses: string[];
+  site?: string;
+  url: string | null;
+};
+
+const scrollSettleMs = 80;
+
+export const openerClass =
+  "block cursor-pointer focus-visible:z-[3] focus-visible:-outline-offset-[3px]";
+
+export function photoName(
+  { addresses, home }: Gallery,
+  index: number,
+  noun = "Foto",
+) {
+  return `${noun} ${index + 1} de ${addresses.length} del ${home}`;
+}
+
+export function Shot({
+  address,
+  alt,
+  sizes,
+  className,
+  spare,
+}: {
+  address: string;
+  alt: string;
+  sizes: string;
+  className: string;
+  spare: ReactNode;
+}) {
+  const [hasFailed, setHasFailed] = useState(false);
+  if (hasFailed) return spare;
+  return (
+    <Image
+      src={address}
+      loader={addressFor}
+      alt={alt}
+      fill
+      sizes={sizes}
+      className={className}
+      onError={() => setHasFailed(true)}
+    />
+  );
+}
+
+function Slide({ address, alt }: { address: string; alt: string }) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <Shot
+      key={attempt}
+      address={address}
+      alt={alt}
+      sizes="100vw"
+      className="object-contain"
+      spare={
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card p-5 text-center">
+          <p className="font-semibold">No pudimos cargar esta foto.</p>
+          <TextButton type="button" onClick={() => setAttempt(attempt + 1)}>
+            Reintentar
+          </TextButton>
+        </div>
+      }
+    />
+  );
+}
+
+function Arrow({
+  label,
+  path,
+  isAtEnd,
+  onClick,
+}: {
+  label: string;
+  path: string;
+  isAtEnd: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-disabled={isAtEnd}
+      onClick={onClick}
+      className="grid size-13 cursor-pointer place-items-center rounded-control border-[1.5px] border-primary text-primary aria-disabled:cursor-default aria-disabled:border-line aria-disabled:text-muted"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        className="size-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="square"
+      >
+        <path d={path} />
+      </svg>
+    </button>
+  );
+}
+
+function Thumbnails({
+  gallery,
+  at,
+  onPick,
+}: {
+  gallery: Gallery;
+  at: number;
+  onPick: (index: number) => void;
+}) {
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    strip.current?.children[at]?.scrollIntoView?.({ block: "nearest" });
+  }, [at]);
+  return (
+    <div
+      ref={strip}
+      className="grid flex-1 auto-rows-min grid-cols-6 content-start gap-0.5 overflow-y-auto md:grid-cols-3 md:bg-card"
+    >
+      {gallery.addresses.map((address, index) => (
+        <button
+          key={address}
+          type="button"
+          aria-label={`Ver la ${photoName(gallery, index, "foto")}`}
+          aria-current={index === at || undefined}
+          onClick={() => onPick(index)}
+          className="group/thumb relative aspect-square w-full cursor-pointer focus-visible:bg-(--page-focus) aria-current:bg-primary"
+        >
+          <span className="absolute inset-0 bg-line group-focus-visible/thumb:[clip-path:inset(4px)] group-aria-current/thumb:[clip-path:inset(4px)]">
+            <Shot
+              address={address}
+              alt=""
+              sizes="(min-width: 50rem) 7rem, 17vw"
+              className="object-cover"
+              spare={null}
+            />
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function motionTo(jump: number): ScrollBehavior {
+  const isStill = window.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  return isStill || Math.abs(jump) > 1 ? "instant" : "smooth";
+}
+
+function PhotoViewer({
+  gallery,
+  start,
+  onClose,
+}: {
+  gallery: Gallery;
+  start: number;
+  onClose: () => void;
+}) {
+  const { addresses, district, home, site, url } = gallery;
+  const [at, setAt] = useState(start);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const settling = useRef<number>(undefined);
+  const last = addresses.length - 1;
+  const hasSeveral = last > 0;
+
+  useLayoutEffect(() => {
+    const row = track.current!;
+    dialog.current!.showModal();
+    row.scrollTo?.({ left: start * row.clientWidth, behavior: "instant" });
+    row.focus({ preventScroll: true });
+    return () => window.clearTimeout(settling.current);
+  }, [start]);
+
+  function go(index: number) {
+    const to = Math.max(0, Math.min(last, index));
+    const row = track.current!;
+    row.scrollTo?.({
+      left: to * row.clientWidth,
+      behavior: motionTo(to - at),
+    });
+    setAt(to);
+  }
+
+  function follow() {
+    window.clearTimeout(settling.current);
+    settling.current = window.setTimeout(() => {
+      const { scrollLeft, clientWidth } = track.current!;
+      if (clientWidth) setAt(Math.round(scrollLeft / clientWidth));
+    }, scrollSettleMs);
+  }
+
+  function steer(event: KeyboardEvent) {
+    const to = new Map([
+      ["ArrowLeft", at - 1],
+      ["ArrowRight", at + 1],
+      ["Home", 0],
+      ["End", last],
+    ]).get(event.key);
+    if (to === undefined) return;
+    event.preventDefault();
+    go(to);
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={`Fotos del ${home}`}
+      onClose={onClose}
+      onKeyDown={steer}
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-background text-foreground backdrop:bg-background"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-card px-5 md:px-8">
+          <p className="font-display text-lg font-bold">{district}</p>
+          <TextButton type="button" onClick={() => dialog.current!.close()}>
+            Cerrar
+          </TextButton>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="flex flex-col md:min-h-0">
+            <div
+              ref={track}
+              tabIndex={0}
+              role="group"
+              aria-label="Fotos del depa"
+              onScroll={follow}
+              className="relative flex aspect-[4/3] max-h-[60dvh] w-full shrink-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:aspect-auto md:max-h-none md:min-h-0 md:flex-1 md:shrink"
+            >
+              {addresses.map((address, index) => (
+                <div
+                  key={address}
+                  inert={index !== at}
+                  className="relative h-full w-full shrink-0 snap-start snap-always"
+                >
+                  <Slide address={address} alt={photoName(gallery, index)} />
+                </div>
+              ))}
+            </div>
+            <div
+              className={`flex items-center gap-3 px-5 py-3 md:px-8 ${hasSeveral ? "justify-between" : "justify-center"}`}
+            >
+              {hasSeveral && (
+                <Arrow
+                  label="Foto anterior"
+                  path="M15 5L8 12l7 7"
+                  isAtEnd={at === 0}
+                  onClick={() => go(at - 1)}
+                />
+              )}
+              <div className="text-center">
+                <p role="status" className="font-semibold tabular-nums">
+                  Foto {at + 1} de {addresses.length}
+                </p>
+                {site && (
+                  <>
+                    <Hint>Fotos: {site}</Hint>
+                    {url && <SourceLink url={url} tight />}
+                  </>
+                )}
+              </div>
+              {hasSeveral && (
+                <Arrow
+                  label="Foto siguiente"
+                  path="M9 5l7 7-7 7"
+                  isAtEnd={at === last}
+                  onClick={() => go(at + 1)}
+                />
+              )}
+            </div>
+          </div>
+          {hasSeveral && <Thumbnails gallery={gallery} at={at} onPick={go} />}
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+export function useViewer(gallery: Gallery) {
+  const [opened, setOpened] = useState<{ start: number; from: HTMLElement }>();
+  const opener = (start: number) => (event: MouseEvent<HTMLElement>) =>
+    setOpened({ start, from: event.currentTarget });
+  const viewer = opened && (
+    <PhotoViewer
+      gallery={gallery}
+      start={opened.start}
+      onClose={() => {
+        setOpened(undefined);
+        opened.from.focus({ preventScroll: true });
+      }}
+    />
+  );
+  return { opener, viewer };
+}

@@ -242,6 +242,9 @@ describe("photos that aren't allowed", () => {
     `${host}, 10.0.0.1`,
     `${host}, [::1]`,
     `${host}, localhost`,
+    `${host}=`,
+    `${host}=a=b`,
+    `=Portal de Prueba`,
   ])("reads nothing at all with the hosts %o", async (hosts) => {
     vi.stubEnv("EXTRACTO_PHOTO_HOSTS", hosts);
 

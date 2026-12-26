@@ -81,7 +81,8 @@ How everything looks is in the [design system](design-system.md).
   reason and its "por confirmar" line.
 - **In the chat** it is open from the start: why the home is in its place, what to confirm, up to three reasons and what
   you give up. "Ver detalles" opens the rest.
-- **All its photos: not built (#140).** They open with the details, right under the link that counts them.
+- **All its photos** open with the details, right under the link that counts them, and any of them opens full screen.
+  The photo in the tile opens full screen too.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
