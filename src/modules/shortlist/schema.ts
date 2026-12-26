@@ -79,6 +79,7 @@ export const matchSchema = z.object({
   cost: monthlyCostSchema,
   checks: z.array(checkSchema),
   explanation: explanationSchema,
+  assumedCost: z.number().positive().optional(),
 });
 
 export const shortlistSchema = z.object({

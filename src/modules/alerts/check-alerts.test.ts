@@ -68,6 +68,23 @@ describe("match alerts", () => {
     expect(await getBalance("renter")).toBe(2);
   });
 
+  it("send nothing for a home well under budget whose maintenance isn't stated", async () => {
+    const unstated = home("a");
+    unstated.facts.rent.amount = 1000;
+    listings.mockResolvedValue({
+      listings: [
+        { ...unstated, facts: { ...unstated.facts, maintenance: null } },
+      ],
+      extractoUnavailable: false,
+    });
+    const balance = await getBalance("renter");
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+
+    expect(fake.rows("alertDigest")).toEqual([]);
+    expect(await getBalance("renter")).toBe(balance);
+  });
+
   it("stop at the month's limit", async () => {
     await checkAlerts();
     share(["a", "b"]);

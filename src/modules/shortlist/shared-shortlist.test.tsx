@@ -186,10 +186,10 @@ describe("Shortlist with shared listings", () => {
 
     expect(ranked()).toEqual([
       { cost: "S/ 1,500", sharedBy: label, asksToVisit: false },
+      { cost: "S/ 900 (incompleto)", sharedBy: label, asksToVisit: false },
       { cost: "S/ 2,000", sharedBy: undefined, asksToVisit: true },
       { cost: "S/ 2,000", sharedBy: label, asksToVisit: false },
       { cost: "S/ 2,600", sharedBy: undefined, asksToVisit: true },
-      { cost: "S/ 900 (incompleto)", sharedBy: label, asksToVisit: false },
     ]);
   });
 
