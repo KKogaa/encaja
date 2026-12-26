@@ -2,19 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { listDistricts } from "@/modules/districts/data";
-import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { saveSearch } from "@/modules/needs/data";
 import { needsSchema } from "@/modules/needs/schema";
-import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { requireUser } from "@/server/auth";
 import type { AdjustReading } from "./adjust-request";
 import { explainShortlist } from "./explain-shortlist";
 import { openOwnShortlist, type Opening } from "./own-shortlist";
-import { selectSharedHomes, type SharedSelection } from "./rank-listings";
+import type { SharedSelection } from "./rank-listings";
 import { readRequest } from "./read-request";
 import type { Importance } from "./schema";
-import { sharedHome } from "./shared-home";
+import { selectShared } from "./select-shared";
 
 export async function readAdjustmentAction(
   input: unknown,
@@ -35,27 +32,10 @@ export async function selectSharedAction(
   const needs = needsSchema.safeParse(input);
   // A thrown ZodError is logged and can quote what was sent.
   if (!needs.success) throw new Error("The needs are not valid");
-  const [shared, districts, rate] = await Promise.all([
-    getActiveSharedListings({ use: "free" }),
-    listDistricts(),
-    latestExchangeRate(),
-  ]);
-  const chosen = new Set(needs.data.districts.slugs);
-  const covered = districts.filter(({ slug }) => chosen.has(slug));
-  const selection = selectSharedHomes({
-    // Each home is checked against this list, so its length can't be the caller's.
-    needs: {
-      ...needs.data,
-      districts: {
-        ...needs.data.districts,
-        slugs: covered.map(({ slug }) => slug),
-      },
-    },
-    listings: shared.listings.map(sharedHome),
-    districts,
-    rate,
-  });
-  return { ...selection, extractoUnavailable: shared.extractoUnavailable };
+  const { homes, leftOut, extractoUnavailable } = await selectShared(
+    needs.data,
+  );
+  return { homes, leftOut, extractoUnavailable };
 }
 
 const openSchema = z.strictObject({ pay: z.boolean() });

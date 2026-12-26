@@ -36,7 +36,8 @@ export async function readDescription(input: unknown): Promise<Reading> {
     schema: answerSchema,
   });
   if (!answer) return { status: "failed" };
+  const reading = toReading(answer, await listDistricts());
   if (answer.question && !request.followUp)
-    return { status: "question", question: answer.question };
-  return toReading(answer, await listDistricts());
+    return { status: "question", question: answer.question, partial: reading };
+  return reading;
 }

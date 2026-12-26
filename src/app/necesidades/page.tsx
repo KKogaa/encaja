@@ -17,9 +17,13 @@ async function ownData(ownerId: string) {
   return { stored, credits };
 }
 
-export default async function NeedsPage() {
+export default async function NeedsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ editar?: string }>;
+}) {
   await connection();
-  const user = await optionalUser();
+  const [user, params] = await Promise.all([optionalUser(), searchParams]);
   const account = user && {
     ...(await ownData(user.id)),
     save: saveNeedsAction,
@@ -28,7 +32,11 @@ export default async function NeedsPage() {
   return (
     <Page>
       <PageTitle>¿Qué necesitas?</PageTitle>
-      <NeedsForm key={user?.id} account={account ?? undefined} />
+      <NeedsForm
+        key={user?.id}
+        account={account ?? undefined}
+        edit={params?.editar === "1"}
+      />
     </Page>
   );
 }

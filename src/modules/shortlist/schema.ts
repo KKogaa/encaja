@@ -58,12 +58,18 @@ const ownListingSchema = z.intersection(
   z.object({ id: z.string().optional(), sharedBy: z.undefined().optional() }),
 );
 
-const sharedHomeSchema = z.object({
+export const sharedHomeSchema = z.object({
   id: z.string(),
   facts: factsSchema,
   source: z.object({ url: sourceUrlSchema.nullable() }),
   sharedBy: z.string(),
   lastSeenAt: z.date().optional(),
+});
+
+export const leftOutSchema = z.object({
+  total: z.int().min(0),
+  excluded: z.partialRecord(needKeySchema, z.int().min(0)),
+  converts: z.boolean(),
 });
 
 const rankedListingSchema = z.union([ownListingSchema, sharedHomeSchema]);

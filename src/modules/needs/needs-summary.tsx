@@ -11,20 +11,26 @@ import {
 } from "./labels";
 import { prioritySchema, type Needs, type Priority } from "./schema";
 
-type Row = { label: string; priority: Priority };
+export type Row = { label: string; priority: Priority };
 
-function rows(needs: Needs, districts: District[]): Row[] {
+export function rows(needs: Partial<Needs>, districts: District[]): Row[] {
   const { budget, bedrooms, areaM2 } = needs;
   const namesBySlug = new Map(districts.map(({ slug, name }) => [slug, name]));
-  const names = needs.districts.slugs.map(
+  const names = needs.districts?.slugs.map(
     (slug) => namesBySlug.get(slug) ?? slug,
   );
   return [
-    {
-      label: `Hasta ${currencyLabels[budget.currency]} ${budget.maxMonthly.toLocaleString("es-PE")} al mes`,
-      priority: budget.priority,
-    },
-    { label: names.join(" o "), priority: needs.districts.priority },
+    ...(budget
+      ? [
+          {
+            label: `Hasta ${currencyLabels[budget.currency]} ${budget.maxMonthly.toLocaleString("es-PE")} al mes`,
+            priority: budget.priority,
+          },
+        ]
+      : []),
+    ...(names && needs.districts
+      ? [{ label: names.join(" o "), priority: needs.districts.priority }]
+      : []),
     ...(bedrooms
       ? [
           {

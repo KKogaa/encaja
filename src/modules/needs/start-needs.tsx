@@ -1,9 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/button";
 import { TextLink } from "@/components/link";
+import { Chat } from "@/modules/chat/chat";
+import type { District } from "@/modules/districts/schema";
+import type { Explain } from "@/modules/shortlist/matches";
 import { DescribeNeeds, type Reader } from "./describe-needs";
 import {
   readDescribed,
@@ -37,16 +40,21 @@ function SavedNeeds({ optionsHref }: { optionsHref: string }) {
 export function StartNeeds({
   account,
   reader,
+  districts,
+  explain,
 }: {
   account?: StoredNeeds;
   reader: Reader;
+  districts: District[];
+  explain: Explain;
 }) {
   const router = useRouter();
   const stored = useStoredText();
+  const [talking, setTalking] = useState(false);
   const inAccount = account?.status === "saved";
   const inBrowser =
     stored === undefined ? undefined : parseStoredNeeds(stored).status;
-  const unreadable = !inAccount && inBrowser === "unreadable";
+  const unreadable = !inAccount && !talking && inBrowser === "unreadable";
   useEffect(() => {
     if (unreadable) router.replace("/necesidades");
   }, [unreadable, router]);
@@ -54,12 +62,24 @@ export function StartNeeds({
   if (inAccount) return <SavedNeeds optionsHref="/opciones" />;
   if (inBrowser === undefined || unreadable) return <DescribeBoxPlaceholder />;
   const needsSavingToAccount = account !== undefined;
-  if (inBrowser === "saved")
+  if (!talking && inBrowser === "saved")
     return (
       <SavedNeeds
         optionsHref={needsSavingToAccount ? "/necesidades" : "/opciones"}
       />
     );
+
+  if (!needsSavingToAccount) {
+    return (
+      <Chat
+        initialText={readDescribed()?.text}
+        maxTextLength={reader.maxTextLength}
+        districts={districts}
+        explain={explain}
+        onTalking={() => setTalking(true)}
+      />
+    );
+  }
 
   function open(described: Described) {
     storeDescribed(described);

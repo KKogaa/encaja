@@ -52,14 +52,16 @@ function Editor({
   initial,
   draft,
   account,
+  edit,
 }: {
   initial: StoredNeeds;
   /** Needs typed before signing in, offered to an account with none. */
   draft?: Needs;
   account?: AccountSearch;
+  edit: boolean;
 }) {
   const [saved, setSaved] = useState(savedNeeds(initial));
-  const [editing, setEditing] = useState(!saved);
+  const [editing, setEditing] = useState(edit || !saved);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<string>();
@@ -69,9 +71,13 @@ function Editor({
   }, [errors]);
   const [kept] = useState(readDescribed);
   const districts = useDistricts();
-  const takesDescription = initial.status === "empty" && !saved && !draft;
-  const described = takesDescription ? kept : undefined;
-  const entries = saved ?? draft ?? described?.reading?.draft;
+  const keptReading = edit && kept?.reading ? kept : undefined;
+  const takesDescription =
+    Boolean(keptReading) || (initial.status === "empty" && !saved && !draft);
+  const described = keptReading ?? (takesDescription ? kept : undefined);
+  const entries = keptReading
+    ? keptReading.reading?.draft
+    : (saved ?? draft ?? described?.reading?.draft);
 
   function showSaved(needs: Needs) {
     forgetDescribed();
@@ -121,7 +127,7 @@ function Editor({
   return (
     <form ref={form} onSubmit={save} noValidate className="space-y-4">
       {described && <DescribedNotes {...described} />}
-      {takesDescription && !described && (
+      {takesDescription && !described && !saved && (
         <TextLink href="/" layout="standalone">
           Descríbelo con tus palabras
         </TextLink>
@@ -162,11 +168,17 @@ function Editor({
   );
 }
 
-export function NeedsForm({ account }: { account?: AccountSearch }) {
+export function NeedsForm({
+  account,
+  edit = false,
+}: {
+  account?: AccountSearch;
+  edit?: boolean;
+}) {
   const stored = useStoredText();
   if (stored === undefined) return <p role="status">Cargando…</p>;
   const inBrowser = parseStoredNeeds(stored);
-  if (!account) return <Editor initial={inBrowser} />;
+  if (!account) return <Editor initial={inBrowser} edit={edit} />;
   const onlyCopyUnreadable =
     account.stored.status === "empty" && inBrowser.status === "unreadable";
   return (
@@ -174,6 +186,7 @@ export function NeedsForm({ account }: { account?: AccountSearch }) {
       initial={onlyCopyUnreadable ? inBrowser : account.stored}
       draft={savedNeeds(inBrowser)}
       account={account}
+      edit={edit}
     />
   );
 }

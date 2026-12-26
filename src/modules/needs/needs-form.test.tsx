@@ -270,6 +270,49 @@ describe("NeedsForm", () => {
     });
   });
 
+  it("opens the form filled when edit is requested, preferring a kept reading", async () => {
+    const saved = {
+      budget: { maxMonthly: 1800, currency: "PEN", priority: "must" },
+      districts: { slugs: ["miraflores"], priority: "must" },
+    };
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(saved));
+    const view = render(<NeedsForm edit />);
+    await screen.findByLabelText("Miraflores");
+
+    expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
+      "value",
+      "1800",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Descríbelo con tus palabras" }),
+    ).toBeNull();
+
+    view.unmount();
+    window.sessionStorage.setItem(
+      "encaja:described:v1",
+      JSON.stringify({
+        text: "3 cuartos en Miraflores",
+        reading: {
+          status: "read",
+          draft: { bedrooms: { min: 3, priority: "must" } },
+          uncovered: [],
+          ignored: [],
+        },
+      }),
+    );
+    render(<NeedsForm edit />);
+    await screen.findByLabelText("Miraflores");
+
+    expect(screen.getByLabelText("Dormitorios, mínimo")).toHaveProperty(
+      "value",
+      "3",
+    );
+    expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
+      "value",
+      "",
+    );
+  });
+
   it("drops the unreadable warning once needs are saved", async () => {
     window.localStorage.setItem("encaja:needs:v1", "not json");
     await openForm();
