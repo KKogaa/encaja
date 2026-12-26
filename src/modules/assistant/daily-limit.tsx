@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
-import { Label, Select } from "@/components/field";
+import { Hint, Label, Select } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState, type FormEvent } from "react";
@@ -17,9 +17,11 @@ const messages = {
 
 export function DailyLimitForm({
   limit,
+  spending,
   save,
 }: {
   limit: DailyLimit;
+  spending: string;
   save: (limit: DailyLimit) => Promise<void>;
 }) {
   const [chosen, setChosen] = useState(limit);
@@ -66,6 +68,7 @@ export function DailyLimitForm({
           {state === "saving" ? "Guardando…" : "Guardar"}
         </Button>
       </div>
+      <Hint>{spending}</Hint>
       <p role="status">{state === "failed" ? "" : messages[state]}</p>
     </form>
   );

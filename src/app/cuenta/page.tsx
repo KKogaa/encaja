@@ -16,6 +16,7 @@ import { getDailyLimit } from "@/modules/assistant/spending";
 import { TextLink } from "@/components/link";
 import { notOnSale } from "@/modules/credits/buy-credits";
 import { BalanceHistory } from "@/modules/credits/balance-history";
+import { creditsConfig } from "@/modules/credits/config";
 import { getBalance, getBalanceHistory } from "@/modules/credits/data";
 import { balanceText } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
@@ -69,6 +70,7 @@ export default async function AccountPage() {
             <ConnectAssistant
               connection={await getConnection(user.id)}
               dailyLimit={await getDailyLimit(user.id)}
+              includedChanges={creditsConfig().refinements.shortlist}
               connect={connectAssistantAction}
               disconnect={disconnectAssistantAction}
               saveDailyLimit={setDailyLimitAction}

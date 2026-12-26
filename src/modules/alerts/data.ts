@@ -56,15 +56,23 @@ export async function listAlertOwners(): Promise<string[]> {
   return rows.map(({ ownerId }) => ownerId);
 }
 
+export async function alertCreditsThisMonth(
+  db: Db,
+  ownerId: string,
+): Promise<number> {
+  const sent = await db.alertDigest.count({
+    where: { ownerId, createdAt: { gte: startOfMonthInLima() } },
+  });
+  return sent * resultPrice;
+}
+
 export async function alertRefusal(
   db: Db,
   ownerId: string,
 ): Promise<"alert_limit" | undefined> {
   const limit = (await getAlertLimit(ownerId, db)) ?? 0;
-  const sent = await db.alertDigest.count({
-    where: { ownerId, createdAt: { gte: startOfMonthInLima() } },
-  });
-  return limit - sent * resultPrice < resultPrice ? "alert_limit" : undefined;
+  const spent = await alertCreditsThisMonth(db, ownerId);
+  return limit - spent < resultPrice ? "alert_limit" : undefined;
 }
 
 export async function alertableHomes(): Promise<{
@@ -130,24 +138,30 @@ export async function getLatestDigest(
     : undefined;
 }
 
-async function pauseOf(ownerId: string): Promise<AlertPause | undefined> {
+async function pauseOf(
+  ownerId: string,
+  balance: number,
+): Promise<AlertPause | undefined> {
   const limited = await alertRefusal(getDb(), ownerId);
   if (limited) return limited;
-  return (await getBalance(ownerId)) < resultPrice ? "no_credits" : undefined;
+  return balance < resultPrice ? "no_credits" : undefined;
 }
 
 export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
-  const [limit, rows, available, districts, rate] = await Promise.all([
-    getAlertLimit(ownerId),
-    getDb().alertDigest.findMany({
-      where: { ownerId },
-      orderBy: { createdAt: "desc" },
-      include: { homes: true },
-    }),
-    alertableHomes(),
-    listDistricts(),
-    latestExchangeRate(),
-  ]);
+  const [limit, balance, spent, rows, available, districts, rate] =
+    await Promise.all([
+      getAlertLimit(ownerId),
+      getBalance(ownerId),
+      alertCreditsThisMonth(getDb(), ownerId),
+      getDb().alertDigest.findMany({
+        where: { ownerId },
+        orderBy: { createdAt: "desc" },
+        include: { homes: true },
+      }),
+      alertableHomes(),
+      listDistricts(),
+      latestExchangeRate(),
+    ]);
   const digests = rows.map(({ id, createdAt, homes, ...row }) => {
     const needs = needsSchema.parse(row.needs);
     const ids = new Set(homes.map(({ homeId }) => homeId));
@@ -167,5 +181,6 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       rate: assessed.rate,
     };
   });
-  return { limit, pause: limit && (await pauseOf(ownerId)), digests };
+  const pause = limit && (await pauseOf(ownerId, balance));
+  return { limit, pause, balance, spent, digests };
 }

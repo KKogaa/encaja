@@ -35,8 +35,10 @@ export type LimitedCall<Result> = {
 
 type Spender = Pick<LimitedCall<never>, "byAssistant" | "refusal"> | undefined;
 
+export type Charge = "credit" | "refinement";
+
 export type Delivery<Result> =
-  | { status: "delivered"; result: Result }
+  | { status: "delivered"; result: Result; charge?: Charge }
   | { status: "no_match" }
   | { status: Refusal };
 
@@ -71,7 +73,10 @@ async function coverageOf(
   { kind, request }: ResultRequest,
 ) {
   const paid = await paidResults(db, ownerId, kind);
-  return coverage(paid, request, creditsConfig().refinements[kind]);
+  return {
+    ...coverage(paid, request, creditsConfig().refinements[kind]),
+    opened: paid.some((result) => result.request === request),
+  };
 }
 
 export async function assistantRefusal(
@@ -133,19 +138,19 @@ async function charge(
   ownerId: string,
   request: ResultRequest,
   spender: Spender,
-): Promise<Refusal | undefined> {
+): Promise<{ refused: Refusal } | { charge?: Charge }> {
   const { kind, request: text } = request;
-  const { entryId } = await coverageOf(db, ownerId, request);
+  const { entryId, opened } = await coverageOf(db, ownerId, request);
   if (entryId) {
     await db.creditResult.upsert({
       where: { ownerId_kind_request: { ownerId, kind, request: text } },
       create: { ownerId, kind, request: text, entryId },
       update: {},
     });
-    return undefined;
+    return opened ? {} : { charge: "refinement" };
   }
   const refused = await refusal(db, ownerId, request, spender);
-  if (refused) return refused;
+  if (refused) return { refused };
   await db.creditEntry.create({
     data: {
       ownerId,
@@ -155,7 +160,7 @@ async function charge(
       results: { create: { ownerId, kind, request: text } },
     },
   });
-  return undefined;
+  return { charge: "credit" };
 }
 
 async function settle<Result>(
@@ -172,10 +177,10 @@ async function settle<Result>(
       });
     const saved = await call?.findSaved(db, result);
     if (saved !== undefined) return { status: "delivered", result: saved };
-    const refused = await charge(db, ownerId, request, call);
-    if (refused) return { status: refused };
+    const charged = await charge(db, ownerId, request, call);
+    if ("refused" in charged) return { status: charged.refused };
     await call?.save(db, result);
-    return { status: "delivered", result };
+    return { status: "delivered", result, ...charged };
   });
 }
 

@@ -8,6 +8,8 @@ import { shortlistAnswer } from "./shortlist-answer";
 
 const fake = fakeDb();
 const readShared = vi.hoisted(() => vi.fn());
+const packs = vi.hoisted(() => vi.fn<() => number | undefined>());
+vi.mock("@/modules/purchases/config", () => ({ lowestPrice: packs }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
@@ -57,6 +59,7 @@ beforeEach(() => {
   fake.insert("search", { ownerId: "renter", needs });
   fake.insert("assistantLimit", { ownerId: "renter", dailyCredits: 5 });
   readShared.mockReset();
+  packs.mockReset();
   share([home("test-agency"), home("extracto")]);
 });
 
@@ -65,6 +68,9 @@ describe("shortlistAnswer", () => {
     const answer = await ask(pay);
 
     expect(answer).toContain("2. Lince");
+    expect(answer).toMatch(
+      /^Se cobró 1 crédito\. Incluye 3 ajustes\. Te quedan 2 créditos\./,
+    );
     expect(await getBalance("renter")).toBe(2);
     expect(await ask(pay)).toContain("Resultado guardado el");
     expect(await getBalance("renter")).toBe(2);
@@ -97,7 +103,11 @@ describe("shortlistAnswer", () => {
 
     const answer = await ask();
 
-    expect(answer.startsWith(`${notLoaded}\n\n1. Lince`)).toBe(true);
+    expect(
+      answer.startsWith(
+        `${notLoaded}\n\nGratis: ya pagaste esta lista.\n\n1. Lince`,
+      ),
+    ).toBe(true);
     expect(answer).not.toContain("2. Lince");
   });
 
@@ -119,4 +129,84 @@ describe("shortlistAnswer", () => {
       expect(await getBalance("renter")).toBe(2);
     },
   );
+
+  const must =
+    "Hay avisos que encajan. La lista nueva cuesta 1 crédito e incluye 3 ajustes.";
+  const options = "https://example.com/opciones";
+  const spend = (amount: number, byAssistant?: true) =>
+    fake.insert("creditEntry", {
+      ownerId: "renter",
+      key: "spent",
+      amount,
+      byAssistant,
+    });
+  const dailyLimit = (dailyCredits: number) =>
+    (fake.rows("assistantLimit")[0]!.dailyCredits = dailyCredits);
+
+  it("says the cost and the balance before the list is opened", async () => {
+    expect(await ask()).toBe(
+      `${must} Te quedan 3 créditos. Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`,
+    );
+  });
+
+  describe.each([
+    ["for free", undefined],
+    ["paying", pay],
+  ])("asked %s", (_, payment) => {
+    it("says the balance is what doesn't cover it", async () => {
+      await getBalance("renter");
+      spend(-3);
+
+      expect(await ask(payment)).toBe(`${must} No tienes créditos.`);
+    });
+
+    it("says the daily limit of 0 is what doesn't cover it", async () => {
+      dailyLimit(0);
+
+      expect(await ask(payment)).toBe(
+        `${must} Te quedan 3 créditos. Tu asistente no puede gastar créditos: ábrela en ${options}`,
+      );
+    });
+
+    it("says today's limit is used", async () => {
+      await getBalance("renter");
+      dailyLimit(1);
+      spend(-1, true);
+
+      expect(await ask(payment)).toBe(
+        `${must} Te quedan 2 créditos. Tu asistente ya gastó su límite de hoy, 1 crédito: ábrela en ${options} o cambia el límite en https://example.com/cuenta`,
+      );
+    });
+  });
+
+  it("offers to buy when packs are on sale", async () => {
+    packs.mockReturnValue(990);
+    await getBalance("renter");
+    spend(-3);
+
+    expect(await ask()).toBe(
+      `${must} No tienes créditos. Puedes comprar desde S/ 9.90 en https://example.com/creditos`,
+    );
+  });
+
+  it("tells an included change from a list already paid", async () => {
+    await ask(pay);
+    expect(await ask()).toMatch(/^Gratis: ya pagaste esta lista\./);
+
+    fake.rows("search")[0]!.needs = {
+      ...needs,
+      budget: { ...needs.budget, maxMonthly: 2500 },
+    };
+
+    expect(await ask()).toMatch(
+      /^Gratis: usó 1 ajuste\. Te quedan 2 ajustes gratis\./,
+    );
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("says nothing was charged when nothing fits", async () => {
+    share([home("test-agency", 9000)]);
+
+    expect(await ask(pay)).toMatch(/No se cobró nada\.$/);
+  });
 });

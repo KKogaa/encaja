@@ -2,13 +2,13 @@ import { Card } from "@/components/card";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
-import { creditCount, refusals } from "@/modules/credits/labels";
-import { resultPrice } from "@/modules/credits/schema";
+import { refusals } from "@/modules/credits/labels";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { homesNotLoaded } from "@/modules/shared-listings/labels";
 import { NeedsMissing } from "@/modules/shortlist/needs-gate";
 import { AlertSettings } from "./alert-settings";
 import { Digests } from "./digests";
+import { alertCost, alertSpending } from "./labels";
 import { needsGap } from "./needs-gap";
 import type { AlertLimit, AlertPause, OwnAlerts } from "./schema";
 
@@ -24,6 +24,7 @@ function Paused({
     <>
       <WaitNotice role="status">
         {refusals[pause]}{" "}
+        {pause === "alert_limit" && "No gastarán más, salvo que lo subas."}
         {pause === "no_credits" && priceFrom === undefined && notOnSale}
       </WaitNotice>
       {buyable && (
@@ -43,7 +44,7 @@ function NeedsGap({ gap }: { gap: string }) {
 
 export function OwnAlertsView({
   needs,
-  alerts: { limit, pause, digests },
+  alerts,
   priceFrom,
   save,
   turnOff,
@@ -54,19 +55,18 @@ export function OwnAlertsView({
   save: (limit: AlertLimit) => Promise<void>;
   turnOff: () => Promise<void>;
 }) {
+  const { limit, pause, digests } = alerts;
   const gap = needs.status === "saved" ? needsGap(needs.needs) : undefined;
   const digestList = (limit !== undefined || digests.length > 0) && (
     <Digests key="digests" digests={digests} />
   );
   const settings = (needs.status === "saved" || limit) && (
     <Card key="settings" as="section" className="space-y-3">
-      <p>
-        Cada alerta cuesta {creditCount(resultPrice)} y aparece aquí. Si nada
-        nuevo cumple lo obligatorio, no pagas.
-      </p>
+      <p>{alertCost}</p>
       <AlertSettings
         key={limit ? "on" : "off"}
         limit={limit}
+        spending={alertSpending(alerts)}
         save={save}
         turnOff={turnOff}
       />
@@ -75,9 +75,9 @@ export function OwnAlertsView({
   const sections = limit ? [digestList, settings] : [settings, digestList];
   return (
     <>
+      {pause && <Paused pause={pause} priceFrom={priceFrom} />}
       {needs.status !== "saved" && <NeedsMissing status={needs.status} />}
       {gap && <NeedsGap gap={gap} />}
-      {pause && <Paused pause={pause} priceFrom={priceFrom} />}
       {digests.some(({ notLoaded }) => notLoaded > 0) && (
         <ErrorNotice>{homesNotLoaded}</ErrorNotice>
       )}

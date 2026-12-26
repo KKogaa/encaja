@@ -6,8 +6,8 @@ import { TextButton } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState } from "react";
-import { creditCount } from "@/modules/credits/labels";
 import { formatDay } from "@/modules/purchases/labels";
+import { beforeConnectingText, dailySpendingText } from "./cost-text";
 import { DailyLimitForm } from "./daily-limit";
 import type { Connection, DailyLimit, NewToken } from "./schema";
 
@@ -67,12 +67,14 @@ function NewConnection({ token }: { token: string }) {
 export function ConnectAssistant({
   connection,
   dailyLimit,
+  includedChanges,
   connect,
   disconnect,
   saveDailyLimit,
 }: {
   connection: Connection;
   dailyLimit: DailyLimit;
+  includedChanges: number;
   connect: () => Promise<NewToken>;
   disconnect: () => Promise<void>;
   saveDailyLimit: (limit: DailyLimit) => Promise<void>;
@@ -111,7 +113,11 @@ export function ConnectAssistant({
         <>
           {created && <NewConnection token={created.token} />}
           <p>Conectado hasta el {formatDay(active.expiresAt)}.</p>
-          <DailyLimitForm limit={dailyLimit} save={saveDailyLimit} />
+          <DailyLimitForm
+            limit={dailyLimit}
+            spending={dailySpendingText(includedChanges, dailyLimit)}
+            save={saveDailyLimit}
+          />
           {failure}
           <TextButton
             type="button"
@@ -123,11 +129,8 @@ export function ConnectAssistant({
         </>
       ) : (
         <>
-          <p>
-            {connection.status === "expired"
-              ? "La conexión venció."
-              : `Podrá ver tus opciones y gastar hasta ${creditCount(dailyLimit)} al día.`}
-          </p>
+          {connection.status === "expired" && <p>La conexión venció.</p>}
+          <p>{beforeConnectingText(includedChanges, dailyLimit)}</p>
           {failure}
           <Button
             type="button"

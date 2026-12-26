@@ -59,8 +59,12 @@ describe("starting credits", () => {
 
 describe("spending", () => {
   it("charges 1 credit for a delivered result, once", async () => {
+    expect(await spend("a")).toEqual({
+      status: "delivered",
+      result: "a",
+      charge: "credit",
+    });
     expect(await spend("a")).toEqual({ status: "delivered", result: "a" });
-    await spend("a");
 
     expect(await getBalance("renter")).toBe(2);
   });
@@ -70,12 +74,16 @@ describe("spending", () => {
       String(fake.hasOpenTransaction()),
     );
 
-    expect(delivery).toEqual({ status: "delivered", result: "false" });
+    expect(delivery).toMatchObject({ result: "false" });
   });
 
   it("records a repeated free refinement once", async () => {
-    for (const request of ["a", "b", "b"])
-      await spend(request, undefined, "shortlist");
+    await spend("a", undefined, "shortlist");
+    const adjusted = await spend("b", undefined, "shortlist");
+    const again = await spend("b", undefined, "shortlist");
+
+    expect(adjusted).toMatchObject({ charge: "refinement" });
+    expect(again).not.toHaveProperty("charge");
 
     expect(await getBalance("renter")).toBe(2);
     expect(fake.rows("creditResult")).toMatchObject([
@@ -137,7 +145,7 @@ describe("spending", () => {
         expiresAt: new Date(0),
       });
 
-    expect(await spend("a")).toEqual({ status: "delivered", result: "a" });
+    expect(await spend("a")).toMatchObject({ status: "delivered" });
     expect(fake.rows("creditReservation")).toEqual([]);
   });
 

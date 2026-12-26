@@ -7,6 +7,7 @@ import { getOwnAlerts } from "./data";
 const fake = fakeDb();
 const listings = vi.hoisted(() => vi.fn());
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
+vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
 }));
@@ -51,6 +52,22 @@ beforeEach(() => {
 });
 
 describe("getOwnAlerts", () => {
+  it("counts this month's alerts, in Lima, and reads the balance", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    listings.mockResolvedValue({ listings: [], extractoUnavailable: false });
+    for (const createdAt of ["2026-12-01T04:59:00Z", "2026-12-01T05:00:00Z"])
+      fake.insert("alertDigest", {
+        ownerId: "other",
+        needs,
+        createdAt: new Date(createdAt),
+        homes: { create: [] },
+      });
+
+    expect(await getOwnAlerts("other")).toMatchObject({ spent: 1, balance: 3 });
+    vi.useRealTimers();
+  });
+
   it.each([
     ["not loaded during an outage", true, { hidden: 1, notLoaded: 1 }],
     ["gone once the read works", false, { hidden: 2, notLoaded: 0 }],

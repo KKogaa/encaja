@@ -95,7 +95,7 @@ How everything looks is in the [design system](design-system.md).
 ### Alerts: built, `/alertas`, only when they are turned on
 
 - **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
-  alerts on, what one costs and the most they can spend in a month.
+  alerts on, what one costs, the most they can spend in a month and the balance. Once on, what they spent this month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
 - **Homes that couldn't be read:** one error notice for the page, however many alerts include them.
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
@@ -114,7 +114,8 @@ How everything looks is in the [design system](design-system.md).
   buying credits and a purchase. When accounts are off, only a sentence saying so.
 - **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
   once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
-  replaces nothing.
+  replaces nothing. Before connecting and beside the daily limit, what a new list costs and that seeing paid ones is
+  free. Its answers say the cost and the balance before spending.
 - **Leave out:** setup guides for each assistant, a list of what it asked for, a profile, statistics, settings nobody asked for.
 
 ## Rules
