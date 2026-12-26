@@ -375,6 +375,52 @@ In the chat:
 - **Error:** `danger-tint` box with a 4 `danger` bar on the left.
 - **Done:** one plain sentence. No box, no green, no toast.
 
+### Equipment, picked, not built (#150)
+
+"Equipamiento" is one group with a line per thing: "Amoblado", "Refrigeradora", "Lavadora". "Amoblado" leaves its own
+row and moves into it. Another appliance is one more line in the group, never a new row outside it.
+
+- **Needs form:** the last group of the card, after "Mascotas". "Equipamiento" in bold, with "No importa", "Deseable"
+  and "Obligatorio" repeated on its line. Under it, one radio row of 48 per thing, in regular weight, without a
+  `line` between them.
+- **Understood:** the things of one priority are one item: "Equipamiento: amoblado, lavadora".
+- **Why a home fits:** one sentence for all it has: "Está amoblado, con refrigeradora y lavadora." What it lacks goes
+  in "Lo que cedes": "No tiene lavadora."
+- **Facts of a home:** one "Equipamiento" row with a line per thing. A "no" reads "Sin lavadora". What isn't stated
+  joins the shared "no indicado" row, and a must-have not stated stays in "Por confirmar".
+- **Form of a listing:** after the other facts, a `line`, the title "Equipamiento" and a select per thing, two per row.
+- **Comparison:** one "Equipamiento" row with a line per thing. A must-have keeps its own row on top and isn't repeated
+  in the group. A thing not stated reads "Lavadora: no indicado". If a home states none, its cell has one "no indicado".
+
+### Rooms, picked, not built (#90)
+
+The kind of home is said in words, in the title. The words are "Depa entero", "Habitación privada", "Habitación
+compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" also means two bedrooms.
+
+- **Needs form:** "Qué buscas" is the first row of the card, above the column headings, with three radios: "Depa
+  entero", "Habitación", "Cualquiera". They wrap on a phone and share a line on desktop. "Habitación" hides
+  "Dormitorios" and "Área". "Cualquiera" keeps them, each with the hint "Solo cuenta para depas enteros."
+- **Understood:** a sentence above the needs, with the kind in bold: "Buscas **un depa entero**.", "Buscas **una
+  habitación**." or "Buscas **un depa entero o una habitación**."
+- **Title of a home:** the kind and the district, in place of the district alone: "Habitación privada en San Isidro".
+  The size stays the same and it may take two lines.
+- **Kind not stated:** the title says "Tipo por confirmar en Miraflores". When a whole home is wanted, the `wait` notice
+  says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado".
+- **Facts of a room:** "Servicios incluidos", "Baño" ("Privado" or "Compartido"), "Amoblado", "Mascotas", "Estadía
+  mínima" and "Personas en el depa", one fact row each in "Ver más datos". What isn't stated joins the shared
+  "no indicado" row. There is no row for bedrooms.
+- **Advertiser's condition:** a sentence before the source link, with the condition in bold: "El aviso pide: **solo
+  mujeres**."
+- **Few or none, in the chat:** a bubble says it: "No encontramos habitaciones en San Isidro." or "Solo encontramos 1
+  habitación en San Isidro." After it, and after the homes if there are any, one card titled "También puedes ver" with
+  none or "Para ver más" with a few. Each row is a text link and a `muted` 14 line: "Habitaciones en Lince", "4 avisos
+  hasta S/ 1,200"; "Depas enteros en San Isidro", "Desde S/ 1,900: pasan tu máximo".
+- **Form of a listing:** "Qué se alquila", after "Si no lo sabes, déjalo vacío.", with the radios "Depa entero",
+  "Habitación privada", "Habitación compartida" and "No sé", in two columns on desktop. For a room, the hint "Área: la de
+  la habitación, no la del depa." goes below and "Dormitorios" is hidden.
+- **Comparison:** the column name is the kind, with the district below in `muted` 14. A room's "Dormitorios" reads "no
+  aplica", in the look of "no indicado".
+
 ### Sticky action bar
 
 In the comparison picker, and in the chat, where it holds the field, its button and the hints. In the chat it is
