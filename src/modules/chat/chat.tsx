@@ -119,6 +119,9 @@ export function Chat({
           <TextButton type="button" onClick={chat.startOver}>
             Empezar de nuevo
           </TextButton>
+          <TextLink href="/creditos" layout="standalone">
+            Cuánto cuesta
+          </TextLink>
         </div>
       </div>
     );
