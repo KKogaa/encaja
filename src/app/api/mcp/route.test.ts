@@ -7,6 +7,7 @@ import {
   disconnectAssistant,
   listAssistants,
 } from "@/modules/assistant/assistants";
+import * as creditsConfigModule from "@/modules/credits/config";
 import { getBalance } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
@@ -125,7 +126,11 @@ function enableAccess(url = address) {
 async function readJsonRpc(response: Response) {
   return (await response.json()) as {
     result?: {
-      tools?: Array<{ name: string }>;
+      tools?: Array<{
+        name: string;
+        description?: string;
+        annotations?: { readOnlyHint?: boolean };
+      }>;
       content?: Array<{ text: string }>;
     };
   };
@@ -433,5 +438,59 @@ describe("A9: minimal Clerk call and tool list", () => {
       "ver_opciones",
       "abrir_opciones",
     ]);
+  });
+});
+
+describe("C1, C2, C7: tool descriptions and read-only annotation", () => {
+  it("marks ver_opciones read-only and states price, lists, daily limit and ask-first on abrir_opciones", async () => {
+    verify.mockResolvedValue(validClaim({ subject: "user_1" }));
+    fake.insert("assistantLimit", { ownerId: "user_1", dailyCredits: 5 });
+
+    const response = await POST(
+      mcpRequest(toolsListBody, `Bearer ${opaqueToken("list")}`),
+    );
+    const tools = (await readJsonRpc(response)).result?.tools ?? [];
+    const see = tools.find((tool) => tool.name === "ver_opciones");
+    const open = tools.find((tool) => tool.name === "abrir_opciones");
+
+    expect(see?.annotations?.readOnlyHint).toBe(true);
+    expect(open?.description).toContain("1 credit");
+    expect(open?.description).toContain("10 lists");
+    expect(open?.description).toContain("5 credits");
+    expect(open?.description).toContain("ask them first");
+  });
+
+  it("follows changed lists and daily limit settings", async () => {
+    verify.mockResolvedValue(validClaim({ subject: "user_1" }));
+    fake.insert("assistantLimit", { ownerId: "user_1", dailyCredits: 1 });
+    const real = creditsConfigModule.creditsConfig();
+    const spy = vi
+      .spyOn(creditsConfigModule, "creditsConfig")
+      .mockReturnValue({ ...real, assistantLists: 4 });
+
+    try {
+      const response = await POST(
+        mcpRequest(toolsListBody, `Bearer ${opaqueToken("changed")}`),
+      );
+      const open = (await readJsonRpc(response)).result?.tools?.find(
+        (tool) => tool.name === "abrir_opciones",
+      );
+
+      expect(open?.description).toContain("4 lists");
+      expect(open?.description).toContain("daily limit is 1 credit.");
+
+      fake.rows("assistantLimit")[0]!.dailyCredits = 0;
+      const zeroResponse = await POST(
+        mcpRequest(toolsListBody, `Bearer ${opaqueToken("zero")}`),
+      );
+      const zeroOpen = (await readJsonRpc(zeroResponse)).result?.tools?.find(
+        (tool) => tool.name === "abrir_opciones",
+      );
+
+      expect(zeroOpen?.description).toContain("daily limit is 0 credits");
+      expect(zeroOpen?.description).toContain("cannot spend credits");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
