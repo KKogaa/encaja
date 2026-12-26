@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { ModelSettings } from "./ask-model";
+import type { ToolRequest, WrittenCall } from "./call-tool";
 import { geminiConfig } from "./gemini-config";
 
 const retryableStatuses = [408, 409, 429];
@@ -17,6 +18,9 @@ const replySchema = z.object({
                 z.object({
                   text: z.string().optional(),
                   thought: z.boolean().optional(),
+                  functionCall: z
+                    .object({ name: z.string(), args: z.unknown() })
+                    .optional(),
                 }),
               )
               .optional(),
@@ -32,7 +36,8 @@ type Posted =
   { ok: true; body: unknown } | { ok: false; retry: boolean; cause: string };
 
 export type GeminiReply =
-  { finished: true; text: string } | { finished: false; reason: string };
+  | { finished: true; text: string; call?: WrittenCall }
+  | { finished: false; reason: string };
 
 export function geminiReply(body: unknown): GeminiReply {
   const reply = replySchema.safeParse(body);
@@ -42,12 +47,12 @@ export function geminiReply(body: unknown): GeminiReply {
   const reason =
     promptFeedback?.blockReason ?? candidate?.finishReason ?? "NO_CANDIDATE";
   if (reason !== "STOP") return { finished: false, reason };
-  const parts = candidate?.content?.parts ?? [];
-  const text = parts
-    .filter((part) => !part.thought)
-    .map((part) => part.text ?? "")
-    .join("");
-  return { finished: true, text };
+  const parts = (candidate?.content?.parts ?? []).filter(
+    (part) => !part.thought,
+  );
+  const text = parts.map((part) => part.text ?? "").join("");
+  const call = parts.find((part) => part.functionCall)?.functionCall;
+  return { finished: true, text, call };
 }
 
 function jsonSchema(schema: z.ZodType) {
@@ -120,29 +125,30 @@ function parseAnswer<Schema extends z.ZodType>(
   return undefined;
 }
 
-export async function askGemini<Schema extends z.ZodType>({
-  apiKey,
-  settings,
-  instructions,
-  message,
-  schema,
-}: {
+type GeminiRequest = {
   apiKey: string;
   settings: ModelSettings;
   instructions: string;
   message: string;
-  schema: Schema;
-}): Promise<z.infer<Schema> | undefined> {
+};
+
+async function generate(
+  { apiKey, settings, instructions, message }: GeminiRequest,
+  {
+    generationConfig,
+    ...toolSettings
+  }: { generationConfig?: object; tools?: object[]; toolConfig?: object },
+): Promise<Extract<GeminiReply, { finished: true }> | undefined> {
   const url = `${geminiConfig.url}/${encodeURIComponent(settings.model)}:generateContent`;
   const body = {
     systemInstruction: { parts: [{ text: instructions }] },
     contents: [{ role: "user", parts: [{ text: message }] }],
     generationConfig: {
       maxOutputTokens: settings.maxTokens,
-      responseMimeType: "application/json",
-      responseJsonSchema: jsonSchema(schema),
       thinkingConfig: thinkingConfig(settings),
+      ...generationConfig,
     },
+    ...toolSettings,
   };
   const posted = await postWithRetries(
     url,
@@ -161,7 +167,44 @@ export async function askGemini<Schema extends z.ZodType>({
     return undefined;
   }
   const reply = geminiReply(posted.body);
-  if (reply.finished) return parseAnswer(reply.text, schema);
+  if (reply.finished) return reply;
   console.warn("The model did not finish", reply.reason);
   return undefined;
+}
+
+export async function askGemini<Schema extends z.ZodType>({
+  schema,
+  ...request
+}: GeminiRequest & { schema: Schema }): Promise<z.infer<Schema> | undefined> {
+  const reply = await generate(request, {
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseJsonSchema: jsonSchema(schema),
+    },
+  });
+  return reply && parseAnswer(reply.text, schema);
+}
+
+export async function callGemini({
+  tools,
+  ...request
+}: ToolRequest): Promise<WrittenCall | undefined> {
+  const functionDeclarations = Object.entries(tools).map(
+    ([name, { description, args }]) => ({
+      name,
+      description,
+      parametersJsonSchema: jsonSchema(args),
+    }),
+  );
+  const functionCallingConfig = {
+    mode: "ANY",
+    allowedFunctionNames: Object.keys(tools),
+  };
+  const reply = await generate(request, {
+    tools: [{ functionDeclarations }],
+    toolConfig: { functionCallingConfig },
+  });
+  if (reply && !reply.call)
+    console.warn("The model cannot answer", "no tool call");
+  return reply?.call;
 }
