@@ -27,6 +27,7 @@ import {
   type ShortlistComparison,
 } from "@/modules/shortlist/compare-shortlists";
 import { rankListings } from "@/modules/shortlist/rank-listings";
+import { noMatchText } from "@/modules/shortlist/result-text";
 import type { Match, ShortlistResult } from "@/modules/shortlist/schema";
 import { chatTimers } from "./client-config";
 import {
@@ -49,6 +50,7 @@ export type SelectionState = {
   saveFailed: boolean;
   ownUnreadable: boolean;
   charged?: boolean;
+  noMatch?: string;
 };
 
 export type RunPhase =
@@ -167,9 +169,11 @@ function matchesOf(shortlist: ShortlistResult | undefined): Match[] {
 export function selectionLine({
   shortlist,
   charged,
+  noMatch,
 }: SelectionState): string | undefined {
   const result = shortlist?.result;
   if (!result) return undefined;
+  if (noMatch) return noMatch;
   if (result.status === "no_listings") return "Aún no tienes avisos.";
   if (result.status === "nothing_fits") return "Ningún aviso encaja.";
   const line =
@@ -223,15 +227,18 @@ function rankSelection(
     };
   }
   const own = stored.status === "saved" ? stored.value : [];
-  const shortlist = rankListings(
-    {
-      needs: result.needs,
-      listings: [...own, ...result.homes],
-      districts,
-      rate: result.rate,
-    },
-    result.leftOut,
-  );
+  const shortlist = {
+    ...rankListings(
+      {
+        needs: result.needs,
+        listings: [...own, ...result.homes],
+        districts,
+        rate: result.rate,
+      },
+      result.leftOut,
+    ),
+    ...(result.alternatives && { alternatives: result.alternatives }),
+  };
   return {
     needs: result.needs,
     shortlist,
@@ -248,28 +255,44 @@ function selectionFrom(
   switch (result.status) {
     case "selection":
       return {
-        selection: rankSelection(result, districts),
+        selection: withNoMatch(rankSelection(result, districts), districts),
         rate: result.rate,
       };
     case "shortlist":
     case "nothing": {
       const { needs, shortlist } = result;
       const { rate } = shortlist;
+      const selection = {
+        needs,
+        shortlist,
+        extractoUnavailable: false,
+        saveFailed: false,
+        ownUnreadable: false,
+        charged: result.status === "shortlist" && result.charge === "credit",
+      };
       return {
-        selection: {
-          needs,
-          shortlist,
-          extractoUnavailable: false,
-          saveFailed: false,
-          ownUnreadable: false,
-          charged: result.status === "shortlist" && result.charge === "credit",
-        },
+        selection: withNoMatch(selection, districts),
         rate: typeof rate === "string" ? null : rate,
       };
     }
     default:
       return undefined;
   }
+}
+
+function withNoMatch(
+  selection: SelectionState,
+  districts: District[],
+): SelectionState {
+  const { needs, shortlist } = selection;
+  const status = shortlist?.result.status;
+  const noneOfKind = status === "no_listings" && needs.homeKind !== undefined;
+  if (status !== "nothing_fits" && !noneOfKind) return selection;
+  const alternatives = shortlist?.alternatives ?? { districts: [] };
+  return {
+    ...selection,
+    noMatch: noMatchText(needs, alternatives, districts),
+  };
 }
 
 function comparisonFor(

@@ -824,7 +824,7 @@ describe("answerChat", () => {
 
     it.each([
       ["a room search", { homeKind: "room" }, { wholeHomes: 1, districts: [] }],
-      ["a whole-home search", {}, undefined],
+      ["a whole-home search", {}, { wholeHomes: 0, districts: [] }],
     ])("sends the alternatives of %s", async (_, kind, alternatives) => {
       const events = await readAllEvents(
         await answerChat(
@@ -843,10 +843,7 @@ describe("answerChat", () => {
       );
       const { result } = chatStateSchema.parse(snapshot?.snapshot);
       expect(result).toMatchObject({ status: "selection" });
-      expect(result && "alternatives" in result).toBe(
-        alternatives !== undefined,
-      );
-      if (alternatives) expect(result).toMatchObject({ alternatives });
+      expect(result).toMatchObject({ alternatives });
     });
 
     it.each([

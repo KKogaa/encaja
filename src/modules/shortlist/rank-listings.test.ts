@@ -3,7 +3,7 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { rankListings } from "./rank-listings";
-import { shortlistSchema } from "./schema";
+import { shortlistSchema, type SharedHome } from "./schema";
 
 const districts = [
   { slug: "lince", name: "Lince" },
@@ -69,6 +69,63 @@ function outcomes(facts: Partial<Facts>, changes?: Partial<Needs>) {
     match?.checks.map(({ need, outcome }) => [need, outcome]) ?? [],
   );
 }
+
+describe("a home with no known district", () => {
+  const shared = (facts: Partial<Facts>): SharedHome => ({
+    id: "test-agency/A",
+    facts: home(facts).facts,
+    source: { url: null },
+    sharedBy: "Inmobiliaria de Prueba",
+  });
+
+  it.each([
+    ["whole home", {}, {}],
+    ["room", { homeKind: "private_room" }, { homeKind: "room" }],
+  ] satisfies [string, Partial<Facts>, Partial<Needs>][])(
+    "is not a match when it is a shared %s",
+    (_kind, facts, changes) => {
+      const listings = [shared({ ...facts, district: null })];
+
+      expect(
+        rankListings({
+          needs: { ...needs, ...changes },
+          listings,
+          districts,
+          rate,
+        }).result,
+      ).toEqual({
+        status: "nothing_fits",
+        need: "districts",
+        excluded: 1,
+        total: 1,
+      });
+    },
+  );
+
+  it("stays to be confirmed when the renter pasted it", () => {
+    expect(outcomes({ district: null })).toMatchObject({
+      districts: "unknown",
+    });
+  });
+
+  it("is a match when the district is only a wish", () => {
+    const { result } = rankListings({
+      needs: {
+        ...needs,
+        districts: { ...needs.districts, priority: "nice" },
+      },
+      listings: [shared({ district: null })],
+      districts,
+      rate,
+    });
+
+    expect(result.status).toBe("ranked");
+  });
+
+  it("is not how an uncovered district counts, which is another one", () => {
+    expect(matches([home({ district: "Chilca" })])).toEqual([]);
+  });
+});
 
 describe("filtering", () => {
   it("returns at most five homes", () => {

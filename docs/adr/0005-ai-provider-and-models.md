@@ -1,6 +1,6 @@
 # 0005. Claude reads and explains, code ranks
 
-- **Status:** accepted; the explaining part is changed by [ADR 0008](0008-explanations-worded-by-code.md); amended by [ADR 0022](0022-gemini-as-an-optional-provider.md)
+- **Status:** accepted; the explaining part is changed by [ADR 0008](0008-explanations-worded-by-code.md); amended by [ADR 0022](0022-gemini-as-an-optional-provider.md) and [ADR 0032](0032-unknown-district-is-not-a-match.md)
 - **Date:** 2026-12-22
 - **Deciders:** Andrés
 

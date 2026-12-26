@@ -75,18 +75,28 @@ function compareMatches(a: Match, b: Match): number {
   );
 }
 
+function isUnplaced({ listing }: Match, { need, outcome }: Check): boolean {
+  return (
+    need === "districts" &&
+    outcome === "unknown" &&
+    listing.sharedBy !== undefined
+  );
+}
+
 function breaks(match: Match, need: Check["need"]): boolean {
   return match.checks.some(
     (check) =>
       check.need === need &&
       check.priority === "must" &&
-      check.outcome === "broken",
+      (check.outcome === "broken" || isUnplaced(match, check)),
   );
 }
 
 export function possibleMatches(options: Match[]): Match[] {
   return options
-    .filter((option) => count(option.checks, "must", "broken") === 0)
+    .filter(
+      (option) => !needKeySchema.options.some((need) => breaks(option, need)),
+    )
     .toSorted(compareMatches);
 }
 
