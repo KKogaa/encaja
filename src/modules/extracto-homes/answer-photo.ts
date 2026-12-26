@@ -71,7 +71,9 @@ export async function answerPhoto(
   path: string[],
 ): Promise<Response> {
   const asked = address.safeParse(path);
-  if (!asked.success || new URL(requestUrl).search) return notFound("refused");
+  const { pathname, search } = new URL(requestUrl);
+  const isExact = !search && pathname === `/fotos/${path.join("/")}`;
+  if (!asked.success || !isExact) return notFound("refused");
   const [code, id, size] = asked.data;
   const found = await getExtractoPhotos([code]);
   if (found.status === "unavailable") return unavailable();

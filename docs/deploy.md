@@ -214,8 +214,8 @@ the open points of that ADR are settled. Empty, or with one wrong entry, no phot
 wrong entry also logs `EXTRACTO_PHOTO_HOSTS is not valid`. Photos also need the
 [permission](shared-listings.md#extractos-homes) and extracto's `encaja_home_photos_v1` view.
 
-With neither variable nothing is read. With only one, reading fails and names the missing one. When the database
-doesn't answer in time, refuses the token or has no view, the log says
+With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
+names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
 `Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
 it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later.
 

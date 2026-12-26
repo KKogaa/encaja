@@ -71,9 +71,9 @@ pnpm sources photos extracto off
 ```
 
 Turn them on only when every site's owner allows photos. They also need `EXTRACTO_PHOTO_HOSTS`
-([setup](deploy.md#8-extractos-homes)). After `off`, `withdraw` or the end date, no new photo is served, but copies already
-kept can be seen for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not
-"Invalidate") the tag `fotos`, or `foto-<code>` for one home.
+([setup](deploy.md#8-extractos-homes)). After `on`, a photo that was asked for while photos were off can stay missing
+for up to an hour. After `off`, `withdraw` or the end date, no new photo is served, but copies already kept can be seen
+for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not "Invalidate") the tag `fotos`, or `foto-<code>` for one home.
 
 `pnpm sources import extracto` is refused. If you imported a CSV from extracto under another id, its homes would
 show twice: hide them with `pnpm sources withdraw <id>`. Nothing is deleted.

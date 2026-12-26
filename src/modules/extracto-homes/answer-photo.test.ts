@@ -54,7 +54,9 @@ async function sendsPicture(image: Sharp) {
 function ask(path = `home1/${idOf(url)}/320`) {
   const [pathname = ""] = path.split("?");
   return GET(new Request(`https://encaja.example/fotos/${path}`), {
-    params: Promise.resolve({ path: pathname.split("/") }),
+    params: Promise.resolve({
+      path: pathname.split("/").map(decodeURIComponent),
+    }),
   });
 }
 
@@ -186,6 +188,8 @@ describe("an address that isn't ours", () => {
     `home1/${id}`,
     `home1/${id}/320/more`,
     `home1/${id}/320?again=1`,
+    `%68ome1/${id}/320`,
+    `home1/${id}/%33%32%30`,
   ])("answers 404 to %s and reads nothing", async (path) => {
     await expectNotFound(await ask(path), 3_600);
 
