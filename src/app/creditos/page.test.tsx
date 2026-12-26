@@ -24,6 +24,7 @@ vi.mock("@/modules/credits/config", () => ({
   creditsConfig: () => ({
     starting: mocks.starting(),
     refinements: { shortlist: mocks.refinements(), comparison: 0, alert: 0 },
+    assistantLists: 10,
     reservationMs: 60_000,
   }),
 }));
@@ -86,8 +87,9 @@ it.each([
 
     expect(html.includes("Te quedan 2 créditos.")).toBe(saysBalance);
     expect(html).toContain(
-      "Un crédito paga una lista de opciones con 3 ajustes, una comparación o un envío de alertas. Si nada encaja, no pagas. Lo que abra tu asistente de IA cuesta lo mismo.",
+      "Un crédito paga una lista de opciones con 3 ajustes, una comparación o un envío de alertas. Si nada encaja, no pagas. Con tu asistente de IA, 1 crédito paga 10 listas.",
     );
+    expect(html).not.toContain("cuesta lo mismo");
     expect(html).toContain("Vendedor Inventado S.A.C., RUC\u00a020000000001");
     expect(html).toContain("Al confirmarse el pago.");
     expect(html).toContain("en Mercado Pago</button>");
@@ -117,7 +119,7 @@ it("shows public prices when signed out without reading account data", async () 
 
   expect(html).toContain("Cuánto cuesta");
   expect(html).toContain(
-    "Un crédito paga una lista de opciones con 3 ajustes, una comparación o un envío de alertas. Si nada encaja, no pagas. Lo que abra tu asistente de IA cuesta lo mismo.",
+    "Un crédito paga una lista de opciones con 3 ajustes, una comparación o un envío de alertas. Si nada encaja, no pagas. Con tu asistente de IA, 1 crédito paga 10 listas.",
   );
   expect(html).toContain("Sin cuenta, la lista y la comparación son gratis.");
   expect(html).toContain(

@@ -30,7 +30,9 @@ function whatACreditPays() {
   return creditPays({
     refinements: creditsConfig().refinements.shortlist,
     alerts: alertsConfig().enabled,
-    assistant: assistantConfig().enabled,
+    assistantLists: assistantConfig().enabled
+      ? creditsConfig().assistantLists
+      : undefined,
   });
 }
 

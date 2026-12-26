@@ -1,5 +1,9 @@
 import { setTimeout as pause } from "node:timers/promises";
-import { deliverResult, getBalance } from "@/modules/credits/data";
+import {
+  assistantRefusal,
+  deliverResult,
+  getBalance,
+} from "@/modules/credits/data";
 import { applyNotice } from "@/modules/purchases/data";
 import { approveRefund } from "@/modules/purchases/refunds";
 import type { PaymentProvider } from "@/server/payments/provider";
@@ -55,6 +59,29 @@ async function openList(
   return openList(ownerId, request, retriesLeft - 1);
 }
 
+const assistantDailyLimit = 1;
+
+async function openAssistantList(
+  ownerId: string,
+  request: string,
+  retriesLeft = busyRetries.times,
+): Promise<unknown> {
+  const delivery = await deliverResult(
+    ownerId,
+    { kind: "assistant_shortlist", request, pay: true },
+    async () => request,
+    {
+      byAssistant: true,
+      refusal: (db) => assistantRefusal(db, ownerId, assistantDailyLimit),
+      findSaved: async () => undefined,
+      save: async () => {},
+    },
+  );
+  if (delivery.status !== "busy" || !retriesLeft) return delivery;
+  await pause(busyRetries.pauseMs);
+  return openAssistantList(ownerId, request, retriesLeft - 1);
+}
+
 const actions = {
   readBalance: ({ ownerId }: Target) => getBalance(ownerId),
   spend: ({ ownerId, tag }: Target, call: number) =>
@@ -63,6 +90,14 @@ const actions = {
   openSameList: ({ ownerId }: Target) => openList(ownerId, "same"),
   openOtherList: ({ ownerId, tag }: Target, call: number) =>
     openList(ownerId, `${tag}-${call}`),
+  openAssistantSameList: ({ ownerId }: Target) =>
+    openAssistantList(ownerId, "same"),
+  openAssistantOtherList: ({ ownerId, tag }: Target, call: number) =>
+    openAssistantList(ownerId, `${tag}-${call}`),
+  openSiteAndAssistantSameList: ({ ownerId, tag }: Target) =>
+    tag === "a"
+      ? openList(ownerId, "same")
+      : openAssistantList(ownerId, "same"),
   repeatNotice: ({ purchaseId }: Target) =>
     applyNotice({
       noticeId: purchaseId,

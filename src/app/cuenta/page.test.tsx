@@ -56,3 +56,21 @@ it.each([
 
   expect(html.includes("No agregamos créditos.")).toBe(is);
 });
+
+it("labels assistant shortlist charges in the balance history", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+  fake.insert("creditEntry", {
+    ownerId: "user_gone",
+    key: "shortlist:assistant:a",
+    amount: -1,
+    byAssistant: true,
+  });
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain("Búsqueda de tu asistente");
+});

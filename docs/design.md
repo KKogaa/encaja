@@ -130,12 +130,13 @@ How everything looks is in the [design system](design-system.md).
 - **Purchases:** the purchase page says if it is pending, failed or paid, and is the receipt. A pending
   purchase updates itself and tells the person not to pay twice. The receipt says where it was paid, and
   how when the provider says so.
-- **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount.
+- **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount. Assistant
+  shortlist charges read "Búsqueda de tu asistente".
 - **Refunds:** the purchase page says if one is in process, done or failed.
 - **Reversed payments:** the purchase page and "Mis compras" say so. The page adds that the remaining credits
   were removed.
 - **Before running out:** `/creditos` is public and linked on the start page and in every footer. Signed out, it says what a
-  credit pays, what is free, the credits a new account gets and the packs, with a button to sign in.
+  credit pays (including, when assistant access is on, that 1 credit pays 10 assistant lists), what is free, the credits a new account gets and the packs, with a button to sign in.
 - **Leave out:** the balance where nothing can be spent, discounts with a countdown, prompts to buy during free actions,
   badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   History and receipts open on request.
@@ -163,7 +164,7 @@ How everything looks is in the [design system](design-system.md).
   buying credits and a purchase. When accounts are off, only a sentence saying so.
 - **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
   once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
-  replaces nothing. Before connecting and beside the daily limit, what a new list costs and that seeing paid ones is
+  replaces nothing. Before connecting and beside the daily limit, what a credit pays in assistant lists and that seeing paid ones is
   free. Its answers say the cost and the balance before spending.
 - **Leave out:** setup guides for each assistant, a list of what it asked for, a profile, statistics, settings nobody asked for.
 

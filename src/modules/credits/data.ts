@@ -69,16 +69,48 @@ function paidResults(db: Db, ownerId: string, kind: ResultKind) {
   });
 }
 
+type Opened = Pick<ResultRequest, "kind" | "request">;
+
+function entryKey({ kind, request }: Opened): string {
+  return kind === "assistant_shortlist"
+    ? `shortlist:assistant:${request}`
+    : `${kind}:${request}`;
+}
+
+function openedOnSite(db: Db, ownerId: string, { kind, request }: Opened) {
+  if (kind !== "assistant_shortlist") return null;
+  return db.creditResult.findFirst({
+    where: { ownerId, kind: "shortlist", request },
+    select: { entryId: true },
+  });
+}
+
 async function coverageOf(
   db: Db,
   ownerId: string,
-  { kind, request }: ResultRequest,
-) {
+  opened: Opened,
+): Promise<{ entryId: string | undefined; opened: boolean }> {
+  const { kind, request } = opened;
+  const onSite = await openedOnSite(db, ownerId, opened);
+  if (onSite) return { entryId: onSite.entryId, opened: true };
   const paid = await paidResults(db, ownerId, kind);
+  const { entryId } = coverage(
+    paid,
+    request,
+    creditsConfig().refinements[kind],
+  );
   return {
-    ...coverage(paid, request, creditsConfig().refinements[kind]),
+    entryId,
     opened: paid.some((result) => result.request === request),
   };
+}
+
+export async function hasOpened(
+  ownerId: string,
+  kind: ResultKind,
+  request: string,
+): Promise<boolean> {
+  return (await coverageOf(getDb(), ownerId, { kind, request })).opened;
 }
 
 export async function assistantRefusal(
@@ -143,20 +175,21 @@ async function charge(
 ): Promise<{ refused: Refusal } | { charge?: Charge }> {
   const { kind, request: text } = request;
   const { entryId, opened } = await coverageOf(db, ownerId, request);
+  if (opened) return {};
   if (entryId) {
     await db.creditResult.upsert({
       where: { ownerId_kind_request: { ownerId, kind, request: text } },
       create: { ownerId, kind, request: text, entryId },
       update: {},
     });
-    return opened ? {} : { charge: "refinement" };
+    return { charge: "refinement" };
   }
   const refused = await refusal(db, ownerId, request, spender);
   if (refused) return { refused };
   await db.creditEntry.create({
     data: {
       ownerId,
-      key: `${kind}:${text}`,
+      key: entryKey(request),
       amount: -resultPrice,
       byAssistant: spender?.byAssistant,
       results: { create: { ownerId, kind, request: text } },
@@ -233,10 +266,11 @@ export async function getBalanceHistory(
     where: { ownerId, amount: { not: 0 } },
     orderBy: { createdAt: "desc" },
   });
-  return entries.map(({ id, key, amount, createdAt }) => ({
+  return entries.map(({ id, key, amount, byAssistant, createdAt }) => ({
     id,
     reason: changeReasonSchema.parse(key.split(":")[0]),
     amount,
+    byAssistant,
     createdAt,
   }));
 }

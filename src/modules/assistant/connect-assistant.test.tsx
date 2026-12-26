@@ -19,7 +19,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={disconnect}
         dailyLimit={1}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -38,7 +38,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={end}
         dailyLimit={1}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -58,7 +58,7 @@ describe("ConnectAssistant", () => {
         }}
         disconnect={disconnect}
         dailyLimit={1}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -76,7 +76,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={pending}
         dailyLimit={1}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={pending}
       />,
     );
@@ -96,7 +96,7 @@ describe("ConnectAssistant", () => {
         connect={() => new Promise<never>(() => {})}
         disconnect={disconnect}
         dailyLimit={1}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -105,10 +105,10 @@ describe("ConnectAssistant", () => {
     expect(screen.getByRole("button", { name: "Conectando…" })).toBeDefined();
   });
 
-  const cost = "Una lista nueva cuesta 1 crédito e incluye 3 ajustes.";
+  const cost = "Una lista nueva cuesta 1 crédito, que paga 10 listas.";
   const free = "Ver lo ya pagado es gratis.";
   const none =
-    "No puede gastar créditos. Puede ver lo ya pagado y usar tus ajustes gratis.";
+    "No puede gastar créditos. Puede ver lo ya pagado y usar las listas que le queden.";
   const active = { status: "active", expiresAt } as const;
 
   it.each([
@@ -127,7 +127,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={disconnect}
         dailyLimit={limit}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -144,7 +144,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={disconnect}
         dailyLimit={1}
-        includedChanges={3}
+        listsPerCredit={10}
         saveDailyLimit={save}
       />,
     );
