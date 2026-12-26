@@ -1,9 +1,17 @@
-import { render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
+import { selectSharedHomes } from "./rank-listings";
 import { sharedHome } from "./shared-home";
+import type { Adjuster } from "./adjust-request";
 import { Shortlist } from "./shortlist";
 
 const needs: Needs = {
@@ -46,19 +54,67 @@ function shared(code: string, rent: number, other?: Partial<Facts>) {
   });
 }
 
-function open(listings: Listing[], homes: ReturnType<typeof shared>[]) {
+function server(homes: ReturnType<typeof shared>[]) {
+  return vi.fn(async (asked: Needs) =>
+    selectSharedHomes({
+      needs: asked,
+      listings: homes,
+      districts,
+      rate: null,
+    }),
+  );
+}
+
+async function open(
+  listings: Listing[],
+  homes: ReturnType<typeof shared>[],
+  {
+    selectShared = server(homes),
+    read = vi.fn<Adjuster["read"]>(),
+  }: {
+    selectShared?: ReturnType<typeof server>;
+    read?: Adjuster["read"];
+  } = {},
+) {
   window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
   window.localStorage.setItem("encaja:listings:v1", JSON.stringify(listings));
   render(
     <Shortlist
-      shared={homes}
+      selectShared={selectShared}
       districts={districts}
       rate={null}
       explain={async () => []}
-      adjuster={{ read: vi.fn(), maxTextLength: 600, stepShare: 0.1 }}
+      adjuster={{ read, maxTextLength: 600, stepShare: 0.1 }}
     />,
   );
+  await waitFor(() => expect(screen.queryByText("Cargando…")).toBeNull());
+  return selectShared;
 }
+
+function adjust() {
+  fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+    target: { value: "más barato" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+}
+
+const cheaper: Adjuster["read"] = async () => ({
+  status: "read",
+  request: {
+    changes: [
+      {
+        need: "budget",
+        action: "lower",
+        value: null,
+        currency: null,
+        priority: null,
+        districts: [],
+      },
+    ],
+    near: [],
+    other: [],
+  },
+});
 
 function ranked() {
   return screen.getAllByRole("heading", { level: 2 }).map((heading) => {
@@ -78,8 +134,8 @@ const label = "Compartido por Inmobiliaria de Prueba";
 describe("Shortlist with shared listings", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("ranks shared homes with mine by the same rules and labels them", () => {
-    open(
+  it("ranks shared homes with mine by the same rules and labels them", async () => {
+    await open(
       [own(2000), own(2600)],
       [
         shared("A", 1500),
@@ -98,8 +154,8 @@ describe("Shortlist with shared listings", () => {
     ]);
   });
 
-  it("still ranks my listings when no shared one fits", () => {
-    open(
+  it("still ranks my listings when no shared one fits", async () => {
+    await open(
       [own(2000)],
       [shared("A", 5000), shared("B", 900, { district: "Ate" })],
     );
@@ -109,8 +165,8 @@ describe("Shortlist with shared listings", () => {
     ]);
   });
 
-  it("ranks shared homes for a renter with no listings of their own", () => {
-    open([], [shared("A", 1500)]);
+  it("ranks shared homes for a renter with no listings of their own", async () => {
+    await open([], [shared("A", 1500)]);
 
     expect(ranked()).toMatchObject([{ sharedBy: label }]);
     expect(
@@ -120,5 +176,76 @@ describe("Shortlist with shared listings", () => {
     ).toBe("/avisos");
     expect(screen.queryByRole("link", { name: "Comparar avisos" })).toBeNull();
     expect(screen.getByLabelText("¿Qué quieres ajustar?")).toBeTruthy();
+  });
+
+  it("sends the server my needs and none of my listings", async () => {
+    const selectShared = await open([own(2000)], [shared("A", 1500)]);
+
+    expect(selectShared.mock.calls).toEqual([[needs]]);
+  });
+
+  it("names the need that excluded most among all homes", async () => {
+    await open(
+      [own(5000)],
+      [
+        shared("A", 5000),
+        shared("B", 900, { district: "Ate" }),
+        shared("C", 900, { district: "Ate" }),
+        shared("D", 900, { district: "Ate" }),
+      ],
+    );
+
+    expect(
+      screen.getByText("Lo que más descartó: Distrito (3 de 5)."),
+    ).toBeTruthy();
+  });
+
+  it("asks the server again when the needs are adjusted", async () => {
+    const selectShared = await open(
+      [],
+      [shared("A", 1500), shared("B", 2900)],
+      {
+        read: cheaper,
+      },
+    );
+
+    adjust();
+
+    await waitFor(() => expect(ranked()).toHaveLength(1));
+    expect(selectShared).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the result and the needs when the server can't rank a change", async () => {
+    const homes = [shared("A", 1500)];
+    const selectShared = server(homes);
+    await open([], homes, { selectShared, read: cheaper });
+    selectShared.mockRejectedValueOnce(new Error("offline"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    adjust();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "No pudimos guardar el cambio.",
+    );
+    expect(ranked()).toHaveLength(1);
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? ""),
+    ).toEqual(needs);
+  });
+
+  it("says so when the server can't answer, and tries again", async () => {
+    const homes = [shared("A", 1500)];
+    const selectShared = server(homes);
+    selectShared.mockRejectedValueOnce(new Error("offline"));
+    await open([], homes, { selectShared });
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "No pudimos cargar tus opciones.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    await waitFor(() => expect(ranked()).toHaveLength(1));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

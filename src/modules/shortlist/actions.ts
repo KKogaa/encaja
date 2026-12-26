@@ -3,14 +3,19 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Delivery } from "@/modules/credits/data";
+import { listDistricts } from "@/modules/districts/data";
+import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { saveSearch } from "@/modules/needs/data";
 import { needsSchema } from "@/modules/needs/schema";
+import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { requireUser } from "@/server/auth";
 import type { AdjustReading } from "./adjust-request";
 import { explainShortlist } from "./explain-shortlist";
 import { openOwnShortlist } from "./own-shortlist";
+import { selectSharedHomes, type SharedSelection } from "./rank-listings";
 import { readRequest } from "./read-request";
 import type { Importance } from "./schema";
+import { sharedHome } from "./shared-home";
 
 export async function readAdjustmentAction(
   input: unknown,
@@ -22,6 +27,26 @@ export async function explainShortlistAction(
   input: unknown,
 ): Promise<Importance[]> {
   return explainShortlist(input);
+}
+
+/** Public: a signed-out visitor's needs are used to rank and then dropped. */
+export async function selectSharedAction(
+  input: unknown,
+): Promise<SharedSelection> {
+  const needs = needsSchema.safeParse(input);
+  // A thrown ZodError is logged and can quote what was sent.
+  if (!needs.success) throw new Error("The needs are not valid");
+  const [shared, districts, rate] = await Promise.all([
+    getActiveSharedListings(),
+    listDistricts(),
+    latestExchangeRate(),
+  ]);
+  return selectSharedHomes({
+    needs: needs.data,
+    listings: shared.map(sharedHome),
+    districts,
+    rate,
+  });
 }
 
 const openSchema = z.strictObject({ pay: z.boolean() });

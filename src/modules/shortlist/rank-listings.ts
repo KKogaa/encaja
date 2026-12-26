@@ -11,6 +11,8 @@ import {
   type Check,
   type Match,
   type MonthlyCost,
+  type NeedKey,
+  type SharedHome,
   type ShortlistResult,
 } from "./schema";
 
@@ -65,18 +67,41 @@ export function possibleMatches(options: Match[]): Match[] {
     .toSorted(compareMatches);
 }
 
-function rank(options: Match[]): ShortlistResult["result"] {
+/** Counts for homes a result must reckon with but doesn't receive. */
+export type LeftOut = {
+  total: number;
+  excluded: Partial<Record<NeedKey, number>>;
+  converts: boolean;
+};
+
+export type SharedSelection = { homes: SharedHome[]; leftOut: LeftOut };
+
+export const nothingLeftOut: LeftOut = {
+  total: 0,
+  excluded: {},
+  converts: false,
+};
+
+function excludedBy(options: Match[], need: NeedKey): number {
+  return options.filter((option) => breaks(option, need)).length;
+}
+
+function rank(options: Match[], leftOut: LeftOut): ShortlistResult["result"] {
   const matches = possibleMatches(options).slice(0, maxMatches);
   if (matches.length > 0) return { status: "ranked", matches };
 
   const [blocker] = needKeySchema.options
     .map((need) => ({
       need,
-      excluded: options.filter((option) => breaks(option, need)).length,
+      excluded: excludedBy(options, need) + (leftOut.excluded[need] ?? 0),
     }))
     .toSorted((a, b) => b.excluded - a.excluded);
   return blocker?.excluded
-    ? { status: "nothing_fits", ...blocker, total: options.length }
+    ? {
+        status: "nothing_fits",
+        ...blocker,
+        total: options.length + leftOut.total,
+      }
     : { status: "no_listings" };
 }
 
@@ -107,7 +132,41 @@ export function assessListings({ needs, listings, districts, rate }: Search): {
   };
 }
 
-export function rankListings(search: Search): ShortlistResult {
+export function rankListings(
+  search: Search,
+  leftOut: LeftOut = nothingLeftOut,
+): ShortlistResult {
   const { rate, homes } = assessListings(search);
-  return { rate, result: rank(homes) };
+  const converts = leftOut.converts && rate === "not_needed";
+  return {
+    rate: converts ? (search.rate ?? "unavailable") : rate,
+    result: rank(homes, leftOut),
+  };
+}
+
+/**
+ * The shared homes that can reach a result, whatever it is ranked with: a home
+ * outside the best of its own group is outside the best of any larger one.
+ */
+export function selectSharedHomes({
+  listings,
+  ...search
+}: Omit<Search, "listings"> & { listings: SharedHome[] }): SharedSelection {
+  const { rate, homes } = assessListings({ ...search, listings });
+  const best = new Set(
+    possibleMatches(homes)
+      .slice(0, maxMatches)
+      .map(({ listing }) => listing.id),
+  );
+  const others = homes.filter(({ listing }) => !best.has(listing.id));
+  return {
+    homes: listings.filter(({ id }) => best.has(id)),
+    leftOut: {
+      total: others.length,
+      excluded: Object.fromEntries(
+        needKeySchema.options.map((need) => [need, excludedBy(others, need)]),
+      ),
+      converts: rate !== "not_needed",
+    },
+  };
 }
