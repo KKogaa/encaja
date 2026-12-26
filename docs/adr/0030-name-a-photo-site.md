@@ -1,4 +1,4 @@
-# 29. Name a photo site in the host list
+# 30. Name a photo site in the host list
 
 Status: accepted (2026-12-26)
 
