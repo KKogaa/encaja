@@ -432,6 +432,11 @@ export function Turn({
     (phase.status === "working" && turn.intent !== "change")
       ? understood
       : undefined;
+  const scrollTo =
+    phase.status === "selection" &&
+    phase.selection.shortlist?.result.status === "ranked"
+      ? "start"
+      : "nearest";
   const showsEarlierHomes =
     turn.intent === "change" &&
     (phase.status === "question" ||
@@ -440,13 +445,18 @@ export function Turn({
 
   return (
     <>
-      {turn.text && <VisitorMessage text={turn.text} newest={!asked} />}
+      {turn.text && (
+        <VisitorMessage
+          text={turn.text}
+          scrollTo={asked ? undefined : scrollTo}
+        />
+      )}
       {asked && (
         <>
           <EncajaMessage>
             <Bubble tone="past">{asked.question}</Bubble>
           </EncajaMessage>
-          <VisitorMessage text={asked.answer} newest />
+          <VisitorMessage text={asked.answer} scrollTo={scrollTo} />
         </>
       )}
       <EncajaMessage continues={!turn.text && !asked}>

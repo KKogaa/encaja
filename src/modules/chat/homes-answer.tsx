@@ -59,7 +59,7 @@ export function HomesAnswer({
         openReasons
       />
       {shortlist.rate !== "unavailable" && <RateNote rate={shortlist.rate} />}
-      <TextLink href="/opciones" layout="centered">
+      <TextLink href="/opciones" layout="standalone" className="self-start">
         Comparar o agregar avisos
       </TextLink>
     </>

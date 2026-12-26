@@ -6,8 +6,6 @@ import type { Check, Match, NeedKey } from "./schema";
 export const orderExplanation =
   "Primero, los que cumplen todo lo obligatorio sin nada por confirmar. Después, los que cumplen más de lo deseable. Entre iguales, el más barato.";
 
-export type RankReason = { text: string; waits: boolean };
-
 type Ranked = { match: Match; place: number; facts: RankFacts };
 type Phrase = (match: Match) => string;
 
@@ -134,7 +132,7 @@ function wishesText(ranked: Ranked): string {
     .join(" ");
 }
 
-function reasonFor(ranked: Ranked, homes: Ranked[]): RankReason {
+function reasonFor(ranked: Ranked, homes: Ranked[]): string {
   const index = ranked.place - 1;
   const group = homes.filter(({ facts }) => sameFacts(facts, ranked.facts));
   const [first = ranked, ...others] = group;
@@ -142,19 +140,15 @@ function reasonFor(ranked: Ranked, homes: Ranked[]): RankReason {
 
   if (ranked.facts.mustUnknown > 0) {
     const isLast = ranked.place === homes.length;
-    const text = waitingText(ranked, homes[index - 1], isLast);
-    return { text: text + cost, waits: true };
+    return waitingText(ranked, homes[index - 1], isLast) + cost;
   }
-  if (!meetsAll(ranked.match))
-    return { text: wishesText(ranked) + cost, waits: false };
-  const text =
-    first === ranked
-      ? firstMeetingAll(ranked, others)
-      : `Cumple todo lo que pediste.${cost}`;
-  return { text, waits: false };
+  if (!meetsAll(ranked.match)) return wishesText(ranked) + cost;
+  return first === ranked
+    ? firstMeetingAll(ranked, others)
+    : `Cumple todo lo que pediste.${cost}`;
 }
 
-export function rankReasons(matches: Match[]): RankReason[] {
+export function rankReasons(matches: Match[]): string[] {
   const homes = matches.map((match, position) => ({
     match,
     place: position + 1,

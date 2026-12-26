@@ -527,7 +527,7 @@ describe("Chat on / with an account", () => {
         .getAttribute("href"),
     ).toBe("/necesidades");
     expect(screen.getByRole("region", { name: "Lo que buscas" })).toBeDefined();
-    expect(field().placeholder).toBe("Ej.: 2 cuartos en Lince, máximo 2500");
+    expect(field().placeholder).toBe("Ej.: 2 cuartos en Lince, S/ 2500");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

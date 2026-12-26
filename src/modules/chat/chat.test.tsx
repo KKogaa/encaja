@@ -6,7 +6,15 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  onTestFinished,
+} from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Listing } from "@/modules/listings/schema";
 import { StartNeeds } from "@/modules/needs/start-needs";
@@ -1349,5 +1357,26 @@ describe("Chat on / (signed out)", () => {
     expect(
       screen.getByText("Estos 2 avisos encajan mejor.").textContent,
     ).not.toContain("Tú:");
+  });
+
+  it("brings the message to the top once its homes arrive", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => sseResponse(selectionEvents())),
+    );
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    expect(scroll.mock.calls.map(([options]) => options.block)).toEqual([
+      "nearest",
+      "start",
+    ]);
   });
 });

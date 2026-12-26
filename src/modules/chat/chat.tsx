@@ -18,7 +18,7 @@ export type ChatAccount = AccountTurn & {
 };
 
 const placeholders = {
-  empty: "Ej.: 2 cuartos en Lince, máximo 2500",
+  empty: "Ej.: 2 cuartos en Lince, S/ 2500",
   needs: "O escribe qué cambiar: más barato",
   question: "Escribe tu respuesta",
   answered: "Menos área, pero más barato",

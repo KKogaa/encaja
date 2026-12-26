@@ -43,11 +43,9 @@ function home(rent: number, facts: Partial<Facts> = {}): Listing {
 function rank(needs: Needs, listings: Listing[]) {
   const { result } = rankListings({ needs, listings, districts, rate: null });
   if (result.status !== "ranked") throw new Error(result.status);
-  const reasons = rankReasons(result.matches);
   return {
     rents: result.matches.map(({ listing }) => listing.facts.rent?.amount),
-    texts: reasons.map(({ text }) => text),
-    waits: reasons.map(({ waits }) => waits),
+    texts: rankReasons(result.matches),
   };
 }
 
@@ -156,7 +154,6 @@ describe("must-haves to confirm", () => {
         "Es el único de la lista que cumple todo lo que pediste.",
         "Va al final: falta confirmar si acepta mascotas.",
       ],
-      waits: [false, true],
     });
     expect(rank(needs, [home(1500), home(1800)])).toEqual({
       rents: [1500, 1800],
@@ -164,7 +161,6 @@ describe("must-haves to confirm", () => {
         "Falta confirmar si acepta mascotas.",
         "Falta confirmar si acepta mascotas. Cuesta S/ 300 más que el 1.º.",
       ],
-      waits: [true, true],
     });
   });
 

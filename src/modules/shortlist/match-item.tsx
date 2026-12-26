@@ -9,7 +9,6 @@ import type { Currency } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import { matchConfig } from "./match-config";
 import { matchRows, otherRows } from "./match-rows";
-import type { RankReason } from "./rank-reason";
 import type { Claim, Match, MonthlyCost } from "./schema";
 
 const unconfirmedAfterMs =
@@ -52,15 +51,11 @@ function Claims({
   );
 }
 
-function OpenReasons({ match, place }: { match: Match; place?: RankReason }) {
+function OpenReasons({ match, place }: { match: Match; place?: string }) {
   const { unknowns, tradeoffs, reasons } = match.explanation;
   return (
     <div className="mt-1 flex flex-col gap-2">
-      {place && (
-        <p className={place.waits ? `${waitClass} self-start` : "font-bold"}>
-          {place.text}
-        </p>
-      )}
+      {place && <p className="font-bold">{place}</p>}
       <Claims kind="unknown" title="Por confirmar" claims={unknowns} />
       <Claims
         kind="reason"
@@ -273,7 +268,7 @@ export function MatchItem({
   moved?: string;
   number?: number;
   openReasons?: boolean;
-  place?: RankReason;
+  place?: string;
 }) {
   const { listing, cost, explanation } = match;
   const [, ...prices] = matchRows(match, currency);

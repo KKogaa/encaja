@@ -58,22 +58,22 @@ export function EncajaMessage({
 
 export function VisitorMessage({
   text,
-  newest = false,
+  scrollTo,
 }: {
   text: string;
-  newest?: boolean;
+  scrollTo?: "start" | "nearest";
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    if (newest)
-      ref.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
-  }, [newest, text]);
+    if (scrollTo)
+      ref.current?.scrollIntoView?.({ block: scrollTo, behavior: "instant" });
+  }, [scrollTo, text]);
 
   return (
     <p
       ref={ref}
-      className="max-w-[88%] scroll-mt-3 self-end rounded-t-card rounded-br-[4px] rounded-bl-card bg-primary px-3.5 py-2.5 text-on-primary md:max-w-[70%]"
+      className="max-w-[88%] scroll-mt-3 scroll-mb-48 self-end rounded-t-card rounded-br-[4px] rounded-bl-card bg-primary px-3.5 py-2.5 text-on-primary md:max-w-[70%]"
     >
       <span className="sr-only">Tú: </span>
       {text}
