@@ -1,10 +1,17 @@
 import { formatMoney } from "@/modules/listings/fact-rows";
 import { missingFromCost } from "./explain-match";
+import { matchConfig } from "./match-config";
 import { rankFacts, type RankFacts } from "./rank-listings";
 import type { Check, Match, NeedKey } from "./schema";
 
-export const orderExplanation =
-  "Primero, los que cumplen todo lo obligatorio sin nada por confirmar. Después, los que cumplen más de lo deseable. Entre iguales, el más barato.";
+const allowancePercent = matchConfig.maintenanceAllowanceShare * 100;
+
+export const orderExplanation = [
+  "Primero, los que cumplen todo lo obligatorio sin nada por confirmar.",
+  "Después, los que cumplen más de lo deseable.",
+  "Entre iguales, el más barato.",
+  `Si falta el mantenimiento pero el alquiler deja libre al menos el ${allowancePercent} % de tu máximo, lo ordenamos como si el mantenimiento costara eso.`,
+].join(" ");
 
 type Ranked = { match: Match; place: number; facts: RankFacts };
 type Phrase = (match: Match) => string;
@@ -60,11 +67,12 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function sameFacts(a: RankFacts, b: RankFacts): boolean {
+function comparable(a: Ranked, b: Ranked): boolean {
   return (
-    a.mustUnknown === b.mustUnknown &&
-    a.niceMet === b.niceMet &&
-    a.niceBroken === b.niceBroken
+    a.facts.mustUnknown === b.facts.mustUnknown &&
+    a.facts.niceMet === b.facts.niceMet &&
+    a.facts.niceBroken === b.facts.niceBroken &&
+    (a.match.assumedCost === undefined) === (b.match.assumedCost === undefined)
   );
 }
 
@@ -79,6 +87,12 @@ function costText({ match }: Ranked, first: Ranked): string {
   if (amount === 0) return ` Cuesta lo mismo que el ${first.place}.º.`;
   const { currency } = match.cost;
   return ` Cuesta ${formatMoney({ amount, currency })} más que el ${first.place}.º.`;
+}
+
+function hasMustToConfirm({ checks }: Match): boolean {
+  return checks.some(
+    ({ priority, outcome }) => priority === "must" && outcome === "unknown",
+  );
 }
 
 function meetsAll({ checks }: Match): boolean {
@@ -113,16 +127,18 @@ function waitingText(
     .join(" ");
 }
 
-function fulfilled({ match, facts }: Ranked): string {
-  if (match.checks.some(({ priority }) => priority === "must"))
+function fulfilled({ checks }: Match): string {
+  if (checks.some(({ priority }) => priority === "must"))
     return "Cumple lo obligatorio";
-  return facts.niceMet > 0 ? "Cumple parte de lo que pediste" : "";
+  return checks.some(({ outcome }) => outcome === "met")
+    ? "Cumple parte de lo que pediste"
+    : "";
 }
 
-function wishesText(ranked: Ranked): string {
-  const start = fulfilled(ranked);
-  const notMet = listed(ranked.match, "nice", "broken");
-  const notStated = listed(ranked.match, "nice", "unknown");
+function wishesText(match: Match): string {
+  const start = fulfilled(match);
+  const notMet = listed(match, "nice", "broken");
+  const notStated = listed(match, "nice", "unknown");
   const met = [start, notMet].filter(Boolean).join(", pero ");
   return [
     met && `${capitalised(met)}.`,
@@ -134,15 +150,15 @@ function wishesText(ranked: Ranked): string {
 
 function reasonFor(ranked: Ranked, homes: Ranked[]): string {
   const index = ranked.place - 1;
-  const group = homes.filter(({ facts }) => sameFacts(facts, ranked.facts));
+  const group = homes.filter((other) => comparable(other, ranked));
   const [first = ranked, ...others] = group;
   const cost = first === ranked ? "" : costText(ranked, first);
 
-  if (ranked.facts.mustUnknown > 0) {
+  if (hasMustToConfirm(ranked.match)) {
     const isLast = ranked.place === homes.length;
     return waitingText(ranked, homes[index - 1], isLast) + cost;
   }
-  if (!meetsAll(ranked.match)) return wishesText(ranked) + cost;
+  if (!meetsAll(ranked.match)) return wishesText(ranked.match) + cost;
   return first === ranked
     ? firstMeetingAll(ranked, others)
     : `Cumple todo lo que pediste.${cost}`;
