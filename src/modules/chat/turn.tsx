@@ -299,9 +299,10 @@ function SelectionNotices({ selection }: { selection: SelectionState }) {
         </Bubble>
       )}
       {shortlist?.rate === "unavailable" && <RateNote rate={shortlist.rate} />}
-      {shortlist?.result.status === "nothing_fits" && (
-        <Bubble role="status">{mostExcluding(shortlist.result)}</Bubble>
-      )}
+      {shortlist?.result.status === "nothing_fits" &&
+        !selection.needs.homeKind && (
+          <Bubble role="status">{mostExcluding(shortlist.result)}</Bubble>
+        )}
     </>
   );
 }

@@ -440,19 +440,29 @@ describe("Chat on / (signed out)", () => {
 
   it("says that nothing fits when there is no home of the asked kind", async () => {
     const asked = { ...needs, homeKind: "room" };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        sseResponse(selectionEvents({ needs: asked, homes: [] })),
-      ),
-    );
-    renderChat();
-    sendFirst();
+    const elsewhere = sharedHome("A", 950, "Barranco");
+    const room = {
+      ...elsewhere,
+      facts: { ...elsewhere.facts, homeKind: "private_room" as const },
+    };
+    for (const homes of [[], [room]]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () =>
+          sseResponse(selectionEvents({ needs: asked, homes })),
+        ),
+      );
+      const view = renderChat();
+      sendFirst();
 
-    expect(
-      await screen.findByText("No encontramos habitaciones en Lince."),
-    ).toBeDefined();
-    expect(screen.queryByText("Aún no tienes avisos.")).toBeNull();
+      expect(
+        await screen.findByText("No encontramos habitaciones en Lince."),
+      ).toBeDefined();
+      expect(screen.queryByText("Aún no tienes avisos.")).toBeNull();
+      expect(screen.queryByText(/Lo que más descartó/)).toBeNull();
+      view.unmount();
+      window.localStorage.clear();
+    }
   });
 
   it("shows nothing fits and no homes states clearly", async () => {

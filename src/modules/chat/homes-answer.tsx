@@ -1,8 +1,6 @@
-import type { ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 import { ButtonLink } from "@/components/button";
-import { Card } from "@/components/card";
-import { Hint } from "@/components/field";
-import { TextButton, TextLink } from "@/components/link";
+import { linkClass, TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
 import type { Needs } from "@/modules/needs/schema";
@@ -98,25 +96,47 @@ function AlternativesCard({
   suggestions: Suggestion[];
   onSuggest?: (text: string) => void;
 }) {
+  const id = useId();
   if (suggestions.length === 0) return null;
   return (
-    <Card as="section" aria-label={title} className="w-full max-w-[520px]">
-      <h2 className="mb-1 font-display text-[1.0625rem] font-bold">{title}</h2>
-      <ul className="divide-y divide-line">
-        {suggestions.map(({ label, detail, prompt }) => (
-          <li key={label} className="py-2">
+    <section
+      aria-label={title}
+      className="w-full max-w-[520px] rounded-card bg-card px-4 py-2 md:px-5.5"
+    >
+      <h2 className="py-2 font-sans text-base font-bold tracking-normal">
+        {title}
+      </h2>
+      <ul className="divide-y divide-line border-t border-line">
+        {suggestions.map(({ label, detail, prompt }, index) => (
+          <li key={label}>
             {onSuggest ? (
-              <TextButton type="button" onClick={() => onSuggest(prompt)}>
-                {label}
-              </TextButton>
+              <button
+                type="button"
+                aria-labelledby={`${id}${index}`}
+                aria-describedby={`${id}${index}-detail`}
+                className="block min-h-14 w-full cursor-pointer py-2.5 text-left"
+                onClick={() => onSuggest(prompt)}
+              >
+                <span id={`${id}${index}`} className={linkClass}>
+                  {label}
+                </span>
+                <span
+                  id={`${id}${index}-detail`}
+                  className="mt-1 block text-sm text-muted"
+                >
+                  {detail}
+                </span>
+              </button>
             ) : (
-              <p className="font-semibold text-primary">{label}</p>
+              <p className="min-h-14 py-2.5">
+                <span className="font-semibold text-primary">{label}</span>
+                <span className="mt-1 block text-sm text-muted">{detail}</span>
+              </p>
             )}
-            <Hint>{detail}</Hint>
           </li>
         ))}
       </ul>
-    </Card>
+    </section>
   );
 }
 

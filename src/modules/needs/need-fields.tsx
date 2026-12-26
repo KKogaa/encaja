@@ -31,13 +31,13 @@ export function HomeKindField({
   onChange: (kind: AskedKind) => void;
 }) {
   return (
-    <fieldset className="py-3">
-      <legend className="font-bold">Qué buscas</legend>
-      <div className="flex flex-wrap gap-x-5">
+    <fieldset className="pb-2">
+      <legend className="float-left font-bold">Qué buscas</legend>
+      <div className="clear-both flex flex-wrap gap-x-4 md:gap-x-7">
         {kindChoices.map((choice) => (
           <label
             key={choice.value}
-            className="flex min-h-12 cursor-pointer items-center gap-2"
+            className="flex min-h-12 cursor-pointer items-center gap-3"
           >
             <input
               type="radio"

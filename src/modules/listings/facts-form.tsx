@@ -145,13 +145,13 @@ export function FactsForm({
         </Select>
       </Field>
       <Hint className="pt-2">Si no lo sabes, déjalo vacío.</Hint>
-      <fieldset className="space-y-1">
+      <fieldset>
         <legend className="font-bold">Qué se alquila</legend>
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           {kindChoices.map(({ value, label }) => (
             <label
               key={value || "unknown"}
-              className="flex min-h-12 cursor-pointer items-center gap-2"
+              className="flex min-h-12 cursor-pointer items-center gap-3"
             >
               <input
                 type="radio"
@@ -168,7 +168,11 @@ export function FactsForm({
             </label>
           ))}
         </div>
-        {room && <Hint>Área: la de la habitación, no la del depa.</Hint>}
+        {room && (
+          <Hint className="pt-4">
+            Área: la de la habitación, no la del depa.
+          </Hint>
+        )}
       </fieldset>
       <Field
         id="maintenance"
@@ -179,6 +183,9 @@ export function FactsForm({
           {...bind("maintenanceCurrency")}
           {...marked("maintenance")}
           aria-label="Moneda del mantenimiento"
+          className={
+            values.maintenanceCurrency === "included" ? "w-full" : undefined
+          }
         >
           <option value="">Moneda</option>
           {currencies}
