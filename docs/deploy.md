@@ -23,6 +23,7 @@ The account owner does this once, in this order.
    `VERCEL_ENV`.
 4. Keep **Deployment Protection** and **Git Fork Protection** on, so previews stay private and a fork
    can't read the variables without approval.
+5. Nothing to set: `vercel.json` lets `/api/chat` stop, and not charge, when the person closes the page.
 
 ### 2. Turso databases
 
