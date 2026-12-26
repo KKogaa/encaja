@@ -12,11 +12,15 @@ import {
 } from "./own-shortlist";
 
 const fake = fakeDb();
-const readShared = vi.hoisted(() => vi.fn());
+const { readShared, readPhotos } = vi.hoisted(() => ({
+  readShared: vi.fn(),
+  readPhotos: vi.fn(),
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
+  getExtractoPhotos: readPhotos,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -54,6 +58,7 @@ beforeEach(() => {
   fake.reset();
   fake.insert("search", { ownerId: "renter", needs });
   readShared.mockReset();
+  readPhotos.mockReset().mockResolvedValue({ status: "off" });
   share([home("test-agency"), home("extracto")]);
 });
 
@@ -155,5 +160,42 @@ describe("getOwnShortlist", () => {
       },
       extractoUnavailable: true,
     });
+  });
+
+  it("shows photos in a paid list and never charges for them", async () => {
+    readPhotos.mockResolvedValue({
+      status: "read",
+      photos: [{ code: "A", position: 1, id: "0123456789abcdef" }],
+    });
+
+    expect((await getOwnShortlist("renter")).shortlist).toBeUndefined();
+    await openOwnShortlist("renter", true);
+    expect(readPhotos).not.toHaveBeenCalled();
+
+    expect(await getOwnShortlist("renter")).toMatchObject({
+      shortlist: {
+        result: {
+          matches: [
+            { listing: { id: "test-agency/A" } },
+            {
+              listing: {
+                id: "extracto/A",
+                photos: { first: "/fotos/A/0123456789abcdef", total: 1 },
+              },
+            },
+          ],
+        },
+      },
+    });
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("takes the photos out of a paid list once they aren't allowed", async () => {
+    await openOwnShortlist("renter", true);
+
+    const { shortlist } = await getOwnShortlist("renter");
+
+    expect(shortlist?.result).toMatchObject({ status: "ranked" });
+    expect(JSON.stringify(shortlist)).not.toContain("fotos");
   });
 });

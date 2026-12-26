@@ -3,9 +3,13 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
 import { selectSharedAction } from "./actions";
 
-const readShared = vi.hoisted(() => vi.fn());
+const { readShared, readPhotos } = vi.hoisted(() => ({
+  readShared: vi.fn(),
+  readPhotos: vi.fn(),
+}));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
+  getExtractoPhotos: readPhotos,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -37,6 +41,21 @@ function home(sourceId: string, amount: number, lastSeenAt: Date | null) {
 
 const seen = new Date("2026-12-20T15:00:00Z");
 const imported = home("test-agency", 2000, null);
+const extractos = [
+  home("extracto", 1500, seen),
+  { ...home("extracto", 1400, seen), code: "B" },
+  { ...home("extracto", 9000, seen), code: "C" },
+];
+
+function photo(code: string, position: number) {
+  return {
+    code,
+    position,
+    id: `${position}`.padStart(16, "0"),
+    url: `https://pictures.invented.example/${code}/${position}.jpg`,
+    source: "invented.example",
+  };
+}
 
 describe("selectSharedAction", () => {
   beforeEach(() => {
@@ -44,6 +63,7 @@ describe("selectSharedAction", () => {
       listings: [imported],
       extractoUnavailable: false,
     });
+    readPhotos.mockReset().mockResolvedValue({ status: "off" });
   });
 
   it("returns the shared homes that fit a visitor's needs", async () => {
@@ -53,6 +73,7 @@ describe("selectSharedAction", () => {
       extractoUnavailable: false,
     });
     expect(readShared).toHaveBeenCalledExactlyOnceWith({ use: "free" });
+    expect(readPhotos).not.toHaveBeenCalled();
   });
 
   it("chooses among extracto's homes and the imported ones", async () => {
@@ -84,6 +105,45 @@ describe("selectSharedAction", () => {
       homes: [{ id: "test-agency/A" }],
       extractoUnavailable: true,
     });
+  });
+
+  it("adds the first photo and the count, never the site's address", async () => {
+    readShared.mockResolvedValue({
+      listings: extractos,
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({
+      status: "read",
+      photos: [photo("A", 1), photo("A", 2)],
+    });
+
+    const { homes } = await selectSharedAction(needs);
+
+    expect(homes.map(({ id, photos }) => [id, photos])).toEqual([
+      ["extracto/A", { first: "/fotos/A/0000000000000001", total: 2 }],
+      ["extracto/B", undefined],
+    ]);
+    expect(JSON.stringify(homes)).not.toContain("invented.example");
+    expect(readPhotos).toHaveBeenCalledExactlyOnceWith(["A", "B"]);
+  });
+
+  it.each([
+    { status: "off" },
+    { status: "unavailable" },
+    { status: "read", photos: [] },
+    { status: "read", photos: [photo("not a code", 1)] },
+  ])("returns the same homes in the same order with %o", async (photos) => {
+    readShared.mockResolvedValue({
+      listings: extractos,
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue(photos);
+
+    const { homes, leftOut } = await selectSharedAction(needs);
+
+    expect(homes.map(({ id }) => id)).toEqual(["extracto/A", "extracto/B"]);
+    expect(homes.every((home) => !("photos" in home))).toBe(true);
+    expect(leftOut.total).toBe(1);
   });
 
   it("refuses other input without repeating it, and reads nothing", async () => {

@@ -17,7 +17,7 @@ How everything looks is in the [design system](design-system.md).
 
 - **Matters most:** anyone recognises a chat at once. encaja greets, the person writes at the bottom, and the
   answer shows in the thread: what we understood, with a link to correct it in the form, how we order the homes, and
-  the homes that fit best, each with why it is in its place and its reasons open. Another message adjusts the list.
+  the homes that fit best, each with its first photo if we may show it, why it is in its place and its reasons open. Another message adjusts the list.
 - **First view:** the greeting says what to write, what comes back and the districts we cover. With saved
   needs it shows them, "Ver mis opciones", "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, it works the
   same with the account's needs; those already paid for open their homes at once.
@@ -54,8 +54,9 @@ How everything looks is in the [design system](design-system.md).
 ### Shortlist: built, `/opciones`
 
 - **Matters most:** which home to visit first. The start page shows the same list after a message; comparing,
-  own listings and alerts stay here. Up to 5 homes in order, each with its monthly cost, district,
-  main reason and anything "por confirmar". Shared
+  own listings and alerts stay here. Up to 5 homes in order, each with its first photo if we may show it, its
+  monthly cost, district, main reason and anything "por confirmar". A home without a photo shows its tile and
+  doesn't say that something is missing; a photo never changes the order or the price. Shared
   listings are ranked with the renter's own and say "Compartido por" and the source, with "Visto por última vez
   el" and the date on the same line when the home wasn't seen in the last 2 days. When some shared homes couldn't
   be read, one error notice above the list says so, and "No se cobró nada." if a paid result wasn't delivered. A cost without maintenance says it is incomplete; a converted one
@@ -80,6 +81,7 @@ How everything looks is in the [design system](design-system.md).
   reason and its "por confirmar" line.
 - **In the chat** it is open from the start: why the home is in its place, what to confirm, up to three reasons and what
   you give up. "Ver detalles" opens the rest.
+- **All its photos: not built (#140).** They open with the details, right under the link that counts them.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
@@ -90,6 +92,7 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** what is different between 2 to 5 homes, picked from every saved listing. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
+- **Photos: not built (#141).** Each home's first photo goes where its tile is.
 - **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner.
@@ -119,7 +122,8 @@ How everything looks is in the [design system](design-system.md).
 
 ### Alerts: built, `/alertas`, only when they are turned on
 
-- **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
+- **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order and with the same
+  photo. Before turning
   alerts on, what one costs, the most they can spend in a month and the balance. Once on, what they spent this month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
 - **Homes that couldn't be read:** one error notice for the page, however many alerts include them.

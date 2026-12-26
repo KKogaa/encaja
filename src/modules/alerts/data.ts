@@ -7,6 +7,7 @@ import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { needsSchema, type Needs } from "@/modules/needs/schema";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { startOfMonthInLima } from "@/modules/shared-listings/schema";
+import { matchesWithPhotos } from "@/modules/shortlist/home-photos";
 import {
   assessListings,
   possibleMatches,
@@ -182,5 +183,11 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
     };
   });
   const pause = limit && (await pauseOf(ownerId, balance));
-  return { limit, pause, balance, spent, digests };
+  return {
+    limit,
+    pause,
+    balance,
+    spent,
+    digests: await matchesWithPhotos(digests),
+  };
 }

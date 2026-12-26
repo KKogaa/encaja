@@ -7,9 +7,9 @@ look, not the content or the flow. Read both before an interface story.
 
 ## The idea
 
-The cement-tile floor of an old Lima flat. Listings have no photos, so each home gets a tile, and that tile
-follows it from the shortlist to the comparison. Everything around the tiles is quiet: flat cards, one green,
-big prices.
+The cement-tile floor of an old Lima flat. Each home gets a tile, and that tile follows it from the shortlist to
+the comparison. When a home has photos we may show, the first one takes the tile's place in the shortlist, the
+chat and the alerts, at the same size. Everything around the tiles is quiet: flat cards, one green, big prices.
 
 The product is about a piece that fits. The start page shows it: a floor with one gap, and the tile that finds its
 place there, beside the chat (above it on a phone). encaja's name in the chat carries one of its tiles.
@@ -170,6 +170,22 @@ Colourways (a, b, c), all checked with all five motifs:
 **Size.** Two by two tiles for a home in the shortlist, four by two for a comparison column, with
 `preserveAspectRatio="xMidYMid slice"`. Never one stretched tile.
 
+**Photo.** It fills the tile's box, cropped to cover it, with the number on top, so a home with a photo and one
+without line up. Until it arrives, the box is flat `line`. If it fails or takes more than 4 s, the home's tile shows
+in the same box, and nothing moves or says so; a late photo still takes its place. A home without photos has its
+tile and no message. Unlike a tile, a photo has a text for screen readers, which says only whose it is: "Foto del
+aviso 1, Lince". Only photos near the screen load, at most 60 KB each.
+
+**Photos picked, not built.** The rest of the same look, for the stories that add it:
+
+- **Open details (#140):** all the photos in a grid of squares right under the link, edge to edge, with 2 between
+  them: 4 across on a phone, 6 on desktop. A single photo shows whole instead. If the site asks for its name, one
+  line under them says "Fotos: <site>".
+- **Viewer (#140):** any photo opens it, full screen: the district and "Cerrar" on top, the photo whole, "Foto 3 de
+  12" between two outlined arrow buttons, and the grid below with a `primary` edge on the current one. It moves by
+  swipe, arrow keys, Home and End, and closes with Esc. A photo that fails leaves the home's tile in its place.
+- **Comparison (#141):** the first photo in the box of the column's tile, at the same size.
+
 **Logo.** One petal tile in colourway 1, 26 wide, next to "encaja" in Gabarito 24.
 
 **Start page floor.** Petal tiles of 80: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`, the same in light
@@ -261,11 +277,12 @@ for a nice-to-have. On desktop they sit side by side, 3 to 2.
 
 ### Home in the shortlist
 
-- **Phone:** tile of 88 in the top left corner, with the number on a 28 `card` square over it. To its right,
+- **Phone:** photo or tile of 88 in the top left corner, with the number on a 28 `card` square over it. To its right,
   in this order: the district; "Compartido por", on one line, if shared; where it was if it moved ("Antes:
   2.º", "Nuevo en la lista"), in 14, weight 600; the monthly cost; the prices the cost leaves out. Below, full
   width: "Por confirmar", the main reason, "Ver detalles".
-- **Desktop:** tile 152 wide and as tall as the card, number on a 38 square. The cost and the prices under it
+- With photos, the link counts them: "Ver detalles y 12 fotos", or "Ver detalles y foto" when there is one.
+- **Desktop:** photo or tile 152 wide and as tall as the card, number on a 38 square. The cost and the prices under it
   go in their own column of 260, aligned right.
 - The number is Gabarito 18, or 23 on desktop. "Costo al mes" is a `muted` 14 label above the cost.
 - The monthly cost is the biggest thing on the card. "(incompleto)" is always next to it or under it, in 14. A
@@ -296,7 +313,7 @@ It opens in the same card, in this order:
 5. "Ver más datos", a text link that opens the other facts as rows with a `line` between them, also at most
    380 wide. The 44 of the link is its space: add none above or below it.
 
-On desktop the first three are columns. While open, the tile stays 152 tall.
+On desktop the first three are columns. While open, the photo or tile stays 152 tall.
 
 ### Comparison
 
@@ -396,7 +413,7 @@ gap once. Nothing else moves, and nothing at all with `prefers-reduced-motion`.
 | Use `wait` only for what the person must check or do                             | Use yellow to decorate or to sell                     |
 | Say it in words and also in colour                                               | Rely on colour or on a tile to tell things apart      |
 | Keep one filled action per screen. A chosen Sí or No is an answer, not an action | Make two filled buttons compete                       |
-| Leave empty space where a photo would be missed                                  | Use stock photos, house icons, emoji or illustrations |
+| Show the home's tile when it has no photo or the photo fails                     | Use stock photos, house icons, emoji or illustrations |
 | Use a component from here, or add it here first                                  | Copy a string of classes from another screen          |
 | State prices in words and figures                                                | Add payment logos, lock icons or "seguro" seals       |
 

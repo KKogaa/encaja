@@ -18,9 +18,10 @@ import {
 } from "./contract";
 
 const fake = fakeDb();
-const { callTool, readShared } = vi.hoisted(() => ({
+const { callTool, readShared, readPhotos } = vi.hoisted(() => ({
   callTool: vi.fn(),
   readShared: vi.fn(),
+  readPhotos: vi.fn(),
 }));
 
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
@@ -28,6 +29,7 @@ vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/server/ai/call-tool", () => ({ callTool }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
+  getExtractoPhotos: readPhotos,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -88,11 +90,15 @@ const cheaper = {
 const sameAsBefore = { ...cheaper, changes: [] };
 const unclearChange = { ...sameAsBefore, question: "¿Más barato?" };
 
-function share(amount: number, extractoUnavailable = false) {
+function share(
+  amount: number,
+  extractoUnavailable = false,
+  sourceId = "test-agency",
+) {
   readShared.mockResolvedValue({
     listings: [
       {
-        sourceId: "test-agency",
+        sourceId,
         code: "A",
         facts: {
           ...nothingStated,
@@ -294,6 +300,38 @@ describe("accountRun", () => {
     expect(paid?.result).toMatchObject({ shortlist: page.shortlist });
     expect(await ledger()).toEqual(ledgerWith([firstList]));
     expect(await included()).toBe(includedChanges);
+  });
+
+  it("shows the first photo on the page and keeps it from the model", async () => {
+    share(2000, false, "extracto");
+    readPhotos.mockResolvedValue({
+      status: "read",
+      photos: [{ code: "A", position: 1, id: "0123456789abcdef" }],
+    });
+
+    const { state, events } = await run({ pay: true });
+
+    expect(state?.result).toMatchObject({
+      shortlist: {
+        result: {
+          matches: [
+            {
+              listing: {
+                photos: { first: "/fotos/A/0123456789abcdef", total: 1 },
+              },
+            },
+          ],
+        },
+      },
+    });
+    const answers = events.filter(
+      ({ type }) => type === EventType.TOOL_CALL_RESULT,
+    );
+    expect(answers).toHaveLength(1);
+    expect(JSON.stringify([answers, callTool.mock.calls])).not.toContain(
+      "fotos",
+    );
+    expect(await ledger()).toEqual(ledgerWith([firstList]));
   });
 
   it("uses an included change only when new homes show", async () => {

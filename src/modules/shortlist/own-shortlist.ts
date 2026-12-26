@@ -14,6 +14,7 @@ import type { Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import type { SharedUse } from "@/modules/shared-listings/schema";
+import { shortlistWithPhotos } from "./home-photos";
 import { rankListings } from "./rank-listings";
 import type { RankedListing, ShortlistResult } from "./schema";
 import { sharedHome } from "./shared-home";
@@ -83,7 +84,7 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
     credits.paid.includes(requestFor(needs.needs));
   return {
     ...page,
-    shortlist: free ? shortlist : undefined,
+    shortlist: free ? await shortlistWithPhotos(shortlist) : undefined,
     extractoUnavailable,
   };
 }
