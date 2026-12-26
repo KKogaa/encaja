@@ -39,7 +39,7 @@ export type RankFacts = {
   niceBroken: number;
 };
 
-function checksForOrder({ checks, assumedCost }: Match): Check[] {
+export function checksForOrder({ checks, assumedCost }: Match): Check[] {
   if (assumedCost === undefined) return checks;
   return checks.map((check) =>
     check.need === "budget" ? { ...check, outcome: "met" } : check,

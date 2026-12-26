@@ -245,9 +245,7 @@ describe("a rent with room for a maintenance not stated", () => {
         home(1500, { petsAllowed: true }),
         home(1000, roomy),
       ])[1],
-    ).toBe(
-      "Va al final: falta confirmar cuánto cuesta al mes (mantenimiento no indicado) y si acepta mascotas.",
-    );
+    ).toBe("Va al final: falta confirmar si acepta mascotas.");
   });
 
   it("isn't said to meet a budget that is a wish", () => {

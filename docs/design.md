@@ -66,7 +66,7 @@ How everything looks is in the [design system](design-system.md).
   changed is listed, a must-have marked "obligatorio", with homes that left and why, and one way to undo. A
   home that moved says where it was. Proximity and anything no listing states gets "no podemos juzgar".
 - **Order:** fewest must-haves to confirm, most nice-to-haves met, fewest nice-to-haves broken, complete
-  cost before incomplete, lowest monthly cost. A home that only lacks its maintenance and whose rent leaves
+  cost before incomplete, lowest monthly cost. A home whose maintenance isn't stated and whose rent leaves at least
   `maintenanceAllowanceShare` of the maximum free is ordered as if its maintenance cost that share; its total is still "por confirmar".
 - **Paying:** in an account, one button with its cost shows the homes, with what it includes and the balance below. It stays
   paid for those needs, with the free adjustments set in the config. The adjust box says how many are left or, with none,

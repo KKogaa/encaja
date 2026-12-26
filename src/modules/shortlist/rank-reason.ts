@@ -1,7 +1,7 @@
 import { formatMoney } from "@/modules/listings/fact-rows";
 import { missingFromCost } from "./explain-match";
 import { matchConfig } from "./match-config";
-import { rankFacts, type RankFacts } from "./rank-listings";
+import { checksForOrder, rankFacts, type RankFacts } from "./rank-listings";
 import type { Check, Match, NeedKey } from "./schema";
 
 const allowancePercent = matchConfig.maintenanceAllowanceShare * 100;
@@ -117,7 +117,8 @@ function waitingText(
     isLast &&
     before !== undefined &&
     before.facts.mustUnknown < facts.mustUnknown;
-  const confirm = `falta confirmar ${listed(match, "must", "unknown")}.`;
+  const checks = goesLast ? checksForOrder(match) : match.checks;
+  const confirm = `falta confirmar ${listed({ ...match, checks }, "must", "unknown")}.`;
   const wishes = listed(match, "nice", "unknown");
   return [
     goesLast ? `Va al final: ${confirm}` : capitalised(confirm),
