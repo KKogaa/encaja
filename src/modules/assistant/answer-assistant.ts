@@ -4,6 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { failed, priced } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
+import { nameAssistant } from "./assistants";
 import { assistantConfig } from "./config";
 import { operationIdSchema } from "./schema";
 import { shortlistAnswer } from "./shortlist-answer";
@@ -39,6 +40,8 @@ async function answer(
 export async function answerAssistant(
   request: Request,
   ownerId: string,
+  address: string,
+  clientId?: string,
 ): Promise<Response> {
   const server = new McpServer({ name: "encaja", version: "1.0.0" });
   server.registerTool(
@@ -55,7 +58,7 @@ export async function answerAssistant(
     },
     () =>
       answer(
-        shortlistAnswer(ownerId, request.url),
+        shortlistAnswer(ownerId, address),
         "No pudimos buscar tus opciones. Inténtalo de nuevo.",
       ),
   );
@@ -73,11 +76,17 @@ export async function answerAssistant(
       },
     },
     ({ id_operacion: operationId }) =>
-      answer(shortlistAnswer(ownerId, request.url, { operationId }), failed),
+      answer(shortlistAnswer(ownerId, address, { operationId }), failed),
   );
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });
   await server.connect(transport);
-  return transport.handleRequest(request);
+  const response = await transport.handleRequest(request);
+  const clientName = clientId
+    ? server.server.getClientVersion()?.name
+    : undefined;
+  if (clientId && clientName)
+    await nameAssistant(ownerId, clientId, clientName);
+  return response;
 }

@@ -8,3 +8,7 @@ export function isClerkConfigured(): boolean {
   }
   return publishableKey;
 }
+
+export const assistantTokenConfig = {
+  maxChars: 4096,
+};
