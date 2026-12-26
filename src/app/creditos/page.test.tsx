@@ -14,6 +14,7 @@ vi.mock("@/modules/purchases/data", () => ({
 vi.mock("@/modules/purchases/actions", () => ({ buyPackAction: vi.fn() }));
 vi.mock("@/modules/purchases/config", () => ({
   packsOnSale: () => [{ credits: 10, priceInCentimos: 1250 }],
+  paymentSite: () => "Mercado Pago",
   seller: () => ({ name: "Vendedor Inventado S.A.C.", ruc: "20000000001" }),
 }));
 
@@ -43,6 +44,7 @@ it.each([
     );
     expect(html).toContain("Vendedor Inventado S.A.C., RUC\u00a020000000001");
     expect(html).toContain("Al confirmarse el pago.");
+    expect(html).toContain("en Mercado Pago</button>");
   },
 );
 

@@ -1,4 +1,5 @@
 import { currencyLabels } from "@/modules/needs/labels";
+import type { PaymentMethod } from "@/server/payments/provider";
 import type { BuyProblem, PurchaseStatus, ReturnPath } from "./schema";
 
 export function formatPrice(centimos: number): string {
@@ -38,6 +39,11 @@ export const returnLabels: Record<ReturnPath, string> = {
   "/comparar": "Volver a la comparación",
   "/alertas": "Volver a mis alertas",
   "/cuenta": "Volver a mi cuenta",
+};
+
+export const methodLabels: Record<PaymentMethod, string> = {
+  yape: "Yape",
+  card: "Tarjeta",
 };
 
 export const buyProblems: Record<BuyProblem, string> = {

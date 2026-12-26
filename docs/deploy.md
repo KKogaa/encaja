@@ -275,7 +275,8 @@ steps before selling:
    add it to the Test address as `?x-vercel-protection-bypass=<secret>`. Don't turn protection off.
 5. In a private window, buy a pack on the preview with Mercado Pago's test cards. The cardholder's name
    decides the result: `APRO` approves, `OTHE` declines and `CONT` stays pending. The credits must arrive once,
-   and only for `APRO`.
+   and only for `APRO`. Check that the payment page offers Yape, and a card without a Mercado Pago account:
+   `/creditos` says so. The receipt must name the method ("Medio de pago").
 6. Check that the test order's number starts with `ORDTST`. **If it doesn't, don't sell:** production tells test
    orders apart by it.
 7. Refund that purchase with `pnpm refunds approve`, as below, with the preview's variables. The purchase must

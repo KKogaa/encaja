@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { paymentProvider } from "@/server/payments";
+import type { PaymentSite } from "@/server/payments/provider";
 import type { Packs, Seller } from "./schema";
 
 const text = z.string().trim().min(1);
@@ -45,6 +46,10 @@ export function seller(): Seller | undefined {
       email: data.SELLER_EMAIL,
     }
   );
+}
+
+export function paymentSite(): PaymentSite | undefined {
+  return paymentProvider()?.site;
 }
 
 export function packsOnSale(): Packs | undefined {

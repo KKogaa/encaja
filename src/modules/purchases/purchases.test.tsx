@@ -140,7 +140,85 @@ describe("BuyPack", () => {
   });
 });
 
+describe("BuyPack on Mercado Pago", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("says where the payment happens and how to pay there", () => {
+    render(<BuyPack packs={packs} site="Mercado Pago" buy={vi.fn()} />);
+
+    expect(screen.getByRole("button").textContent).toBe(
+      "Pagar S/ 12.50 en Mercado Pago",
+    );
+    expect(
+      screen.getByText(
+        /^Paga con Yape, o con tarjeta sin crear cuenta en Mercado Pago\./,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("can be used again when the redirect takes 10 seconds, each time", async () => {
+    vi.useFakeTimers();
+    const answers: (() => void)[] = [];
+    const buy = () =>
+      new Promise<undefined>((done) => answers.push(() => done(undefined)));
+    render(<BuyPack packs={packs} site="Mercado Pago" buy={buy} />);
+    const button = screen.getByRole<HTMLButtonElement>("button");
+
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      await act(async () => void fireEvent.click(button));
+      expect(button.textContent).toBe("Abriendo Mercado Pago…");
+      expect(button.disabled).toBe(true);
+      await act(() => vi.advanceTimersByTimeAsync(9_999));
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(screen.getByRole("alert").textContent).toBe(
+        "No pudimos abrir Mercado Pago. Intenta de nuevo.",
+      );
+      expect(button.disabled).toBe(false);
+    }
+    for (const sent of [0, 1]) await act(async () => answers[sent]!());
+  });
+
+  it("offers to verify the email when there is none", async () => {
+    render(
+      <BuyPack
+        packs={packs}
+        site="Mercado Pago"
+        verifyEmail={<button type="button">Verificar mi correo</button>}
+        buy={vi.fn().mockResolvedValue("no_email")}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Pagar/ }));
+
+    const problem = await screen.findByRole("alert");
+    expect(problem.textContent).toBe(
+      "Necesitas un correo verificado para comprar. Verificar mi correo",
+    );
+  });
+});
+
 describe("PurchaseDetails", () => {
+  it.each<[string, Partial<Purchase>, string | null, string | null]>([
+    ["nothing of an unknown site", {}, null, null],
+    ["the site alone", { site: "Mercado Pago" }, "Mercado Pago", null],
+    [
+      "the method it stated",
+      { site: "Mercado Pago", method: "yape" },
+      "Mercado Pago",
+      "Yape",
+    ],
+  ])("says how it was paid: %s", (_shown, payment, site, method) => {
+    const { container } = render(details({ ...paid, ...payment }));
+
+    const fact = (label: string) =>
+      [...container.querySelectorAll("dt")].find(
+        (term) => term.textContent === label,
+      )?.nextElementSibling?.textContent ?? null;
+    expect([fact("Pagado en"), fact("Medio de pago")]).toEqual([site, method]);
+  });
+
   it("says that a pending payment added nothing yet and not to pay twice", () => {
     render(details({ ...purchase, returnPath: "/comparar" }));
 

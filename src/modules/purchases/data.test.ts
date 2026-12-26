@@ -278,6 +278,43 @@ describe("notices from Mercado Pago", () => {
   });
 });
 
+describe("a Mercado Pago purchase", () => {
+  const order = "ORD0123456789ABCDEF";
+  const hour = 60 * 60 * 1000;
+
+  it.each<[string, string, number, string]>([
+    ["pending while its order lasts", order, 23, "pending"],
+    ["not completed once its order expired", order, 25, "failed"],
+    ["pending when it isn't from Mercado Pago", "order", 25, "pending"],
+  ])("shows %s", async (_shown, providerReference, hoursAgo, status) => {
+    const id = buy(providerReference);
+    Object.assign(fake.rows("purchase")[0]!, {
+      createdAt: new Date(Date.now() - hoursAgo * hour),
+    });
+
+    expect((await findOwnPurchase("renter", id))?.status).toBe(status);
+  });
+
+  it("still adds the credits of a late payment and keeps its method", async () => {
+    const id = buy(order);
+    Object.assign(fake.rows("purchase")[0]!, {
+      createdAt: new Date(Date.now() - 25 * hour),
+    });
+
+    await notify(id, "paid", "late", secret, {
+      providerReference: order,
+      method: "yape",
+    });
+
+    expect(await getBalance("renter")).toBe(13);
+    expect(await findOwnPurchase("renter", id)).toMatchObject({
+      status: "paid",
+      site: "Mercado Pago",
+      method: "yape",
+    });
+  });
+});
+
 it("hides a purchase from another account", async () => {
   const id = buy();
 
