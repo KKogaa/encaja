@@ -16,6 +16,7 @@ import { SavedNeedsCard } from "./understood";
 import { useChat } from "./use-chat";
 
 export type ChatAccount = AccountTurn & {
+  mark: string;
   credits: ChatCredits;
   paid: boolean;
 };

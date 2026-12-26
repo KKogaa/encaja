@@ -10,6 +10,7 @@ import { explainShortlistAction } from "@/modules/shortlist/actions";
 import { requestFor } from "@/modules/shortlist/own-shortlist";
 import { saveVisitAction } from "@/modules/visits/actions";
 import { getOwnVisits } from "@/modules/visits/data";
+import { accountMark } from "@/server/account-mark";
 import { readingConfig } from "@/server/ai/reading-config";
 import { optionalUser } from "@/server/auth";
 import { isClerkConfigured } from "@/server/auth/config";
@@ -22,6 +23,7 @@ async function accountData(ownerId: string) {
     getOwnVisits(ownerId),
   ]);
   return {
+    mark: accountMark(ownerId),
     needs,
     credits,
     paid: needs.status === "saved" && paid.includes(requestFor(needs.needs)),

@@ -48,20 +48,29 @@ function resultOf(needs: Needs, opening: Opening): ChatResult {
   }
 }
 
+type Opened = Omit<Found, "understood"> & Pick<ChatState, "understood">;
+
+type OpeningTerms = {
+  pay: boolean;
+  save: boolean;
+  onlyIfPaid?: boolean;
+  signal: AbortSignal;
+};
+
 async function* openHomes(
   ownerId: string,
-  { threadId, runId, understood, notes, needs }: Found,
-  { pay, save, signal }: { pay: boolean; save: boolean; signal: AbortSignal },
+  { threadId, runId, understood, notes, needs }: Opened,
+  { pay, save, onlyIfPaid, signal }: OpeningTerms,
 ): AsyncGenerator<ChatEvent> {
   yield { type: EventType.STEP_STARTED, stepName: "search" };
   try {
     if (save) await saveSearch(ownerId, needs);
     if (signal.aborted) return;
-    const opening = await openShortlistFor(ownerId, needs, pay);
+    const opening = await openShortlistFor(ownerId, needs, pay, onlyIfPaid);
     yield {
       type: EventType.STATE_SNAPSHOT,
       snapshot: {
-        understood,
+        ...(understood && { understood }),
         ...(notes && { notes }),
         result: resultOf(needs, opening),
         credits: await creditsOf(ownerId),
@@ -80,12 +89,9 @@ async function* openHomes(
   yield successFinish(threadId, runId);
 }
 
-function firstTrySaved(
-  { forwardedProps, state }: ChatRequest,
-  saved: Needs,
-): boolean {
-  if (!forwardedProps.retry) return false;
-  return !state?.needs || requestFor(state.needs) !== requestFor(saved);
+function shownOnPage({ state }: ChatRequest, saved: Needs): boolean {
+  if (!state?.needs) return false;
+  return requestFor(state.needs) === requestFor(saved);
 }
 
 async function* eventsFor(
@@ -95,27 +101,30 @@ async function* eventsFor(
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   const { threadId, runId, forwardedProps, state } = request;
-  const { intent, pay = false } = forwardedProps;
-  const asRead = (needs: Needs): Found => ({
-    threadId,
-    runId,
-    understood: { draft: needs, uncovered: [], ignored: [] },
-    needs,
-  });
+  const { intent, pay = false, retry = false } = forwardedProps;
 
   if (intent === "restore" && state?.needs) {
-    yield* openHomes(ownerId, asRead(state.needs), {
-      pay: false,
-      save: true,
-      signal,
-    });
+    await saveSearch(ownerId, state.needs);
+    yield { type: EventType.STATE_SNAPSHOT, snapshot: {} };
+    yield successFinish(threadId, runId);
     return;
   }
 
   const stored = await getOwnNeeds(ownerId);
   const saved = stored.status === "saved" ? stored.needs : undefined;
-  if (saved && (intent === "show" || firstTrySaved(request, saved))) {
-    yield* openHomes(ownerId, asRead(saved), { pay, save: false, signal });
+  const shown = saved !== undefined && shownOnPage(request, saved);
+  if (saved && intent === "show" && shown) {
+    const opened = { threadId, runId, needs: saved };
+    yield* openHomes(ownerId, opened, { pay, save: false, signal });
+    return;
+  }
+  if (saved && (intent === "show" || (retry && !shown))) {
+    const understood = { draft: saved, uncovered: [], ignored: [] };
+    yield* openHomes(
+      ownerId,
+      { threadId, runId, understood, needs: saved },
+      { pay, save: false, onlyIfPaid: intent === "show", signal },
+    );
     return;
   }
   if (intent === "show") {

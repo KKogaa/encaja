@@ -92,11 +92,16 @@ export async function openShortlistFor(
   ownerId: string,
   needs: Needs,
   pay: boolean,
+  onlyIfPaid = false,
 ): Promise<Opening> {
   const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
   if (extractoUnavailable) return { status: "homes_unavailable" };
   if (shortlist.result.status !== "ranked")
     return { status: "no_match", shortlist };
+  if (onlyIfPaid) {
+    const { paid } = await getCredits(ownerId, "shortlist");
+    if (!paid.includes(requestFor(needs))) return { status: "needs_credit" };
+  }
   const delivery = await deliverResult(
     ownerId,
     { kind: "shortlist", request: requestFor(needs), pay },

@@ -2,6 +2,7 @@ import { EventType } from "@ag-ui/core";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
+import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import { answerChat } from "./answer-chat";
 import { chatContract, chatPath } from "./contract";
@@ -681,7 +682,13 @@ describe("answerChat", () => {
   });
 
   describe("with an account", () => {
-    const account = { contract: chatContract, account: true };
+    const account = { contract: chatContract, account: accountMark("renter") };
+    const shown = {
+      needs: {
+        budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+      },
+    };
     const accountTables = ["search", "creditEntry", "creditResult"];
 
     it("tells an ended session to sign in, without reading account data", async () => {
@@ -705,6 +712,26 @@ describe("answerChat", () => {
       expect(response.status).toBe(409);
       expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
     });
+
+    it.each(["describe", "restore"])(
+      "tells a page of another account to reload on %s, saving nothing",
+      async (intent) => {
+        optionalUser.mockResolvedValue({ id: "someone-else" });
+
+        const response = await answerChat(
+          makeRequest(
+            validBody({
+              state: shown,
+              forwardedProps: { ...account, intent },
+            }),
+          ),
+        );
+
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ code: "reload" });
+        expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
+      },
+    );
 
     it.each(["show", "restore"])(
       "refuses %s from a visitor",
@@ -749,7 +776,7 @@ describe("answerChat", () => {
       process.env.CHAT_LIMIT_PER_MINUTE = "1";
       const send = (forwardedProps: object, address: string) =>
         answerChat(
-          makeRequest(validBody({ forwardedProps }), {
+          makeRequest(validBody({ state: shown, forwardedProps }), {
             "x-vercel-forwarded-for": address,
           }),
         );
@@ -759,9 +786,9 @@ describe("answerChat", () => {
       expect(limited.status).toBe(429);
       expect(fake.rows("creditResult")).toEqual([]);
 
-      const shown = await send({ ...account, intent: "show" }, "203.0.113.10");
-      expect(shown.status).toBe(200);
-      await shown.text();
+      const opened = await send({ ...account, intent: "show" }, "203.0.113.10");
+      expect(opened.status).toBe(200);
+      await opened.text();
     });
   });
 });

@@ -1,5 +1,6 @@
 import "server-only";
 import { EventType } from "@ag-ui/core";
+import { accountMark } from "@/server/account-mark";
 import { readingConfig } from "@/server/ai/reading-config";
 import { optionalUser, type User } from "@/server/auth";
 import { takeTurn, visitorKey, type TurnResult } from "@/server/rate-limit";
@@ -152,7 +153,6 @@ function isComplete(
 ): boolean {
   switch (intent) {
     case "show":
-      return user !== null;
     case "restore":
       return user !== null && state?.needs !== undefined;
     case "change":
@@ -214,9 +214,10 @@ export async function answerChat(request: Request): Promise<Response> {
   if (!validated.success) return jsonError(400, "invalid_request");
 
   const user = await optionalUser();
-  const fromAccountPage = validated.data.forwardedProps.account === true;
-  if (fromAccountPage && !user) return jsonError(401, "signed_out");
-  if (!fromAccountPage && user) return jsonError(409, "reload");
+  const { account: pageAccount } = validated.data.forwardedProps;
+  if (pageAccount && !user) return jsonError(401, "signed_out");
+  if (user && pageAccount !== accountMark(user.id))
+    return jsonError(409, "reload");
   if (!isComplete(validated.data, user))
     return jsonError(400, "invalid_request");
 

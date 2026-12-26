@@ -106,7 +106,11 @@ async function run(
     runId: "run-1",
     messages: [],
     state: { needs },
-    forwardedProps: { contract: chatContract, account: true, ...props },
+    forwardedProps: {
+      contract: chatContract,
+      account: "account-mark",
+      ...props,
+    },
   };
   const events = [];
   for await (const event of accountRun(
@@ -237,7 +241,10 @@ describe("accountRun", () => {
     });
     expect(await getBalance(owner)).toBe(3);
 
-    const { state: shown } = await run({ intent: "show", pay: true });
+    const { state: shown } = await run(
+      { intent: "show", pay: true },
+      { needs: needsUpTo(2500) },
+    );
     expect(shown?.result).toMatchObject({ charge: "credit" });
     expect(askModel).toHaveBeenCalledTimes(1);
   });
@@ -297,23 +304,62 @@ describe("accountRun", () => {
     expect(state?.result).toMatchObject({ needs: needsUpTo(2250) });
   });
 
-  it("goes back to the earlier needs for free", async () => {
+  it("goes back to the earlier needs without opening homes or using an included change", async () => {
     await run({ pay: true });
     askModel.mockResolvedValue(cheaper);
     await run({ intent: "change" });
 
-    const { state } = await run(
+    const { state, last } = await run(
       { intent: "restore", pay: true },
-      { needs: needsUpTo(2500) },
+      { needs: needsUpTo(3000) },
     );
+
+    expect(state).toEqual({
+      credits: expect.objectContaining({ balance: 2, freeRefinements: 2 }),
+    });
+    expect(last).toMatchObject({ type: EventType.RUN_FINISHED });
+    expect(fake.rows("search")).toMatchObject([{ needs: needsUpTo(3000) }]);
+    expect(await getBalance(owner)).toBe(2);
+    expect(await included()).toBe(2);
+  });
+
+  it.each([
+    ["a credit", async () => {}, 3, 0],
+    ["an included change", async () => void (await run({ pay: true })), 2, 3],
+  ])(
+    "doesn't use %s for needs that the page didn't show",
+    async (_, prepare, balance, changes) => {
+      await prepare();
+      await run({ intent: "restore" }, { needs: needsUpTo(2250) });
+
+      const { state } = await run(
+        { intent: "show", pay: true },
+        { needs: needsUpTo(2500) },
+      );
+
+      expect(state).toMatchObject({
+        understood: { draft: needsUpTo(2250) },
+        result: {
+          status: "refused",
+          needs: needsUpTo(2250),
+          reason: "needs_credit",
+        },
+        credits: { balance, freeRefinements: changes },
+      });
+      expect(await getBalance(owner)).toBe(balance);
+      expect(await included()).toBe(changes);
+    },
+  );
+
+  it("opens needs changed elsewhere when they are already paid for", async () => {
+    await run({ pay: true });
+
+    const { state } = await run({ intent: "show" }, { needs: needsUpTo(9000) });
 
     expect(state?.result).toMatchObject({
       status: "shortlist",
       needs: needsUpTo(2500),
     });
     expect(state?.result).not.toHaveProperty("charge");
-    expect(fake.rows("search")).toMatchObject([{ needs: needsUpTo(2500) }]);
-    expect(await getBalance(owner)).toBe(2);
-    expect(await included()).toBe(2);
   });
 });

@@ -9,6 +9,10 @@ export type Stored<T> =
   | { status: "unreadable" }
   | { status: "saved"; value: T };
 
+export function keyFor(key: string, account: string | undefined): string {
+  return account ? `${key}:${account}` : key;
+}
+
 export function readText(key: string): StoredText {
   try {
     return window.localStorage.getItem(key);

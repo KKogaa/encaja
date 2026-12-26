@@ -154,6 +154,7 @@ describe("NeedsForm", () => {
       inBrowser();
       const account = {
         credits,
+        mark: "account-mark",
         stored: {
           status: "saved" as const,
           needs: {
@@ -174,6 +175,7 @@ describe("NeedsForm", () => {
       inBrowser();
       const account = {
         credits,
+        mark: "account-mark",
         stored: { status: "empty" as const },
         save: vi.fn(),
       };
@@ -212,6 +214,7 @@ describe("NeedsForm", () => {
       async (has, use) => {
         const account = {
           credits: { ...credits, ...has },
+          mark: "account-mark",
           stored: { status: "empty" as const },
           save: vi.fn(),
         };
@@ -232,6 +235,7 @@ describe("NeedsForm", () => {
     it("says it is saving and blocks a second save", async () => {
       const account = {
         credits,
+        mark: "account-mark",
         stored: { status: "empty" as const },
         save: vi.fn(() => new Promise<void>(() => {})),
       };
@@ -251,6 +255,7 @@ describe("NeedsForm", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       const account = {
         credits,
+        mark: "account-mark",
         stored: { status: "empty" as const },
         save: vi.fn().mockRejectedValue(new Error("down")),
       };
@@ -394,6 +399,7 @@ describe("NeedsForm", () => {
     render(
       <NeedsForm
         account={{
+          mark: "account-mark",
           stored: { status: "empty" },
           credits: {
             balance: 0,

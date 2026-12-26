@@ -59,7 +59,7 @@ export function chatRequestSchema(
     forwardedProps: z.object({
       contract: z.literal(chatContract),
       intent: chatIntentSchema.optional(),
-      account: z.boolean().optional(),
+      account: idSchema.optional(),
       pay: z.boolean().optional(),
       retry: z.boolean().optional(),
     }),

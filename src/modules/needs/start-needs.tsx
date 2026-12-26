@@ -69,8 +69,8 @@ export function StartNeeds({
 
   return (
     <Chat
-      initialText={readDescribed()?.text}
-      initialAdjustment={readKeptMessage()}
+      initialText={readDescribed(account?.mark)?.text}
+      initialAdjustment={readKeptMessage(account?.mark)}
       savedNeeds={account ? inAccount : onlyInBrowser}
       account={account}
       maxTextLength={maxTextLength}

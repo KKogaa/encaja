@@ -122,6 +122,18 @@ function homes(
   );
 }
 
+const restored = (credits: ChatCredits) =>
+  respond([
+    started,
+    { type: EventType.STATE_SNAPSHOT, snapshot: { credits } },
+    {
+      type: EventType.RUN_FINISHED,
+      threadId: "t1",
+      runId: "r1",
+      outcome: { type: "success" },
+    },
+  ]);
+
 const cutAfterStarting = () => respond([started]);
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -134,15 +146,18 @@ function open({
   credits = newcomer,
   paid = false,
   saveVisit = vi.fn(async () => {}),
+  mark = "account-mark",
 }: {
   saved?: Needs;
   credits?: ChatCredits;
   paid?: boolean;
   saveVisit?: () => Promise<void>;
+  mark?: string;
 } = {}) {
   return render(
     <StartNeeds
       account={{
+        mark,
         needs: saved ? { status: "saved", needs: saved } : { status: "empty" },
         credits,
         paid,
@@ -230,7 +245,10 @@ describe("Chat on / with an account", () => {
       ),
     ).toBeDefined();
     expect(screen.getByText("Te quedan 3 ajustes gratis.")).toBeDefined();
-    expect(sent(0).forwardedProps).toMatchObject({ account: true, pay: true });
+    expect(sent(0).forwardedProps).toMatchObject({
+      account: "account-mark",
+      pay: true,
+    });
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
@@ -362,9 +380,35 @@ describe("Chat on / with an account", () => {
     );
     expect(screen.getByRole("button", { name: "Ingresar" })).toBeDefined();
     expect(screen.getByText(text)).toBeDefined();
-    expect(window.sessionStorage.getItem("encaja:described:v1")).toContain(
-      text,
-    );
+    expect(
+      window.sessionStorage.getItem("encaja:described:v1:account-mark"),
+    ).toContain(text);
+  });
+
+  it("asks to reload when the session belongs to another account", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 409 }));
+    open();
+    describeNeeds();
+
+    expect(
+      await screen.findByRole("button", { name: "Recargar" }),
+    ).toBeDefined();
+    expect(sent(0).forwardedProps).toMatchObject({ account: "account-mark" });
+  });
+
+  it("doesn't show what another account wrote in this tab", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const first = open();
+    describeNeeds();
+    await screen.findByRole("alert");
+    first.unmount();
+
+    const other = open({ mark: "other-mark" });
+    expect(screen.getByRole("textbox")).toHaveProperty("value", "");
+    other.unmount();
+
+    open();
+    expect(screen.getByRole("textbox")).toHaveProperty("value", text);
   });
 
   it("shows the account's saved needs, which starting over keeps until new ones are understood", async () => {
@@ -381,21 +425,15 @@ describe("Chat on / with an account", () => {
   });
 
   it("opens homes already paid for on arrival, without a cost", async () => {
-    fetchMock.mockResolvedValueOnce(
-      homes(needs, { ...newcomer, freeRefinements: 3 }),
-    );
-    open({
-      saved: needs,
-      paid: true,
-      credits: { ...newcomer, freeRefinements: 3 },
-    });
+    fetchMock.mockResolvedValueOnce(homes(needs, newcomer));
+    open({ saved: needs, paid: true });
 
     expect(
       await screen.findByText("Estos 2 avisos encajan mejor."),
     ).toBeDefined();
     expect(sent(0)).toMatchObject({
       messages: [],
-      forwardedProps: { intent: "show", account: true, pay: false },
+      forwardedProps: { intent: "show", account: "account-mark", pay: false },
     });
     expect(
       screen.getByRole("button", { name: "Empezar de nuevo" }),
@@ -403,12 +441,42 @@ describe("Chat on / with an account", () => {
     expect(screen.getByRole("link", { name: "Cuánto cuesta" })).toBeDefined();
   });
 
+  it("shows needs changed in another tab with their cost, and pays only after the person decides", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        answerWith(
+          { status: "refused", needs: cheaper, reason: "needs_credit" },
+          newcomer,
+          cheaper,
+        ),
+      )
+      .mockResolvedValueOnce(homes(cheaper, newcomer, "credit"));
+    open({ saved: needs, paid: true });
+
+    const decide = await screen.findByRole("button", {
+      name: "Ver mis opciones (1 crédito)",
+    });
+    expect(screen.getByText(/2,000/)).toBeDefined();
+    expect(screen.queryByText(/2,500/)).toBeNull();
+    fireEvent.click(decide);
+
+    expect(
+      await screen.findByText(
+        "Estos 2 avisos encajan mejor. Usaste 1 crédito.",
+      ),
+    ).toBeDefined();
+    expect(sent(1)).toMatchObject({
+      state: { needs: cheaper },
+      forwardedProps: { intent: "show", pay: true },
+    });
+  });
+
   it("restores the account's needs when a change is undone", async () => {
     const free = { ...newcomer, freeRefinements: 3 };
     fetchMock
       .mockResolvedValueOnce(homes(needs, free))
       .mockResolvedValueOnce(homes(cheaper, { ...free, freeRefinements: 2 }))
-      .mockResolvedValueOnce(homes(needs, { ...free, freeRefinements: 2 }));
+      .mockResolvedValueOnce(restored({ ...free, freeRefinements: 2 }));
     open({ saved: needs, paid: true, credits: free });
     await adjust();
     fireEvent.click(await screen.findByRole("button", { name: "Deshacer" }));
@@ -419,7 +487,7 @@ describe("Chat on / with an account", () => {
     expect(sent(2)).toMatchObject({
       messages: [],
       state: { needs },
-      forwardedProps: { intent: "restore", account: true },
+      forwardedProps: { intent: "restore", account: "account-mark" },
     });
     expect(window.localStorage.length).toBe(0);
     expect(

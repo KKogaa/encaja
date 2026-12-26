@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { accountMark } from "@/server/account-mark";
 import HomePage from "./page";
 
 const mocks = vi.hoisted(() => ({
@@ -108,7 +109,7 @@ describe("HomePage", () => {
     const init = vi.mocked(fetch).mock.calls[0]?.[1];
     expect(JSON.parse(String(init?.body)).forwardedProps).toMatchObject({
       intent: "show",
-      account: true,
+      account: accountMark("user_1"),
       pay: false,
     });
   });
