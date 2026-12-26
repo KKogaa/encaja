@@ -18,7 +18,6 @@ const kinds: Record<ButtonKind, string> = {
 type Look = {
   kind?: ButtonKind;
   compact?: boolean;
-  stretch?: boolean;
   className?: string;
 };
 
@@ -27,7 +26,7 @@ function buttonClass({
   compact = false,
   stretch = false,
   className = "",
-}: Look): string {
+}: Look & { stretch?: boolean }): string {
   const fitted = stretch ? "w-full" : "w-full md:w-fit md:min-w-65";
   const width = compact ? "shrink-0" : fitted;
   return `${base} ${kinds[kind]} ${width} ${className}`;
@@ -39,7 +38,7 @@ export function Button({
   stretch,
   className,
   ...props
-}: Look & ComponentProps<"button">) {
+}: Look & { stretch?: boolean } & ComponentProps<"button">) {
   return (
     <button
       {...props}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { BuyPack } from "./buy-pack";
 import {
@@ -52,6 +52,24 @@ describe("BuyPack", () => {
     expect(Object.fromEntries(buy.mock.calls[0]![1])).toEqual({
       pack: "10:1250",
     });
+  });
+
+  it("can't be changed or sent again while the payment opens", async () => {
+    let finish = () => {};
+    const buy = vi.fn(
+      () => new Promise<undefined>((done) => (finish = () => done(undefined))),
+    );
+    render(<BuyPack packs={packs} buy={buy} />);
+
+    fireEvent.click(screen.getByRole("button"));
+
+    const button = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Abriendo…",
+    });
+    expect(button.disabled).toBe(true);
+    const choices = screen.getAllByRole<HTMLInputElement>("radio");
+    expect(choices.map(({ disabled }) => disabled)).toEqual([true, true, true]);
+    await act(async () => finish());
   });
 
   it("offers each pack with its price, the smallest one chosen", () => {

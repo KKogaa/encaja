@@ -4,7 +4,7 @@ import type { Seller } from "./schema";
 
 export function BeforePaying({ seller }: { seller: Seller }) {
   const rows = [
-    ["Quién vende", `${seller.name}, RUC ${seller.ruc}`],
+    ["Quién vende", `${seller.name}, RUC\u00a0${seller.ruc}`],
     ["Cuándo los recibes", "Al confirmarse el pago."],
   ] as const;
   return (
