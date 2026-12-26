@@ -120,12 +120,12 @@ its hidden data, such as the place where it was taken, is removed.
 
 ### How long it is kept
 
-| Answer                                                                                | Vercel's cache | Browser  |
-| ------------------------------------------------------------------------------------- | -------------- | -------- |
-| Photo                                                                                 | 12 hours       | 1 hour   |
-| Any other 404: not allowed, wrong host, type or size, or the site answered 3xx or 4xx | 1 hour         | Not kept |
-| 404 because the site was slow, or answered 429 or 5xx                                 | 1 minute       | Not kept |
-| encaja's or extracto's database didn't answer (503)                                   | Not kept       | Not kept |
+| Answer                                                                                               | Vercel's cache | Browser  |
+| ---------------------------------------------------------------------------------------------------- | -------------- | -------- |
+| Photo                                                                                                | 12 hours       | 1 hour   |
+| Any other 404: not allowed, wrong host, type or size, or the site answered 3xx or 4xx other than 429 | 1 hour         | Not kept |
+| 404 because the site was slow, or answered 429 or 5xx                                                | 1 minute       | Not kept |
+| encaja's or extracto's database didn't answer (503)                                                  | Not kept       | Not kept |
 
 Use `Vercel-CDN-Cache-Control` for the first column and send `Vercel-Cache-Tag: foto-<code>,fotos` with every
 photo, or the purge below finds nothing. Never use `stale-while-revalidate` or `stale-if-error`:
