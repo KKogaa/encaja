@@ -6,6 +6,7 @@ import { Tile } from "@/components/tile";
 import { useState } from "react";
 import { SourceLink } from "@/modules/listings/listing-facts";
 import type { Needs } from "@/modules/needs/schema";
+import { HomePhoto } from "@/modules/shortlist/home-photo";
 import type { Match } from "@/modules/shortlist/schema";
 import { compareRows, type Cell, type CompareRow } from "./compare-rows";
 
@@ -13,6 +14,11 @@ const money = /^(S\/|US\$) [\d,.]+$/;
 const costLabel = "Costo al mes";
 const incomplete = " (incompleto)";
 const softHyphenated = " (incom\u00adpleto)";
+const tableDesktopWidth = 860;
+
+function photoSizes(columns: number): string {
+  return `(min-width: 50rem) ${Math.ceil(tableDesktopWidth / columns)}px, ${Math.ceil(100 / columns)}vw`;
+}
 
 const roomy = {
   head: "px-2.5 md:px-4.5",
@@ -159,24 +165,44 @@ export function ComparisonTable({
           <caption className="sr-only">Comparación de avisos</caption>
           <thead>
             <tr>
-              {homes.map(({ listing }, position) => (
-                <th
-                  key={listing.id}
-                  scope="col"
-                  className="pb-2.5 text-left align-top"
-                >
-                  <Tile
-                    id={listing.id ?? ""}
-                    grid="4x2"
-                    className={`mb-2 aspect-square w-full md:aspect-auto ${size.tile} ${position ? "border-l-4 border-card" : ""}`}
-                  />
-                  <span
-                    className={`block break-words font-display font-bold leading-[1.1] hyphens-auto ${size.head} ${size.name}`}
+              {homes.map(({ listing }, position) => {
+                const district =
+                  listing.facts.district ?? "Distrito no indicado";
+                const photo =
+                  listing.sharedBy === undefined
+                    ? undefined
+                    : listing.photos?.first;
+                return (
+                  <th
+                    key={listing.id}
+                    scope="col"
+                    className="pb-2.5 text-left align-top"
                   >
-                    {listing.facts.district ?? "Distrito no indicado"}
-                  </span>
-                </th>
-              ))}
+                    <div
+                      className={`relative mb-2 aspect-square w-full overflow-hidden md:aspect-auto ${size.tile} ${position ? "border-l-4 border-card" : ""}`}
+                    >
+                      <Tile
+                        id={listing.id ?? ""}
+                        grid="4x2"
+                        className="size-full"
+                      />
+                      {photo && (
+                        <HomePhoto
+                          key={photo}
+                          address={photo}
+                          alt={`Foto del aviso, ${district}`}
+                          sizes={photoSizes(homes.length)}
+                        />
+                      )}
+                    </div>
+                    <span
+                      className={`block break-words font-display font-bold leading-[1.1] hyphens-auto ${size.head} ${size.name}`}
+                    >
+                      {district}
+                    </span>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <Rows rows={rows} size={size} many={many} />

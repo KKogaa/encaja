@@ -6,7 +6,15 @@ import { matchConfig } from "./match-config";
 
 const addressFor = ({ src, width }: ImageLoaderProps) => `${src}/${width}`;
 
-export function HomePhoto({ address, alt }: { address: string; alt: string }) {
+export function HomePhoto({
+  address,
+  alt,
+  sizes = "(min-width: 50rem) 20rem, 5.5rem",
+}: {
+  address: string;
+  alt: string;
+  sizes?: string;
+}) {
   const [isLate, setIsLate] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   useEffect(() => {
@@ -20,7 +28,7 @@ export function HomePhoto({ address, alt }: { address: string; alt: string }) {
       loader={addressFor}
       alt={alt}
       fill
-      sizes="(min-width: 50rem) 20rem, 5.5rem"
+      sizes={sizes}
       className={`object-cover ${isLate ? "" : "bg-line"}`}
       onError={() => setHasFailed(true)}
     />

@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
+import { nothingLeftOut } from "@/modules/shortlist/rank-listings";
+import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
 import { compareHomes } from "./compare-homes";
 import { Comparison, ComparisonSkeleton, type Account } from "./comparison";
 
@@ -191,28 +193,45 @@ describe("Comparison", () => {
   });
 
   describe("in an account", () => {
-    const listings = [
-      { id: "a", ...home() },
+    const listings: RankedListing[] = [
       { id: "b", ...home({ district: "Ate" }) },
+      { id: "a", ...home() },
     ];
+    const sharedHomeItem: SharedHome = {
+      id: "extracto/E1",
+      facts: home({
+        district: "Jesús María",
+        rent: { amount: 2100, currency: "PEN" },
+      }).facts,
+      source: { url: null },
+      sharedBy: "Inmobiliaria de Prueba",
+      photos: { first: "/fotos/E1/0123456789abcdef", total: 3 },
+    };
     const request = vi.fn<Account["compare"]>();
 
-    function openAccount(credits: {
-      balance: number;
-      paid?: string[];
-      priceFrom?: number;
-    }) {
+    function openAccount(
+      credits: {
+        balance: number;
+        paid?: string[];
+        priceFrom?: number;
+      },
+      {
+        homes = listings,
+        extractoUnavailable = false,
+      }: { homes?: RankedListing[]; extractoUnavailable?: boolean } = {},
+    ) {
       render(
         <Comparison
           account={{
             needs: { status: "saved", needs },
-            listings,
+            homes,
             credits: {
               freeRefinements: 0,
               refinementsPerCredit: 0,
               paid: [],
               ...credits,
             },
+            extractoUnavailable,
             compare: request,
           }}
           districts={districts}
@@ -229,7 +248,7 @@ describe("Comparison", () => {
       request.mockReset();
       request.mockResolvedValue({
         status: "delivered",
-        result: compareHomes({ needs, listings, districts, rate }, ["a", "b"]),
+        result: compareHomes({ needs, listings, districts, rate }, ["b", "a"]),
       });
     });
 
@@ -300,6 +319,143 @@ describe("Comparison", () => {
       expect((await screen.findByRole("alert")).textContent).toBe(
         "No se pudo. Inténtalo otra vez: no pagarás dos veces.",
       );
+    });
+
+    it("lets own and shared homes be picked together and shows who shares them", async () => {
+      const homes = [listings[1]!, sharedHomeItem];
+      request.mockResolvedValue({
+        status: "delivered",
+        result: compareHomes({ needs, listings: homes, districts, rate }, [
+          "a",
+          "extracto/E1",
+        ]),
+      });
+      openAccount({ balance: 2 }, { homes });
+
+      expect(
+        screen.getByText("Compartido por Inmobiliaria de Prueba"),
+      ).toBeTruthy();
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      const photo = await screen.findByRole("img", {
+        name: "Foto del aviso, Jesús María",
+      });
+      expect(photo.getAttribute("srcset")).toContain(
+        "/fotos/E1/0123456789abcdef/",
+      );
+      const headers = screen.getAllByRole("columnheader");
+      expect(headers[0]?.querySelector("svg[aria-hidden]")).toBeTruthy();
+      expect(headers[1]?.querySelector("svg[aria-hidden]")).toBeTruthy();
+
+      fireEvent.error(photo);
+      expect(screen.queryByRole("img")).toBeNull();
+      expect(headers[1]?.querySelector("svg[aria-hidden]")).toBeTruthy();
+    });
+
+    it("names a gone home, drops it from the selection and says nothing was charged", async () => {
+      const homes = [listings[1]!, sharedHomeItem];
+      request.mockResolvedValue({
+        status: "homes_gone",
+        ids: ["extracto/E1"],
+      });
+      openAccount({ balance: 2 }, { homes });
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Ya no se puede comparar: Jesús María · S/ 2,100. No se cobró nada.",
+      );
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    });
+
+    it("shows homes_unavailable and lets the renter try again", async () => {
+      const homes = [listings[1]!, sharedHomeItem];
+      request.mockResolvedValueOnce({ status: "homes_unavailable" });
+      openAccount({ balance: 2 }, { homes, extractoUnavailable: true });
+      expect(screen.getByRole("alert").textContent).toBe(
+        "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos.",
+      );
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      await waitFor(() =>
+        expect(screen.getAllByRole("alert")[1]?.textContent).toBe(
+          "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos. No se cobró nada.",
+        ),
+      );
+      expect(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      ).toHaveProperty("disabled", false);
+    });
+  });
+
+  describe("signed out with shared homes", () => {
+    const sharedOption: SharedHome = {
+      id: "extracto/S1",
+      facts: home({
+        district: "Lince",
+        rent: { amount: 1900, currency: "PEN" },
+      }).facts,
+      source: { url: null },
+      sharedBy: "Inmobiliaria de Prueba",
+    };
+
+    it("offers shared homes from options alongside own listings", async () => {
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify([home()]),
+      );
+      const selectShared = vi.fn(async () => ({
+        homes: [sharedOption],
+        leftOut: nothingLeftOut,
+        extractoUnavailable: false,
+      }));
+
+      render(
+        <Comparison
+          selectShared={selectShared}
+          districts={districts}
+          rate={rate}
+        />,
+      );
+
+      expect(
+        await screen.findByText("Compartido por Inmobiliaria de Prueba"),
+      ).toBeTruthy();
+      expect(selectShared).toHaveBeenCalledExactlyOnceWith(needs);
+      expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    });
+
+    it("still offers own listings when loading shared homes fails", async () => {
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify([home()]),
+      );
+      const selectShared = vi.fn(async () => {
+        throw new Error("offline");
+      });
+
+      render(
+        <Comparison
+          selectShared={selectShared}
+          districts={districts}
+          rate={rate}
+        />,
+      );
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos.",
+      );
+      expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     });
   });
 });

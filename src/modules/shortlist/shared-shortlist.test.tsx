@@ -217,6 +217,17 @@ describe("Shortlist with shared listings", () => {
     expect(screen.getByLabelText("¿Qué quieres ajustar?")).toBeTruthy();
   });
 
+  it("offers comparing when two shared homes fit with no own listings", async () => {
+    await open([], [shared("A", 1500), shared("B", 1800)]);
+
+    expect(
+      screen
+        .getByRole("link", { name: "Comparar avisos" })
+        .getAttribute("href"),
+    ).toBe("/comparar");
+    expect(screen.queryByRole("link", { name: "Agregar un aviso" })).toBeNull();
+  });
+
   it("sends the server my needs and none of my listings", async () => {
     const selectShared = await open([own(2000)], [shared("A", 1500)]);
 
