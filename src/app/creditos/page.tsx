@@ -5,16 +5,16 @@ import { getBalance } from "@/modules/credits/data";
 import { balanceText } from "@/modules/credits/labels";
 import { buyPackAction } from "@/modules/purchases/actions";
 import { BuyPack } from "@/modules/purchases/buy-pack";
-import { packOnSale } from "@/modules/purchases/config";
+import { packsOnSale } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
 import { UnfinishedPurchase } from "@/modules/purchases/own-purchases";
-import type { Pack } from "@/modules/purchases/schema";
+import type { Packs } from "@/modules/purchases/schema";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Comprar créditos · encaja" };
 
-async function Checkout({ ownerId, pack }: { ownerId: string; pack: Pack }) {
+async function Checkout({ ownerId, packs }: { ownerId: string; packs: Packs }) {
   const [balance, purchases] = await Promise.all([
     getBalance(ownerId),
     listOwnPurchases(ownerId),
@@ -23,7 +23,7 @@ async function Checkout({ ownerId, pack }: { ownerId: string; pack: Pack }) {
     <>
       <UnfinishedPurchase latest={purchases[0]} />
       <p>{balanceText(balance)}</p>
-      <BuyPack pack={pack} buy={buyPackAction} />
+      <BuyPack packs={packs} buy={buyPackAction} />
     </>
   );
 }
@@ -31,16 +31,16 @@ async function Checkout({ ownerId, pack }: { ownerId: string; pack: Pack }) {
 export default async function CreditsPage() {
   await connection();
   const user = await optionalUser();
-  const pack = packOnSale();
+  const packs = packsOnSale();
 
   return (
     <Page>
       <PageTitle>Comprar créditos</PageTitle>
-      {!pack && <p>Aún no se pueden comprar créditos.</p>}
-      {pack && !user && (
+      {!packs && <p>Aún no se pueden comprar créditos.</p>}
+      {packs && !user && (
         <SignedOut invitation="Ingresa para comprar créditos." />
       )}
-      {pack && user && <Checkout ownerId={user.id} pack={pack} />}
+      {packs && user && <Checkout ownerId={user.id} packs={packs} />}
     </Page>
   );
 }

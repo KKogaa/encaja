@@ -16,10 +16,9 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-function buy(priceInCentimos = 1000) {
+function buy(pack = "10:1000") {
   const form = new FormData();
-  form.set("credits", "10");
-  form.set("priceInCentimos", String(priceInCentimos));
+  form.set("pack", pack);
   return buyPackAction(undefined, form);
 }
 
@@ -28,8 +27,7 @@ beforeEach(() => {
   const environment = {
     PAYMENT_PROVIDER: "fake",
     PAYMENT_NOTICE_SECRET: "only-for-these-tests",
-    CREDITS_PACK_SIZE: "10",
-    CREDITS_PACK_PRICE_CENTIMOS: "1000",
+    CREDITS_PACKS: "10:1000,25:2000",
     SELLER_NAME: "Vendedor de prueba",
     SELLER_RUC: "20000000001",
     SELLER_ADDRESS: "Calle Falsa 123",
@@ -40,15 +38,22 @@ beforeEach(() => {
 });
 
 describe("buying a pack", () => {
-  it("opens the checkout for the price shown", async () => {
-    await expect(buy()).rejects.toThrow("redirect http://a.test/");
+  it.each([
+    ["10:1000", { credits: 10, priceInCentimos: 1000 }],
+    ["25:2000", { credits: 25, priceInCentimos: 2000 }],
+  ])("opens the checkout for the chosen pack, %s", async (chosen, pack) => {
+    await expect(buy(chosen)).rejects.toThrow("redirect http://a.test/");
     expect(fake.rows("purchase")).toMatchObject([
-      { ownerId: "renter", credits: 10, priceInCentimos: 1000 },
+      { ownerId: "renter", ...pack },
     ]);
   });
 
-  it("stops when the price changed after it was shown", async () => {
-    expect(await buy(900)).toBe("price_changed");
+  it.each([
+    ["the price changed after it was shown", "25:1900"],
+    ["the size changed after it was shown", "20:2000"],
+    ["the credits and price are from different packs", "25:1000"],
+  ])("starts nothing when %s", async (_case, shown) => {
+    expect(await buy(shown)).toBe("price_changed");
     expect(fake.rows("purchase")).toEqual([]);
   });
 

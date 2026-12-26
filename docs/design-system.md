@@ -223,6 +223,7 @@ without underline. Footer in `muted` 14, with the source link always visible.
 - A placeholder is an example, never the label. A hint goes below, in `muted` 14.
 - Checkbox: the browser's own, 20 wide, in `primary` (`accent-color`), in a row at least 48 tall that is all
   tappable.
+- Radio: the same as the checkbox.
 - Yes or no: two secondary buttons side by side with `aria-pressed`. The chosen one is filled.
 - Yes, no or not stated, in a form: a select with an empty option, "Sí" and "No", two per row.
 - The button may sit beside a one-line field, as in "Ajustar".

@@ -7,7 +7,7 @@ import {
   RefundInProcess,
 } from "./own-purchases";
 import { PurchaseDetails } from "./purchase-details";
-import type { Purchase } from "./schema";
+import type { Packs, Purchase } from "./schema";
 
 const purchase: Purchase = {
   id: "compra1",
@@ -22,6 +22,11 @@ const paid: Purchase = {
   status: "paid",
   paidAt: new Date("2027-01-06T15:00:00Z"),
 };
+const packs: Packs = [
+  { credits: 10, priceInCentimos: 1250 },
+  { credits: 25, priceInCentimos: 3000 },
+  { credits: 100, priceInCentimos: 9000 },
+];
 const receipt = "Constancia de compra. No es boleta ni factura.";
 
 function link(name: string) {
@@ -31,10 +36,11 @@ function link(name: string) {
 describe("BuyPack", () => {
   it("shows the full price before paying, and sends what it showed", async () => {
     const buy = vi.fn().mockResolvedValue("price_changed");
-    render(<BuyPack pack={purchase} buy={buy} />);
+    render(<BuyPack packs={[purchase]} buy={buy} />);
     expect(screen.getByText("10 créditos")).toBeTruthy();
     expect(screen.getByText("S/ 12.50")).toBeTruthy();
     expect(screen.getByText("Precio total, con IGV")).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(link("términos")).toBe("/terminos");
 
     fireEvent.click(
@@ -45,9 +51,43 @@ describe("BuyPack", () => {
       "El precio cambió. Actualiza la página.",
     );
     expect(Object.fromEntries(buy.mock.calls[0]![1])).toEqual({
-      credits: "10",
-      priceInCentimos: "1250",
+      pack: "10:1250",
     });
+  });
+
+  it("offers each pack with its price, the smallest one chosen", () => {
+    render(<BuyPack packs={packs} buy={vi.fn()} />);
+
+    const choices = screen.getAllByRole<HTMLInputElement>("radio");
+    expect(choices.map(({ labels }) => labels![0]!.textContent)).toEqual([
+      "10 créditos S/ 12.50",
+      "25 créditos S/ 30.00",
+      "100 créditos S/ 90.00",
+    ]);
+    expect(choices.map(({ checked }) => checked)).toEqual([true, false, false]);
+    expect(screen.getAllByText("Precio total, con IGV")).toHaveLength(1);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("keeps the chosen pack when the payment doesn't open", async () => {
+    const buy = vi.fn().mockResolvedValue("not_started");
+    render(<BuyPack packs={packs} buy={buy} />);
+    const larger = screen.getByRole<HTMLInputElement>("radio", { name: /^25/ });
+    const pay = screen.getByRole("button", {
+      name: "Pagar con Yape o tarjeta",
+    });
+    fireEvent.click(larger);
+
+    fireEvent.click(pay);
+    await screen.findByRole("alert");
+    expect(larger.checked).toBe(true);
+
+    fireEvent.click(pay);
+    await vi.waitFor(() => expect(buy).toHaveBeenCalledTimes(2));
+    expect(buy.mock.calls.map(([, form]) => form.get("pack"))).toEqual([
+      "25:3000",
+      "25:3000",
+    ]);
   });
 });
 

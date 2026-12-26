@@ -1,6 +1,10 @@
-import { z } from "zod";
-
 export type Pack = { credits: number; priceInCentimos: number };
+
+export type Packs = [smallest: Pack, ...larger: Pack[]];
+
+export function packCode({ credits, priceInCentimos }: Pack): string {
+  return `${credits}:${priceInCentimos}`;
+}
 
 export type Seller = {
   name: string;
@@ -23,8 +27,3 @@ export type Purchase = Pack & {
 };
 
 export type BuyProblem = "not_for_sale" | "price_changed" | "not_started";
-
-export const shownPackSchema = z.object({
-  credits: z.coerce.number().int().positive(),
-  priceInCentimos: z.coerce.number().int().positive(),
-});
