@@ -13,7 +13,7 @@ import {
 
 export const maxMatches = 5;
 
-export const needKeySchema = needsSchema.keyof();
+export const needKeySchema = needsSchema.omit({ homeKind: true }).keyof();
 export const monthlyCostSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("complete"),
@@ -86,6 +86,12 @@ export const matchSchema = z.object({
   checks: z.array(checkSchema),
   explanation: explanationSchema,
   assumedCost: z.number().positive().optional(),
+  wishesCountedAsMet: z.int().positive().optional(),
+});
+
+export const alternativesSchema = z.object({
+  wholeHomes: z.int().min(0),
+  districts: z.array(z.object({ slug: z.string(), homes: z.int().positive() })),
 });
 
 export const shortlistSchema = z.object({
@@ -107,6 +113,7 @@ export const shortlistSchema = z.object({
       total: z.int().positive(),
     }),
   ]),
+  alternatives: alternativesSchema.optional(),
 });
 
 export type SharedHome = z.infer<typeof sharedHomeSchema>;
@@ -119,4 +126,5 @@ export type Claim = z.infer<typeof claimSchema>;
 export type Explanation = z.infer<typeof explanationSchema>;
 export type Importance = z.infer<typeof importanceSchema>;
 export type Match = z.infer<typeof matchSchema>;
+export type Alternatives = z.infer<typeof alternativesSchema>;
 export type ShortlistResult = z.infer<typeof shortlistSchema>;

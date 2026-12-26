@@ -135,6 +135,20 @@ describe("openOwnShortlist", () => {
   });
 });
 
+describe("requestFor", () => {
+  it("keeps the request of a list paid before rooms existed", () => {
+    expect(
+      requestFor({ ...needs, bedrooms: { min: 2, priority: "must" } }),
+    ).toBe("3615a8e91aeaca4cc070b39a5b1dde2de4aa36ec1a5af215b28961da03e5fcae");
+  });
+
+  it("tells a room search from a whole-home one", () => {
+    expect(requestFor({ ...needs, homeKind: "room" })).not.toBe(
+      requestFor(needs),
+    );
+  });
+});
+
 describe("openShortlistFor", () => {
   it("charges for the needs it gets, not for the stored ones", async () => {
     const asked = { ...needs, budget: { ...needs.budget, maxMonthly: 2500 } };
@@ -188,6 +202,17 @@ describe("getOwnShortlist", () => {
       },
     });
     expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("says what else there is when no room fits", async () => {
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "room" };
+
+    const { shortlist } = await getOwnShortlist("renter");
+
+    expect(shortlist).toMatchObject({
+      result: { status: "no_listings" },
+      alternatives: { wholeHomes: 2, districts: [] },
+    });
   });
 
   it("takes the photos out of a paid list once they aren't allowed", async () => {

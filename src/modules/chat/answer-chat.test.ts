@@ -9,7 +9,7 @@ import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import { callsWith } from "../../../tests/tool-call";
 import { answerChat } from "./answer-chat";
-import { chatContract, chatPath } from "./contract";
+import { chatContract, chatPath, chatStateSchema } from "./contract";
 import { readEvents, type ChatEvent } from "./events";
 
 const fake = fakeDb();
@@ -820,6 +820,33 @@ describe("answerChat", () => {
       });
       expect(callTool).not.toHaveBeenCalled();
       expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
+    });
+
+    it.each([
+      ["a room search", { homeKind: "room" }, { wholeHomes: 1, districts: [] }],
+      ["a whole-home search", {}, undefined],
+    ])("sends the alternatives of %s", async (_, kind, alternatives) => {
+      const events = await readAllEvents(
+        await answerChat(
+          makeRequest(
+            validBody({
+              state: { needs: { ...shown.needs, ...kind } },
+              messages: [],
+              forwardedProps: { contract: chatContract, intent: "show" },
+            }),
+          ),
+        ),
+      );
+
+      const snapshot = events.find(
+        (event) => event.type === EventType.STATE_SNAPSHOT,
+      );
+      const { result } = chatStateSchema.parse(snapshot?.snapshot);
+      expect(result).toMatchObject({ status: "selection" });
+      expect(result && "alternatives" in result).toBe(
+        alternatives !== undefined,
+      );
+      if (alternatives) expect(result).toMatchObject({ alternatives });
     });
 
     it.each([

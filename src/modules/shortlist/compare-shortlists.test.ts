@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
+import type { Facts } from "@/modules/listings/schema";
+import type { Needs } from "@/modules/needs/schema";
+import { changedNeeds, compareShortlists } from "./compare-shortlists";
+import { rankListings } from "./rank-listings";
+
+const districts = [{ slug: "lince", name: "Lince" }];
+const needs: Needs = {
+  budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+const rooms: Needs = { ...needs, homeKind: "room" };
+
+function matches(asked: Needs, homeKind: Facts["homeKind"]) {
+  const listing = {
+    id: "test-agency/A",
+    facts: {
+      ...nothingStated,
+      rent: { amount: 900, currency: "PEN" as const },
+      maintenance: "included" as const,
+      district: "Lince",
+      homeKind,
+    },
+    source: { url: null },
+    sharedBy: "Inmobiliaria de Prueba",
+  };
+  const { result } = rankListings({
+    needs: asked,
+    listings: [listing],
+    districts,
+    rate: null,
+  });
+  return result.status === "ranked" ? result.matches : [];
+}
+
+function dropped(before: Needs, after: Needs, kind: Facts["homeKind"]) {
+  return compareShortlists({
+    before,
+    after,
+    previousMatches: matches(before, kind),
+    matches: [],
+    districts,
+    rate: null,
+    hasShortlist: true,
+  }).dropped;
+}
+
+describe("changedNeeds", () => {
+  it("names a change of only what is rented", () => {
+    expect(changedNeeds(needs, rooms, districts)).toEqual([
+      {
+        label: "Tipo de alquiler",
+        before: "depa entero",
+        after: "cuarto o depa compartido",
+      },
+    ]);
+  });
+
+  it("finds no change between equal searches", () => {
+    expect(changedNeeds(needs, needs, districts)).toEqual([]);
+    expect(changedNeeds(rooms, rooms, districts)).toEqual([]);
+  });
+});
+
+describe("compareShortlists", () => {
+  it.each([
+    ["a whole home left out of a room search", needs, rooms, "whole_home"],
+    ["a room left out of a whole-home search", rooms, needs, "private_room"],
+  ] as const)("says why it dropped %s", (_, before, after, kind) => {
+    expect(dropped(before, after, kind)).toEqual([
+      "Lince · S/ 900: no cumple Tipo de alquiler",
+    ]);
+  });
+});

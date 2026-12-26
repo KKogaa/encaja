@@ -1,6 +1,7 @@
 import { districtFinder } from "@/modules/districts/find-district";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
+import { fitsKind, isRoom } from "@/modules/listings/home-kind";
 import type { Needs } from "@/modules/needs/schema";
 import { checkNeeds } from "./check-needs";
 import { explainMatch } from "./explain-match";
@@ -50,7 +51,7 @@ export function rankFacts(match: Match): RankFacts {
   const checks = checksForOrder(match);
   return {
     mustUnknown: count(checks, "must", "unknown"),
-    niceMet: count(checks, "nice", "met"),
+    niceMet: count(checks, "nice", "met") + (match.wishesCountedAsMet ?? 0),
     niceBroken: count(checks, "nice", "broken"),
   };
 }
@@ -136,13 +137,30 @@ type Search = {
 
 function assumedCost(
   cost: MonthlyCost,
-  { maintenance }: Match["listing"]["facts"],
+  { homeKind, maintenance }: Match["listing"]["facts"],
   maxMonthly: number,
 ): Pick<Match, "assumedCost"> {
   if (cost.status !== "incomplete" || maintenance !== null) return {};
-  const allowance = toCents(maxMonthly * matchConfig.maintenanceAllowanceShare);
+  const share = isRoom(homeKind) ? 0 : matchConfig.maintenanceAllowanceShare;
+  const allowance = toCents(maxMonthly * share);
   const total = toCents(cost.amount + allowance);
   return total <= maxMonthly ? { assumedCost: total } : {};
+}
+
+function wishesCountedAsMet(
+  { bedrooms }: Needs,
+  { homeKind }: Match["listing"]["facts"],
+): Pick<Match, "wishesCountedAsMet"> {
+  return isRoom(homeKind) && bedrooms?.priority === "nice"
+    ? { wishesCountedAsMet: 1 }
+    : {};
+}
+
+export function ofAskedKind<Home extends Match["listing"]>(
+  { homeKind }: Needs,
+  listings: Home[],
+): Home[] {
+  return listings.filter(({ facts }) => fitsKind(homeKind, facts.homeKind));
 }
 
 export function assessListings({ needs, listings, districts, rate }: Search): {
@@ -162,6 +180,7 @@ export function assessListings({ needs, listings, districts, rate }: Search): {
       checks,
       explanation,
       ...assumedCost(cost, facts, maxMonthly),
+      ...wishesCountedAsMet(needs, facts),
     };
   });
   const converts = listings.some(({ facts }) => needsRate(facts, currency));
@@ -175,7 +194,8 @@ export function rankListings(
   search: Search,
   leftOut: LeftOut = nothingLeftOut,
 ): ShortlistResult {
-  const { rate, homes } = assessListings(search);
+  const listings = ofAskedKind(search.needs, search.listings);
+  const { rate, homes } = assessListings({ ...search, listings });
   const converts = leftOut.converts && rate === "not_needed";
   return {
     rate: converts ? (search.rate ?? "unavailable") : rate,
@@ -191,7 +211,10 @@ export function selectSharedHomes({
   listings,
   ...search
 }: Omit<Search, "listings"> & { listings: SharedHome[] }): SharedSelection {
-  const { rate, homes } = assessListings({ ...search, listings });
+  const { rate, homes } = assessListings({
+    ...search,
+    listings: ofAskedKind(search.needs, listings),
+  });
   const best = new Set(
     possibleMatches(homes)
       .slice(0, maxMatches)

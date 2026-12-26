@@ -14,6 +14,7 @@ import type { Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import type { SharedUse } from "@/modules/shared-listings/schema";
+import { roomAlternatives } from "./alternatives";
 import { shortlistWithPhotos } from "./home-photos";
 import { rankListings } from "./rank-listings";
 import type { RankedListing, ShortlistResult } from "./schema";
@@ -62,7 +63,12 @@ export async function rankOwn(
     listDistricts(),
     latestExchangeRate(),
   ]);
-  const shortlist = rankListings({ needs, listings: homes, districts, rate });
+  const search = { needs, listings: homes, districts, rate };
+  const alternatives = roomAlternatives(search);
+  const shortlist = {
+    ...rankListings(search),
+    ...(alternatives && { alternatives }),
+  };
   return { shortlist, extractoUnavailable };
 }
 

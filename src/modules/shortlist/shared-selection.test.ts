@@ -89,6 +89,21 @@ describe("selectSharedHomes", () => {
     });
   });
 
+  it("leaves out rooms without counting them in a whole-home search", () => {
+    const rent = { amount: 900, currency: "PEN" as const };
+    const facts = { rent, maintenance: "included", district: "Lince" } as const;
+    const search = { needs: needs(3000), districts, rate };
+    const listings = [
+      home("room", { ...facts, homeKind: "private_room" }),
+      home("whole", { ...facts, homeKind: "whole_home" }),
+    ];
+
+    const { homes, leftOut } = selectSharedHomes({ ...search, listings });
+
+    expect(homes.map(({ id }) => id)).toEqual(["whole"]);
+    expect(leftOut.total).toBe(0);
+  });
+
   it("keeps the exchange rate in sight when only a home left out needed it", () => {
     const search = { needs: needs(3000), districts, rate };
     const dollars = home("usd", {

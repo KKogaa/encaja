@@ -1,6 +1,6 @@
 # 0021. Extracto's homes in matches and alerts
 
-- **Status:** accepted
+- **Status:** accepted; amended by [ADR 0031](0031-rooms-and-shared-homes.md)
 - **Date:** 2026-12-26
 - **Deciders:** Andrés approved the plan; the developer agent, unattended, wrote it down
 

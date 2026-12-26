@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import { readRows } from "./read-rows";
 
 const header =
   "codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito";
-
-const noFeatures = {
-  balcony: null,
-  parking: null,
-  petsAllowed: null,
-  furnished: null,
-};
 
 function read(...rows: string[]) {
   const result = readRows([header, ...rows].join("\r\n"), (name) => name);
@@ -30,24 +24,24 @@ describe("readRows", () => {
         code: "A-1",
         url: "https://agencia.example/a-1",
         facts: {
+          ...nothingStated,
           rent: { amount: 2500, currency: "PEN" },
           maintenance: "included",
           areaM2: 70.5,
           bedrooms: 2,
           district: "Lince",
-          ...noFeatures,
         },
       },
       {
         code: "A-2",
         url: null,
         facts: {
+          ...nothingStated,
           rent: { amount: 900, currency: "USD" },
           maintenance: { amount: 300, currency: "PEN" },
           areaM2: null,
           bedrooms: 0,
           district: "Jesús María",
-          ...noFeatures,
         },
       },
     ]);
@@ -57,12 +51,8 @@ describe("readRows", () => {
     const { listings } = read("A-1,,2500,,,,,,");
 
     expect(listings[0]?.facts).toEqual({
+      ...nothingStated,
       rent: { amount: 2500, currency: null },
-      maintenance: null,
-      areaM2: null,
-      bedrooms: null,
-      district: null,
-      ...noFeatures,
     });
   });
 

@@ -1,3 +1,4 @@
+import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Money } from "@/modules/listings/schema";
 import type { Feature } from "@/modules/needs/labels";
 
@@ -27,15 +28,12 @@ function listing(
     id,
     text,
     facts: {
+      ...nothingStated,
       rent,
       maintenance,
       areaM2,
       bedrooms,
       district,
-      balcony: null,
-      parking: null,
-      petsAllowed: null,
-      furnished: null,
       ...features,
     },
   };

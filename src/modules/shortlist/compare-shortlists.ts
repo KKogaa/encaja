@@ -1,7 +1,12 @@
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
-import { priorityLabels, type Feature } from "@/modules/needs/labels";
+import { fitsKind } from "@/modules/listings/home-kind";
+import {
+  askedKindLabels,
+  priorityLabels,
+  type Feature,
+} from "@/modules/needs/labels";
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import { rankListings } from "./rank-listings";
@@ -16,6 +21,7 @@ export type ShortlistComparison = {
 };
 
 const notAsked = "sin pedir";
+const kindLabel = "Tipo de alquiler";
 
 function prioritized(text: string, priority: Priority): string {
   return `${text} (${priorityLabels[priority].toLowerCase()})`;
@@ -57,13 +63,17 @@ export function changedNeeds(
 ): ChangedNeed[] {
   const was = values(before, districts);
   const is = values(after, districts);
-  return needKeySchema.options
-    .filter((need) => was[need] !== is[need])
-    .map((need) => ({
-      label: needLabels[need],
-      before: was[need] ?? notAsked,
-      after: is[need] ?? notAsked,
-    }));
+  const kind = {
+    label: kindLabel,
+    before: askedKindLabels[before.homeKind ?? "whole_home"],
+    after: askedKindLabels[after.homeKind ?? "whole_home"],
+  };
+  const others = needKeySchema.options.map((need) => ({
+    label: needLabels[need],
+    before: was[need] ?? notAsked,
+    after: is[need] ?? notAsked,
+  }));
+  return [kind, ...others].filter((need) => need.before !== need.after);
 }
 
 export function homeName({ listing, cost }: Match): string {
@@ -89,6 +99,8 @@ function whyDropped(
   match: Match,
   setup: Omit<Parameters<typeof rankListings>[0], "listings">,
 ): string {
+  if (!fitsKind(setup.needs.homeKind, match.listing.facts.homeKind))
+    return `${homeName(match)}: no cumple ${kindLabel}`;
   const { result } = rankListings({ ...setup, listings: [match.listing] });
   return result.status === "nothing_fits"
     ? `${homeName(match)}: no cumple ${needLabels[result.need]}`

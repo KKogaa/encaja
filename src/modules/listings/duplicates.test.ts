@@ -59,6 +59,23 @@ describe("duplicatePosition", () => {
     expect(duplicatePosition([incomplete], incomplete)).toBeUndefined();
   });
 
+  it.each<[string, Partial<Facts>, Partial<Facts>]>([
+    ["two rooms", { homeKind: "private_room" }, { homeKind: "private_room" }],
+    [
+      "a room and a whole home",
+      { homeKind: "shared_unclear" },
+      { homeKind: "whole_home" },
+    ],
+    ["a room and a home of no stated kind", { homeKind: "shared_room" }, {}],
+  ])("never flags %s", (_, first, second) => {
+    expect(
+      duplicatePosition([listing(first)], listing(second)),
+    ).toBeUndefined();
+    expect(
+      duplicatePosition([listing(second)], listing(first)),
+    ).toBeUndefined();
+  });
+
   it("gives the position of the first match", () => {
     const listings = [listing({ bedrooms: 1 }), listing(), listing()];
 

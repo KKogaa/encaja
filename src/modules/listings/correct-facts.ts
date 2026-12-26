@@ -10,6 +10,13 @@ export const nothingStated: Facts = {
   parking: null,
   petsAllowed: null,
   furnished: null,
+  homeKind: null,
+  bathroom: null,
+  billsIncluded: null,
+  minimumStayMonths: null,
+  maxOccupants: null,
+  currentHousemates: null,
+  tenantPreference: null,
 };
 
 export function correctFacts(listing: Listing, facts: Facts): Listing {
