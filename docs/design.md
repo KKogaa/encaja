@@ -123,7 +123,7 @@ How everything looks is in the [design system](design-system.md).
 ### Alerts: built, `/alertas`, only when they are turned on
 
 - **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order and with the same
-  photo. Before turning
+  photo. Only the first 50 homes on the page can have one; the rest show their tile. Before turning
   alerts on, what one costs, the most they can spend in a month and the balance. Once on, what they spent this month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
 - **Homes that couldn't be read:** one error notice for the page, however many alerts include them.

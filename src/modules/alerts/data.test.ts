@@ -110,6 +110,38 @@ describe("getOwnAlerts", () => {
     expect(readPhotos).toHaveBeenCalledOnce();
   });
 
+  it("reads the photos of the first 50 homes and still shows the others", async () => {
+    const codes = Array.from({ length: 60 }, (_, index) => `home-${index}`);
+    fake.insert("alertDigest", {
+      ownerId: "long",
+      needs,
+      homes: {
+        create: codes.map((code) => ({
+          ownerId: "long",
+          homeId: `extracto/${code}`,
+        })),
+      },
+    });
+    listings.mockResolvedValue({
+      listings: codes.map((code) => ({
+        ...partnerHome,
+        sourceId: "extracto",
+        code,
+      })),
+      extractoUnavailable: false,
+    });
+    readPhotos.mockClear().mockResolvedValue({ status: "read", photos: [] });
+
+    const { digests } = await getOwnAlerts("long");
+
+    const shown = digests.flatMap(({ matches }) =>
+      matches.map(({ listing }) => listing.id),
+    );
+    expect(shown).toHaveLength(60);
+    const [[read]] = readPhotos.mock.calls as [[string[]]];
+    expect(read.map((code) => `extracto/${code}`)).toEqual(shown.slice(0, 50));
+  });
+
   it.each([
     ["not loaded during an outage", true, { hidden: 1, notLoaded: 1 }],
     ["gone once the read works", false, { hidden: 2, notLoaded: 0 }],

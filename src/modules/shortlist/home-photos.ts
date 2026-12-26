@@ -1,6 +1,7 @@
 import "server-only";
 import type { HomePhoto } from "@/modules/extracto-homes/photos";
 import { getExtractoPhotos } from "@/modules/shared-listings/data";
+import { matchConfig } from "./match-config";
 import {
   homePhotosSchema,
   type HomePhotos,
@@ -25,7 +26,9 @@ function shownPhotos(photos: HomePhoto[] = []): HomePhotos | undefined {
 export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
   const codes = new Set(homes.flatMap(({ id }) => extractoCode(id) ?? []));
   if (codes.size === 0) return addNothing;
-  const read = await getExtractoPhotos([...codes]);
+  const read = await getExtractoPhotos(
+    [...codes].slice(0, matchConfig.homesPerPhotoRead),
+  );
   if (read.status !== "read") return addNothing;
   const byCode = Map.groupBy(read.photos, ({ code }) => code);
   return (home) => {
