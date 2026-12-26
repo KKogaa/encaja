@@ -258,7 +258,18 @@ describe("the first page with saved needs", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     view.unmount();
     render(
-      <NeedsForm account={{ stored: { status: "empty" }, save: vi.fn() }} />,
+      <NeedsForm
+        account={{
+          stored: { status: "empty" },
+          credits: {
+            balance: 0,
+            freeRefinements: 0,
+            refinementsPerCredit: 3,
+            paid: [],
+          },
+          save: vi.fn(),
+        }}
+      />,
     );
     expect(screen.getByRole("alert").textContent).toBe(
       "No pudimos leer lo guardado. Llénalo de nuevo.",

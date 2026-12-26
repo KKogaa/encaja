@@ -6,8 +6,8 @@ import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Stored } from "@/lib/browser-storage";
-import { creditCount, refinementCount } from "@/modules/credits/labels";
-import { resultPrice, type Credits } from "@/modules/credits/schema";
+import { nextListCost, refinementCount } from "@/modules/credits/labels";
+import type { Credits } from "@/modules/credits/schema";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { SavedListing } from "@/modules/listings/schema";
@@ -216,10 +216,11 @@ function matchesOf(shortlist: ShortlistResult | undefined): Match[] {
   return shortlist?.result.status === "ranked" ? shortlist.result.matches : [];
 }
 
-function adjustingCost({ freeRefinements }: Credits): string {
+function adjustingCost(credits: Credits): string {
+  const { freeRefinements } = credits;
   return freeRefinements > 0
     ? `${freeRefinements === 1 ? "Te queda" : "Te quedan"} ${refinementCount(freeRefinements)} gratis.`
-    : `Tras ajustar, ver el resultado cuesta ${creditCount(resultPrice)}.`;
+    : nextListCost(credits);
 }
 
 function whyDropped(

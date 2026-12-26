@@ -239,7 +239,11 @@ describe("Comparison", () => {
         JSON.stringify([home()]),
       );
       openAccount({ balance: 2 });
-      expect(screen.getByText("Te quedan 2 créditos.")).toBeTruthy();
+      expect(
+        screen.getByText(
+          "Volver a compararlos es gratis. Te quedan 2 créditos.",
+        ),
+      ).toBeTruthy();
       pick();
       fireEvent.click(
         screen.getByRole("button", { name: "Comparar (1 crédito)" }),
