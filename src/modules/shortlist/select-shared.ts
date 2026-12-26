@@ -18,7 +18,10 @@ export type SharedSearchResult = SharedSelection & {
 
 export async function selectShared(needs: Needs): Promise<SharedSearchResult> {
   const [shared, districts, rate] = await Promise.all([
-    getActiveSharedListings({ use: "free" }),
+    getActiveSharedListings({
+      use: "free",
+      rooms: needs.homeKind !== undefined,
+    }),
     listDistricts(),
     latestExchangeRate(),
   ]);

@@ -1508,6 +1508,32 @@ describe("Chat on / (signed out)", () => {
     expect(screen.getAllByText(text)).toHaveLength(1);
   });
 
+  it("sends a failed message again when pressed as soon as the error shows", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(failedRun()))
+      .mockResolvedValueOnce(sseResponse(selectionEvents()));
+    vi.stubGlobal("fetch", fetchMock);
+    renderChat();
+    const pressed = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!screen.queryByRole("alert")) return;
+        observer.disconnect();
+        screen.getByRole("button", { name: "Enviar" }).click();
+        resolve();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+
+    sendFirst();
+    await pressed;
+
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("replaces a failed description with the new message", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

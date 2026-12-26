@@ -79,7 +79,7 @@ describe("openOwnShortlist", () => {
       },
     });
     expect(await getBalance("renter")).toBe(2);
-    expect(readShared).toHaveBeenCalledWith({ use: "paid" });
+    expect(readShared).toHaveBeenCalledWith({ use: "paid", rooms: false });
   });
 
   it("neither charges nor reserves while extracto's homes are missing", async () => {
@@ -224,6 +224,13 @@ describe("getOwnShortlist", () => {
       result: { status: "no_listings" },
       alternatives: { wholeHomes: 2, districts: [] },
     });
+    expect(readShared).toHaveBeenLastCalledWith({ use: "paid", rooms: true });
+  });
+
+  it("doesn't ask for rooms in a whole-home search", async () => {
+    await getOwnShortlist("renter");
+
+    expect(readShared).toHaveBeenLastCalledWith({ use: "paid", rooms: false });
   });
 
   it("takes the photos out of a paid list once they aren't allowed", async () => {

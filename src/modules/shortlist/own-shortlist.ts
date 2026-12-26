@@ -45,10 +45,11 @@ type OwnUse = Exclude<SharedUse, "free">;
 export async function homesFor(
   ownerId: string,
   use: OwnUse,
+  rooms?: boolean,
 ): Promise<{ homes: RankedListing[]; extractoUnavailable: boolean }> {
   const [own, { listings, extractoUnavailable }] = await Promise.all([
     getOwnListings(ownerId),
-    getActiveSharedListings({ use }),
+    getActiveSharedListings({ use, rooms }),
   ]);
   return { homes: [...own, ...listings.map(sharedHome)], extractoUnavailable };
 }
@@ -59,7 +60,7 @@ export async function rankOwn(
   use: OwnUse = "paid",
 ): Promise<{ shortlist: ShortlistResult; extractoUnavailable: boolean }> {
   const [{ homes, extractoUnavailable }, districts, rate] = await Promise.all([
-    homesFor(ownerId, use),
+    homesFor(ownerId, use, needs.homeKind !== undefined),
     listDistricts(),
     latestExchangeRate(),
   ]);

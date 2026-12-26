@@ -72,9 +72,24 @@ describe("selectSharedAction", () => {
       leftOut: { total: 0 },
       extractoUnavailable: false,
     });
-    expect(readShared).toHaveBeenCalledExactlyOnceWith({ use: "free" });
+    expect(readShared).toHaveBeenCalledExactlyOnceWith({
+      use: "free",
+      rooms: false,
+    });
     expect(readPhotos).not.toHaveBeenCalled();
   });
+
+  it.each(["room", "either"] as const)(
+    "asks for the rooms too in a search for %s",
+    async (homeKind) => {
+      await selectSharedAction({ ...needs, homeKind });
+
+      expect(readShared).toHaveBeenCalledExactlyOnceWith({
+        use: "free",
+        rooms: true,
+      });
+    },
+  );
 
   it("chooses among extracto's homes and the imported ones", async () => {
     readShared.mockResolvedValue({

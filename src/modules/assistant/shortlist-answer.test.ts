@@ -78,8 +78,25 @@ describe("shortlistAnswer", () => {
     expect(await getBalance("renter")).toBe(2);
     expect(await ask(pay)).toContain("Resultado guardado el");
     expect(await getBalance("renter")).toBe(2);
-    expect(readShared).toHaveBeenCalledWith({ use: "assistant" });
+    expect(readShared).toHaveBeenCalledWith({
+      use: "assistant",
+      rooms: false,
+    });
     expect(readPhotos).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["private_room", "1. Lince\nHabitación privada\n"],
+    ["shared_room", "1. Lince\nHabitación compartida\n"],
+    ["shared_unclear", "1. Lince\nTipo por confirmar\n"],
+    [null, "1. Lince\nTipo por confirmar\n"],
+    ["whole_home", "1. Lince\nCompartido por"],
+  ])("says what is rented when it is %s", async (homeKind, text) => {
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "either" };
+    const shared = home("extracto");
+    share([{ ...shared, facts: { ...shared.facts, homeKind } }]);
+
+    expect(await ask(pay)).toContain(text);
   });
 
   it.each([
@@ -134,6 +151,41 @@ describe("shortlistAnswer", () => {
       expect(await getBalance("renter")).toBe(2);
     },
   );
+
+  it("reads extracto once for a saved answer during an outage", async () => {
+    await ask(pay);
+    share([home("test-agency")], true);
+    readShared.mockClear();
+
+    await ask(pay);
+
+    expect(readShared).toHaveBeenCalledOnce();
+  });
+
+  it("shows a saved answer with a room, and reads the rooms only for it", async () => {
+    const readings = () => readShared.mock.calls.map(([{ rooms }]) => rooms);
+    readShared.mockImplementation(async ({ rooms }) => ({
+      listings: rooms
+        ? [home("test-agency"), home("extracto")]
+        : [home("test-agency")],
+      extractoUnavailable: false,
+    }));
+    await ask(pay);
+    readShared.mockClear();
+    await ask(pay);
+    expect(readings()).toEqual([false]);
+
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "either" };
+    const room = { operationId: "operation-2" };
+    await ask(room);
+    readShared.mockClear();
+
+    const answer = await ask(room);
+
+    expect(answer).toContain("Resultado guardado el");
+    expect(answer).toContain("2. Lince");
+    expect(readings()).toEqual([false, true]);
+  });
 
   const must =
     "Hay avisos que encajan. La lista nueva cuesta 1 crédito e incluye 3 ajustes.";
