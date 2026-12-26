@@ -4,7 +4,11 @@ import { WaitNotice } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
 import { priorityLabels } from "@/modules/needs/labels";
 import { rows, type Row } from "@/modules/needs/needs-summary";
-import { prioritySchema, type Priority } from "@/modules/needs/schema";
+import {
+  prioritySchema,
+  type Needs,
+  type Priority,
+} from "@/modules/needs/schema";
 import type { UnderstoodState } from "./contract";
 
 const markerLooks: Record<Priority, string> = {
@@ -33,6 +37,30 @@ function NeedGroup({ priority, items }: { priority: Priority; items: Row[] }) {
   );
 }
 
+export function NeedGroups({
+  needs,
+  districts,
+}: {
+  needs: Partial<Needs>;
+  districts: District[];
+}) {
+  const all = rows(needs, districts);
+  const groups = prioritySchema.options
+    .map((priority) => ({
+      priority,
+      items: all.filter((row) => row.priority === priority),
+    }))
+    .filter(({ items }) => items.length > 0);
+
+  return (
+    <>
+      {groups.map((group) => (
+        <NeedGroup key={group.priority} {...group} />
+      ))}
+    </>
+  );
+}
+
 export function Understood({
   understood,
   districts,
@@ -44,14 +72,6 @@ export function Understood({
   editHref: string;
   onEdit?: () => void;
 }) {
-  const all = rows(understood.draft, districts);
-  const groups = prioritySchema.options
-    .map((priority) => ({
-      priority,
-      items: all.filter((row) => row.priority === priority),
-    }))
-    .filter(({ items }) => items.length > 0);
-
   return (
     <Card
       as="section"
@@ -66,9 +86,7 @@ export function Understood({
           Corregir en el formulario
         </TextLink>
       </div>
-      {groups.map((group) => (
-        <NeedGroup key={group.priority} {...group} />
-      ))}
+      <NeedGroups needs={understood.draft} districts={districts} />
       {understood.uncovered.length > 0 && (
         <WaitNotice role="status">
           Aún no cubrimos: {understood.uncovered.join(", ")}.
@@ -79,6 +97,23 @@ export function Understood({
           No lo tomamos en cuenta: {understood.ignored.join(", ")}.
         </WaitNotice>
       )}
+    </Card>
+  );
+}
+
+export function SavedNeedsCard({
+  needs,
+  districts,
+}: {
+  needs: Needs;
+  districts: District[];
+}) {
+  return (
+    <Card as="section" aria-label="Lo que buscas" className="space-y-2">
+      <h2 className="font-sans text-base font-bold tracking-normal">
+        Lo que buscas
+      </h2>
+      <NeedGroups needs={needs} districts={districts} />
     </Card>
   );
 }

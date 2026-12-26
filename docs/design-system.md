@@ -181,11 +181,11 @@ lines of 1.5 along every tile edge, `#0d3b31` at 35%. Over them, in this order a
    around its centre. It has a drawn shadow under it, turned with it: a rectangle of 108 by 106 at -3, 4 from
    the tile's corner, `#0b2b24` at 45%. It is the only shadow in the app, and the tile doesn't move.
 
-| Start page | Phone                                                                                                                                                                                                           | Desktop                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Floor      | Full width, 160 tall, right under the header                                                                                                                                                                    | Right half, edge to edge, at least 560 tall                    |
-| Text       | Under the floor: 20 above, 20 at the sides                                                                                                                                                                      | Left half, centred vertically, 64 on the left, 56 on the right |
-| Order      | Title, text box, AI notice, primary button, form link; with saved needs, primary button and the link to change them. Then the districts. In a conversation: message and answer; no floor, headline or districts | The same; the districts are one row under both halves          |
+| Start page | Phone                                                                                                                                                                                                                                                                                             | Desktop                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Floor      | Full width, 160 tall, right under the header                                                                                                                                                                                                                                                      | Right half, edge to edge, at least 560 tall                    |
+| Text       | Under the floor: 20 above, 20 at the sides                                                                                                                                                                                                                                                        | Left half, centred vertically, 64 on the left, 56 on the right |
+| Order      | Title, text box, AI notice, primary button, form link; with saved needs, "Lo que buscas", primary button, composer with secondary button, and links to change them or start over. Then the districts. In a conversation: messages and answers, then the composer; no floor, headline or districts | The same; the districts are one row under both halves          |
 
 The districts are a `muted` 14 label and the names in 16, weight 600, 18 apart.
 
@@ -316,6 +316,7 @@ desktop), with "Tú:" for screen readers. Our side is never in a box.
 ### Answer line
 
 One sentence under a message, weight 600, `role="status"`: the progress, then the result. Code writes it.
+An earlier one turns `muted`, weight 400, and its cards leave.
 
 ### Understood
 
@@ -331,9 +332,10 @@ notices inside it.
 
 ### Sticky action bar
 
-Only in the comparison picker, where the list can be long. It uses `position: sticky` inside the form, never
-`fixed`, so it doesn't cover the footer. `card` with a `line` on top, the primary button and its cost line inside,
-and room for the phone's bottom edge (`env(safe-area-inset-bottom)`).
+Only in the comparison picker and under a conversation on the start page, where it holds the label, the
+field and its button. It leaves while an answer is on its way or a notice has the main action. It uses
+`position: sticky` inside the form, never `fixed`, so it doesn't cover the footer. `card` with a `line` on
+top, and room for the phone's bottom edge (`env(safe-area-inset-bottom)`).
 
 ### Sign-in window
 

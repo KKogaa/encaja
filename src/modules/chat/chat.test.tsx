@@ -609,4 +609,499 @@ describe("Chat on / (signed out)", () => {
       },
     });
   });
+
+  it("shows Cambiamos before new homes, collapses the earlier turn, and sends only one message with current stored needs", async () => {
+    const cheaperNeeds: Needs = {
+      ...needs,
+      budget: { maxMonthly: 2250, currency: "PEN", priority: "must" },
+    };
+    const externallyEditedNeeds: Needs = {
+      ...needs,
+      budget: { maxMonthly: 2800, currency: "PEN", priority: "must" },
+    };
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(selectionEvents()))
+      .mockResolvedValueOnce(
+        sseResponse([
+          {
+            type: EventType.RUN_STARTED,
+            threadId: "t1",
+            runId: "r2",
+            protocolVersion: "1.0",
+          },
+          { type: EventType.STEP_STARTED, stepName: "read" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: { draft: cheaperNeeds, uncovered: [], ignored: [] },
+              notes: [],
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "read" },
+          { type: EventType.STEP_STARTED, stepName: "search" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: { draft: cheaperNeeds, uncovered: [], ignored: [] },
+              notes: [],
+              result: {
+                status: "selection",
+                needs: cheaperNeeds,
+                homes: [sharedHome("A", 1900)],
+                leftOut: nothingLeftOut,
+                extractoUnavailable: false,
+                rate: null,
+              },
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "search" },
+          {
+            type: EventType.RUN_FINISHED,
+            threadId: "t1",
+            runId: "r2",
+            outcome: { type: "success" },
+          },
+        ]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    sendFirst();
+
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+    window.localStorage.setItem(
+      "encaja:needs:v1",
+      JSON.stringify(externallyEditedNeeds),
+    );
+
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "más barato" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    const changed = await screen.findByRole("status", { name: "Qué cambió" });
+    expect(changed.textContent).toContain("Cambiamos");
+    expect(changed.textContent).toContain(
+      "Presupuesto: S/ 2,800 (obligatorio) → S/ 2,250 (obligatorio)",
+    );
+    expect(await screen.findByText("Solo este aviso encaja.")).toBeDefined();
+    expect(
+      screen.getByText("Estos 2 avisos encajan mejor.").className,
+    ).toContain("text-muted");
+
+    const sentBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(sentBody.messages).toEqual([
+      { role: "user", content: "más barato" },
+    ]);
+    expect(sentBody.state).toEqual({ needs: externallyEditedNeeds });
+    expect(sentBody.forwardedProps.intent).toBe("change");
+  });
+
+  it("keeps homes, needs, and follow-up text when a follow-up fails, is rate limited, or returns 409", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(selectionEvents()))
+      .mockResolvedValueOnce(
+        sseResponse([
+          {
+            type: EventType.RUN_STARTED,
+            threadId: "t1",
+            runId: "r2",
+            protocolVersion: "1.0",
+          },
+          { type: EventType.STEP_STARTED, stepName: "read" },
+          { type: EventType.STEP_FINISHED, stepName: "read" },
+          {
+            type: EventType.RUN_ERROR,
+            message: "The run failed",
+            code: "read_failed",
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: "limited" }), { status: 429 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ code: "reload" }), { status: 409 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "con estacionamiento" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "No pudimos leerlo. Inténtalo otra vez.",
+    );
+    expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
+    expect(window.sessionStorage.getItem("encaja:adjustment:v1")).toBe(
+      "con estacionamiento",
+    );
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
+    ).toEqual(needs);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Hiciste muchos pedidos seguidos.",
+    );
+    expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Actualizamos encaja. Recarga la página: tu texto se conserva.",
+    );
+    expect(window.sessionStorage.getItem("encaja:adjustment:v1")).toBe(
+      "con estacionamiento",
+    );
+    expect(window.sessionStorage.getItem("encaja:described:v1")).toBeNull();
+  });
+
+  it("undoes a follow-up in one tap with no request and restores previous homes", async () => {
+    const stricterNeeds: Needs = {
+      ...needs,
+      budget: { maxMonthly: 1500, currency: "PEN", priority: "must" },
+    };
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(selectionEvents()))
+      .mockResolvedValueOnce(
+        sseResponse([
+          {
+            type: EventType.RUN_STARTED,
+            threadId: "t1",
+            runId: "r2",
+            protocolVersion: "1.0",
+          },
+          { type: EventType.STEP_STARTED, stepName: "read" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: { draft: stricterNeeds, uncovered: [], ignored: [] },
+              notes: [],
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "read" },
+          { type: EventType.STEP_STARTED, stepName: "search" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: { draft: stricterNeeds, uncovered: [], ignored: [] },
+              notes: [],
+              result: {
+                status: "selection",
+                needs: stricterNeeds,
+                homes: [sharedHome("A", 1900)],
+                leftOut: nothingLeftOut,
+                extractoUnavailable: false,
+                rate: null,
+              },
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "search" },
+          {
+            type: EventType.RUN_FINISHED,
+            threadId: "t1",
+            runId: "r2",
+            outcome: { type: "success" },
+          },
+        ]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "hasta 1500" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    expect(await screen.findByText("Ningún aviso encaja.")).toBeDefined();
+    expect(screen.getByText(/Lo que más descartó/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Estos 2 avisos encajan mejor.")).toBeDefined(),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
+    ).toEqual(needs);
+  });
+
+  it("shows saved needs with links and composer on reload, and keeps old needs when starting over", async () => {
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    window.sessionStorage.setItem("encaja:adjustment:v1", "sin mascotas");
+    vi.stubGlobal("fetch", vi.fn());
+
+    renderChat();
+
+    expect(
+      await screen.findByRole("region", { name: "Lo que buscas" }),
+    ).toBeDefined();
+    expect(
+      screen
+        .getByRole("link", { name: "Ver mis opciones" })
+        .getAttribute("href"),
+    ).toBe("/opciones");
+    expect(
+      screen
+        .getByRole("link", { name: "Cambiar lo que necesito" })
+        .getAttribute("href"),
+    ).toBe("/necesidades");
+    expect(screen.getByText("Una IA en EE. UU. leerá tu texto.")).toBeDefined();
+    expect(
+      (screen.getByLabelText("¿Qué quieres ajustar?") as HTMLInputElement)
+        .value,
+    ).toBe("sin mascotas");
+
+    fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+
+    expect(screen.getByLabelText("Cuéntalo con tus palabras")).toBeDefined();
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
+    ).toEqual(needs);
+  });
+
+  it("navigates to /necesidades?editar=1 when starting over from saved needs ends incomplete", async () => {
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        sseResponse([
+          {
+            type: EventType.RUN_STARTED,
+            threadId: "t1",
+            runId: "r1",
+            protocolVersion: "1.0",
+          },
+          { type: EventType.STEP_STARTED, stepName: "read" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: {
+                draft: { bedrooms: { min: 3, priority: "must" } },
+                uncovered: [],
+                ignored: [],
+              },
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "read" },
+          { type: EventType.STEP_STARTED, stepName: "search" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: {
+                draft: { bedrooms: { min: 3, priority: "must" } },
+                uncovered: [],
+                ignored: [],
+              },
+              result: {
+                status: "incomplete",
+                missing: ["budget", "districts"],
+              },
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "search" },
+          {
+            type: EventType.RUN_FINISHED,
+            threadId: "t1",
+            runId: "r1",
+            outcome: { type: "success" },
+          },
+        ]),
+      ),
+    );
+
+    renderChat();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Empezar de nuevo" }),
+    );
+    fireEvent.change(screen.getByLabelText("Cuéntalo con tus palabras"), {
+      target: { value: "3 cuartos" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith("/necesidades?editar=1"),
+    );
+  });
+
+  it("keeps existing homes and shows unchanged notice when a follow-up cannot be judged", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(sseResponse(selectionEvents()))
+        .mockResolvedValueOnce(
+          sseResponse([
+            {
+              type: EventType.RUN_STARTED,
+              threadId: "t1",
+              runId: "r2",
+              protocolVersion: "1.0",
+            },
+            { type: EventType.STEP_STARTED, stepName: "read" },
+            {
+              type: EventType.STATE_SNAPSHOT,
+              snapshot: {
+                understood: { draft: needs, uncovered: [], ignored: [] },
+                notes: [
+                  "No podemos juzgar la cercanía («cerca del parque»): de cada aviso solo sabemos el distrito.",
+                ],
+                result: { status: "unchanged" },
+              },
+            },
+            { type: EventType.STEP_FINISHED, stepName: "read" },
+            {
+              type: EventType.RUN_FINISHED,
+              threadId: "t1",
+              runId: "r2",
+              outcome: { type: "success" },
+            },
+          ]),
+        ),
+    );
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "cerca del parque" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    const notice = await screen.findByRole("status", { name: "Qué cambió" });
+    expect(notice.textContent).toContain("No podemos juzgar la cercanía");
+    expect(notice.textContent).toContain("No cambiamos nada.");
+    expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
+  });
+
+  it("asks one question on an unclear follow-up while keeping the previous homes and needs", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(selectionEvents()))
+      .mockResolvedValueOnce(
+        sseResponse([
+          {
+            type: EventType.RUN_STARTED,
+            threadId: "t1",
+            runId: "r2",
+            protocolVersion: "1.0",
+          },
+          { type: EventType.STEP_STARTED, stepName: "read" },
+          { type: EventType.STEP_FINISHED, stepName: "read" },
+          {
+            type: EventType.RUN_FINISHED,
+            threadId: "t1",
+            runId: "r2",
+            outcome: {
+              type: "interrupt",
+              interrupts: [
+                {
+                  id: "int-2",
+                  reason: "input_required",
+                  message: "¿Cuánto menos quieres pagar?",
+                },
+              ],
+            },
+          },
+        ]),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "cámbialo" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    expect(
+      await screen.findByLabelText("¿Cuánto menos quieres pagar?"),
+    ).toBeDefined();
+    expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
+    ).toEqual(needs);
+  });
+
+  it("returns to the saved needs view when undoing the first follow-up after a reload", async () => {
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    const cheaperNeeds: Needs = {
+      ...needs,
+      budget: { maxMonthly: 2250, currency: "PEN", priority: "must" },
+    };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      sseResponse([
+        {
+          type: EventType.RUN_STARTED,
+          threadId: "t1",
+          runId: "r1",
+          protocolVersion: "1.0",
+        },
+        { type: EventType.STEP_STARTED, stepName: "read" },
+        {
+          type: EventType.STATE_SNAPSHOT,
+          snapshot: {
+            understood: { draft: cheaperNeeds, uncovered: [], ignored: [] },
+            notes: [],
+          },
+        },
+        { type: EventType.STEP_FINISHED, stepName: "read" },
+        { type: EventType.STEP_STARTED, stepName: "search" },
+        {
+          type: EventType.STATE_SNAPSHOT,
+          snapshot: {
+            understood: { draft: cheaperNeeds, uncovered: [], ignored: [] },
+            notes: [],
+            result: {
+              status: "selection",
+              needs: cheaperNeeds,
+              homes: [sharedHome("A", 1900)],
+              leftOut: nothingLeftOut,
+              extractoUnavailable: false,
+              rate: null,
+            },
+          },
+        },
+        { type: EventType.STEP_FINISHED, stepName: "search" },
+        {
+          type: EventType.RUN_FINISHED,
+          threadId: "t1",
+          runId: "r1",
+          outcome: { type: "success" },
+        },
+      ]),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    fireEvent.change(await screen.findByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "más barato" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    expect(await screen.findByText("Solo este aviso encaja.")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+
+    expect(
+      await screen.findByRole("region", { name: "Lo que buscas" }),
+    ).toBeDefined();
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
+    ).toEqual(needs);
+  });
 });

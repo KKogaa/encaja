@@ -2,22 +2,29 @@
 
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Hint, Label, Textarea } from "@/components/field";
-import { TextLink } from "@/components/link";
+import { TextButton, TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
+import type { Needs } from "@/modules/needs/schema";
 import type { Explain } from "@/modules/shortlist/matches";
-import { Turn } from "./turn";
+import { Composer } from "./composer";
+import { CollapsedTurn, Turn } from "./turn";
+import { SavedNeedsCard } from "./understood";
 import { useChat } from "./use-chat";
 
 export function Chat({
   initialText = "",
+  initialAdjustment = "",
+  savedNeeds,
   maxTextLength,
   districts,
   explain,
   onTalking,
 }: {
   initialText?: string;
+  initialAdjustment?: string;
+  savedNeeds?: Needs;
   maxTextLength: number;
   districts: District[];
   explain: Explain;
@@ -26,43 +33,98 @@ export function Chat({
   const router = useRouter();
   const chat = useChat({
     initialText,
+    initialAdjustment,
+    savedNeeds,
     districts,
-    onIncomplete: () => router.push("/necesidades"),
+    onIncomplete: (hasSavedNeeds) =>
+      router.push(hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades"),
   });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submitDescribe(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!chat.text.trim()) return;
     onTalking?.();
     chat.send();
   }
 
-  if (chat.talking) {
+  function submitFollowUp() {
+    if (!chat.adjustment.trim()) return;
+    onTalking?.();
+    chat.adjust();
+  }
+
+  if (chat.talking && chat.current) {
+    const showComposer =
+      chat.current.phase.status === "selection" ||
+      chat.current.phase.status === "unchanged";
+    const nothingFits =
+      chat.lastSelection?.shortlist?.result.status === "nothing_fits";
+
     return (
-      <section
-        data-conversation=""
-        role="region"
-        aria-label="Búsqueda de opciones"
-        className="mx-auto flex w-full max-w-[860px] flex-col gap-3 px-5 pt-4 pb-6 md:gap-3.5 md:px-8 md:pt-8 md:pb-7"
-      >
-        <Turn
-          text={chat.text}
-          asked={chat.asked}
-          understood={chat.understood}
-          phase={chat.phase}
-          districts={districts}
-          explain={explain}
+      <div data-conversation="" className="flex flex-1 flex-col">
+        <section
+          role="region"
+          aria-label="Búsqueda de opciones"
+          className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-3 px-5 pt-4 pb-6 md:gap-3.5 md:px-8 md:pt-8 md:pb-7"
+        >
+          {chat.history.map((turn) => (
+            <CollapsedTurn key={turn.id} turn={turn} />
+          ))}
+          <Turn
+            turn={chat.current}
+            fallbackSelection={chat.lastSelection}
+            districts={districts}
+            explain={explain}
+            maxTextLength={maxTextLength}
+            onAnswer={chat.answer}
+            onRetry={chat.retry}
+            onUndo={chat.undo}
+            onFillForm={chat.keepForForm}
+          />
+        </section>
+        {showComposer && (
+          <Composer
+            value={chat.adjustment}
+            onChange={chat.setAdjustment}
+            onSubmit={submitFollowUp}
+            maxTextLength={maxTextLength}
+            placeholder={
+              nothingFits ? "Más presupuesto" : "Menos área, pero más barato"
+            }
+          />
+        )}
+      </div>
+    );
+  }
+
+  if (chat.savedNeeds) {
+    return (
+      <div className="space-y-4">
+        <SavedNeedsCard needs={chat.savedNeeds} districts={districts} />
+        <ButtonLink href="/opciones">Ver mis opciones</ButtonLink>
+        <Composer
+          value={chat.adjustment}
+          onChange={chat.setAdjustment}
+          onSubmit={submitFollowUp}
           maxTextLength={maxTextLength}
-          onAnswer={chat.answer}
-          onRetry={chat.retry}
-          onFillForm={chat.keepForForm}
+          sticky={false}
+          kind="secondary"
+          showAiNotice
         />
-      </section>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <TextLink href="/necesidades" layout="standalone">
+            Cambiar lo que necesito
+          </TextLink>
+          <TextButton type="button" onClick={chat.startOver}>
+            Empezar de nuevo
+          </TextButton>
+        </div>
+      </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submitDescribe} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="description">Cuéntalo con tus palabras</Label>
         <Textarea
