@@ -248,7 +248,7 @@ function Ranked({
       )}
       {(hasOwnListings || hasHomes) && (
         <div className="max-md:-mb-5 max-md:-mt-1 md:contents">
-          {hasOwnListings ? (
+          {hasOwnListings || matches.length >= 2 ? (
             <TextLink href="/comparar" layout="centered">
               Comparar avisos
             </TextLink>

@@ -89,13 +89,13 @@ How everything looks is in the [design system](design-system.md).
 
 ### Compare: built, `/comparar`
 
-- **Matters most:** what is different between 2 to 5 homes, picked from every saved listing. Must-haves that are broken or unconfirmed come
+- **Matters most:** what is different between 2 to 5 homes, picked from own listings and shared homes from the options. In the picker, a shared home says "Compartido por" and the source on a second line. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
-- **Photos: not built (#141).** Each home's first photo goes where its tile is.
-- **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so.
+- **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
+- **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
-  table, a declared winner.
+  table, a declared winner, "Compartido por" inside the table.
 
 ### Credits: built, inside `/`, `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`
 
