@@ -267,8 +267,9 @@ The integration follows Mercado Pago's documentation and has not been tried agai
 steps before selling:
 
 1. Create an application for Checkout Pro with the Orders API.
-2. Under Webhooks, set `https://<host>/api/payments/notices` with the event "Order (Mercado Pago)". Do it once
-   for Test, with the preview's host, and once for Production. Each has its own secret signature.
+2. Under Webhooks, set `https://<host>/api/payments/notices` with the events "Order (Mercado Pago)" and
+   "Chargebacks" ("Contracargos"). Do it once for Test, with the preview's host, and once for Production. Each has
+   its own secret signature.
 3. In Vercel, put the test token and secret in **Preview** and the production ones in **Production** only.
    Redeploy.
 4. Deployment Protection blocks notices to a preview. Create a "Protection Bypass for Automation" secret and
@@ -296,7 +297,7 @@ A renter gives you the number on their purchase page. Run these with the `TURSO_
 
 ```bash
 pnpm refunds approve <purchase number>
-pnpm refunds list   # in process or failed
+pnpm refunds list   # in process, failed or returned in part
 ```
 
 If the command says that the provider's answer is unknown, approve the refund again: the money is returned only
@@ -312,5 +313,26 @@ and send the notice again from there.
 Otherwise, refund with the command, not in the panel. If you did it in the panel first, approve the refund here too, then send
 the order's notice again.
 
+"Devuelta en parte" means that part of the payment was returned in Mercado Pago's panel. The credits don't change.
+The case stays in the list until the purchase is refunded in full.
+
 To try it on your machine, buy a pack, run `NODE_ENV=development pnpm refunds approve <purchase number>` and
 open `/pago-de-prueba?compra=<purchase number>` to complete or refuse it.
+
+### Answer a chargeback
+
+A buyer can dispute a payment with their bank. When Mercado Pago tells us, the purchase reads "Pago revertido" and
+its credits are removed ([ADR 0025](adr/0025-chargebacks-and-partial-refunds.md)). To answer:
+
+1. Open the chargeback in your Mercado Pago account and look at its reason and the deadline for documents.
+2. Upload proof of the sale before the deadline: PNG, JPEG or PDF, 10 files and 10 MB at most. The purchase page and
+   the account's credit history show what was bought and used. Send only what the case needs.
+3. Wait for the decision, which can take up to 6 months. If you win, the credits come back by themselves. If you
+   lose, nothing else changes.
+
+Don't refund a purchase that is charged back: the command refuses it.
+
+To try both cases on your machine, open `/pago-de-prueba?compra=<purchase number>` for a paid purchase.
+
+With your first case, check the purchase after the decision. Mercado Pago's pages disagree on whether `reimbursed`
+means that the seller or the buyer got the money. The code expects the seller.

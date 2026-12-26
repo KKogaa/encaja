@@ -15,7 +15,7 @@ import { findPurchase, type FoundPurchase } from "./find-purchase";
 import type { Purchase, RefundState } from "./schema";
 
 export type RefundRefusal =
-  "not_found" | "not_paid" | "already_refunded" | "spent";
+  "not_found" | "not_paid" | "charged_back" | "already_refunded" | "spent";
 
 export type RefundOutcome =
   "requested" | "unconfirmed" | "failed" | RefundRefusal;
@@ -34,8 +34,10 @@ async function openRefund(purchaseId: string): Promise<Opened> {
   return inWriteTransaction(async (db) => {
     const purchase = await findPurchase(db, purchaseId);
     if (!purchase) return { status: "not_found" };
-    const { status, providerReference, refund } = purchase;
+    const { status, providerReference, refund, chargeback } = purchase;
     if (status !== "paid" || !providerReference) return { status: "not_paid" };
+    if (chargeback?.status === "charged_back")
+      return { status: "charged_back" };
     if (refund?.status === "completed") return { status: "already_refunded" };
     if (refund?.status === "pending")
       return { status: "open", providerReference, attempt: refund.attempt };
@@ -85,7 +87,7 @@ export async function closeRefund(
   purchase: FoundPurchase,
   result: RefundResult,
 ): Promise<void> {
-  const { id, refund } = purchase;
+  const { id, refund, chargeback } = purchase;
   if (!refund) {
     console.warn("A refund notice has no approved refund", id);
     return;
@@ -96,8 +98,9 @@ export async function closeRefund(
     where: { purchaseId: id },
     data: { status: next },
   });
-  if (next === "completed") await removeRefundedCredits(db, purchase);
-  else console.error("A refund failed", id);
+  if (next !== "completed") console.error("A refund failed", id);
+  else if (chargeback?.status !== "charged_back")
+    await removeRefundedCredits(db, purchase);
 }
 
 export async function listOpenRefunds() {
@@ -109,6 +112,22 @@ export async function listOpenRefunds() {
       status: true,
       updatedAt: true,
       purchase: { select: { credits: true, priceInCentimos: true } },
+    },
+  });
+}
+
+export async function listPartialRefunds() {
+  return getDb().purchase.findMany({
+    where: {
+      partiallyRefundedAt: { not: null },
+      OR: [{ refund: null }, { refund: { status: { not: "completed" } } }],
+    },
+    orderBy: { partiallyRefundedAt: "asc" },
+    select: {
+      id: true,
+      credits: true,
+      priceInCentimos: true,
+      partiallyRefundedAt: true,
     },
   });
 }

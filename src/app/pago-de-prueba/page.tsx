@@ -32,6 +32,15 @@ export default async function FakePaymentPage({
         <Button name="status" value="refund_failed" kind="secondary">
           Rechazar devolución
         </Button>
+        <Button name="status" value="partially_refunded" kind="secondary">
+          Devolver una parte
+        </Button>
+        <Button name="status" value="charged_back" kind="secondary">
+          Revertir pago
+        </Button>
+        <Button name="status" value="reimbursed" kind="secondary">
+          Recuperar pago revertido
+        </Button>
       </form>
       <TextLink href={`/compras/${compra}`} layout="centered">
         Volver sin pagar

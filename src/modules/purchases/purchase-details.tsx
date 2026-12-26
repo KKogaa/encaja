@@ -92,6 +92,11 @@ const outcomes: Record<PurchaseStatus, Outcome> = {
       </ErrorNotice>
     ),
   },
+  charged_back: {
+    sentence: () => (
+      <p>Se revirtió tu pago y retiramos los créditos de esta compra.</p>
+    ),
+  },
 };
 
 function mailDraft(address: string, subject: string): string {

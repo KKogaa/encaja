@@ -6,6 +6,7 @@ import {
   InvalidNoticeError,
   RefundRefusedError,
   type Notice,
+  type NoticeStatus,
   type Payment,
   type PaymentProvider,
 } from "./provider";
@@ -31,6 +32,15 @@ type Answer = {
 const { ordersUrl, orderLifetime } = mercadoPagoConfig;
 const failedStatuses = ["failed", "canceled", "expired"];
 const openStatuses = ["created", "processing", "action_required"];
+const statusByOrderState: Partial<
+  Record<string, Exclude<NoticeStatus, "paid">>
+> = {
+  "processed:partially_refunded": "partially_refunded",
+  "charged_back:in_process": "charged_back",
+  "charged_back:settled": "charged_back",
+  "charged_back:reimbursed": "reimbursed",
+};
+const chargebackTopic = "topic_chargebacks_wh";
 const undecidedHttpStatuses = [401, 403, 408, 423, 425, 429];
 const acceptedRefundCodes = [
   "order_refund_already_in_process",
@@ -39,6 +49,8 @@ const acceptedRefundCodes = [
 const usedKeyCode = "idempotency_key_already_used";
 
 const orderId = z.string().regex(/^ORD[A-Z0-9]{10,60}$/);
+
+const chargebackSchema = z.object({ data: z.object({ id: orderId }) });
 
 const createdSchema = z.object({
   id: orderId,
@@ -186,17 +198,27 @@ function toPayment(order: Order): Payment {
 
 function toNotice(order: Order): Notice | undefined {
   const { id, status, status_detail: detail } = order;
+  const state = `${status}:${detail}`;
   const notice = {
-    noticeId: `${id}:${status}:${detail}`,
+    noticeId: `${id}:${state}`,
     purchaseId: order.external_reference,
   };
   if (status === "processed" && detail === "accredited")
     return { ...notice, status: "paid", payment: toPayment(order) };
   if (failedStatuses.includes(status)) return { ...notice, status: "failed" };
   if (status === "refunded") return { ...notice, status: "refunded" };
+  const known = statusByOrderState[state];
+  if (known) return { ...notice, status: known };
   if (!openStatuses.includes(status))
     console.warn("A Mercado Pago order changed nothing", id, status, detail);
   return undefined;
+}
+
+async function chargedBackOrderId(
+  request: Request,
+): Promise<string | undefined> {
+  const body = chargebackSchema.safeParse(parseJson(await request.text()));
+  return body.data?.data.id;
 }
 
 export function mercadoPagoProvider(settings: Settings): PaymentProvider {
@@ -257,11 +279,16 @@ export function mercadoPagoProvider(settings: Settings): PaymentProvider {
 
     async confirmNotice(request) {
       const dataId = confirmSignature(request, settings.webhookSecret);
-      if (new URL(request.url).searchParams.get("type") !== "order") {
+      const topic = new URL(request.url).searchParams.get("type");
+      if (topic !== "order" && topic !== chargebackTopic) {
         console.warn("A Mercado Pago notice isn't about an order", dataId);
         return undefined;
       }
-      const id = orderId.safeParse(dataId).data;
+      const signedId = orderId.safeParse(dataId).data;
+      const id =
+        topic === chargebackTopic
+          ? (signedId ?? (await chargedBackOrderId(request)))
+          : signedId;
       if (!id) throw new InvalidNoticeError("Not an order id");
       if (isRefusedTest(id)) {
         console.warn("A Mercado Pago test order was ignored", id);

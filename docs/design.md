@@ -93,6 +93,7 @@ How everything looks is in the [design system](design-system.md).
   purchase updates itself and tells the person not to pay twice.
 - **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount.
 - **Refunds:** the purchase page says if one is in process, done or failed.
+- **Reversed payments:** the purchase page and "Mis compras" say so. The page adds that the credits were removed.
 - **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions,
   badges or savings marks on packs, payment logos or security seals nobody verified.
   History and receipts open on request.

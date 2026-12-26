@@ -203,18 +203,21 @@ describe("PurchaseDetails", () => {
     expect(link(label)).toBe(href);
   });
 
-  it.each<PurchaseStatus>(["pending", "failed", "paid", "refund_failed"])(
-    "offers to write about a purchase that is %s",
-    (status) => {
-      const { rerender } = render(details({ ...purchase, status }));
-      expect(link("Escribir sobre esta compra")).toBe(
-        "mailto:ventas@example.com?subject=Compra%20compra1",
-      );
+  it.each<PurchaseStatus>([
+    "pending",
+    "failed",
+    "paid",
+    "refund_failed",
+    "charged_back",
+  ])("offers to write about a purchase that is %s", (status) => {
+    const { rerender } = render(details({ ...purchase, status }));
+    expect(link("Escribir sobre esta compra")).toBe(
+      "mailto:ventas@example.com?subject=Compra%20compra1",
+    );
 
-      rerender(details({ ...purchase, status }, { seller: undefined }));
-      expect(screen.queryByText("Escribir sobre esta compra")).toBeNull();
-    },
-  );
+    rerender(details({ ...purchase, status }, { seller: undefined }));
+    expect(screen.queryByText("Escribir sobre esta compra")).toBeNull();
+  });
 
   it("offers a refund only while the purchase can be refunded", () => {
     const { rerender } = render(details(paid, { refundable: true }));
@@ -329,11 +332,12 @@ describe("BeforePaying", () => {
   });
 });
 
-describe("a refunded purchase", () => {
+describe("a refunded or reversed purchase", () => {
   it.each([
     ["refund_pending", "Devolución en curso", /no puedes usar los créditos/],
     ["refund_completed", "Compra devuelta", /retiramos los créditos/],
     ["refund_failed", "La devolución falló", /Tus créditos no cambiaron/],
+    ["charged_back", "Pago revertido", /Se revirtió tu pago y retiramos/],
   ] as const)("says that it is %s", (status, title, text) => {
     render(details({ ...paid, status }));
 

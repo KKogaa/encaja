@@ -124,20 +124,36 @@ enum PurchaseStatus {
 }
 
 model Purchase {
-  id                String          @id @default(cuid())
-  ownerId           String
-  credits           Int
-  priceInCentimos   Int
-  status            PurchaseStatus  @default(pending)
-  providerReference String?
-  createdAt         DateTime        @default(now())
-  paidAt            DateTime?
-  returnPath        String?
-  notices           PaymentNotice[]
-  refund            Refund?
+  id                  String          @id @default(cuid())
+  ownerId             String
+  credits             Int
+  priceInCentimos     Int
+  status              PurchaseStatus  @default(pending)
+  providerReference   String?
+  createdAt           DateTime        @default(now())
+  paidAt              DateTime?
+  returnPath          String?
+  partiallyRefundedAt DateTime?
+  notices             PaymentNotice[]
+  refund              Refund?
+  chargeback          Chargeback?
 
   @@index([ownerId])
   @@map("purchases")
+}
+
+enum ChargebackStatus {
+  charged_back
+  reimbursed
+}
+
+model Chargeback {
+  purchaseId String           @id
+  purchase   Purchase         @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  status     ChargebackStatus @default(charged_back)
+  updatedAt  DateTime         @updatedAt
+
+  @@map("chargebacks")
 }
 
 enum RefundStatus {

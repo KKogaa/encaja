@@ -36,7 +36,10 @@ export type PaymentState = "pending" | "paid" | "failed";
 
 export type RefundState = "pending" | "completed" | "failed";
 
-export type PurchaseStatus = PaymentState | `refund_${RefundState}`;
+export type ChargebackState = "charged_back" | "reimbursed";
+
+export type PurchaseStatus =
+  PaymentState | `refund_${RefundState}` | "charged_back";
 
 export type Purchase = Pack & {
   id: string;

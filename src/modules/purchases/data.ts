@@ -4,17 +4,21 @@ import { addPurchasedCredits } from "@/modules/credits/data";
 import { getDb } from "@/server/db";
 import type {
   Notice,
+  NoticeStatus,
   PaymentProvider,
   PaymentStatus,
 } from "@/server/payments/provider";
 import { inWriteTransaction } from "@/server/write-transaction";
+import { openChargeback, reimburseChargeback } from "./chargebacks";
 import { findPurchase, type FoundPurchase } from "./find-purchase";
 import { closeRefund } from "./refunds";
 import {
   readReturnPath,
+  type ChargebackState,
   type Pack,
   type PaymentState,
   type Purchase,
+  type PurchaseStatus,
   type RefundState,
   type ReturnPath,
 } from "./schema";
@@ -28,6 +32,7 @@ const shown = {
   paidAt: true,
   returnPath: true,
   refund: { select: { status: true } },
+  chargeback: { select: { status: true } },
 } as const;
 
 const afterPayment: Record<
@@ -83,6 +88,10 @@ async function closePayment(
 ): Promise<void> {
   const next = afterPayment[purchase.status][status];
   if (next === purchase.status) return;
+  if (purchase.chargeback?.status === "charged_back") {
+    console.warn("A payment notice came after a chargeback", purchase.id);
+    return;
+  }
   const paidAt = next === "paid" ? new Date() : null;
   await db.purchase.update({
     where: { id: purchase.id },
@@ -90,6 +99,30 @@ async function closePayment(
   });
   if (next === "paid") await addPurchasedCredits(db, purchase);
 }
+
+async function recordPartialRefund(
+  db: Prisma.TransactionClient,
+  { id }: FoundPurchase,
+): Promise<void> {
+  console.error("A payment was returned in part", id);
+  await db.purchase.update({
+    where: { id },
+    data: { partiallyRefundedAt: new Date() },
+  });
+}
+
+const changes: Record<
+  NoticeStatus,
+  (db: Prisma.TransactionClient, purchase: FoundPurchase) => Promise<void>
+> = {
+  paid: (db, purchase) => closePayment(db, purchase, "paid"),
+  failed: (db, purchase) => closePayment(db, purchase, "failed"),
+  refunded: (db, purchase) => closeRefund(db, purchase, "refunded"),
+  refund_failed: (db, purchase) => closeRefund(db, purchase, "refund_failed"),
+  partially_refunded: recordPartialRefund,
+  charged_back: openChargeback,
+  reimbursed: reimburseChargeback,
+};
 
 function mismatches(purchase: FoundPurchase, notice: Notice): string[] {
   if (notice.status !== "paid") return [];
@@ -126,13 +159,22 @@ export async function applyNotice(notice: Notice): Promise<void> {
     const canBeSentAgain = isRefund && !purchase.refund;
     if (!canBeSentAgain)
       await db.paymentNotice.create({ data: { id, purchaseId } });
-    if (isRefund) await closeRefund(db, purchase, status);
-    else await closePayment(db, purchase, status);
+    await changes[status](db, purchase);
   });
+}
+
+function shownStatus(
+  status: PaymentState,
+  refund: { status: RefundState } | null,
+  chargeback: { status: ChargebackState } | null,
+): PurchaseStatus {
+  if (chargeback?.status === "charged_back") return "charged_back";
+  return refund ? `refund_${refund.status}` : status;
 }
 
 function toPurchase({
   refund,
+  chargeback,
   status,
   returnPath,
   ...purchase
@@ -140,11 +182,12 @@ function toPurchase({
   status: PaymentState;
   returnPath: string | null;
   refund: { status: RefundState } | null;
+  chargeback: { status: ChargebackState } | null;
 }): Purchase {
   return {
     ...purchase,
     returnPath: readReturnPath(returnPath),
-    status: refund ? `refund_${refund.status}` : status,
+    status: shownStatus(status, refund, chargeback),
   };
 }
 

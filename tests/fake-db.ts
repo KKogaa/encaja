@@ -15,6 +15,7 @@ const uniqueKeys: Record<string, string[][]> = {
   creditResult: [["ownerId", "kind", "request"]],
   paymentNotice: [["id"]],
   refund: [["purchaseId"]],
+  chargeback: [["purchaseId"]],
   alertedHome: [["ownerId", "homeId"]],
   exchangeRate: [["date"]],
   listingSource: [["id"]],
@@ -25,6 +26,7 @@ export const moneyTables = [
   "purchase",
   "paymentNotice",
   "refund",
+  "chargeback",
   "creditEntry",
   "creditResult",
   "creditReservation",
@@ -35,8 +37,14 @@ const writeLock = "UPDATE districts SET slug = slug WHERE false";
 const defaults: Record<string, Row> = {
   creditEntry: { byAssistant: false },
   creditReservation: { byAssistant: false },
-  purchase: { status: "pending", providerReference: null, paidAt: null },
+  purchase: {
+    status: "pending",
+    providerReference: null,
+    paidAt: null,
+    partiallyRefundedAt: null,
+  },
   refund: { status: "pending", attempt: 1 },
+  chargeback: { status: "charged_back" },
   listingSource: { expiresOn: null, withdrawnAt: null },
 };
 
@@ -101,6 +109,9 @@ export function fakeDb() {
     purchase: (row) => ({
       refund:
         rows("refund").find(({ purchaseId }) => purchaseId === row.id) ?? null,
+      chargeback:
+        rows("chargeback").find(({ purchaseId }) => purchaseId === row.id) ??
+        null,
     }),
     alertDigest: (row) => ({
       homes: rows("alertedHome").filter(({ digestId }) => digestId === row.id),
