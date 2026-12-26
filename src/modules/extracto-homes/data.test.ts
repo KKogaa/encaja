@@ -131,6 +131,14 @@ describe("reading extracto's homes", () => {
     expect(Object.values(home?.facts ?? {})).toEqual(Array(9).fill(null));
   });
 
+  it("leaves a district of only spaces unknown", async () => {
+    answers({ ...row, district: "  " });
+
+    const [home] = await readHomes();
+
+    expect(home?.facts.district).toBeNull();
+  });
+
   it("reads maintenance that the rent includes", async () => {
     answers({ ...row, maintenance_included: 1, maintenance_amount: null });
 

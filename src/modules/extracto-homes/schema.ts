@@ -51,7 +51,7 @@ function toFacts(row: ViewRow) {
     maintenance: toMaintenance(row),
     areaM2: row.area_m2,
     bedrooms: row.bedrooms,
-    district: row.district || null,
+    district: row.district?.trim() || null,
     balcony: yesOrNo(row.balcony),
     parking: yesOrNo(row.parking),
     petsAllowed: yesOrNo(row.pets_allowed),
