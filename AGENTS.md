@@ -51,7 +51,7 @@ docs/design.md           what each screen is for; read it before changing the in
 docs/design-system.md    how it looks: tokens, components, states; read it too
 ```
 
-`src/modules/districts` is the example to copy: table → `data.ts` → route → component, with tests at each
+`src/modules/districts` is the example to copy: table → `data.ts` → route → hook, with tests at each
 level.
 
 ## Rules
