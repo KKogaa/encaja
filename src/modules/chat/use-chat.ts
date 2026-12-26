@@ -77,6 +77,7 @@ export type RunPhase =
 
 export type TurnSummary = {
   id: string;
+  intent: ChatIntent;
   text: string;
   asked?: { question: string; answer: string };
   line: string;
@@ -122,6 +123,27 @@ type SentRun = RunInput & {
 
 export const someFit = "Hay avisos que encajan.";
 export const sessionEnded = "Tu sesión terminó.";
+export const nothingChanged = "No cambiamos nada.";
+
+const stoppedStatuses: ReadonlySet<RunPhase["status"]> = new Set([
+  "failed",
+  "homes_unavailable",
+  "limited",
+  "signed_out",
+  "reload",
+]);
+
+export function isStopped(phase: RunPhase): boolean {
+  return stoppedStatuses.has(phase.status);
+}
+
+export function workingLine(stage: "read" | "search"): string {
+  return stage === "search" ? "Buscando avisos…" : "Leyendo lo que escribiste…";
+}
+
+function sentText({ message, resume }: RunInput): string {
+  return resume?.answer ?? message;
+}
 
 function createId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
@@ -153,7 +175,7 @@ function turnSummaryLine(turn: ActiveTurn): string {
     case "selection":
       return selectionLine(turn.phase.selection) ?? "";
     case "unchanged":
-      return "No cambiamos nada.";
+      return nothingChanged;
     case "incomplete":
       return "Faltan datos para buscar.";
     case "refused":
@@ -170,9 +192,7 @@ function turnSummaryLine(turn: ActiveTurn): string {
     case "question":
       return turn.phase.question;
     case "working":
-      return turn.phase.stage === "search"
-        ? "Buscando avisos…"
-        : "Leyendo lo que escribiste…";
+      return workingLine(turn.phase.stage);
     case "idle":
       return "";
   }
@@ -183,7 +203,6 @@ function rankSelection(
   districts: District[],
 ): SelectionState {
   const saved = storeNeeds(result.needs);
-  if (saved) forgetDescribed();
   const stored = numberedListings(parseStoredListings(readStoredListings()));
   if (stored.status === "unreadable") {
     return {
@@ -302,24 +321,19 @@ async function creditsAfter(
 }
 
 export function useChat({
-  initialText = "",
-  initialAdjustment = "",
+  initialDraft = "",
   savedNeeds: initialSavedNeeds,
   account,
   districts,
-  onIncomplete,
   onAccountChange,
 }: {
-  initialText?: string;
-  initialAdjustment?: string;
+  initialDraft?: string;
   savedNeeds?: Needs;
   account?: { mark: string; credits: ChatCredits; paid: boolean };
   districts: District[];
-  onIncomplete: (hasSavedNeeds: boolean) => void;
   onAccountChange: () => void;
 }) {
-  const [text, setText] = useState(initialText);
-  const [adjustment, setAdjustment] = useState(initialAdjustment);
+  const [draft, setDraft] = useState(initialDraft);
   const [savedNeeds, setSavedNeeds] = useState<Needs | undefined>(
     initialSavedNeeds,
   );
@@ -327,7 +341,6 @@ export function useChat({
   const inAccount = mark !== undefined;
   const [credits, setCredits] = useState(account?.credits);
   const [startingOver, setStartingOver] = useState(false);
-  const [talking, setTalking] = useState(false);
   const [history, setHistory] = useState<TurnSummary[]>([]);
   const [current, setCurrent] = useState<ActiveTurn | undefined>(undefined);
   const [lastSelection, setLastSelection] = useState<
@@ -344,7 +357,6 @@ export function useChat({
   const lastSelectionRef = useRef<SelectionState | undefined>(undefined);
   const savedNeedsRef = useRef<Needs | undefined>(initialSavedNeeds);
   const districtsRef = useRef(districts);
-  const onIncompleteRef = useRef(onIncomplete);
   const onAccountChangeRef = useRef(onAccountChange);
 
   useEffect(() => {
@@ -370,10 +382,6 @@ export function useChat({
   useEffect(() => {
     districtsRef.current = districts;
   }, [districts]);
-
-  useEffect(() => {
-    onIncompleteRef.current = onIncomplete;
-  }, [onIncomplete]);
 
   useEffect(() => {
     onAccountChangeRef.current = onAccountChange;
@@ -420,6 +428,9 @@ export function useChat({
         ? shownNeeds
         : currentStoredNeeds(shownNeeds);
       const stateNeeds = intent === "change" ? changedFrom : undefined;
+      const visitorNeeds = reopens
+        ? currentStoredNeeds(savedNeedsRef.current)
+        : stateNeeds;
       const sent: SentRun = {
         intent,
         message,
@@ -443,6 +454,13 @@ export function useChat({
         if (intent === "change") keepMessage(message, mark);
         else storeDescribed({ text: message }, mark);
       };
+      const giveTextBack = () => {
+        if (!reopens) setDraft((held) => held || sentText(sent));
+      };
+      const clearSentText = () => {
+        if (reopens) return;
+        setDraft((held) => (held.trim() === sentText(sent) ? "" : held));
+      };
       keepText();
 
       if (archivePrevious && currentRef.current) {
@@ -453,6 +471,7 @@ export function useChat({
             ...historyRef.current,
             {
               id: previous.id,
+              intent: previous.intent,
               text: previous.text,
               asked: previous.asked,
               line,
@@ -468,8 +487,8 @@ export function useChat({
         : (currentRef.current?.id ?? createId());
       const asked = resume
         ? { question: resume.question, answer: resume.answer }
-        : currentRef.current?.asked && !archivePrevious
-          ? currentRef.current.asked
+        : reopens
+          ? currentRef.current?.asked
           : undefined;
 
       const reopened = reopens ? currentRef.current : undefined;
@@ -494,16 +513,16 @@ export function useChat({
       };
       currentRef.current = nextTurn;
       setCurrent(nextTurn);
-      setTalking(true);
       lastRunRef.current = { ...sent, undoPoint: effectiveUndoPoint };
 
       let sawResult = false;
       let finished = false;
+      const stopAt = (phase: RunPhase) => {
+        giveTextBack();
+        updateCurrent((turn) => ({ ...turn, phase }));
+      };
       const failCut = () => {
-        updateCurrent((turn) => ({
-          ...turn,
-          phase: { status: "failed", stage: inAccount ? "search" : stage },
-        }));
+        stopAt({ status: "failed", stage: inAccount ? "search" : stage });
         if (inAccount) onAccountChangeRef.current();
       };
 
@@ -544,7 +563,7 @@ export function useChat({
                 },
               ],
             }),
-            state: { needs: inAccount ? sent.needsShown : stateNeeds },
+            state: { needs: inAccount ? sent.needsShown : visitorNeeds },
             forwardedProps: {
               contract: chatContract,
               intent: reopens ? "show" : intent,
@@ -561,20 +580,17 @@ export function useChat({
         if (activeRunRef.current !== controller) return;
 
         if (response.status === 429) {
-          updateCurrent((turn) => ({ ...turn, phase: { status: "limited" } }));
+          stopAt({ status: "limited" });
           return;
         }
         if (response.status === 401) {
           keepText();
-          updateCurrent((turn) => ({
-            ...turn,
-            phase: { status: "signed_out" },
-          }));
+          stopAt({ status: "signed_out" });
           return;
         }
         if (response.status === 409) {
           keepText();
-          updateCurrent((turn) => ({ ...turn, phase: { status: "reload" } }));
+          stopAt({ status: "reload" });
           return;
         }
         if (!response.ok || !response.body) return failCut();
@@ -624,17 +640,17 @@ export function useChat({
                 },
                 mark,
               );
+              clearSentText();
               updateCurrent((turn) => ({
                 ...turn,
                 phase: { status: "incomplete", missing: result.missing },
               }));
-              onIncompleteRef.current(savedNeedsRef.current !== undefined);
               continue;
             }
 
             if (result.status === "unchanged") {
               forgetKeptMessage(mark);
-              setAdjustment("");
+              clearSentText();
               updateCurrent((turn) => ({
                 ...turn,
                 notes: latestNotes,
@@ -644,14 +660,9 @@ export function useChat({
             }
 
             const found = selectionFrom(result, districtsRef.current);
-            if (inAccount) {
-              forgetDescribed(mark);
-              onAccountChangeRef.current();
-            }
-            if (intent === "change") {
-              forgetKeptMessage(mark);
-              setAdjustment("");
-            }
+            if (inAccount) onAccountChangeRef.current();
+            if (!reopens && !found?.selection.saveFailed) forgetDescribed(mark);
+            if (!reopens && intent === "change") forgetKeptMessage(mark);
             setSavedNeeds(result.needs);
             savedNeedsRef.current = result.needs;
             setStartingOver(false);
@@ -662,12 +673,10 @@ export function useChat({
               districtsRef.current,
             );
             if (result.status === "homes_unavailable") {
-              updateCurrent((turn) => ({
-                ...turn,
-                phase: { status: "homes_unavailable" },
-              }));
+              stopAt({ status: "homes_unavailable" });
               continue;
             }
+            clearSentText();
             if (result.status === "refused") {
               updateCurrent((turn) => ({
                 ...turn,
@@ -700,13 +709,10 @@ export function useChat({
 
           if (event.type === EventType.RUN_ERROR) {
             finished = true;
-            updateCurrent((turn) => ({
-              ...turn,
-              phase: {
-                status: "failed",
-                stage: event.code === "search_failed" ? "search" : "read",
-              },
-            }));
+            stopAt({
+              status: "failed",
+              stage: event.code === "search_failed" ? "search" : "read",
+            });
             return;
           }
 
@@ -718,6 +724,7 @@ export function useChat({
                 : undefined;
             const interruptMessage = interrupt?.message;
             if (interrupt && interruptMessage) {
+              clearSentText();
               updateCurrent((turn) => ({
                 ...turn,
                 phase: {
@@ -748,64 +755,6 @@ export function useChat({
       void run({ intent: "show", message: "", reopens: true, pay: false });
   }, [run]);
 
-  const send = useCallback(
-    (nextText?: string) => {
-      const chosen = (nextText ?? text).trim();
-      if (!chosen) return;
-      setText(chosen);
-      void run({
-        intent: "describe",
-        message: chosen,
-      });
-    },
-    [run, text],
-  );
-
-  const adjust = useCallback(
-    (nextText?: string) => {
-      const chosen = (nextText ?? adjustment).trim();
-      if (!chosen) return;
-      setAdjustment(chosen);
-      const fallbackNeeds =
-        lastSelectionRef.current?.needs ?? savedNeedsRef.current;
-      const baseNeeds = inAccount
-        ? fallbackNeeds
-        : currentStoredNeeds(fallbackNeeds);
-      if (!baseNeeds) return;
-      void run({
-        intent: "change",
-        message: chosen,
-        archivePrevious: talking && currentRef.current !== undefined,
-        undoPoint: {
-          needs: baseNeeds,
-          selection: lastSelectionRef.current,
-          history: historyRef.current,
-          turn: currentRef.current,
-        },
-      });
-    },
-    [adjustment, inAccount, run, talking],
-  );
-
-  const answer = useCallback(
-    (reply: string) => {
-      const clean = reply.trim();
-      const active = currentRef.current;
-      if (!active || active.phase.status !== "question" || !clean) return;
-      void run({
-        intent: active.intent,
-        message: active.text,
-        undoPoint: active.undoPoint,
-        resume: {
-          interruptId: active.phase.interruptId,
-          question: active.phase.question,
-          answer: clean,
-        },
-      });
-    },
-    [run],
-  );
-
   const retry = useCallback(() => {
     const last = lastRunRef.current;
     if (!last) return;
@@ -814,14 +763,68 @@ export function useChat({
 
   const openHomes = useCallback(() => {
     const active = currentRef.current;
-    if (!active) return;
     void run({
-      intent: active.intent,
-      message: active.text,
-      undoPoint: active.undoPoint,
+      intent: active?.intent ?? "show",
+      message: active?.text ?? "",
+      undoPoint: active?.undoPoint,
       reopens: true,
     });
   }, [run]);
+
+  const submit = useCallback(() => {
+    const written = draft.trim();
+    const active = currentRef.current;
+    if (!written || active?.phase.status === "working") return;
+    setDraft("");
+
+    if (active?.phase.status === "question") {
+      void run({
+        intent: active.intent,
+        message: active.text,
+        undoPoint: active.undoPoint,
+        resume: {
+          interruptId: active.phase.interruptId,
+          question: active.phase.question,
+          answer: written,
+        },
+      });
+      return;
+    }
+
+    const stopped = active !== undefined && isStopped(active.phase);
+    const last = lastRunRef.current;
+    const repeats = stopped && last !== undefined && !last.reopens;
+    if (repeats && written === sentText(last)) return retry();
+    if (repeats && active.phase.status !== "homes_unavailable") {
+      void run({
+        intent: last.intent,
+        message: last.resume ? last.message : written,
+        resume: last.resume && { ...last.resume, answer: written },
+        undoPoint: last.undoPoint,
+      });
+      return;
+    }
+
+    const archivePrevious = active !== undefined && !stopped;
+    const shownNeeds = startingOver ? undefined : savedNeedsRef.current;
+    const baseNeeds =
+      inAccount || !shownNeeds ? shownNeeds : currentStoredNeeds(shownNeeds);
+    if (!baseNeeds) {
+      void run({ intent: "describe", message: written, archivePrevious });
+      return;
+    }
+    void run({
+      intent: "change",
+      message: written,
+      archivePrevious,
+      undoPoint: {
+        needs: baseNeeds,
+        selection: lastSelectionRef.current,
+        history: historyRef.current,
+        turn: stopped ? undefined : active,
+      },
+    });
+  }, [draft, inAccount, retry, run, startingOver]);
 
   const restoreInAccount = useCallback(
     async (needs: Needs) => {
@@ -877,7 +880,6 @@ export function useChat({
       setHistory([]);
       setCurrent(undefined);
       currentRef.current = undefined;
-      setTalking(false);
       return;
     }
     lastSelectionRef.current = point.selection;
@@ -886,8 +888,8 @@ export function useChat({
     setHistory(point.history);
     const restored: ActiveTurn = point.turn ?? {
       id: currentRef.current?.id ?? createId(),
-      intent: "describe",
-      text: currentRef.current?.text ?? "",
+      intent: "show",
+      text: "",
       understood: {
         draft: point.needs,
         uncovered: [],
@@ -907,45 +909,41 @@ export function useChat({
   const startOver = useCallback(() => {
     activeRunRef.current?.abort();
     setStartingOver(true);
-    setTalking(false);
     setHistory([]);
     setCurrent(undefined);
     currentRef.current = undefined;
     setLastSelection(undefined);
     lastSelectionRef.current = undefined;
-    setText("");
+    setDraft("");
   }, []);
 
   const keepForForm = useCallback(() => {
     const active = currentRef.current;
-    const clean = (active?.intent === "describe" ? active.text : text).trim();
-    if (!clean) return;
+    if (active && active.intent !== "describe") return;
+    const described = (active?.text ?? draft).trim();
+    if (!described) return;
     storeDescribed(
       {
-        text: clean,
+        text: described,
         ...(active?.understood && {
           reading: { status: "read", ...active.understood },
         }),
       },
       mark,
     );
-  }, [mark, text]);
+  }, [draft, mark]);
 
   return {
-    talking,
     credits,
     savedNeeds: startingOver ? undefined : savedNeeds,
     hasSavedNeeds: savedNeeds !== undefined,
-    text,
-    setText,
-    adjustment,
-    setAdjustment,
+    startingOver,
+    draft,
+    setDraft,
     history,
     current,
     lastSelection,
-    send,
-    adjust,
-    answer,
+    submit,
     retry,
     openHomes,
     undo,

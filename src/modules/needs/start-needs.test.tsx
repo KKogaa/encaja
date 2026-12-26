@@ -30,22 +30,25 @@ describe("the first page for a visitor", () => {
     router.replace.mockReset();
   });
 
-  it("offers the options and a follow-up box for saved needs", () => {
+  it("offers the options and the message field for saved needs", () => {
     window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
 
     render(page);
 
-    expect(link("Ver mis opciones")).toBe("/opciones");
+    expect(
+      screen.getByRole("button", { name: "Ver mis opciones" }),
+    ).toBeDefined();
     expect(link("Cambiar lo que necesito")).toBe("/necesidades");
     expect(link("Cuánto cuesta")).toBe("/creditos");
     expect(screen.getByRole("textbox")).toBeDefined();
   });
 
-  it("never sends the box from the server", () => {
+  it("never sends the message field from the server", () => {
     const html = renderToString(page);
 
     expect(html).toContain("Cargando…");
     expect(html).not.toContain("<textarea");
+    expect(html).not.toContain("<input");
   });
 
   it("goes to the form for needs that cannot be read, keeping them", () => {

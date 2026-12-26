@@ -47,17 +47,26 @@ describe("HomePage", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
   });
 
-  it("asks a new renter what they need, with the AI notice", async () => {
+  it("opens as a chat that greets a new renter, with the AI notice", async () => {
     render(await HomePage());
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Encuentra el depa que encaja contigo.",
+      "Chat con encaja",
     );
-    expect(screen.getByLabelText("Cuéntalo con tus palabras")).toBeDefined();
-    expect(screen.getByText("Una IA en EE. UU. leerá tu texto.")).toBeDefined();
     expect(
-      screen.getByRole("button", { name: "Ver mis opciones" }),
+      screen.getByText(
+        "Hola. Cuéntanos qué depa buscas: distrito, cuánto puedes pagar al mes y lo que no puede faltar.",
+      ),
     ).toBeDefined();
+    expect(
+      screen.getByText(
+        "Te mostramos los avisos que mejor encajan y por qué. Empezamos en Lince.",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByText(/crédito/)).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Mensaje" })).toBeDefined();
+    expect(screen.getByText("Una IA en EE. UU. leerá tu texto.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeDefined();
     expect(
       screen
         .getByRole("link", { name: "Llenar el formulario" })
@@ -75,11 +84,8 @@ describe("HomePage", () => {
     render(await HomePage());
 
     expect(
-      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
-    ).toBeDefined();
-    expect(
       screen.getByText(
-        "Incluye 3 ajustes. Te quedan 3 créditos. Si nada encaja, no pagas.",
+        "Una lista cuesta 1 crédito e incluye 3 ajustes. Te quedan 3 créditos. Si nada encaja, no pagas.",
       ),
     ).toBeDefined();
     expect(mocks.getCredits).toHaveBeenCalledWith("user_1", "shortlist");

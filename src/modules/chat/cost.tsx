@@ -1,6 +1,6 @@
 import { Hint } from "@/components/field";
 import { TextLink } from "@/components/link";
-import { priced } from "@/modules/credits/labels";
+import { balanceText, costText, priced } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import { creditsPath } from "@/modules/purchases/schema";
 import { paidUse } from "@/modules/shortlist/offer";
@@ -28,6 +28,13 @@ function costLine(credits: ChatCredits, firstList: boolean): string {
     return adjustingCost(credits);
   const cost = firstList ? paidUse(credits) : adjustingCost(credits);
   return `${cost} ${nothingPaid}`;
+}
+
+export function firstListCost(credits: ChatCredits): string {
+  if (!showsPrice(credits) || lacksCredit(credits))
+    return adjustingCost(credits);
+  const cost = costText("Una lista cuesta", credits.refinementsPerCredit);
+  return `${cost} ${balanceText(credits.balance)} ${nothingPaid}`;
 }
 
 export function CostHint({

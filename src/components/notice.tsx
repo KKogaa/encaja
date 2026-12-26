@@ -2,9 +2,14 @@ import type { ComponentProps } from "react";
 
 const box = "rounded-control px-3.5 py-2.5";
 
-export const errorClass = `${box} border-l-4 border-danger bg-danger-tint font-semibold text-foreground`;
+export const errorLook =
+  "border-l-4 border-danger bg-danger-tint font-semibold text-foreground";
 
-export const waitClass = `${box} bg-wait font-semibold text-on-wait`;
+export const waitLook = "bg-wait font-semibold text-on-wait";
+
+export const errorClass = `${box} ${errorLook}`;
+
+export const waitClass = `${box} ${waitLook}`;
 
 export function WaitNotice({
   className = "",

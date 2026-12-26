@@ -1,9 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ButtonLink } from "@/components/button";
-import { TextLink } from "@/components/link";
+import { useEffect } from "react";
 import { Chat, type ChatAccount } from "@/modules/chat/chat";
 import { readKeptMessage } from "@/modules/chat/kept-message";
 import type { District } from "@/modules/districts/schema";
@@ -12,29 +10,11 @@ import { readDescribed } from "./described-storage";
 import { parseStoredNeeds, type StoredNeeds } from "./storage";
 import { useStoredText } from "./use-stored-text";
 
-function DescribeBoxPlaceholder() {
+function ChatPlaceholder() {
   return (
-    <div className="min-h-78">
-      <p role="status" className="sr-only">
-        Cargando…
-      </p>
-    </div>
-  );
-}
-
-function NeedsToSave() {
-  return (
-    <div className="space-y-2">
-      <ButtonLink href="/necesidades">Ver mis opciones</ButtonLink>
-      <div className="flex flex-wrap justify-center gap-x-6 md:justify-start">
-        <TextLink href="/necesidades" layout="standalone">
-          Cambiar lo que necesito
-        </TextLink>
-        <TextLink href="/creditos" layout="standalone">
-          Cuánto cuesta
-        </TextLink>
-      </div>
-    </div>
+    <p role="status" className="sr-only">
+      Cargando…
+    </p>
   );
 }
 
@@ -51,32 +31,30 @@ export function StartNeeds({
 }) {
   const router = useRouter();
   const stored = useStoredText();
-  const [talking, setTalking] = useState(false);
   const inAccount =
     account?.needs.status === "saved" ? account.needs.needs : undefined;
   const inBrowser = stored === undefined ? undefined : parseStoredNeeds(stored);
-  const unreadable =
-    !inAccount && !talking && inBrowser?.status === "unreadable";
+  const unreadable = !inAccount && inBrowser?.status === "unreadable";
   useEffect(() => {
     if (unreadable) router.replace("/necesidades");
   }, [unreadable, router]);
 
-  if (!inBrowser || unreadable) return <DescribeBoxPlaceholder />;
+  if (!inBrowser || unreadable) return <ChatPlaceholder />;
   const onlyInBrowser =
     inBrowser.status === "saved" ? inBrowser.needs : undefined;
-  if (account && !inAccount && !talking && onlyInBrowser)
-    return <NeedsToSave />;
+  const savedNeeds = account ? inAccount : onlyInBrowser;
+  const described = readDescribed(account?.mark)?.text;
+  const kept = readKeptMessage(account?.mark);
 
   return (
     <Chat
-      initialText={readDescribed(account?.mark)?.text}
-      initialAdjustment={readKeptMessage(account?.mark)}
-      savedNeeds={account ? inAccount : onlyInBrowser}
+      initialDraft={savedNeeds ? kept || described : described || kept}
+      savedNeeds={savedNeeds}
+      needsToSave={account && onlyInBrowser}
       account={account}
       maxTextLength={maxTextLength}
       districts={districts}
       explain={explain}
-      onTalking={() => setTalking(true)}
     />
   );
 }
