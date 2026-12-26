@@ -184,8 +184,7 @@ describe("shortlistAnswer", () => {
     expect(readings()).toEqual([false, true]);
   });
 
-  const must =
-    "Hay avisos que encajan. La lista nueva cuesta 1 crédito, que paga 10 listas.";
+  const must = "Hay avisos que encajan. 1 crédito paga 10 listas nuevas.";
   const options = "https://example.com/opciones";
   const spend = (amount: number, byAssistant?: true, key = "spent") =>
     fake.insert("creditEntry", {

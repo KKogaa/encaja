@@ -45,7 +45,6 @@ export function assistantConfig() {
     connectorName: "encaja",
     claudeConnectorsUrl: "https://claude.ai/customize/connectors",
     chatgptPluginsUrl: "https://chatgpt.com/plugins",
-    tokenDays: 90,
     initialDailyLimit,
     savedHours: 24,
     repeatMinutes: 10,
