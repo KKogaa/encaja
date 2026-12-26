@@ -173,10 +173,12 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
 - **Signed out:** one sentence and "Ingresar", and you stay on the page after signing in. The same on alerts,
   buying credits and a purchase. When accounts are off, only a sentence saying so.
-- **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
-  once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
-  replaces nothing. Before connecting and beside the daily limit, what a credit pays in assistant lists and that seeing paid ones is
-  free. Its answers say the cost and the balance before spending.
+- **AI assistant** (only when it is turned on): the "Tus asistentes de IA" section lists each connected assistant with
+  its self-declared name (as plain text) beside its client host, when it was last used, and "Desconectar". Disconnected
+  rows stay with "Permitir de nuevo". With none connected, it shows one sentence and one link to `/conectar`, with no
+  empty list. The shared daily spending limit is always shown here, with what a credit pays in assistant lists and that
+  seeing paid ones is free; with two or more assistants its label notes it applies to all of them together. There is no
+  key to copy.
 - **Leave out:** setup guides for each assistant (they are on `/conectar`), a list of what it asked for, a profile, statistics, settings nobody asked for.
 
 ## Rules

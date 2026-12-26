@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import {
+  assistantRefusal,
   deliverResult,
   getBalance,
   getBalanceHistory,
@@ -10,6 +11,7 @@ import {
   hasOpened,
   type LimitedCall,
 } from "./data";
+import type { Db } from "./ledger";
 
 const fake = fakeDb();
 const verified = vi.fn(async () => true);
@@ -304,5 +306,25 @@ describe("balance history", () => {
       ["shortlist", -1, true],
       ["starting", 3, false],
     ]);
+  });
+});
+
+describe("the assistant's daily limit", () => {
+  const spent = (byAssistant: boolean, key: string) =>
+    fake.insert("creditEntry", {
+      ownerId: "owner",
+      key,
+      amount: -1,
+      byAssistant,
+    });
+
+  it("counts only what the assistant spent", async () => {
+    const db = fake.db as Db;
+    spent(false, "site");
+    expect(await assistantRefusal(db, "owner", 1)).toBeUndefined();
+
+    spent(true, "assistant");
+
+    expect(await assistantRefusal(db, "owner", 1)).toBe("daily_limit");
   });
 });

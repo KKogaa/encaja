@@ -175,12 +175,12 @@ and the assistant section on `/cuenta`
 requires Clerk keys and `ASSISTANT_URL` (the exact public URL of `/api/mcp`, using `https://` or `http://` on
 localhost, with no query or hash). Any other value closes all of them at once, including for keys already made.
 Redeploy after changing it. Add a rate limit too, for example a Vercel Firewall rule on `POST /api/mcp`.
-A connected assistant can spend 1 credit a day unless the renter changes it
+A connected assistant can spend 1 credit a day unless the renter changes it on `/cuenta`
 ([ADR 0015](adr/0015-assistant-spending.md)). Each credit covers 10 assistant lists; they stay separate from
 the site's lists and included changes ([ADR 0033](adr/0033-price-of-assistant-lists.md)).
 
-Until the account section is finished (#155), keep it off: `/conectar` links to `/cuenta` to change the daily
-limit, and someone who connected from there finds no limit control.
+Old copied keys (`encaja_...`) are no longer accepted; their table (`assistant_tokens`) remains until a later release
+drops it so deployments stay compatible with the running version.
 
 To try it on your machine, configure Clerk keys, `ASSISTANT_URL=http://localhost:3000/api/mcp`, and
 `ASSISTANT_ACCESS=on` in `.env`, then run `pnpm dev`.

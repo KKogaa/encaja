@@ -402,13 +402,18 @@ describe("A8: closed when off or misconfigured", () => {
 });
 
 describe("copied key and recent use", () => {
-  it("still accepts an active encaja_ key without calling Clerk", async () => {
-    const { createToken } = await import("@/modules/assistant/data");
-    const { token } = await createToken("user_key");
+  it("refuses a copied encaja_ key made before without calling Clerk", async () => {
+    const { createHash } = await import("node:crypto");
+    const token = "encaja_old_key_for_test";
+    fake.insert("assistantToken", {
+      ownerId: "user_key",
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
 
     const response = await POST(mcpRequest(toolsListBody, `Bearer ${token}`));
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(401);
     expect(verify).not.toHaveBeenCalled();
     expect(fake.rows("connectedAssistant")).toEqual([]);
   });
