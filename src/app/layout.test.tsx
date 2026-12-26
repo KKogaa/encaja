@@ -7,7 +7,12 @@ vi.mock("next/font/google", () => ({
   Figtree: () => ({ variable: "" }),
   Gabarito: () => ({ variable: "" }),
 }));
-vi.mock("@/server/auth/config", () => ({ isClerkConfigured: () => false }));
+vi.mock("@/server/auth/config", () => ({ isClerkConfigured: () => true }));
+vi.mock("@clerk/nextjs", () => {
+  const Pass = ({ children }: { children: import("react").ReactNode }) =>
+    children;
+  return { ClerkProvider: Pass, Show: Pass, SignOutButton: Pass };
+});
 vi.mock("@/server/auth/sign-in-button", () => ({ SignIn: () => null }));
 vi.mock("@/modules/assistant/config", () => ({
   assistantConfig: () => assistant,

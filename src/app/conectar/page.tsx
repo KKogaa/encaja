@@ -19,26 +19,28 @@ export const metadata: Metadata = {
   title: "Usar desde Claude o ChatGPT · encaja",
 };
 
-const connectorName = "encaja";
-const claudeConnectors = "https://claude.ai/customize/connectors";
-const chatgptPlugins = "https://chatgpt.com/plugins";
+function chatgptSteps(connectorName: string): string[] {
+  return [
+    "Copia la dirección.",
+    "En chatgpt.com, entra a Plugins y toca el botón +.",
+    `Elige agregar un servidor MCP propio. Nombre: ${connectorName}. Acceso: OAuth. Pega la dirección.`,
+    "Acepta el aviso de ChatGPT, crea el plugin e instálalo.",
+    "Ingresa a encaja y permite el acceso.",
+    `En un chat nuevo, escribe @${connectorName}.`,
+  ];
+}
 
-const chatgptSteps = [
-  "Copia la dirección.",
-  "En chatgpt.com, entra a Plugins y toca el botón +.",
-  `Elige agregar un servidor MCP propio. Nombre: ${connectorName}. Acceso: OAuth. Pega la dirección.`,
-  "Acepta el aviso de ChatGPT, crea el plugin e instálalo.",
-  "Ingresa a encaja y permite el acceso.",
-  `En un chat nuevo, escribe @${connectorName}.`,
-];
-
-function claudeUrl(address: string): string {
+function claudeUrl({
+  address,
+  connectorName,
+  claudeConnectorsUrl,
+}: ReturnType<typeof assistantConfig>): string {
   const query = new URLSearchParams({
     modal: "add-custom-connector",
     connectorName,
     connectorUrl: address,
   });
-  return `${claudeConnectors}?${query}`;
+  return `${claudeConnectorsUrl}?${query}`;
 }
 
 function priceText(lists: number): string {
@@ -86,8 +88,8 @@ async function Price() {
 
 export default async function ConnectPage() {
   await connection();
-  const { enabled, address } = assistantConfig();
-  if (!enabled) notFound();
+  const assistant = assistantConfig();
+  if (!assistant.enabled) notFound();
 
   return (
     <Page>
@@ -96,7 +98,7 @@ export default async function ConnectPage() {
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <Card as="section" className="space-y-3">
           <h2>Claude</h2>
-          <ButtonAnchor href={claudeUrl(address)} stretch>
+          <ButtonAnchor href={claudeUrl(assistant)} stretch>
             Agregar a Claude
           </ButtonAnchor>
           <Hint>
@@ -114,9 +116,9 @@ export default async function ConnectPage() {
             Hazlo desde una computadora, en chatgpt.com. En la app del celular
             no se puede.
           </WaitNotice>
-          <CopyRow label="Dirección" value={address} />
+          <CopyRow label="Dirección" value={assistant.address} />
           <ButtonAnchor
-            href={chatgptPlugins}
+            href={assistant.chatgptPluginsUrl}
             kind="secondary"
             target="_blank"
             rel="noopener noreferrer"
@@ -127,7 +129,7 @@ export default async function ConnectPage() {
           <details>
             <summary className={disclosureClass}>Ver los pasos</summary>
             <ol className="list-decimal space-y-2.5 pl-6 marker:font-bold">
-              {chatgptSteps.map((step) => (
+              {chatgptSteps(assistant.connectorName).map((step) => (
                 <li key={step} className="pl-1">
                   {step}
                 </li>

@@ -26,6 +26,9 @@ vi.mock("@/modules/assistant/config", () => ({
     enabled: mocks.enabled,
     address: "https://encaja.example/api/mcp",
     initialDailyLimit: 1,
+    connectorName: "encaja",
+    claudeConnectorsUrl: "https://claude.ai/customize/connectors",
+    chatgptPluginsUrl: "https://chatgpt.com/plugins",
   }),
 }));
 vi.mock("@/modules/assistant/spending", () => ({
