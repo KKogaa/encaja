@@ -733,18 +733,66 @@ describe("answerChat", () => {
       },
     );
 
-    it.each(["show", "restore"])(
-      "refuses %s from a visitor",
-      async (intent) => {
-        const response = await answerChat(
-          makeRequest(
-            validBody({ forwardedProps: { contract: chatContract, intent } }),
+    it("refuses restore from a visitor", async () => {
+      const response = await answerChat(
+        makeRequest(
+          validBody({
+            state: shown,
+            forwardedProps: { contract: chatContract, intent: "restore" },
+          }),
+        ),
+      );
+
+      expect(response.status).toBe(400);
+    });
+
+    it("refuses show without needs", async () => {
+      const forwardedProps = { contract: chatContract, intent: "show" };
+
+      const response = await answerChat(
+        makeRequest(validBody({ forwardedProps })),
+      );
+
+      expect(response.status).toBe(400);
+    });
+
+    it("shows a visitor's needs without AI, a message limit or saving", async () => {
+      process.env.CHAT_LIMIT_PER_MINUTE = "1";
+      const show = async () =>
+        readAllEvents(
+          await answerChat(
+            makeRequest(
+              validBody({
+                state: shown,
+                messages: [],
+                forwardedProps: { contract: chatContract, intent: "show" },
+              }),
+            ),
           ),
         );
+      await show();
 
-        expect(response.status).toBe(400);
-      },
-    );
+      const events = await show();
+
+      expect(events.map(({ type }) => type)).toEqual([
+        EventType.RUN_STARTED,
+        EventType.STEP_STARTED,
+        EventType.STATE_SNAPSHOT,
+        EventType.STEP_FINISHED,
+        EventType.RUN_FINISHED,
+      ]);
+      expect(events[2]).toMatchObject({
+        snapshot: {
+          result: {
+            status: "selection",
+            needs: shown.needs,
+            homes: [{ id: "test-agency/A-1" }],
+          },
+        },
+      });
+      expect(askModel).not.toHaveBeenCalled();
+      expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
+    });
 
     it("charges the session's owner, never one from the request", async () => {
       optionalUser.mockResolvedValue({ id: "renter" });

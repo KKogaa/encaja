@@ -32,12 +32,27 @@ function count(
   ).length;
 }
 
+export type RankFacts = {
+  mustUnknown: number;
+  niceMet: number;
+  niceBroken: number;
+};
+
+export function rankFacts(match: Match): RankFacts {
+  return {
+    mustUnknown: count(match, "must", "unknown"),
+    niceMet: count(match, "nice", "met"),
+    niceBroken: count(match, "nice", "broken"),
+  };
+}
+
 function sortKeys(match: Match): number[] {
   const { cost } = match;
+  const { mustUnknown, niceMet, niceBroken } = rankFacts(match);
   return [
-    count(match, "must", "unknown"),
-    -count(match, "nice", "met"),
-    count(match, "nice", "broken"),
+    mustUnknown,
+    -niceMet,
+    niceBroken,
     costOrder[cost.status],
     cost.status === "unknown" ? 0 : cost.amount,
   ];

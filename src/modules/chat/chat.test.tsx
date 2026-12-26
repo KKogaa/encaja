@@ -6,12 +6,21 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  onTestFinished,
+} from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Listing } from "@/modules/listings/schema";
 import { StartNeeds } from "@/modules/needs/start-needs";
 import type { Needs } from "@/modules/needs/schema";
 import { nothingLeftOut } from "@/modules/shortlist/rank-listings";
+import { orderExplanation } from "@/modules/shortlist/rank-reason";
 import { encodeEvent, type ChatEvent } from "./events";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -130,12 +139,60 @@ function renderChat(explain = vi.fn(async () => [])) {
   );
 }
 
-function sendFirst() {
-  fireEvent.change(screen.getByLabelText("Cuéntalo con tus palabras"), {
-    target: { value: text },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+function field() {
+  return screen.getByRole<HTMLInputElement>("textbox", { name: "Mensaje" });
 }
+
+function say(message: string) {
+  fireEvent.change(field(), { target: { value: message } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+}
+
+function sendFirst() {
+  say(text);
+}
+
+function kept(key: string) {
+  return JSON.parse(window.sessionStorage.getItem(key) ?? "null");
+}
+
+const failedRun = (): ChatEvent[] => [
+  {
+    type: EventType.RUN_STARTED,
+    threadId: "t1",
+    runId: "r1",
+    protocolVersion: "1.0",
+  },
+  {
+    type: EventType.RUN_ERROR,
+    message: "The run failed",
+    code: "read_failed",
+  },
+];
+
+const questionRun = (): ChatEvent[] => [
+  {
+    type: EventType.RUN_STARTED,
+    threadId: "t1",
+    runId: "r1",
+    protocolVersion: "1.0",
+  },
+  {
+    type: EventType.RUN_FINISHED,
+    threadId: "t1",
+    runId: "r1",
+    outcome: {
+      type: "interrupt",
+      interrupts: [
+        {
+          id: "int-1",
+          reason: "input_required",
+          message: "¿Cuánto puedes pagar al mes, como máximo?",
+        },
+      ],
+    },
+  },
+];
 
 describe("Chat on / (signed out)", () => {
   beforeEach(() => {
@@ -167,10 +224,23 @@ describe("Chat on / (signed out)", () => {
     expect(
       screen.getAllByRole("status").map((node) => node.textContent),
     ).toEqual([
-      "Estos 3 avisos encajan mejor.",
       "Aún no cubrimos: Barranco.",
       "No lo tomamos en cuenta: cerca del parque.",
+      "Estos 3 avisos encajan mejor.",
     ]);
+    expect(
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent)
+        .slice(0, 2),
+    ).toEqual(["Entendimos", "Cómo los ordenamos"]);
+    expect(screen.getByText(orderExplanation)).toBeDefined();
+    expect(
+      screen.getByText(
+        "Cumple todo lo que pediste y es el más barato de los que lo cumplen.",
+      ),
+    ).toBeDefined();
+    expect(field().value).toBe("");
     const costs = screen
       .getAllByRole("heading", { level: 2 })
       .filter((heading) => heading.textContent === "Lince")
@@ -206,7 +276,7 @@ describe("Chat on / (signed out)", () => {
     ).toBeDefined();
   });
 
-  it("asks one question, focuses its field, and sends the answer as resume", async () => {
+  it("asks one question, focuses the message field, and sends the answer as resume", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -252,13 +322,14 @@ describe("Chat on / (signed out)", () => {
     renderChat();
     sendFirst();
 
-    const input = await screen.findByLabelText(
+    const question = await screen.findByText(
       "¿Cuánto puedes pagar al mes, como máximo?",
     );
-    expect(document.activeElement).toBe(input);
+    expect(document.activeElement).toBe(field());
+    expect(field().getAttribute("aria-describedby")).toContain(question.id);
+    expect(field().value).toBe("");
 
-    fireEvent.change(input, { target: { value: "2500 soles" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+    say("2500 soles");
 
     expect(
       await screen.findByText("Estos 2 avisos encajan mejor."),
@@ -282,7 +353,7 @@ describe("Chat on / (signed out)", () => {
     });
   });
 
-  it("saves the partial reading and goes to the form when incomplete", async () => {
+  it("saves the partial reading and links to the form when incomplete", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -317,9 +388,15 @@ describe("Chat on / (signed out)", () => {
     renderChat();
     sendFirst();
 
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith("/necesidades"),
-    );
+    expect(
+      await screen.findByText("Aún nos falta tu presupuesto."),
+    ).toBeDefined();
+    expect(
+      screen
+        .getByRole("link", { name: "Llenar el formulario" })
+        .getAttribute("href"),
+    ).toBe("/necesidades");
+    expect(router.push).not.toHaveBeenCalled();
     expect(
       JSON.parse(window.sessionStorage.getItem("encaja:described:v1") ?? ""),
     ).toMatchObject({
@@ -671,10 +748,7 @@ describe("Chat on / (signed out)", () => {
       JSON.stringify(externallyEditedNeeds),
     );
 
-    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "más barato" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("más barato");
 
     const changed = await screen.findByRole("status", { name: "Qué cambió" });
     expect(changed.textContent).toContain("Cambiamos");
@@ -727,10 +801,7 @@ describe("Chat on / (signed out)", () => {
     sendFirst();
     await screen.findByText("Estos 2 avisos encajan mejor.");
 
-    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "con estacionamiento" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("con estacionamiento");
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "No pudimos leerlo. Inténtalo otra vez.",
@@ -815,10 +886,7 @@ describe("Chat on / (signed out)", () => {
     sendFirst();
     await screen.findByText("Estos 2 avisos encajan mejor.");
 
-    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "hasta 1500" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("hasta 1500");
 
     expect(await screen.findByText("Ningún aviso encaja.")).toBeDefined();
     expect(screen.getByText(/Lo que más descartó/)).toBeDefined();
@@ -834,7 +902,7 @@ describe("Chat on / (signed out)", () => {
     ).toEqual(needs);
   });
 
-  it("shows saved needs with links and composer on reload, and keeps old needs when starting over", async () => {
+  it("shows saved needs with links and the message field on reload, and keeps old needs when starting over", async () => {
     window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
     window.sessionStorage.setItem("encaja:adjustment:v1", "sin mascotas");
     vi.stubGlobal("fetch", vi.fn());
@@ -845,30 +913,26 @@ describe("Chat on / (signed out)", () => {
       await screen.findByRole("region", { name: "Lo que buscas" }),
     ).toBeDefined();
     expect(
-      screen
-        .getByRole("link", { name: "Ver mis opciones" })
-        .getAttribute("href"),
-    ).toBe("/opciones");
+      screen.getByRole("button", { name: "Ver mis opciones" }),
+    ).toBeDefined();
     expect(
       screen
         .getByRole("link", { name: "Cambiar lo que necesito" })
         .getAttribute("href"),
     ).toBe("/necesidades");
     expect(screen.getByText("Una IA en EE. UU. leerá tu texto.")).toBeDefined();
-    expect(
-      (screen.getByLabelText("¿Qué quieres ajustar?") as HTMLInputElement)
-        .value,
-    ).toBe("sin mascotas");
+    expect(field().value).toBe("sin mascotas");
 
     fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
 
-    expect(screen.getByLabelText("Cuéntalo con tus palabras")).toBeDefined();
+    expect(screen.getByText(/^Hola\. Cuéntanos qué depa buscas/)).toBeDefined();
+    expect(field().value).toBe("");
     expect(
       JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
     ).toEqual(needs);
   });
 
-  it("navigates to /necesidades?editar=1 when starting over from saved needs ends incomplete", async () => {
+  it("links to /necesidades?editar=1 when starting over from saved needs ends incomplete", async () => {
     window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
     vi.stubGlobal(
       "fetch",
@@ -922,14 +986,12 @@ describe("Chat on / (signed out)", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Empezar de nuevo" }),
     );
-    fireEvent.change(screen.getByLabelText("Cuéntalo con tus palabras"), {
-      target: { value: "3 cuartos" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+    say("3 cuartos");
 
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith("/necesidades?editar=1"),
-    );
+    expect(
+      await screen.findByText("Aún nos falta tu presupuesto y el distrito."),
+    ).toBeDefined();
+    expect(router.push).not.toHaveBeenCalled();
     expect(
       screen
         .getByRole("link", { name: "Llenar el formulario" })
@@ -982,10 +1044,7 @@ describe("Chat on / (signed out)", () => {
     sendFirst();
     await screen.findByText("Estos 2 avisos encajan mejor.");
 
-    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "cerca del parque" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("cerca del parque");
 
     const notice = await screen.findByRole("status", { name: "Qué cambió" });
     expect(notice.textContent).toContain("No podemos juzgar la cercanía");
@@ -1032,10 +1091,7 @@ describe("Chat on / (signed out)", () => {
     sendFirst();
     await screen.findByText("Estos 2 avisos encajan mejor.");
 
-    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "hola" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("hola");
 
     const notice = await screen.findByRole("status", { name: "Qué cambió" });
     expect(notice.textContent).toContain(
@@ -1128,21 +1184,17 @@ describe("Chat on / (signed out)", () => {
     sendFirst();
     await screen.findByText("Estos 2 avisos encajan mejor.");
 
-    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "cámbialo" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("cámbialo");
 
-    const answerInput = await screen.findByLabelText(
-      "¿Cuánto menos quieres pagar?",
-    );
+    expect(
+      await screen.findByText("¿Cuánto menos quieres pagar?"),
+    ).toBeDefined();
     expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
     expect(
       JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
     ).toEqual(needs);
 
-    fireEvent.change(answerInput, { target: { value: "250 soles menos" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("250 soles menos");
 
     expect(await screen.findByText("Solo este aviso encaja.")).toBeDefined();
     const resumeBody = JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body));
@@ -1210,10 +1262,7 @@ describe("Chat on / (signed out)", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     renderChat();
-    fireEvent.change(await screen.findByLabelText("¿Qué quieres ajustar?"), {
-      target: { value: "más barato" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    say("más barato");
 
     expect(await screen.findByText("Solo este aviso encaja.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
@@ -1224,5 +1273,253 @@ describe("Chat on / (signed out)", () => {
     expect(
       JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
     ).toEqual(needs);
+  });
+
+  it("opens a visitor's saved needs in the chat and leaves a draft alone", async () => {
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(selectionEvents()));
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    fireEvent.change(field(), { target: { value: "más ba" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(field().value).toBe("más ba");
+    expect(screen.getByText("Hola de nuevo.")).toBeDefined();
+    expect(screen.queryByText("Tú:")).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.forwardedProps.intent).toBe("show");
+    expect(body.state).toEqual({ needs });
+    expect(body.messages).toEqual([]);
+  });
+
+  it("keeps one message field through a run and blocks it only meanwhile", async () => {
+    let respond: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => (respond = resolve))),
+    );
+
+    renderChat();
+    const before = field();
+    expect(before.disabled).toBe(false);
+    sendFirst();
+    expect(field()).toBe(before);
+    expect(before.disabled).toBe(true);
+    expect(before.value).toBe("");
+
+    await act(async () => respond(sseResponse(selectionEvents())));
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(field()).toBe(before);
+    expect(before.disabled).toBe(false);
+  });
+
+  it("gives focus back once the answer arrives, unless the visitor moved it", async () => {
+    let respond: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => (respond = resolve))),
+    );
+
+    renderChat();
+    field().focus();
+    sendFirst();
+    field().blur();
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => respond(sseResponse(selectionEvents())));
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+    expect(document.activeElement).toBe(field());
+
+    say("más barato");
+    const price = screen.getByRole("link", { name: "Cuánto cuesta" });
+    price.focus();
+    await act(async () => respond(sseResponse(failedRun())));
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(price);
+  });
+
+  describe("text not sent yet", () => {
+    const write = (value: string) =>
+      fireEvent.change(field(), { target: { value } });
+
+    function comeBack({ unmount }: ReturnType<typeof renderChat>) {
+      unmount();
+      return renderChat();
+    }
+
+    it.each([
+      { from: "an empty chat", saved: undefined },
+      { from: "saved needs", saved: needs },
+    ])("is there on return to $from, until emptied", ({ saved }) => {
+      if (saved)
+        window.localStorage.setItem("encaja:needs:v1", JSON.stringify(saved));
+      vi.stubGlobal("fetch", vi.fn());
+
+      const first = renderChat();
+      write("con balcón");
+      const second = comeBack(first);
+      expect(field().value).toBe("con balcón");
+
+      write("");
+      comeBack(second);
+      expect(field().value).toBe("");
+    });
+
+    it("replaces a failed message, on return and in the form", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(failedRun())),
+      );
+
+      const chat = renderChat();
+      sendFirst();
+      await screen.findByRole("alert");
+      write("2 cuartos en Lince");
+      fireEvent.click(
+        screen.getByRole("link", { name: "Llenar el formulario" }),
+      );
+      expect(kept("encaja:described:v1")).toEqual({
+        text: "2 cuartos en Lince",
+      });
+
+      comeBack(chat);
+      expect(field().value).toBe("2 cuartos en Lince");
+    });
+
+    it("doesn't replace the message when it answers a question", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(questionRun())),
+      );
+
+      const chat = renderChat();
+      sendFirst();
+      await screen.findByText("¿Cuánto puedes pagar al mes, como máximo?");
+      write("2500 soles");
+
+      comeBack(chat);
+      expect(field().value).toBe(text);
+    });
+
+    it("doesn't come back once a new description is answered", async () => {
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(selectionEvents())),
+      );
+
+      const chat = renderChat();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+      sendFirst();
+      await screen.findByText("Estos 2 avisos encajan mejor.");
+
+      comeBack(chat);
+      expect(field().value).toBe("");
+    });
+
+    it("is gone after starting over", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(failedRun())),
+      );
+
+      const chat = renderChat();
+      sendFirst();
+      await screen.findByRole("alert");
+      fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+
+      comeBack(chat);
+      expect(field().value).toBe("");
+    });
+  });
+
+  it("returns a failed message to the field, and sending it again is a retry", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(failedRun()))
+      .mockResolvedValueOnce(sseResponse(selectionEvents()));
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    sendFirst();
+    await screen.findByRole("alert");
+    expect(field().value).toBe(text);
+
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(field().value).toBe("");
+    expect(screen.getAllByText(text)).toHaveLength(1);
+  });
+
+  it("replaces a failed description with the new message", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(sseResponse(failedRun()))
+      .mockResolvedValueOnce(sseResponse(selectionEvents()));
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderChat();
+    sendFirst();
+    await screen.findByRole("alert");
+    say("2 cuartos en Lince");
+
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(screen.queryByText(text)).toBeNull();
+    const body = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(body.forwardedProps.intent).toBe("describe");
+    expect(body.messages).toEqual([
+      { role: "user", content: "2 cuartos en Lince" },
+    ]);
+    expect(kept("encaja:described:v1")).toBeNull();
+  });
+
+  it("tells the visitor's messages from encaja's for a screen reader", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => sseResponse(selectionEvents())),
+    );
+
+    renderChat();
+    expect(screen.getByText("encaja")).toBeDefined();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    expect(screen.getByText(text).textContent).toBe(`Tú: ${text}`);
+    expect(
+      screen.getByText("Estos 2 avisos encajan mejor.").textContent,
+    ).not.toContain("Tú:");
+  });
+
+  it("brings the message to the top once its homes arrive", async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => sseResponse(selectionEvents())),
+    );
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    expect(scroll.mock.calls.map(([options]) => options.block)).toEqual([
+      "nearest",
+      "start",
+    ]);
   });
 });

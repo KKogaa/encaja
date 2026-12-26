@@ -11,8 +11,8 @@ The cement-tile floor of an old Lima flat. Listings have no photos, so each home
 follows it from the shortlist to the comparison. Everything around the tiles is quiet: flat cards, one green,
 big prices.
 
-The product is about a piece that fits. The start page shows it: a floor with one gap and the tile about to
-fill it.
+The product is about a piece that fits. The start page is a chat under a strip of that floor, and encaja's name in
+the chat carries one of its tiles.
 
 ## Colour
 
@@ -77,7 +77,6 @@ Two free Google fonts, served by the app through `next/font/google`:
 
 | Role                               | Phone     | Desktop   | Font     |
 | ---------------------------------- | --------- | --------- | -------- |
-| Start page headline                | 44 / 1    | 72 / 1    | Gabarito |
 | Page title (h1)                    | 36 / 1.05 | 48 / 1.05 | Gabarito |
 | Monthly cost in the shortlist      | 28 / 1.05 | 38 / 1.05 | Gabarito |
 | Monthly cost in the comparison     | 22 / 1.15 | 32 / 1.15 | Gabarito |
@@ -101,8 +100,9 @@ is never below 16, or iPhones zoom in. An amount never breaks between "S/" and t
 - Page: 20 at the sides on a phone, 32 on desktop. Content is at most 860 wide. Desktop starts at 800
   (`--breakpoint-md: 50rem`).
 - 10 between cards on a phone, 12 on desktop. 16 inside a card, 22 on desktop.
-- Corners: 12 for cards and the table, 8 for buttons, fields and notices. Nothing is a pill.
-- No shadows, gradients or blur, except the loose tile on the start page. A card differs from the page by its
+- Corners: 12 for cards and the table, 8 for buttons, fields and notices. A chat bubble has one corner of 4,
+  on the side of who speaks. Nothing is a pill.
+- No shadows, gradients or blur. A card differs from the page by its
   colour.
 - Anything to tap is at least 44 tall. The one exception is the source link inside an opened home, at 31.
 
@@ -172,22 +172,9 @@ Colourways (a, b, c), all checked with all five motifs:
 
 **Logo.** One petal tile in colourway 1, 26 wide, next to "encaja" in Gabarito 24.
 
-**Start page floor.** One SVG of 8 by 8 petal tiles, viewBox 800 by 800, with `preserveAspectRatio="xMidYMin
-slice"`, so the loose tile is never cut: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`. Joints are
-lines of 1.5 along every tile edge, `#0d3b31` at 35%. Over them, in this order and in viewBox units:
-
-1. The gap: a square of 100 at x 300, y 200 (fourth column, third row), `#0b2b24`.
-2. The tile that fills it: a petal tile in mustard, cream, brick, moved to x 316, y 178 and turned 9 degrees
-   around its centre. It has a drawn shadow under it, turned with it: a rectangle of 108 by 106 at -3, 4 from
-   the tile's corner, `#0b2b24` at 45%. It is the only shadow in the app, and the tile doesn't move.
-
-| Start page | Phone                                                                                                                                                                                                                                                                                                                            | Desktop                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Floor      | Full width, 160 tall, right under the header                                                                                                                                                                                                                                                                                     | Right half, edge to edge, at least 560 tall                    |
-| Text       | Under the floor: 20 above, 20 at the sides                                                                                                                                                                                                                                                                                       | Left half, centred vertically, 64 on the left, 56 on the right |
-| Order      | Title, text box, AI notice, primary button, form link and "Cuánto cuesta" on one row; with saved needs, "Lo que buscas", primary button, composer with secondary button, and links to change them or start over. Then the districts. In a conversation: messages and answers, then the composer; no floor, headline or districts | The same; the districts are one row under both halves          |
-
-The districts are a `muted` 14 label and the names in 16, weight 600, 18 apart.
+**Start page floor.** A strip of petal tiles of 80, one row, full width, right under the header: ground `#17594a`,
+figure `#cfdccb`, accent `#7fa892`, the same in light and dark. Joints are lines along every tile edge, `#0d3b31` at
+35%. It leaves when a conversation starts, to give the thread its space.
 
 Tiles appear on the start page, on homes and in the logo. Not as page backgrounds, dividers, icons or empty
 states.
@@ -220,14 +207,15 @@ without underline. Footer in `muted` 14, with the source link always visible.
 ### Fields
 
 - Label above in bold. Field on `card` with a 1.5 `muted` border and 12 by 14 inside.
-- The main text box of a screen is 18 with at least 150 of height.
+- The main text box of a form is 18 with at least 150 of height.
 - A placeholder is an example, never the label. A hint goes below, in `muted` 14.
 - Checkbox: the browser's own, 20 wide, in `primary` (`accent-color`), in a row at least 48 tall that is all
   tappable.
 - Radio: the same as the checkbox.
 - Yes or no: two secondary buttons side by side with `aria-pressed`. The chosen one is filled.
 - Yes, no or not stated, in a form: a select with an empty option, "Sí" and "No", two per row.
-- The button may sit beside a one-line field, as in "Ajustar".
+- The button may sit beside a one-line field, as in "Ajustar". In the chat it is a square of 52 with an arrow, named
+  "Enviar" for screen readers, and the label "Mensaje" is only for them too.
 - **Cost line:** a hint under the control that can spend: the cost if the button doesn't say it, what it includes and
   the balance. Two lines at most at 390. A free or paid action never shows a price.
 
@@ -308,21 +296,40 @@ On desktop the first three are columns. While open, the tile stays 152 tall.
   because it is wider than the column. It fits 5 columns in 350 without scrolling sideways. Below 390 wide,
   the amount and the district are 12. On desktop: values 16, cost 26.
 
-### Message
+### Chat
 
-What the person wrote on the start page: a `card` box with 12 corners at the right, at most 85% wide (60% on
-desktop), with "Tú:" for screen readers. Our side is never in a box.
+The start page. A thread at most 860 wide, 10 between messages on a phone and 12 on desktop, with the message bar
+at the bottom of the screen. In order: the greeting, earlier messages, the latest message with its answer, and a row
+of text links. The h1, "Chat con encaja", is only for screen readers. When homes arrive, the message that asked
+for them goes to the top; a message without homes only scrolls into view.
+
+- **Bubble:** 12 corners, 10 by 14 inside, at most 88% wide, or 70% on desktop.
+- **encaja:** on `card` at the left, with the corner of 4 at the top left. Above the first one, its name in `muted` 14
+  bold with a petal tile of 22. A question is a `wait` bubble and a failure an error one.
+- **The person:** `primary` at the right, with the corner of 4 at the bottom right and "Tú:" for screen readers.
+- Cards, buttons and homes sit in the thread, outside the bubbles. A button in the thread is secondary: the
+  primary one sends the message.
 
 ### Answer line
 
-One sentence under a message, weight 600, `role="status"`: the progress, then the result. Code writes it.
+One sentence in a bubble under a message, weight 600, `role="status"`: the progress, then the result. Code writes it.
 An earlier one turns `muted`, weight 400, and its cards leave.
 
 ### Understood
 
-A card: "Entendimos" with the link to the form on the same row, then the needs as a wrapping list, solid
-diamond for a must and hollow for a wish, under the labels "Obligatorio" and "Deseable". Notes are `wait`
-notices inside it.
+A card at most 520 wide: "Entendimos" with the link to the form on the same row, then the needs as a wrapping list,
+solid diamond for a must and hollow for a wish, under the labels "Obligatorio" and "Deseable". Notes are `wait`
+notices inside it. The saved needs use the same card, titled "Lo que buscas".
+
+### Why the homes are in this order
+
+In the chat:
+
+- **"Cómo los ordenamos"**, with two homes or more, above the homes: a bold title and the order in plain words, with a 4 `primary` bar on the
+  left and no box, at most 640 wide.
+- **In each home**, under the cost: with two homes or more, one bold sentence that says why it is in its place. Then, open, "Por confirmar",
+  "Por qué encaja" with up to three reasons, and "Lo que cedes". They look as in "Why a home fits", one under
+  another. "Ver detalles" keeps the other reasons, as "Más razones", with the source and the visit question.
 
 ### Notices
 
@@ -332,10 +339,11 @@ notices inside it.
 
 ### Sticky action bar
 
-Only in the comparison picker and under a conversation on the start page, where it holds the label, the
-field and its button. It leaves while an answer is on its way or a notice has the main action. It uses
-`position: sticky` inside the form, never `fixed`, so it doesn't cover the footer. `card` with a `line` on
-top, and room for the phone's bottom edge (`env(safe-area-inset-bottom)`).
+In the comparison picker, and in the chat, where it holds the field, its button and the hints. In the chat it is
+always there: while an answer is on its way, the field and the button are disabled, the example text in the field is
+`foreground`, and focus comes back when the answer arrives, unless the person moved it. It uses `position: sticky`, never
+`fixed`, so it doesn't cover the footer. `card` with a `line` on top, across the full width, and room for the phone's
+bottom edge (`env(safe-area-inset-bottom)`).
 
 ### Sign-in window
 
@@ -351,17 +359,17 @@ to the h1 when it changes. No spinner.
 
 ## States
 
-| State             | What it looks like                                                                                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Focus             | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Never removed                                                                                                                       |
-| Busy              | The button says it ("Comparando…"), `line` fill, `foreground` text, disabled. No spinner                                                                                                               |
-| Disabled          | Same look as busy. Prefer leaving it enabled and explaining what is missing                                                                                                                            |
-| Loading           | The card with `line` shapes for tile, district and cost, and "Cargando…" for screen readers. In a conversation, one shape for "Entendimos" and three homes; each is replaced as it arrives. No shimmer |
-| Reason on its way | "…" in its place, with `aria-busy`. The card doesn't change height                                                                                                                                     |
-| Empty             | One sentence and the main action. No drawing                                                                                                                                                           |
-| Nothing fits      | The must-have that excluded the most homes in a `wait` box, then the way to change it                                                                                                                  |
-| Field error       | 2 border in `danger` and one sentence below, joined with `aria-describedby`. What was typed stays                                                                                                      |
-| Failure           | Error notice above the button that failed, with `role="alert"`. It says if nothing was charged                                                                                                         |
+| State             | What it looks like                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Focus             | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Never removed                                                                   |
+| Busy              | The button says it ("Comparando…"), `line` fill, `foreground` text, disabled. No spinner                                                           |
+| Disabled          | Same look as busy. Prefer leaving it enabled and explaining what is missing                                                                        |
+| Loading           | The card with `line` shapes for tile, district and cost, and "Cargando…" for screen readers. In the chat, only the answer line says it. No shimmer |
+| Reason on its way | "…" in its place, with `aria-busy`. The card doesn't change height                                                                                 |
+| Empty             | One sentence and the main action. No drawing                                                                                                       |
+| Nothing fits      | The must-have that excluded the most homes in a `wait` box, then the way to change it                                                              |
+| Field error       | 2 border in `danger` and one sentence below, joined with `aria-describedby`. What was typed stays                                                  |
+| Failure           | Error notice above the button that failed, with `role="alert"`. It says if nothing was charged                                                     |
 
 **Motion.** Colour changes on hover and press take 120 ms. Nothing else moves, and nothing at all with
 `prefers-reduced-motion`.

@@ -176,18 +176,22 @@ function click(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
 }
 
-function describeNeeds(button = "Ver mis opciones (1 crédito)") {
-  fireEvent.change(screen.getByLabelText("Cuéntalo con tus palabras"), {
-    target: { value: text },
-  });
-  click(button);
+function field() {
+  return screen.getByRole<HTMLInputElement>("textbox", { name: "Mensaje" });
+}
+
+function say(message: string) {
+  fireEvent.change(field(), { target: { value: message } });
+  click("Enviar");
+}
+
+function describeNeeds() {
+  say(text);
 }
 
 async function adjust(message = "más barato") {
-  fireEvent.change(await screen.findByLabelText("¿Qué quieres ajustar?"), {
-    target: { value: message },
-  });
-  click("Ajustar");
+  await waitFor(() => expect(field().disabled).toBe(false));
+  say(message);
 }
 
 describe("Chat on / with an account", () => {
@@ -203,17 +207,17 @@ describe("Chat on / with an account", () => {
   it.each([
     [
       3,
-      "Incluye 3 ajustes. Te quedan 3 créditos. Si nada encaja, no pagas.",
+      "Una lista cuesta 1 crédito e incluye 3 ajustes. Te quedan 3 créditos. Si nada encaja, no pagas.",
       "La lista nueva cuesta 1 crédito e incluye 3 ajustes. Te quedan 3 créditos. Si nada encaja, no pagas.",
     ],
     [
       1,
-      "Incluye 1 ajuste. Te quedan 3 créditos. Si nada encaja, no pagas.",
+      "Una lista cuesta 1 crédito e incluye 1 ajuste. Te quedan 3 créditos. Si nada encaja, no pagas.",
       "La lista nueva cuesta 1 crédito e incluye 1 ajuste. Te quedan 3 créditos. Si nada encaja, no pagas.",
     ],
     [
       0,
-      "Te quedan 3 créditos. Si nada encaja, no pagas.",
+      "Una lista cuesta 1 crédito. Te quedan 3 créditos. Si nada encaja, no pagas.",
       "La lista nueva cuesta 1 crédito. Te quedan 3 créditos. Si nada encaja, no pagas.",
     ],
   ])(
@@ -222,13 +226,14 @@ describe("Chat on / with an account", () => {
       const credits = { ...newcomer, refinementsPerCredit };
       const view = open({ credits });
       expect(screen.getByText(first)).toBeDefined();
-      expect(
-        screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
-      ).toBeDefined();
+      expect(screen.queryByText(followUp)).toBeNull();
       view.unmount();
 
       open({ saved: needs, credits });
       expect(screen.getByText(followUp)).toBeDefined();
+      expect(
+        screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+      ).toBeDefined();
     },
   );
 
@@ -380,6 +385,7 @@ describe("Chat on / with an account", () => {
     );
     expect(screen.getByRole("button", { name: "Ingresar" })).toBeDefined();
     expect(screen.getByText(text)).toBeDefined();
+    expect(field().value).toBe(text);
     expect(
       window.sessionStorage.getItem("encaja:described:v1:account-mark"),
     ).toContain(text);
@@ -417,14 +423,11 @@ describe("Chat on / with an account", () => {
 
   it("shows the account's saved needs, which starting over keeps until new ones are understood", async () => {
     open({ saved: needs });
-    expect(
-      screen
-        .getByRole("link", { name: "Ver mis opciones" })
-        .getAttribute("href"),
-    ).toBe("/opciones");
+    expect(screen.getByRole("region", { name: "Lo que buscas" })).toBeDefined();
     click("Empezar de nuevo");
 
-    expect(screen.getByLabelText("Cuéntalo con tus palabras")).toBeDefined();
+    expect(screen.queryByRole("region", { name: "Lo que buscas" })).toBeNull();
+    expect(screen.getByText(/^Hola\. Cuéntanos qué depa buscas/)).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -514,7 +517,7 @@ describe("Chat on / with an account", () => {
     ).toBeDefined();
   });
 
-  it("sends needs kept only in the browser to the form", () => {
+  it("shows needs kept only in the browser with a link to save them", () => {
     window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
     open();
 
@@ -523,7 +526,45 @@ describe("Chat on / with an account", () => {
         .getByRole("link", { name: "Ver mis opciones" })
         .getAttribute("href"),
     ).toBe("/necesidades");
-    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("region", { name: "Lo que buscas" })).toBeDefined();
+    expect(field().placeholder).toBe("Ej.: 2 cuartos en Lince, S/ 2500");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("opens the account's saved needs in the chat at the price on the button", async () => {
+    fetchMock.mockResolvedValueOnce(homes(needs, newcomer, "credit"));
+    open({ saved: needs });
+    expect(fetchMock).not.toHaveBeenCalled();
+    click("Ver mis opciones (1 crédito)");
+
+    expect(
+      await screen.findByText(
+        "Estos 2 avisos encajan mejor. Usaste 1 crédito.",
+      ),
+    ).toBeDefined();
+    expect(sent(0)).toMatchObject({
+      messages: [],
+      state: { needs },
+      forwardedProps: { intent: "show", pay: true },
+    });
+  });
+
+  it("sends a cut message again as a retry, so it is not charged twice", async () => {
+    fetchMock
+      .mockResolvedValueOnce(cutAfterStarting())
+      .mockResolvedValueOnce(homes(cheaper, newcomer));
+    open({ saved: needs });
+    await adjust();
+    await screen.findByRole("alert");
+    expect(field().value).toBe("más barato");
+    click("Enviar");
+
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(sent(1)).toMatchObject({
+      state: { needs },
+      forwardedProps: { intent: "change", retry: true },
+    });
   });
 });

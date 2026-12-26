@@ -153,6 +153,7 @@ function isComplete(
 ): boolean {
   switch (intent) {
     case "show":
+      return state?.needs !== undefined;
     case "restore":
       return user !== null && state?.needs !== undefined;
     case "change":

@@ -1,82 +1,108 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { Button } from "@/components/button";
-import { Hint, Input, Label } from "@/components/field";
+import { useEffect, useRef, type FormEvent } from "react";
+import { Hint, Input } from "@/components/field";
 import type { ChatCredits } from "./contract";
 import { CostHint } from "./cost";
+
+const fieldId = "chat-message";
+const noticeId = "chat-message-notice";
+const costId = "chat-message-cost";
 
 export function Composer({
   value,
   onChange,
   onSubmit,
   maxTextLength,
-  placeholder = "Menos área, pero más barato",
-  busy = false,
-  sticky = true,
-  kind = "primary",
-  showAiNotice = false,
+  placeholder,
+  busy,
   credits,
+  question,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   maxTextLength: number;
-  placeholder?: string;
-  busy?: boolean;
-  sticky?: boolean;
-  kind?: "primary" | "secondary";
-  showAiNotice?: boolean;
+  placeholder: string;
+  busy: boolean;
   credits?: ChatCredits;
+  question?: { id: string; textId: string };
 }) {
-  const hintIds = [
-    showAiNotice && "chat-follow-up-hint",
-    credits && "chat-follow-up-cost",
-  ]
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const focusedOnSubmitRef = useRef<HTMLElement | null>(null);
+  const questionId = question?.id;
+  const describedBy = [question?.textId, credits && costId, noticeId]
     .filter(Boolean)
     .join(" ");
+
+  useEffect(() => {
+    if (busy) return;
+    const focused = focusedOnSubmitRef.current;
+    focusedOnSubmitRef.current = null;
+    if (document.activeElement === document.body)
+      focused?.focus({ preventScroll: true });
+  }, [busy]);
+
+  useEffect(() => {
+    if (questionId) fieldRef.current?.focus();
+  }, [questionId]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !value.trim()) return;
+    const focused = document.activeElement;
+    focusedOnSubmitRef.current =
+      focused instanceof HTMLElement && event.currentTarget.contains(focused)
+        ? focused
+        : null;
     onSubmit();
   }
 
-  const form = (
-    <form onSubmit={submit} className="space-y-1.5">
-      <Label htmlFor="chat-follow-up">¿Qué quieres ajustar?</Label>
-      <div className="flex gap-2">
-        <Input
-          id="chat-follow-up"
-          aria-describedby={hintIds || undefined}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          readOnly={busy}
-          maxLength={maxTextLength}
-          placeholder={placeholder}
-          className="min-w-0 flex-1"
-        />
-        <Button
-          type="submit"
-          compact
-          kind={kind}
-          disabled={busy || !value.trim()}
-        >
-          {busy ? "Ajustando…" : "Ajustar"}
-        </Button>
-      </div>
-      {showAiNotice && (
-        <Hint id="chat-follow-up-hint">Una IA en EE. UU. leerá tu texto.</Hint>
-      )}
-      {credits && <CostHint id="chat-follow-up-cost" credits={credits} />}
-    </form>
-  );
-
-  if (!sticky) return form;
-
   return (
     <div className="sticky bottom-0 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:px-8 md:py-3.5">
-      <div className="mx-auto w-full max-w-[796px]">{form}</div>
+      <form
+        onSubmit={submit}
+        className="mx-auto w-full max-w-[796px] space-y-1.5"
+      >
+        <label htmlFor={fieldId} className="sr-only">
+          Mensaje
+        </label>
+        <div className="flex gap-2">
+          <Input
+            ref={fieldRef}
+            id={fieldId}
+            aria-describedby={describedBy}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            disabled={busy}
+            maxLength={maxTextLength}
+            placeholder={placeholder}
+            autoComplete="off"
+            enterKeyHint="send"
+            className="min-h-13 min-w-0 flex-1 disabled:bg-line disabled:placeholder:text-foreground"
+          />
+          <button
+            type="submit"
+            aria-label="Enviar"
+            disabled={busy}
+            className="grid size-13 shrink-0 cursor-pointer place-items-center rounded-control bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-foreground"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="size-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="square"
+            >
+              <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />
+            </svg>
+          </button>
+        </div>
+        {credits && <CostHint id={costId} credits={credits} />}
+        <Hint id={noticeId}>Una IA en EE. UU. leerá tu texto.</Hint>
+      </form>
     </div>
   );
 }

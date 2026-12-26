@@ -51,27 +51,61 @@ function Claims({
   );
 }
 
-function WhyItFits({
+function OpenReasons({ match, place }: { match: Match; place?: string }) {
+  const { unknowns, tradeoffs, reasons } = match.explanation;
+  return (
+    <div className="mt-1 flex flex-col gap-2">
+      {place && <p className="font-bold">{place}</p>}
+      <Claims kind="unknown" title="Por confirmar" claims={unknowns} />
+      <Claims
+        kind="reason"
+        title="Por qué encaja"
+        claims={reasons.slice(0, matchConfig.openReasons)}
+      />
+      <Claims kind="tradeoff" title="Lo que cedes" claims={tradeoffs} />
+    </div>
+  );
+}
+
+function AllReasons({ match }: { match: Match }) {
+  const { unknowns, tradeoffs, reasons } = match.explanation;
+  return (
+    <div className="grid gap-2.5 md:grid-cols-[1fr_1.15fr_1.7fr] md:gap-4.5">
+      <Claims kind="unknown" title="Por confirmar" claims={unknowns} />
+      <Claims kind="tradeoff" title="Lo que cedes" claims={tradeoffs} />
+      <Claims kind="reason" title="Por qué encaja" claims={reasons} />
+    </div>
+  );
+}
+
+function MoreReasons({ match }: { match: Match }) {
+  return (
+    <Claims
+      kind="reason"
+      title="Más razones"
+      claims={match.explanation.reasons.slice(matchConfig.openReasons)}
+    />
+  );
+}
+
+function Details({
   match,
   currency,
   question,
+  children,
 }: {
   match: Match;
   currency: Currency;
   question: ReactNode;
+  children: ReactNode;
 }) {
-  const { unknowns, tradeoffs, reasons } = match.explanation;
   const { url } = match.listing.source;
   const others = otherRows(match, currency);
   return (
     <details data-why>
       <summary className={disclosureClass}>Ver detalles</summary>
       <div className="space-y-2.5 md:space-y-3.5 md:pb-2">
-        <div className="grid gap-2.5 md:grid-cols-[1fr_1.15fr_1.7fr] md:gap-4.5">
-          <Claims kind="unknown" title="Por confirmar" claims={unknowns} />
-          <Claims kind="tradeoff" title="Lo que cedes" claims={tradeoffs} />
-          <Claims kind="reason" title="Por qué encaja" claims={reasons} />
-        </div>
+        {children}
         {url && (
           <div>
             <SourceLink url={url} tight />
@@ -192,6 +226,31 @@ function MainReason({
   );
 }
 
+function ReasonsSummary({
+  explanation: { unknowns, reasons },
+  explaining,
+}: {
+  explanation: Match["explanation"];
+  explaining: boolean;
+}) {
+  const toConfirm = unknowns
+    .filter(({ priority }) => priority === "must")
+    .map(({ need }) => needLabels[need]);
+  const [mainReason] = reasons;
+  return (
+    <>
+      {toConfirm.length > 0 && (
+        <p className={`${waitClass} mt-1 mb-1.5 md:w-fit ${hiddenWhenOpen}`}>
+          Por confirmar: {toConfirm.join(", ")}
+        </p>
+      )}
+      {mainReason && (
+        <MainReason text={mainReason.text} explaining={explaining} />
+      )}
+    </>
+  );
+}
+
 export function MatchItem({
   match,
   currency,
@@ -199,6 +258,8 @@ export function MatchItem({
   question,
   moved,
   number,
+  openReasons = false,
+  place,
 }: {
   match: Match;
   currency: Currency;
@@ -206,12 +267,10 @@ export function MatchItem({
   question: ReactNode;
   moved?: string;
   number?: number;
+  openReasons?: boolean;
+  place?: string;
 }) {
   const { listing, cost, explanation } = match;
-  const toConfirm = explanation.unknowns
-    .filter(({ priority }) => priority === "must")
-    .map(({ need }) => needLabels[need]);
-  const [mainReason] = explanation.reasons;
   const [, ...prices] = matchRows(match, currency);
   return (
     <li className={`group ${number === undefined ? "py-1.5" : ""}`}>
@@ -233,17 +292,18 @@ export function MatchItem({
           <Money cost={cost} prices={prices} />
         </div>
         <div className="px-4 md:pr-4 md:pl-5.5">
-          {toConfirm.length > 0 && (
-            <p
-              className={`${waitClass} mt-1 mb-1.5 md:w-fit ${hiddenWhenOpen}`}
-            >
-              Por confirmar: {toConfirm.join(", ")}
-            </p>
+          {openReasons ? (
+            <OpenReasons match={match} place={place} />
+          ) : (
+            <ReasonsSummary explanation={explanation} explaining={explaining} />
           )}
-          {mainReason && (
-            <MainReason text={mainReason.text} explaining={explaining} />
-          )}
-          <WhyItFits match={match} currency={currency} question={question} />
+          <Details match={match} currency={currency} question={question}>
+            {openReasons ? (
+              <MoreReasons match={match} />
+            ) : (
+              <AllReasons match={match} />
+            )}
+          </Details>
         </div>
       </div>
     </li>

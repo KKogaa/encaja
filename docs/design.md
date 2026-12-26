@@ -15,17 +15,20 @@ How everything looks is in the [design system](design-system.md).
 
 ### Start: built, `/`
 
-- **Matters most:** signed out, saying what you need in one text box and seeing, in the same place, the
-  homes that fit best and why. What we understood shows above them, with a link to correct it in the form.
-  Another message adjusts the list. With saved needs, the page shows what you are looking for, "Ver mis
-  opciones", the chat to adjust them, "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, it
-  works the same with the account's needs; those already paid for open their homes at once.
-- **Paying:** signed in, one line by the message box says what the next list will use: a free adjustment or credits,
-  and the balance. The answer says so when a credit was used. If the cost changed, it shows the new one and waits.
+- **Matters most:** anyone recognises a chat at once. encaja greets, the person writes at the bottom, and the
+  answer shows in the thread: what we understood, with a link to correct it in the form, how we order the homes, and
+  the homes that fit best, each with why it is in its place and its reasons open. Another message adjusts the list.
+- **First view:** the greeting says what to write, what comes back and the districts we cover. With saved
+  needs it shows them, "Ver mis opciones", "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, it works the
+  same with the account's needs; those already paid for open their homes at once.
+- **Paying:** signed in, one line in the greeting or under the message box says what the next list will use: a free
+  adjustment or credits, and the balance. The answer says so when a credit was used. If the cost changed, it shows the
+  new one and waits.
 - **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
-- **Leave out:** feature lists, a tour, pack prices, avatars, typing dots, greetings and any
-  sentence written by the model. One quiet link, "Cuánto cuesta", says where the prices are.
+- **Leave out:** feature lists, a tour, pack prices, example messages to tap, avatars of people, typing dots and any
+  sentence written by the model; code writes the greeting too. One quiet link, "Cuánto cuesta", says where the
+  prices are.
 
 ### Needs: built, `/necesidades`
 
@@ -69,11 +72,13 @@ How everything looks is in the [design system](design-system.md).
   what a new list costs. Signed out, it is free and shows no cost.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
-### Why a home fits: built, inside `/opciones`
+### Why a home fits: built, inside `/opciones` and `/`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
   link, and, for the renter's own listings, one question: would you visit it? It opens under the home in the shortlist, in place of its main
   reason and its "por confirmar" line.
+- **In the chat** it is open from the start: why the home is in its place, what to confirm, up to three reasons and what
+  you give up. "Ver detalles" opens the rest.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
@@ -140,13 +145,14 @@ How everything looks is in the [design system](design-system.md).
 ## Rules
 
 1. **Phone first.** Design at 390x844, then check desktop. With usual content, a screen is at most two phone
-   screens long.
+   screens long. An answer in the chat may be longer, because it shows the reasons of each home.
 2. **Whatever needs the person comes first:** a question, an error or a fact to confirm, visible without
    scrolling.
 3. **One main action** per screen. Others look secondary.
-4. **Each fact appears once** per screen. No summary of what is already visible.
+4. **Each fact appears once** per screen. No summary of what is already visible. In the chat, the sentence that says
+   why a home is in its place may repeat a fact below it.
 5. **Short, plain Spanish.** A label or one sentence, no paragraphs. If a screen needs instructions, simplify
    the screen.
 6. **Details stay hidden until asked for,** except a broken or unconfirmed must-have, a missing fact that
-   affects the result, and a cost.
+   affects the result, a cost, and, in the chat, why each home fits.
 7. **Adding means removing.** An interface story says what it replaces or removes, or that it is a new screen.
