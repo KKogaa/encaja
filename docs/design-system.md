@@ -11,8 +11,8 @@ The cement-tile floor of an old Lima flat. Listings have no photos, so each home
 follows it from the shortlist to the comparison. Everything around the tiles is quiet: flat cards, one green,
 big prices.
 
-The product is about a piece that fits. The start page is a chat beside that floor (under a band of it on a phone),
-and encaja's name in the chat carries one of its tiles.
+The product is about a piece that fits. The start page shows it: a floor with one gap, and the tile that finds its
+place there, beside the chat (above it on a phone). encaja's name in the chat carries one of its tiles.
 
 ## Colour
 
@@ -102,7 +102,7 @@ is never below 16, or iPhones zoom in. An amount never breaks between "S/" and t
 - 10 between cards on a phone, 12 on desktop. 16 inside a card, 22 on desktop.
 - Corners: 12 for cards and the table, 8 for buttons, fields and notices. A chat bubble has one corner of 4,
   on the side of who speaks. Nothing is a pill.
-- No shadows, gradients or blur. A card differs from the page by its
+- No shadows, gradients or blur, except the loose tile on the start page. A card differs from the page by its
   colour.
 - Anything to tap is at least 44 tall. The one exception is the source link inside an opened home, at 31.
 
@@ -176,7 +176,18 @@ Colourways (a, b, c), all checked with all five motifs:
 and dark. Joints are lines along every tile edge, `#0d3b31` at 35%. From 800 wide (`md`) it fills the right half of the
 page, full height under the header, with the chat in the left half; it stays in view while chatting, so sending
 moves nothing sideways. On a phone it is a 160 band under the header that leaves when a conversation starts, to
-give the thread its space. A home card takes its wide layout only where its own column has room (736), so in the
+give the thread its space. At the centre of the floor, so it is never cropped:
+
+1. The gap: one tile's square, `#0b2b24`.
+2. The tile that fills it: a petal tile in mustard, cream, brick. It starts lifted 13 right and 18 up, turned 9
+   degrees, over a shadow of `#0b2b24` at 45%, turned with it. After 0.8 s it slides, turns and settles into the
+   gap in 1.4 s while the shadow fades, once, and stays. With `prefers-reduced-motion` it does not move: it stays
+   lifted over the gap.
+
+The opening screen says it in words above the chat: "Encuentra el depa que encaja contigo." (20 on a phone, 30
+from 800). It is a title, not a landing hero, and leaves the screen with the first message.
+
+A home card takes its wide layout only where its own column has room (736), so in the
 chat beside the floor it keeps the phone layout on most screens.
 
 Tiles appear on the start page, on homes and in the logo. Not as page backgrounds, dividers, icons or empty
@@ -374,8 +385,8 @@ to the h1 when it changes. No spinner.
 | Field error       | 2 border in `danger` and one sentence below, joined with `aria-describedby`. What was typed stays                                                  |
 | Failure           | Error notice above the button that failed, with `role="alert"`. It says if nothing was charged                                                     |
 
-**Motion.** Colour changes on hover and press take 120 ms. Nothing else moves, and nothing at all with
-`prefers-reduced-motion`.
+**Motion.** Colour changes on hover and press take 120 ms. The loose tile on the start page settles into its
+gap once. Nothing else moves, and nothing at all with `prefers-reduced-motion`.
 
 ## Do and don't
 
