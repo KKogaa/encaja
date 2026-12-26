@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callsWith } from "../../../tests/tool-call";
 import { readChange } from "./read-change";
 import { adjustInstructions, readRequest } from "./read-request";
 
-const askModel = vi.hoisted(() => vi.fn());
+const { askModel, callTool } = vi.hoisted(() => ({
+  askModel: vi.fn(),
+  callTool: vi.fn(),
+}));
 vi.mock("@/server/ai/ask-model", () => ({ askModel }));
+vi.mock("@/server/ai/call-tool", () => ({ callTool }));
 
 const emptyChange = { changes: [], near: [], other: [] };
 
 describe("readChange", () => {
   beforeEach(() => {
     askModel.mockReset();
+    callTool.mockReset();
   });
 
   it("returns the change when the model asks no question", async () => {
@@ -27,24 +33,26 @@ describe("readChange", () => {
       near: [],
       other: [],
     };
-    askModel.mockResolvedValue({ ...request, question: null });
+    callTool.mockImplementation(callsWith({ ...request, question: null }));
 
     expect(await readChange({ text: "más barato" })).toEqual({
       status: "read",
       request,
     });
-    const call = askModel.mock.calls[0]?.[0] as { instructions: string };
+    const call = callTool.mock.calls[0]?.[0] as { instructions: string };
     expect(call.instructions).toContain(adjustInstructions);
     expect(call.instructions).toContain(
-      "If the text is ambiguous or contradicts itself",
+      "If the text is ambiguous or contradicts itself, call ask_renter",
     );
   });
 
   it("returns a question before a follow-up answer", async () => {
-    askModel.mockResolvedValue({
-      ...emptyChange,
-      question: "¿Cuánto menos quieres pagar?",
-    });
+    callTool.mockImplementation(
+      callsWith({
+        ...emptyChange,
+        question: "¿Cuánto menos quieres pagar?",
+      }),
+    );
 
     expect(await readChange({ text: "cambia el precio" })).toEqual({
       status: "question",
@@ -52,11 +60,13 @@ describe("readChange", () => {
     });
   });
 
-  it("ignores a second question after a follow-up answer and passes both lines", async () => {
-    askModel.mockResolvedValue({
-      ...emptyChange,
-      question: "¿Algo más?",
-    });
+  it("can only search after a follow-up answer and passes both lines", async () => {
+    callTool.mockImplementation(
+      callsWith({
+        ...emptyChange,
+        question: "¿Algo más?",
+      }),
+    );
 
     expect(
       await readChange({
@@ -70,14 +80,18 @@ describe("readChange", () => {
       status: "read",
       request: emptyChange,
     });
-    const call = askModel.mock.calls[0]?.[0] as { message: string };
+    const call = callTool.mock.calls[0]?.[0] as {
+      message: string;
+      tools: object;
+    };
     expect(call.message).toBe(
       "cambia el precio\n\nPregunta: ¿Cuánto menos quieres pagar?\nRespuesta: como quieras",
     );
+    expect(Object.keys(call.tools)).toEqual(["search_homes"]);
   });
 
   it("returns failed when the model call fails", async () => {
-    askModel.mockResolvedValue(null);
+    callTool.mockResolvedValue(undefined);
 
     expect(await readChange({ text: "más barato" })).toEqual({
       status: "failed",

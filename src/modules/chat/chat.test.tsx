@@ -325,7 +325,7 @@ describe("Chat on / (signed out)", () => {
     const question = await screen.findByText(
       "¿Cuánto puedes pagar al mes, como máximo?",
     );
-    expect(document.activeElement).toBe(field());
+    await waitFor(() => expect(document.activeElement).toBe(field()));
     expect(field().getAttribute("aria-describedby")).toContain(question.id);
     expect(field().value).toBe("");
 

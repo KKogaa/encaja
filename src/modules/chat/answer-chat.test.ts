@@ -7,20 +7,21 @@ import { getBalance } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
+import { callsWith } from "../../../tests/tool-call";
 import { answerChat } from "./answer-chat";
 import { chatContract, chatPath } from "./contract";
 import { readEvents, type ChatEvent } from "./events";
 
 const fake = fakeDb();
 const mocks = vi.hoisted(() => ({
-  askModel: vi.fn(),
+  callTool: vi.fn(),
   readShared: vi.fn(),
   listDistricts: vi.fn(),
   latestExchangeRate: vi.fn(),
   optionalUser: vi.fn(),
 }));
 const {
-  askModel,
+  callTool,
   readShared,
   listDistricts,
   latestExchangeRate,
@@ -32,7 +33,7 @@ vi.mock("@/server/auth", () => ({
   optionalUser: mocks.optionalUser,
   hasVerifiedEmail: async () => true,
 }));
-vi.mock("@/server/ai/ask-model", () => ({ askModel: mocks.askModel }));
+vi.mock("@/server/ai/call-tool", () => ({ callTool: mocks.callTool }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: mocks.readShared,
 }));
@@ -79,8 +80,8 @@ const lowerBudget = {
   other: [],
 };
 
-function modelSays(answer: unknown) {
-  askModel.mockResolvedValue(answer);
+function modelSays(answer: object | null) {
+  callTool.mockImplementation(callsWith(answer));
 }
 
 const sharedListing = {
@@ -150,7 +151,7 @@ describe("answerChat", () => {
     vi.restoreAllMocks();
     fake.reset();
     delete process.env.CHAT_LIMIT_PER_MINUTE;
-    askModel.mockReset();
+    callTool.mockReset();
     modelSays(baseAnswer);
     optionalUser.mockReset().mockResolvedValue(null);
     listDistricts.mockReset().mockResolvedValue([lince, miraflores]);
@@ -301,8 +302,8 @@ describe("answerChat", () => {
       ),
     );
 
-    expect(askModel).toHaveBeenCalledTimes(1);
-    const call = askModel.mock.calls[0]?.[0] as { message: string };
+    expect(callTool).toHaveBeenCalledTimes(1);
+    const call = callTool.mock.calls[0]?.[0] as { message: string };
     expect(call.message).toBe("2 cuartos en Lince hasta 2500");
     expect(call.message).not.toContain("INJECTED");
     expect(call.message).not.toContain("FINAL");
@@ -358,12 +359,12 @@ describe("answerChat", () => {
     const first = await answerChat(makeRequest(validBody()));
     expect(first.status).toBe(200);
     await first.text();
-    askModel.mockClear();
+    callTool.mockClear();
 
     const limited = await answerChat(makeRequest(validBody()));
     expect(limited.status).toBe(429);
     expect(limited.headers.get("retry-after")).toBeTruthy();
-    expect(askModel).not.toHaveBeenCalled();
+    expect(callTool).not.toHaveBeenCalled();
   });
 
   it("returns 503 without calling AI when the rate limit cannot be counted", async () => {
@@ -375,7 +376,7 @@ describe("answerChat", () => {
 
     const response = await answerChat(makeRequest(validBody()));
     expect(response.status).toBe(503);
-    expect(askModel).not.toHaveBeenCalled();
+    expect(callTool).not.toHaveBeenCalled();
     failing.mockRestore();
     warn.mockRestore();
   });
@@ -410,7 +411,7 @@ describe("answerChat", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-    askModel.mockRejectedValueOnce(new Error(`boom ${secretPhrase}`));
+    callTool.mockRejectedValueOnce(new Error(`boom ${secretPhrase}`));
 
     await readAllEvents(
       await answerChat(
@@ -704,7 +705,7 @@ describe("answerChat", () => {
       ),
     );
     expect(invalid.status).toBe(400);
-    expect(askModel).not.toHaveBeenCalled();
+    expect(callTool).not.toHaveBeenCalled();
   });
 
   describe("with an account", () => {
@@ -727,7 +728,7 @@ describe("answerChat", () => {
 
       expect(response.status).toBe(401);
       expect(await response.json()).toEqual({ code: "signed_out" });
-      expect(askModel).not.toHaveBeenCalled();
+      expect(callTool).not.toHaveBeenCalled();
       expect(fake.rows("creditEntry")).toEqual([]);
     });
 
@@ -817,7 +818,7 @@ describe("answerChat", () => {
           },
         },
       });
-      expect(askModel).not.toHaveBeenCalled();
+      expect(callTool).not.toHaveBeenCalled();
       expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
     });
 
