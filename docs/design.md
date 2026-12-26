@@ -7,7 +7,8 @@ How everything looks is in the [design system](design-system.md).
 ## Promises
 
 - **A must-have is never silently broken.** A home known to break one is not in the shortlist. A home that
-  might is marked "por confirmar", with the must-have named.
+  might is marked "por confirmar", with the must-have named. The exception is the district: a shared home with no
+  known district is not in the shortlist (ADR 0032).
 - **A missing fact is shown as missing.** It reads "no indicado". It is never guessed or counted as zero.
 - **People pay only for useful results.** No match or a failure costs nothing, and the screen says so.
 

@@ -408,6 +408,34 @@ describe("Chat on / (signed out)", () => {
     });
   });
 
+  it("names the other districts that have a match", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sseResponse(
+          selectionEvents({
+            homes: [],
+            leftOut: {
+              total: 1,
+              excluded: { districts: 1 },
+              converts: false,
+            },
+            alternatives: {
+              wholeHomes: 0,
+              districts: [{ slug: "lince", homes: 1 }],
+            },
+          }),
+        ),
+      ),
+    );
+    renderChat();
+    sendFirst();
+
+    expect(
+      await screen.findByText(/En Lince sí hay avisos que encajan\.$/),
+    ).toBeDefined();
+  });
+
   it("shows nothing fits and no homes states clearly", async () => {
     vi.stubGlobal(
       "fetch",
@@ -422,7 +450,9 @@ describe("Chat on / (signed out)", () => {
     const view = renderChat();
     sendFirst();
 
-    expect(await screen.findByText("Ningún aviso encaja.")).toBeDefined();
+    expect(
+      await screen.findByText("Ningún aviso encaja en Lince hasta S/ 2,500."),
+    ).toBeDefined();
     expect(
       screen.getByText("Lo que más descartó: Presupuesto (1 de 1)."),
     ).toBeDefined();
@@ -888,7 +918,7 @@ describe("Chat on / (signed out)", () => {
 
     say("hasta 1500");
 
-    expect(await screen.findByText("Ningún aviso encaja.")).toBeDefined();
+    expect(await screen.findByText(/^Ningún aviso encaja en/)).toBeDefined();
     expect(screen.getByText(/Lo que más descartó/)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));

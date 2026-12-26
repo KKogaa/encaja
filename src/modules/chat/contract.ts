@@ -9,7 +9,7 @@ import {
 } from "@/modules/shortlist/schema";
 
 export const chatPath = "/api/chat";
-export const chatContract = 4;
+export const chatContract = 5;
 export const protocolVersion = "1.0";
 
 export const chatIntentSchema = z.enum([
