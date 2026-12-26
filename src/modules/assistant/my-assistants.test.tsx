@@ -265,6 +265,77 @@ describe("MyAssistants", () => {
     ).toBeDefined();
   });
 
+  it("tracks pending and failure state independently per row", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deferred = new Map<
+      string,
+      { resolve: () => void; reject: (error: Error) => void }
+    >();
+    const disconnect = vi.fn(
+      (id: string) =>
+        new Promise<void>((resolve, reject) => {
+          deferred.set(id, { resolve, reject });
+        }),
+    );
+    render(
+      <MyAssistants
+        assistants={[claude, chatgpt]}
+        dailyLimit={1}
+        listsPerCredit={10}
+        disconnect={disconnect}
+        allow={noop}
+        saveDailyLimit={noop}
+      />,
+    );
+
+    click("Desconectar: Claude");
+    click("Desconectar: ChatGPT");
+    expect(
+      screen.getByRole("button", { name: "Desconectando…: Claude" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Desconectando…: ChatGPT" }),
+    ).toBeDefined();
+
+    deferred.get("a2")!.reject(new Error("down"));
+    expect(await screen.findByRole("alert")).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Desconectando…: Claude" }),
+    ).toBeDefined();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Desconectar: ChatGPT",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+
+    deferred.get("a1")!.resolve();
+    expect(
+      await screen.findByText("Desconectado. Ya no puede usar encaja."),
+    ).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "No se pudo desconectar. ChatGPT sigue conectado. Inténtalo de nuevo.",
+    );
+  });
+
+  it("falls back to the raw clientId for non-hierarchical URLs", () => {
+    render(
+      <MyAssistants
+        assistants={[
+          { ...claude, clientId: "urn:example:assistant", name: undefined },
+        ]}
+        dailyLimit={1}
+        listsPerCredit={10}
+        disconnect={noop}
+        allow={noop}
+        saveDailyLimit={noop}
+      />,
+    );
+
+    expect(screen.getByText("urn:example:assistant")).toBeDefined();
+  });
+
   it("falls back to the host when an assistant has not sent a name", () => {
     render(
       <MyAssistants

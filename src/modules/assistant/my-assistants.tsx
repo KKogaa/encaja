@@ -12,11 +12,17 @@ import { DailyLimitForm } from "./daily-limit";
 import type { DailyLimit } from "./schema";
 
 type ActionKind = "disconnect" | "allow";
-type Pending = { id: string; action: ActionKind };
+type ActionMap = Record<string, ActionKind>;
+
+function withoutId(map: ActionMap, id: string): ActionMap {
+  const next = { ...map };
+  delete next[id];
+  return next;
+}
 
 function clientHost(clientId: string): string {
   if (!URL.canParse(clientId)) return clientId;
-  return new URL(clientId).hostname;
+  return new URL(clientId).hostname || clientId;
 }
 
 function lastUsedText(lastUsedAt: Date): string {
@@ -112,8 +118,8 @@ export function MyAssistants({
   const [connectedById, setConnectedById] = useState<Record<string, boolean>>(
     {},
   );
-  const [pending, setPending] = useState<Pending>();
-  const [failed, setFailed] = useState<Pending>();
+  const [pendingById, setPendingById] = useState<ActionMap>({});
+  const [failedById, setFailedById] = useState<ActionMap>({});
   const items = assistants.map((item) => ({
     ...item,
     connected: connectedById[item.id] ?? item.connected,
@@ -121,8 +127,8 @@ export function MyAssistants({
   const multiple = items.length >= 2;
 
   async function toggle(assistant: ConnectedAssistant, action: ActionKind) {
-    setPending({ id: assistant.id, action });
-    setFailed(undefined);
+    setPendingById((current) => ({ ...current, [assistant.id]: action }));
+    setFailedById((current) => withoutId(current, assistant.id));
     try {
       if (action === "disconnect") await disconnect(assistant.id);
       else await allow(assistant.id);
@@ -132,9 +138,9 @@ export function MyAssistants({
       }));
     } catch (error) {
       console.warn("The assistant's access cannot be changed", error);
-      setFailed({ id: assistant.id, action });
+      setFailedById((current) => ({ ...current, [assistant.id]: action }));
     } finally {
-      setPending(undefined);
+      setPendingById((current) => withoutId(current, assistant.id));
     }
   }
 
@@ -155,10 +161,8 @@ export function MyAssistants({
               <AssistantRow
                 key={assistant.id}
                 assistant={assistant}
-                isPending={pending?.id === assistant.id}
-                failedAction={
-                  failed?.id === assistant.id ? failed.action : undefined
-                }
+                isPending={assistant.id in pendingById}
+                failedAction={failedById[assistant.id]}
                 onToggle={toggle}
               />
             ))}
