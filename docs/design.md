@@ -26,8 +26,8 @@ How everything looks is in the [design system](design-system.md).
   new one and waits.
 - **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
-- **Picked, not built (#90):** what we understood starts with what is looked for: a whole home, a room or either. With few
-  or no results, one card offers the same kind in other districts, or whole homes in the same one. It appears only then.
+- **Picked, not built (#90):** what we understood starts with what is looked for: a whole home, a room or either. In a
+  search that accepts rooms, with few or no results, one card offers the same kind in other districts, or whole homes in the same one. It appears only then.
 - **Leave out:** feature lists, a tour, pack prices, example messages to tap, avatars of people, typing dots and any
   sentence written by the model; code writes the greeting too. One quiet link, "Cuánto cuesta", says where the
   prices are.

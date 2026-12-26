@@ -386,11 +386,16 @@ row and moves into it. Another appliance is one more line in the group, never a 
 - **Understood:** the things of one priority are one item: "Equipamiento: amoblado, lavadora".
 - **Why a home fits:** one sentence for all it has: "Está amoblado, con refrigeradora y lavadora." What it lacks goes
   in "Lo que cedes": "No tiene lavadora."
-- **Facts of a home:** one "Equipamiento" row with a line per thing. A "no" reads "Sin lavadora". What isn't stated
-  joins the shared "no indicado" row, and a must-have not stated stays in "Por confirmar".
+- **Not stated:** what was asked for goes in "Por confirmar", each must-have on its own line and the wished ones together:
+  "Amoblado, lavadora: no indicado". What nobody asked for joins the shared "no indicado" row of the facts; with none of
+  the three stated, that row says only "equipamiento".
+- **Facts of a home:** one "Equipamiento" row with a line per thing. A "no" reads "Sin lavadora", or "Sin amoblar".
 - **Form of a listing:** after the other facts, a `line`, the title "Equipamiento" and a select per thing, two per row.
 - **Comparison:** one "Equipamiento" row with a line per thing. A must-have keeps its own row on top and isn't repeated
   in the group. A thing not stated reads "Lavadora: no indicado". If a home states none, its cell has one "no indicado".
+  A thing that was asked for and is missing reads "Sin lavadora" in `danger` bold, without "No cumple" below.
+- **Not drawn yet:** the facts read from a pasted listing, 4 or 5 homes on a phone, and the fridge or washing machine of a
+  room.
 
 ### Rooms, picked, not built (#90)
 
@@ -405,13 +410,15 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
 - **Title of a home:** the kind and the district, in place of the district alone: "Habitación privada en San Isidro".
   The size stays the same and it may take two lines.
 - **Kind not stated:** the title says "Tipo por confirmar en Miraflores". When a whole home is wanted, the `wait` notice
-  says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado".
+  says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado". In a search for either,
+  the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0031). Homes from
+  `encaja_homes_v1` are whole homes, because that view leaves rooms out: they say "Depa entero".
 - **Facts of a room:** "Servicios incluidos", "Baño" ("Privado" or "Compartido"), "Amoblado", "Mascotas", "Estadía
   mínima" and "Personas en el depa", one fact row each in "Ver más datos". What isn't stated joins the shared
   "no indicado" row. There is no row for bedrooms.
 - **Advertiser's condition:** a sentence before the source link, with the condition in bold: "El aviso pide: **solo
   mujeres**."
-- **Few or none, in the chat:** a bubble says it: "No encontramos habitaciones en San Isidro." or "Solo encontramos 1
+- **Few or none, in the chat,** when the search accepts rooms: a bubble says it: "No encontramos habitaciones en San Isidro." or "Solo encontramos 1
   habitación en San Isidro." After it, and after the homes if there are any, one card titled "También puedes ver" with
   none or "Para ver más" with a few. Each row is a text link and a `muted` 14 line: "Habitaciones en Lince", "4 avisos
   hasta S/ 1,200"; "Depas enteros en San Isidro", "Desde S/ 1,900: pasan tu máximo".
@@ -420,6 +427,10 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
   la habitación, no la del depa." goes below and "Dormitorios" is hidden.
 - **Comparison:** the column name is the kind, with the district below in `muted` 14. A room's "Dormitorios" reads "no
   aplica", in the look of "no indicado".
+- **Not drawn yet:** the title of a shared home that doesn't say which kind of room it is (`shared_unclear`), some or no
+  bills included, a room open to anyone ("indistinto"), the most people allowed beside those living there, correcting the
+  facts only a room has, the chat's words for a search for either with few or no results, and 4 or 5 homes on a phone.
+  How many results are "a few" isn't decided either.
 
 ### Sticky action bar
 
