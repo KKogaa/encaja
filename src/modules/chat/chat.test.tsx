@@ -170,6 +170,30 @@ const failedRun = (): ChatEvent[] => [
   },
 ];
 
+const questionRun = (): ChatEvent[] => [
+  {
+    type: EventType.RUN_STARTED,
+    threadId: "t1",
+    runId: "r1",
+    protocolVersion: "1.0",
+  },
+  {
+    type: EventType.RUN_FINISHED,
+    threadId: "t1",
+    runId: "r1",
+    outcome: {
+      type: "interrupt",
+      interrupts: [
+        {
+          id: "int-1",
+          reason: "input_required",
+          message: "¿Cuánto puedes pagar al mes, como máximo?",
+        },
+      ],
+    },
+  },
+];
+
 describe("Chat on / (signed out)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -1322,26 +1346,84 @@ describe("Chat on / (signed out)", () => {
     expect(document.activeElement).toBe(price);
   });
 
-  it.each([
-    { from: "an empty chat", saved: undefined, link: "Cuánto cuesta" },
-    { from: "saved needs", saved: needs, link: "Cuánto cuesta" },
-    { from: "saved needs", saved: needs, link: "Cambiar lo que necesito" },
-  ])(
-    "keeps an unsent message when leaving $from by $link",
-    async ({ saved, link }) => {
+  describe("text not sent yet", () => {
+    const write = (value: string) =>
+      fireEvent.change(field(), { target: { value } });
+
+    function comeBack({ unmount }: ReturnType<typeof renderChat>) {
+      unmount();
+      return renderChat();
+    }
+
+    it.each([
+      { from: "an empty chat", saved: undefined },
+      { from: "saved needs", saved: needs },
+    ])("is there on return to $from, until emptied", ({ saved }) => {
       if (saved)
         window.localStorage.setItem("encaja:needs:v1", JSON.stringify(saved));
       vi.stubGlobal("fetch", vi.fn());
 
-      const { unmount } = renderChat();
-      fireEvent.change(field(), { target: { value: "con balcón" } });
-      fireEvent.click(screen.getByRole("link", { name: link }));
-      unmount();
-
-      renderChat();
+      const first = renderChat();
+      write("con balcón");
+      const second = comeBack(first);
       expect(field().value).toBe("con balcón");
-    },
-  );
+
+      write("");
+      comeBack(second);
+      expect(field().value).toBe("");
+    });
+
+    it("replaces a failed message, on return and in the form", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(failedRun())),
+      );
+
+      const chat = renderChat();
+      sendFirst();
+      await screen.findByRole("alert");
+      write("2 cuartos en Lince");
+      fireEvent.click(
+        screen.getByRole("link", { name: "Llenar el formulario" }),
+      );
+      expect(kept("encaja:described:v1")).toEqual({
+        text: "2 cuartos en Lince",
+      });
+
+      comeBack(chat);
+      expect(field().value).toBe("2 cuartos en Lince");
+    });
+
+    it("doesn't replace the message when it answers a question", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(questionRun())),
+      );
+
+      const chat = renderChat();
+      sendFirst();
+      await screen.findByText("¿Cuánto puedes pagar al mes, como máximo?");
+      write("2500 soles");
+
+      comeBack(chat);
+      expect(field().value).toBe(text);
+    });
+
+    it("is gone after starting over", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(failedRun())),
+      );
+
+      const chat = renderChat();
+      sendFirst();
+      await screen.findByRole("alert");
+      fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+
+      comeBack(chat);
+      expect(field().value).toBe("");
+    });
+  });
 
   it("returns a failed message to the field, and sending it again is a retry", async () => {
     const fetchMock = vi

@@ -145,6 +145,15 @@ function sentText({ message, resume }: RunInput): string {
   return resume?.answer ?? message;
 }
 
+function isAnswering(phase: RunPhase, last: SentRun | undefined): boolean {
+  if (phase.status === "question") return true;
+  return isStopped(phase) && last?.resume !== undefined;
+}
+
+function holdsSentText(phase: RunPhase, last: SentRun | undefined): boolean {
+  return isStopped(phase) && !last?.reopens && !last?.resume;
+}
+
 function createId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
     return crypto.randomUUID();
@@ -323,12 +332,14 @@ async function creditsAfter(
 export function useChat({
   initialDraft = "",
   savedNeeds: initialSavedNeeds,
+  hasNeedsToSave,
   account,
   districts,
   onAccountChange,
 }: {
   initialDraft?: string;
   savedNeeds?: Needs;
+  hasNeedsToSave: boolean;
   account?: { mark: string; credits: ChatCredits; paid: boolean };
   districts: District[];
   onAccountChange: () => void;
@@ -915,26 +926,45 @@ export function useChat({
     setLastSelection(undefined);
     lastSelectionRef.current = undefined;
     setDraft("");
-  }, []);
+    forgetKeptMessage(mark);
+    forgetDescribed(mark);
+  }, [mark]);
+
+  const write = useCallback(
+    (text: string) => {
+      setDraft(text);
+      const active = currentRef.current;
+      if (active && isAnswering(active.phase, lastRunRef.current)) return;
+      const replacesDescribed = !active || isStopped(active.phase);
+      if (savedNeeds || hasNeedsToSave) {
+        if (replacesDescribed) forgetDescribed(mark);
+        keepMessage(text, mark);
+        return;
+      }
+      if (replacesDescribed) storeDescribed({ text: text.trim() }, mark);
+    },
+    [hasNeedsToSave, mark, savedNeeds],
+  );
 
   const keepForForm = useCallback(() => {
     const active = currentRef.current;
     if (active && active.intent !== "describe") return;
-    const described = (active?.text ?? draft).trim();
+    const written = draft.trim();
+    const described =
+      active && !holdsSentText(active.phase, lastRunRef.current)
+        ? active.text
+        : written;
     if (!described) return;
     storeDescribed(
       {
         text: described,
-        ...(active?.understood && {
-          reading: { status: "read", ...active.understood },
-        }),
+        ...(active?.understood &&
+          described === active.text && {
+            reading: { status: "read", ...active.understood },
+          }),
       },
       mark,
     );
-  }, [draft, mark]);
-
-  const keepDraft = useCallback(() => {
-    if (draft.trim()) keepMessage(draft, mark);
   }, [draft, mark]);
 
   return {
@@ -943,7 +973,7 @@ export function useChat({
     hasSavedNeeds: savedNeeds !== undefined,
     startingOver,
     draft,
-    setDraft,
+    write,
     history,
     current,
     lastSelection,
@@ -953,6 +983,5 @@ export function useChat({
     undo,
     startOver,
     keepForForm,
-    keepDraft,
   };
 }

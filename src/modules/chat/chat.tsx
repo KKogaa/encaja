@@ -59,6 +59,7 @@ export function Chat({
   const chat = useChat({
     initialDraft,
     savedNeeds,
+    hasNeedsToSave: needsToSave !== undefined,
     account,
     districts,
     onAccountChange: router.refresh,
@@ -117,11 +118,7 @@ export function Chat({
         )}
         <div className="flex flex-wrap items-center gap-x-5">
           {!current && openingNeeds && (
-            <TextLink
-              href="/necesidades"
-              layout="standalone"
-              onClick={chat.keepDraft}
-            >
+            <TextLink href="/necesidades" layout="standalone">
               Cambiar lo que necesito
             </TextLink>
           )}
@@ -140,22 +137,14 @@ export function Chat({
               Llenar el formulario
             </TextLink>
           )}
-          <TextLink
-            href="/creditos"
-            layout="standalone"
-            onClick={
-              current || openingNeeds || chat.hasSavedNeeds
-                ? chat.keepDraft
-                : chat.keepForForm
-            }
-          >
+          <TextLink href="/creditos" layout="standalone">
             Cuánto cuesta
           </TextLink>
         </div>
       </section>
       <Composer
         value={chat.draft}
-        onChange={chat.setDraft}
+        onChange={chat.write}
         onSubmit={chat.submit}
         maxTextLength={maxTextLength}
         placeholder={placeholderFor(phase, chat.savedNeeds, chat.lastSelection)}
