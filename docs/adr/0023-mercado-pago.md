@@ -35,6 +35,11 @@ Option 1, as one adapter in `src/server/payments` with `fetch` and Zod.
   the buyer is another purchase.
 - **Test orders add nothing in production.** They are told apart by an id that starts with `ORDTST`. That
   comes from Mercado Pago's examples, not from a stated rule, so the owner checks it before selling.
+- **A refund returns the whole order, with one idempotency key per attempt.** Approving a refund in process
+  repeats the key, so the money is returned once. After a refusal the next approval is a new attempt, with a
+  new key. A refusal counts only once the order was read and isn't refunded. Timeouts, server errors and
+  problems with the token or the request limit leave the refund in process.
+- **A refund notice that nobody approved isn't stored,** so it can be sent again after the approval.
 - **The signature's age isn't checked.** A replayed notice only reads the current state again, which is
   applied once.
 - **No cash and no instalments.** Cash stays pending for days, and with a single payment the total paid is
@@ -45,6 +50,5 @@ Option 1, as one adapter in `src/server/payments` with `fetch` and Zod.
 ## Consequences
 
 - Built from the documentation. Nobody has tried it against the sandbox yet: `docs/deploy.md` has the steps.
-- Refunds (#106), chargebacks and partial refunds (#107) aren't handled. Those notices are accepted, logged
-  and change nothing.
-- Until #106, `pnpm refunds` refuses a Mercado Pago purchase and releases its credits.
+- Chargebacks and partial refunds (#107) aren't handled. Those notices are accepted, logged and change
+  nothing.

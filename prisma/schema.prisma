@@ -149,6 +149,7 @@ model Refund {
   purchaseId String       @id
   purchase   Purchase     @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
   status     RefundStatus @default(pending)
+  attempt    Int          @default(1)
   updatedAt  DateTime     @updatedAt
 
   @@map("refunds")

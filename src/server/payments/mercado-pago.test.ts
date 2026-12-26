@@ -281,12 +281,22 @@ describe("confirming a notice", () => {
     },
   );
 
+  it("reports an order that was refunded in full", async () => {
+    const refunded = { status: "refunded", status_detail: "refunded" };
+    answer.mockResolvedValueOnce(order(refunded));
+
+    expect(await provider.confirmNotice(notice())).toEqual({
+      noticeId: `${orderId}:refunded:refunded`,
+      purchaseId: "purchase-1",
+      status: "refunded",
+    });
+  });
+
   it.each([
     ["created", "created", 0],
     ["processing", "in_review", 0],
     ["action_required", "waiting_payment", 0],
     ["processed", "partially_refunded", 1],
-    ["refunded", "refunded", 1],
     ["charged_back", "in_process", 1],
     ["something_new", "unknown", 1],
   ])("changes nothing for %s / %s", async (status, detail, warnings) => {
@@ -336,8 +346,132 @@ describe("confirming a notice", () => {
   });
 });
 
-it("refuses refunds until they are built", async () => {
-  await expect(
-    provider.refund({ purchaseId: "purchase-1", providerReference: orderId }),
-  ).rejects.toThrow(RefundRefusedError);
+describe("refunding an order", () => {
+  const refund = (attempt = 1) =>
+    provider.refund({
+      purchaseId: "purchase-1",
+      providerReference: orderId,
+      attempt,
+    });
+
+  const refused = (status: number, code: string) =>
+    Response.json({ errors: [{ code, message: "Invented" }] }, { status });
+
+  const order = (status: string, detail: string) =>
+    Response.json({
+      id: orderId,
+      external_reference: "purchase-1",
+      status,
+      status_detail: detail,
+    });
+
+  const keyOf = (call: number) =>
+    new Headers(answer.mock.calls[call]![1]?.headers).get("x-idempotency-key");
+
+  const failureOf = (asked: Promise<void>) =>
+    asked.then(
+      () => expect.unreachable(),
+      (error: unknown) => error,
+    );
+
+  it("asks for the whole payment", async () => {
+    answer.mockResolvedValueOnce(order("refunded", "refunded"));
+
+    await refund();
+
+    expect(answer).toHaveBeenCalledTimes(1);
+    const [url, init] = answer.mock.calls[0]!;
+    expect(url).toBe(`https://api.mercadopago.com/v1/orders/${orderId}/refund`);
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBeUndefined();
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      "Bearer invented-token",
+    );
+  });
+
+  it("repeats an attempt's key and changes it for the next attempt", async () => {
+    answer.mockImplementation(async () => order("refunded", "refunded"));
+
+    await refund(1);
+    await refund(1);
+    await refund(2);
+
+    expect(keyOf(1)).toBe(keyOf(0));
+    expect(keyOf(2)).not.toBe(keyOf(0));
+  });
+
+  it.each([
+    [400, "order_refund_already_in_process"],
+    [409, "order_refund_already_in_process"],
+    [409, "order_already_refunded"],
+  ])("accepts HTTP %i %s", async (status, code) => {
+    answer.mockResolvedValueOnce(refused(status, code));
+
+    await expect(refund()).resolves.toBeUndefined();
+  });
+
+  it.each(["cannot_refund_order", "idempotency_key_already_used"])(
+    "accepts %s when the order is already refunded",
+    async (code) => {
+      answer
+        .mockResolvedValueOnce(refused(409, code))
+        .mockResolvedValueOnce(order("refunded", "refunded"));
+
+      await expect(refund()).resolves.toBeUndefined();
+      expect(answer.mock.calls[1]![0]).toBe(
+        `https://api.mercadopago.com/v1/orders/${orderId}`,
+      );
+    },
+  );
+
+  it.each([
+    [409, "cannot_refund_order", "accredited"],
+    [409, "cannot_refund_order", "partially_refunded"],
+    [400, "an unlisted code", "accredited"],
+  ])(
+    "is refused by HTTP %i %s while the order is %s",
+    async (status, code, detail) => {
+      answer
+        .mockResolvedValueOnce(refused(status, code))
+        .mockResolvedValueOnce(order("processed", detail));
+
+      await expect(refund()).rejects.toThrow(RefundRefusedError);
+    },
+  );
+
+  it.each<[string, () => Promise<Response>]>([
+    [
+      "a timeout",
+      async () => {
+        throw new DOMException("Too slow", "TimeoutError");
+      },
+    ],
+    ["HTTP 500", async () => refused(500, "internal_server_error")],
+    ["HTTP 429", async () => refused(429, "too_many_requests")],
+    ["HTTP 401", async () => refused(401, "invalid_credentials")],
+    ["HTTP 403", async () => refused(403, "forbidden")],
+  ])("isn't refused by %s", async (_case, reply) => {
+    answer.mockImplementation(reply);
+
+    const failure = await failureOf(refund());
+
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(RefundRefusedError);
+  });
+
+  it("isn't refused when the order can't be read", async () => {
+    answer
+      .mockResolvedValueOnce(refused(409, "cannot_refund_order"))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+
+    expect(await failureOf(refund())).not.toBeInstanceOf(RefundRefusedError);
+  });
+
+  it("isn't refused when an earlier request has no result yet", async () => {
+    answer
+      .mockResolvedValueOnce(refused(409, "idempotency_key_already_used"))
+      .mockResolvedValueOnce(order("processed", "accredited"));
+
+    expect(await failureOf(refund())).not.toBeInstanceOf(RefundRefusedError);
+  });
 });

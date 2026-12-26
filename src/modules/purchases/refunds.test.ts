@@ -8,7 +8,7 @@ import {
 } from "@/server/payments/provider";
 import { fakeDb } from "../../../tests/fake-db";
 import { applyNotice } from "./data";
-import { approveRefund } from "./refunds";
+import { approveRefund, listOpenRefunds } from "./refunds";
 
 const fake = fakeDb();
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
@@ -16,8 +16,12 @@ vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 
 const provider = fakeProvider("only-for-these-tests");
 
-function notify(purchaseId: string, status: RefundResult) {
-  return applyNotice({ noticeId: crypto.randomUUID(), purchaseId, status });
+function notify(
+  purchaseId: string,
+  status: RefundResult,
+  noticeId: string = crypto.randomUUID(),
+) {
+  return applyNotice({ noticeId, purchaseId, status });
 }
 
 async function buy(): Promise<string> {
@@ -103,6 +107,40 @@ describe("refunds", () => {
 
     expect(await approveRefund(id, refused)).toBe("failed");
     expect(await getBalance("renter")).toBe(13);
+    expect(await listOpenRefunds()).toMatchObject([
+      { purchaseId: id, status: "failed" },
+    ]);
+  });
+
+  it("repeat an attempt until it is refused, then start another", async () => {
+    const id = await buy();
+    const refund = vi
+      .fn<typeof provider.refund>()
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockRejectedValueOnce(new RefundRefusedError("no balance"));
+    const watched = { ...provider, refund };
+
+    expect(await approveRefund(id, watched)).toBe("unconfirmed");
+    expect(await approveRefund(id, watched)).toBe("failed");
+    expect(await approveRefund(id, watched)).toBe("requested");
+
+    const attempts = refund.mock.calls.map(([{ attempt }]) => attempt);
+    expect(attempts).toEqual([1, 1, 2]);
+    expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("keep holding the credits when an older attempt is refused late", async () => {
+    const id = await buy();
+    const refuse = failing(new RefundRefusedError("no balance"));
+    const refund = async () => {
+      await approveRefund(id, refuse);
+      await approveRefund(id, provider);
+      throw new RefundRefusedError("no balance");
+    };
+
+    await approveRefund(id, { ...provider, refund });
+
+    expect(await getBalance("renter")).toBe(3);
   });
 
   it("call the provider while no transaction is open", async () => {
@@ -143,5 +181,17 @@ describe("refunds", () => {
     await notify(id, "refunded");
 
     expect(await getBalance("renter")).toBe(13);
+  });
+
+  it("complete when the same notice comes again after the approval", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const id = await buy();
+    await notify(id, "refunded", "one");
+    await approveRefund(id, provider);
+
+    await notify(id, "refunded", "one");
+
+    expect(await approveRefund(id, provider)).toBe("already_refunded");
+    expect(await getBalance("renter")).toBe(3);
   });
 });
