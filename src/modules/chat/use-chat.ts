@@ -1,7 +1,13 @@
 "use client";
 
 import { EventType } from "@ag-ui/core";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { District } from "@/modules/districts/schema";
 import {
   numberedListings,
@@ -393,7 +399,7 @@ export function useChat({
   const districtsRef = useRef(districts);
   const onAccountChangeRef = useRef(onAccountChange);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     currentRef.current = current;
   }, [current]);
 
