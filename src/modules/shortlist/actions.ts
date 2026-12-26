@@ -41,8 +41,17 @@ export async function selectSharedAction(
     listDistricts(),
     latestExchangeRate(),
   ]);
+  const chosen = new Set(needs.data.districts.slugs);
+  const covered = districts.filter(({ slug }) => chosen.has(slug));
   return selectSharedHomes({
-    needs: needs.data,
+    // Each home is checked against this list, so its length can't be the caller's.
+    needs: {
+      ...needs.data,
+      districts: {
+        ...needs.data.districts,
+        slugs: covered.map(({ slug }) => slug),
+      },
+    },
     listings: shared.map(sharedHome),
     districts,
     rate,
