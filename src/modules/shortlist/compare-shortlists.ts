@@ -1,11 +1,19 @@
 import type { District } from "@/modules/districts/schema";
+import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
 import { priorityLabels, type Feature } from "@/modules/needs/labels";
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
-import { needKeySchema, type Match, type NeedKey } from "./schema";
+import { rankListings } from "./rank-listings";
+import { maxMatches, needKeySchema, type Match, type NeedKey } from "./schema";
 
 export type ChangedNeed = { label: string; before: string; after: string };
+export type ShortlistComparison = {
+  changed: ChangedNeed[];
+  previous: Match[] | undefined;
+  dropped: string[];
+  sameOrder: boolean;
+};
 
 const notAsked = "sin pedir";
 
@@ -75,4 +83,49 @@ export function movement(
   );
   if (was === -1) return "Nuevo en la lista";
   return was === position ? undefined : `Antes: ${was + 1}.º`;
+}
+
+function whyDropped(
+  match: Match,
+  setup: Omit<Parameters<typeof rankListings>[0], "listings">,
+): string {
+  const { result } = rankListings({ ...setup, listings: [match.listing] });
+  return result.status === "nothing_fits"
+    ? `${homeName(match)}: no cumple ${needLabels[result.need]}`
+    : `${homeName(match)}: quedó fuera de las primeras ${maxMatches}`;
+}
+
+export function compareShortlists({
+  before,
+  after,
+  previousMatches,
+  matches,
+  districts,
+  rate,
+  hasShortlist,
+}: {
+  before: Needs;
+  after: Needs;
+  previousMatches: Match[];
+  matches: Match[];
+  districts: District[];
+  rate: ExchangeRate | null;
+  hasShortlist: boolean;
+}): ShortlistComparison {
+  const changed = changedNeeds(before, after, districts);
+  const previous =
+    hasShortlist && changed.length > 0 ? previousMatches : undefined;
+  const dropped = (previous ?? [])
+    .filter(
+      (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
+    )
+    .map((home) => whyDropped(home, { needs: after, districts, rate }));
+  const sameOrder =
+    previous !== undefined &&
+    previous.length > 0 &&
+    previous.length === matches.length &&
+    previous.every(
+      ({ listing }, position) => matches[position]?.listing.id === listing.id,
+    );
+  return { changed, previous, dropped, sameOrder };
 }
