@@ -2,8 +2,10 @@ import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { alertsConfig } from "@/modules/alerts/config";
+import { assistantConfig } from "@/modules/assistant/config";
 import { creditsConfig } from "@/modules/credits/config";
-import { refinementCount } from "@/modules/credits/labels";
+import { creditPays } from "@/modules/credits/labels";
 import { seller } from "@/modules/purchases/config";
 import { Draft, SellerDetails } from "@/modules/purchases/seller-details";
 
@@ -13,7 +15,11 @@ export default async function TermsPage() {
   await connection();
   const identity = seller();
   if (!identity) notFound();
-  const adjustments = refinementCount(creditsConfig().refinements.shortlist);
+  const pays = creditPays({
+    refinements: creditsConfig().refinements.shortlist,
+    alerts: alertsConfig().enabled,
+    assistant: assistantConfig().enabled,
+  });
 
   return (
     <Page>
@@ -25,10 +31,7 @@ export default async function TermsPage() {
       </section>
       <section className="space-y-2">
         <h2>Qué compras</h2>
-        <p>
-          Créditos para usar en encaja. Un crédito paga una búsqueda, con{" "}
-          {adjustments}, o una comparación. Si nada encaja, no pagas.
-        </p>
+        <p>Créditos para usar en encaja. {pays}</p>
       </section>
       <section className="space-y-2">
         <h2>Cuándo los recibes</h2>

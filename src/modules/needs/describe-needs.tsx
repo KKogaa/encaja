@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_isUnrecognizedActionError } from "next/navigation";
-import { TextButton } from "@/components/link";
+import { TextButton, TextLink } from "@/components/link";
 import { WaitNotice, waitClass } from "@/components/notice";
 
 import { Button } from "@/components/button";
@@ -138,9 +138,14 @@ export function DescribeNeeds({
               {reading ? "Leyendo…" : failed ? "Reintentar" : "Continuar"}
             </Button>
             {!failed && (
-              <TextButton type="button" layout="centered" onClick={skip}>
-                Llenar el formulario
-              </TextButton>
+              <div className="flex flex-wrap justify-center gap-x-6 md:justify-start">
+                <TextButton type="button" layout="standalone" onClick={skip}>
+                  Llenar el formulario
+                </TextButton>
+                <TextLink href="/creditos" layout="standalone">
+                  Cuánto cuesta
+                </TextLink>
+              </div>
             )}
           </>
         )}

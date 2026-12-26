@@ -48,6 +48,9 @@ describe("HomePage", () => {
         .getByRole("link", { name: "Llenar el formulario" })
         .getAttribute("href"),
     ).toBe("/necesidades");
+    expect(
+      screen.getByRole("link", { name: "Cuánto cuesta" }).getAttribute("href"),
+    ).toBe("/creditos");
   });
 
   it("keeps today's box for a signed-in renter without saved needs", async () => {
@@ -57,6 +60,9 @@ describe("HomePage", () => {
     render(await HomePage());
 
     expect(screen.getByRole("button", { name: "Continuar" })).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Cuánto cuesta" }).getAttribute("href"),
+    ).toBe("/creditos");
   });
 
   it("sends an account with unreadable needs to the form", async () => {

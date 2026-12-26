@@ -1,11 +1,14 @@
+import { Hint } from "@/components/field";
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
+import { alertsConfig } from "@/modules/alerts/config";
+import { assistantConfig } from "@/modules/assistant/config";
 import { getBalance } from "@/modules/credits/data";
 import { creditsConfig } from "@/modules/credits/config";
-import { balanceText, refinementCount } from "@/modules/credits/labels";
+import { balanceText, creditCount, creditPays } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import { buyPackAction } from "@/modules/purchases/actions";
-import { BuyPack } from "@/modules/purchases/buy-pack";
+import { BuyPack, PackList } from "@/modules/purchases/buy-pack";
 import { BeforePaying } from "@/modules/purchases/before-paying";
 import { packsOnSale, paymentSite, seller } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
@@ -19,14 +22,24 @@ import {
 import { optionalUser } from "@/server/auth";
 import { isClerkConfigured } from "@/server/auth/config";
 import { VerifyEmail } from "@/server/auth/email-settings-button";
-import { SignedOut } from "@/server/auth/signed-out";
+import { SignIn } from "@/server/auth/sign-in-button";
 
 export const metadata: Metadata = { title: "Comprar créditos · encaja" };
 
-function lead(balance: number) {
-  const { shortlist } = creditsConfig().refinements;
-  const pays = `Un crédito paga una lista de opciones con ${refinementCount(shortlist)}, una comparación o un envío de alertas. Si nada encaja, no pagas.`;
-  return balance < resultPrice ? pays : `${balanceText(balance)} ${pays}`;
+function whatACreditPays() {
+  return creditPays({
+    refinements: creditsConfig().refinements.shortlist,
+    alerts: alertsConfig().enabled,
+    assistant: assistantConfig().enabled,
+  });
+}
+
+function signedOutFreeText() {
+  const { starting } = creditsConfig();
+  const base = "Sin cuenta, la lista y la comparación son gratis.";
+  return starting > 0
+    ? `${base} Una cuenta nueva con correo verificado recibe ${creditCount(starting)}.`
+    : base;
 }
 
 async function Checkout({
@@ -44,10 +57,11 @@ async function Checkout({
     getBalance(ownerId),
     listOwnPurchases(ownerId),
   ]);
+  const pays = whatACreditPays();
   return (
     <>
       <UnfinishedPurchase latest={purchases[0]} />
-      <p>{lead(balance)}</p>
+      <p>{balance < resultPrice ? pays : `${balanceText(balance)} ${pays}`}</p>
       <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
         <BuyPack
           packs={packs}
@@ -69,21 +83,49 @@ export default async function CreditsPage({
   const user = await optionalUser();
   const packs = packsOnSale();
   const identity = seller();
+  const onSale = Boolean(packs && identity);
+
+  if (!user) {
+    return (
+      <Page>
+        <PageTitle>Cuánto cuesta</PageTitle>
+        <p>{whatACreditPays()}</p>
+        <p>{signedOutFreeText()}</p>
+        {onSale && packs && identity ? (
+          <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
+            <div className="space-y-4">
+              <PackList packs={packs} />
+              {isClerkConfigured() ? (
+                <SignIn label="Ingresar para comprar" stretch />
+              ) : (
+                <p>Las cuentas aún no están disponibles.</p>
+              )}
+              <Hint>Precio total, con IGV.</Hint>
+            </div>
+            <BeforePaying seller={identity} returnPath={returnPath} />
+          </div>
+        ) : (
+          <p>Aún no se pueden comprar créditos.</p>
+        )}
+      </Page>
+    );
+  }
 
   return (
     <Page>
       <PageTitle>Comprar créditos</PageTitle>
-      {!packs && <p>Aún no se pueden comprar créditos.</p>}
-      {packs && !user && (
-        <SignedOut invitation="Ingresa para comprar créditos." />
-      )}
-      {packs && identity && user && (
+      {onSale && packs && identity ? (
         <Checkout
           ownerId={user.id}
           packs={packs}
           identity={identity}
           returnPath={returnPath}
         />
+      ) : (
+        <>
+          <p>{whatACreditPays()}</p>
+          <p>Aún no se pueden comprar créditos.</p>
+        </>
       )}
     </Page>
   );

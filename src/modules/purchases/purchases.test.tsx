@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BuyPack } from "./buy-pack";
+import { BuyPack, PackList } from "./buy-pack";
 import {
   OwnPurchases,
   UnfinishedPurchase,
@@ -61,6 +61,29 @@ function details(
     />
   );
 }
+
+describe("PackList", () => {
+  it("lists multiple packs with price per credit and no radios", () => {
+    render(<PackList packs={packs} />);
+
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.getByText("10 créditos")).toBeTruthy();
+    expect(screen.getByText("S/ 1.25 por crédito")).toBeTruthy();
+    expect(screen.getByText("S/ 12.50")).toBeTruthy();
+    expect(screen.getByText("100 créditos")).toBeTruthy();
+    expect(screen.getByText("S/ 0.90 por crédito")).toBeTruthy();
+    expect(screen.getByText("S/ 90.00")).toBeTruthy();
+  });
+
+  it("shows a single pack without price per credit or radio", () => {
+    render(<PackList packs={[purchase]} />);
+
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.getByText("10 créditos")).toBeTruthy();
+    expect(screen.getByText("S/ 12.50")).toBeTruthy();
+    expect(screen.queryByText(/por crédito/)).toBeNull();
+  });
+});
 
 describe("BuyPack", () => {
   it("shows the full price before paying, and sends what it showed", async () => {

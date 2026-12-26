@@ -30,9 +30,14 @@ function SavedNeeds({ optionsHref }: { optionsHref: string }) {
   return (
     <div className="space-y-2">
       <ButtonLink href={optionsHref}>Ver mis opciones</ButtonLink>
-      <TextLink href="/necesidades" layout="centered">
-        Cambiar lo que necesito
-      </TextLink>
+      <div className="flex flex-wrap justify-center gap-x-6 md:justify-start">
+        <TextLink href="/necesidades" layout="standalone">
+          Cambiar lo que necesito
+        </TextLink>
+        <TextLink href="/creditos" layout="standalone">
+          Cuánto cuesta
+        </TextLink>
+      </div>
     </div>
   );
 }
