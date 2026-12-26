@@ -934,6 +934,16 @@ describe("Chat on / (signed out)", () => {
     await waitFor(() =>
       expect(router.push).toHaveBeenCalledWith("/necesidades?editar=1"),
     );
+    expect(
+      screen
+        .getByRole("link", { name: "Llenar el formulario" })
+        .getAttribute("href"),
+    ).toBe("/necesidades?editar=1");
+    expect(
+      screen
+        .getByRole("link", { name: "Corregir en el formulario" })
+        .getAttribute("href"),
+    ).toBe("/necesidades?editar=1");
   });
 
   it("keeps existing homes and shows unchanged notice when a follow-up cannot be judged", async () => {
@@ -983,11 +993,67 @@ describe("Chat on / (signed out)", () => {
 
     const notice = await screen.findByRole("status", { name: "Qué cambió" });
     expect(notice.textContent).toContain("No podemos juzgar la cercanía");
-    expect(notice.textContent).toContain("No cambiamos nada.");
+    expect(notice.textContent).not.toContain("No cambiamos nada.");
+    expect(screen.getAllByText("No cambiamos nada.")).toHaveLength(1);
     expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
   });
 
-  it("asks one question on an unclear follow-up while keeping the previous homes and needs", async () => {
+  it("shows guidance when a follow-up leaves needs unchanged without notes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(sseResponse(selectionEvents()))
+        .mockResolvedValueOnce(
+          sseResponse([
+            {
+              type: EventType.RUN_STARTED,
+              threadId: "t1",
+              runId: "r2",
+              protocolVersion: "1.0",
+            },
+            { type: EventType.STEP_STARTED, stepName: "read" },
+            {
+              type: EventType.STATE_SNAPSHOT,
+              snapshot: {
+                understood: { draft: needs, uncovered: [], ignored: [] },
+                notes: [],
+                result: { status: "unchanged" },
+              },
+            },
+            { type: EventType.STEP_FINISHED, stepName: "read" },
+            {
+              type: EventType.RUN_FINISHED,
+              threadId: "t1",
+              runId: "r2",
+              outcome: { type: "success" },
+            },
+          ]),
+        ),
+    );
+
+    renderChat();
+    sendFirst();
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "hola" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    const notice = await screen.findByRole("status", { name: "Qué cambió" });
+    expect(notice.textContent).toContain(
+      "No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²».",
+    );
+    expect(screen.getAllByText("No cambiamos nada.")).toHaveLength(1);
+    expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
+  });
+
+  it("asks one question on an unclear follow-up, keeps homes and needs, and resumes with intent change", async () => {
+    const cheaperNeeds: Needs = {
+      ...needs,
+      budget: { maxMonthly: 2250, currency: "PEN", priority: "must" },
+    };
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(sseResponse(selectionEvents()))
@@ -1017,6 +1083,48 @@ describe("Chat on / (signed out)", () => {
             },
           },
         ]),
+      )
+      .mockResolvedValueOnce(
+        sseResponse([
+          {
+            type: EventType.RUN_STARTED,
+            threadId: "t1",
+            runId: "r3",
+            protocolVersion: "1.0",
+          },
+          { type: EventType.STEP_STARTED, stepName: "read" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: { draft: cheaperNeeds, uncovered: [], ignored: [] },
+              notes: [],
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "read" },
+          { type: EventType.STEP_STARTED, stepName: "search" },
+          {
+            type: EventType.STATE_SNAPSHOT,
+            snapshot: {
+              understood: { draft: cheaperNeeds, uncovered: [], ignored: [] },
+              notes: [],
+              result: {
+                status: "selection",
+                needs: cheaperNeeds,
+                homes: [sharedHome("A", 1900)],
+                leftOut: nothingLeftOut,
+                extractoUnavailable: false,
+                rate: null,
+              },
+            },
+          },
+          { type: EventType.STEP_FINISHED, stepName: "search" },
+          {
+            type: EventType.RUN_FINISHED,
+            threadId: "t1",
+            runId: "r3",
+            outcome: { type: "success" },
+          },
+        ]),
       );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -1029,13 +1137,30 @@ describe("Chat on / (signed out)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
 
-    expect(
-      await screen.findByLabelText("¿Cuánto menos quieres pagar?"),
-    ).toBeDefined();
+    const answerInput = await screen.findByLabelText(
+      "¿Cuánto menos quieres pagar?",
+    );
     expect(screen.getAllByText(/S\/\s*1,900/).length).toBeGreaterThan(0);
     expect(
       JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
     ).toEqual(needs);
+
+    fireEvent.change(answerInput, { target: { value: "250 soles menos" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+
+    expect(await screen.findByText("Solo este aviso encaja.")).toBeDefined();
+    const resumeBody = JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body));
+    expect(resumeBody.forwardedProps.intent).toBe("change");
+    expect(resumeBody.resume).toEqual([
+      {
+        interruptId: "int-2",
+        status: "resolved",
+        payload: {
+          question: "¿Cuánto menos quieres pagar?",
+          answer: "250 soles menos",
+        },
+      },
+    ]);
   });
 
   it("returns to the saved needs view when undoing the first follow-up after a reload", async () => {

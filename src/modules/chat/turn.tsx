@@ -93,12 +93,14 @@ function UnderstoodSkeleton() {
 function QuestionForm({
   question,
   intent,
+  formHref,
   maxTextLength,
   onAnswer,
   onFillForm,
 }: {
   question: string;
   intent: ChatIntent;
+  formHref: string;
   maxTextLength: number;
   onAnswer: (reply: string) => void;
   onFillForm: () => void;
@@ -135,7 +137,7 @@ function QuestionForm({
         <Button type="submit" disabled={!reply.trim()}>
           {intent === "change" ? "Ajustar" : "Ver mis opciones"}
         </Button>
-        <TextLink href="/necesidades" layout="centered" onClick={onFillForm}>
+        <TextLink href={formHref} layout="centered" onClick={onFillForm}>
           Llenar el formulario
         </TextLink>
       </div>
@@ -211,6 +213,7 @@ function AllNeedsDetails({
 export function Turn({
   turn,
   fallbackSelection,
+  hasSavedNeeds,
   districts,
   explain,
   maxTextLength,
@@ -221,6 +224,7 @@ export function Turn({
 }: {
   turn: ActiveTurn;
   fallbackSelection?: SelectionState;
+  hasSavedNeeds: boolean;
   districts: District[];
   explain: Explain;
   maxTextLength: number;
@@ -234,8 +238,11 @@ export function Turn({
     saved: visitsIn(readStoredVisits() ?? null),
     save: keepInBrowser,
   };
+  const formHref = hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades";
   const editHref =
-    phase.status === "selection" ? "/necesidades?editar=1" : "/necesidades";
+    phase.status === "selection" || hasSavedNeeds
+      ? "/necesidades?editar=1"
+      : "/necesidades";
 
   const keepHomesVisible =
     turn.intent === "change" &&
@@ -270,7 +277,7 @@ export function Turn({
             <WaitNotice role="status" className="space-y-1">
               <p>Está tardando más de lo normal.</p>
               <TextLink
-                href="/necesidades"
+                href={formHref}
                 layout="standalone"
                 className="text-inherit"
                 onClick={onFillForm}
@@ -279,7 +286,7 @@ export function Turn({
               </TextLink>
             </WaitNotice>
           )}
-          {understood ? (
+          {turn.intent === "describe" && understood ? (
             <Understood
               understood={understood}
               districts={districts}
@@ -297,6 +304,7 @@ export function Turn({
         <QuestionForm
           question={phase.question}
           intent={turn.intent}
+          formHref={formHref}
           maxTextLength={maxTextLength}
           onAnswer={onAnswer}
           onFillForm={onFillForm}
@@ -312,11 +320,11 @@ export function Turn({
             <Understood
               understood={understood}
               districts={districts}
-              editHref="/necesidades"
+              editHref={formHref}
               onEdit={onFillForm}
             />
           )}
-          <ButtonLink href="/necesidades" onClick={onFillForm}>
+          <ButtonLink href={formHref} onClick={onFillForm}>
             Llenar el formulario
           </ButtonLink>
         </>
@@ -326,14 +334,14 @@ export function Turn({
         <>
           <AnswerLine text="No cambiamos nada." />
           <WaitNotice role="status" aria-label="Qué cambió">
-            {phase.notes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-            <p>
-              {phase.notes.length > 0
-                ? "No cambiamos nada."
-                : "No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²»."}
-            </p>
+            {phase.notes.length > 0 ? (
+              phase.notes.map((note) => <p key={note}>{note}</p>)
+            ) : (
+              <p>
+                No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70
+                m²».
+              </p>
+            )}
           </WaitNotice>
         </>
       )}
@@ -408,7 +416,7 @@ export function Turn({
           <div className="flex flex-col gap-2 md:items-start">
             {phase.stage === "read" && turn.intent === "describe" ? (
               <>
-                <ButtonLink href="/necesidades" onClick={onFillForm}>
+                <ButtonLink href={formHref} onClick={onFillForm}>
                   Llenar el formulario
                 </ButtonLink>
                 <Button type="button" kind="secondary" onClick={onRetry}>
@@ -421,7 +429,7 @@ export function Turn({
                   Reintentar
                 </Button>
                 <TextLink
-                  href="/necesidades"
+                  href={formHref}
                   layout="centered"
                   onClick={onFillForm}
                 >
@@ -443,11 +451,7 @@ export function Turn({
             <Button type="button" onClick={onRetry}>
               Reintentar
             </Button>
-            <TextLink
-              href="/necesidades"
-              layout="centered"
-              onClick={onFillForm}
-            >
+            <TextLink href={formHref} layout="centered" onClick={onFillForm}>
               Llenar el formulario
             </TextLink>
           </div>

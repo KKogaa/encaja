@@ -73,6 +73,7 @@ export function Chat({
           <Turn
             turn={chat.current}
             fallbackSelection={chat.lastSelection}
+            hasSavedNeeds={chat.hasSavedNeeds}
             districts={districts}
             explain={explain}
             maxTextLength={maxTextLength}
