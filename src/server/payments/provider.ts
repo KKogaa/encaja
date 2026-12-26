@@ -1,9 +1,16 @@
 export const paymentStatuses = ["paid", "failed"] as const;
 export const refundStatuses = ["refunded", "refund_failed"] as const;
-export const noticeStatuses = [...paymentStatuses, ...refundStatuses] as const;
+export const noticeStatuses = [
+  ...paymentStatuses,
+  ...refundStatuses,
+  "partially_refunded",
+  "charged_back",
+  "reimbursed",
+] as const;
 
 export type PaymentStatus = (typeof paymentStatuses)[number];
 export type RefundResult = (typeof refundStatuses)[number];
+export type NoticeStatus = (typeof noticeStatuses)[number];
 
 export type PaymentMethod = "yape" | "card";
 
@@ -21,7 +28,7 @@ type NoticeBase = { noticeId: string; purchaseId: string };
 
 export type Notice =
   | (NoticeBase & { status: "paid"; payment: Payment })
-  | (NoticeBase & { status: "failed" | RefundResult });
+  | (NoticeBase & { status: Exclude<NoticeStatus, "paid"> });
 
 export interface PaymentProvider {
   readonly needsPayerEmail: boolean;

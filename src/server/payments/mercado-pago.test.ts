@@ -176,6 +176,7 @@ describe("confirming a notice", () => {
     requestId?: string | null;
     signature?: string;
     signedId?: string;
+    bodyId?: string;
   };
 
   function notice({
@@ -184,6 +185,7 @@ describe("confirming a notice", () => {
     requestId = "request-1",
     signedId = id ?? "",
     signature,
+    bodyId,
   }: Parts = {}) {
     const text = `id:${signedId.toLowerCase()};request-id:${requestId};ts:1742505638683;`;
     const v1 = sign(settings.webhookSecret, text).toString("hex");
@@ -194,7 +196,7 @@ describe("confirming a notice", () => {
       "x-signature": signature ?? `ts=1742505638683,v1=${v1}`,
     });
     if (requestId) headers.set("x-request-id", requestId);
-    const body = JSON.stringify({ data: { status: "processed" } });
+    const body = JSON.stringify({ data: { id: bodyId, status: "processed" } });
     return new Request(url, { method: "POST", headers, body });
   }
 
@@ -308,6 +310,58 @@ describe("confirming a notice", () => {
     },
   );
 
+  it.each([
+    ["processed", "partially_refunded", "partially_refunded"],
+    ["charged_back", "in_process", "charged_back"],
+    ["charged_back", "settled", "charged_back"],
+    ["charged_back", "reimbursed", "reimbursed"],
+  ])("reports %s / %s as %s", async (status, detail, reported) => {
+    answer.mockResolvedValueOnce(order({ status, status_detail: detail }));
+
+    expect(await provider.confirmNotice(notice())).toEqual({
+      noticeId: `${orderId}:${status}:${detail}`,
+      purchaseId: "purchase-1",
+      status: reported,
+    });
+  });
+
+  it.each<[string, Parts]>([
+    ["its signed id", { id: orderId }],
+    ["its body", { id: "123456", bodyId: orderId }],
+  ])(
+    "reads the order that a chargeback notice names in %s",
+    async (_, parts) => {
+      const chargedBack = {
+        status: "charged_back",
+        status_detail: "in_process",
+      };
+      answer.mockResolvedValueOnce(order(chargedBack));
+      const type = "topic_chargebacks_wh";
+
+      const confirmed = await provider.confirmNotice(
+        notice({ type, ...parts }),
+      );
+
+      expect(confirmed).toMatchObject({ status: "charged_back" });
+      expect(answer.mock.calls[0]![0]).toBe(
+        `https://api.mercadopago.com/v1/orders/${orderId}`,
+      );
+    },
+  );
+
+  it.each<[string, Parts]>([
+    ["a wrong signature", { bodyId: orderId, signature: "ts=1,v1=ab" }],
+    ["no order", { bodyId: "../payments/1" }],
+  ])("refuses a chargeback notice with %s", async (_case, parts) => {
+    const type = "topic_chargebacks_wh";
+    const refused = notice({ type, id: "123456", ...parts });
+
+    await expect(provider.confirmNotice(refused)).rejects.toThrow(
+      InvalidNoticeError,
+    );
+    expect(answer).not.toHaveBeenCalled();
+  });
+
   it("reports an order that was refunded in full", async () => {
     const refunded = { status: "refunded", status_detail: "refunded" };
     answer.mockResolvedValueOnce(order(refunded));
@@ -323,8 +377,8 @@ describe("confirming a notice", () => {
     ["created", "created", 0],
     ["processing", "in_review", 0],
     ["action_required", "waiting_payment", 0],
-    ["processed", "partially_refunded", 1],
-    ["charged_back", "in_process", 1],
+    ["processed", "something_new", 1],
+    ["charged_back", "something_new", 1],
     ["something_new", "unknown", 1],
   ])("changes nothing for %s / %s", async (status, detail, warnings) => {
     const warn = vi.spyOn(console, "warn").mockReset();

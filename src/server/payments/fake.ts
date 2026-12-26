@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import {
   InvalidNoticeError,
-  refundStatuses,
+  noticeStatuses,
   type Notice,
   type PaymentProvider,
 } from "./provider";
@@ -26,7 +26,7 @@ const noticeSchema = z.discriminatedUnion("status", [
       method: z.enum(["yape", "card"]).optional(),
     }),
   }),
-  anyNotice.extend({ status: z.enum(["failed", ...refundStatuses]) }),
+  anyNotice.extend({ status: z.enum(noticeStatuses).exclude(["paid"]) }),
 ]);
 
 function parseJson(body: string): unknown {

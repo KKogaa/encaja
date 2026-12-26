@@ -2,7 +2,13 @@ import "server-only";
 import { creditCount } from "@/modules/credits/labels";
 import { paymentProvider } from "@/server/payments";
 import { formatDay, formatPrice, statusLabels } from "./labels";
-import { approveRefund, listOpenRefunds, type RefundOutcome } from "./refunds";
+import {
+  approveRefund,
+  listOpenRefunds,
+  listPartialRefunds,
+  type RefundOutcome,
+} from "./refunds";
+import type { Pack } from "./schema";
 
 type Report = { ok: boolean; lines: string[] };
 
@@ -19,25 +25,54 @@ const outcomes: Record<RefundOutcome, string> = {
   failed: "El proveedor no aceptó la devolución. Quedó como caso por revisar.",
   not_found: "No hay una compra con ese número.",
   not_paid: "Esa compra no está pagada.",
+  charged_back: "El pago de esa compra fue revertido. No hay qué devolver.",
   already_refunded: "Esa compra ya fue devuelta.",
   spent: "No se puede devolver: la cuenta no tiene tantos créditos libres.",
 };
 
+function caseLine(
+  purchaseId: string,
+  state: string,
+  { credits, priceInCentimos }: Pack,
+  day: Date | null,
+): string {
+  return [
+    purchaseId,
+    state,
+    creditCount(credits),
+    formatPrice(priceInCentimos),
+    ...(day ? [formatDay(day)] : []),
+  ].join(" · ");
+}
+
 async function list(): Promise<Report> {
-  const refunds = await listOpenRefunds();
-  if (refunds.length === 0)
-    return { ok: true, lines: ["No hay devoluciones por revisar."] };
-  return {
-    ok: true,
-    lines: refunds.map(({ purchaseId, status, updatedAt, purchase }) =>
-      [
+  const [refunds, partial] = await Promise.all([
+    listOpenRefunds(),
+    listPartialRefunds(),
+  ]);
+  const lines = [
+    ...refunds.map(({ purchaseId, status, updatedAt, purchase }) =>
+      caseLine(
         purchaseId,
         statusLabels[`refund_${status}`],
-        creditCount(purchase.credits),
-        formatPrice(purchase.priceInCentimos),
-        formatDay(updatedAt),
-      ].join(" · "),
+        purchase,
+        updatedAt,
+      ),
     ),
+    ...partial.map((purchase) =>
+      caseLine(
+        purchase.id,
+        purchase.status === "paid"
+          ? "Devuelta en parte"
+          : "Devuelta en parte, sin créditos",
+        purchase,
+        purchase.partiallyRefundedAt,
+      ),
+    ),
+  ];
+  return {
+    ok: true,
+    lines: lines.length > 0 ? lines : ["No hay devoluciones por revisar."],
   };
 }
 

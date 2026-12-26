@@ -23,6 +23,7 @@ export const statusTitles: Record<PurchaseStatus, string> = {
   refund_pending: "Devolución en curso",
   refund_completed: "Compra devuelta",
   refund_failed: "La devolución falló",
+  charged_back: "Pago revertido",
 };
 
 export const statusLabels: Record<PurchaseStatus, string> = {
@@ -32,6 +33,7 @@ export const statusLabels: Record<PurchaseStatus, string> = {
   refund_pending: "Devolución en curso",
   refund_completed: "Devuelta",
   refund_failed: "Devolución fallida",
+  charged_back: "Pago revertido",
 };
 
 export const returnLabels: Record<ReturnPath, string> = {

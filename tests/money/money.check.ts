@@ -9,7 +9,12 @@ import { getDb } from "@/server/db";
 import type { Action, Answer } from "./worker.mts";
 import { startWorkers, type Helper } from "./workers";
 
-type Seed = { starting?: number; purchase?: "pending" | "paid"; refund?: true };
+type Seed = {
+  starting?: number;
+  purchase?: "pending" | "paid";
+  refund?: true;
+  chargeback?: true;
+};
 type Outcome = { balance: number; delivered: number; refunds: number };
 type Case = {
   name: string;
@@ -61,6 +66,24 @@ const cases: Case[] = [
     isRight: ({ balance }) => balance === 3,
   },
   {
+    name: "repeated chargeback notices",
+    action: "sendChargebackNotice",
+    seed: { starting: 3, purchase: "paid" },
+    isRight: ({ balance }) => balance === 3,
+  },
+  {
+    name: "a chargeback against a completed refund",
+    action: "sendRefundOrChargeback",
+    seed: { starting: 3, purchase: "paid", refund: true },
+    isRight: ({ balance }) => balance === 3,
+  },
+  {
+    name: "repeated notices of a reimbursed chargeback",
+    action: "sendReimbursedNotice",
+    seed: { starting: 3, purchase: "paid", chargeback: true },
+    isRight: ({ balance }) => balance === 13,
+  },
+  {
     name: "a refund against a spend",
     action: "refundOrSpend",
     seed: { starting: 0, purchase: "paid" },
@@ -77,7 +100,7 @@ const env = {
 };
 let owners = 0;
 
-async function seedOwner({ starting, purchase, refund }: Seed) {
+async function seedOwner({ starting, purchase, refund, chargeback }: Seed) {
   const db = getDb();
   const ownerId = `renter-${++owners}`;
   if (starting !== undefined)
@@ -93,11 +116,16 @@ async function seedOwner({ starting, purchase, refund }: Seed) {
       status: purchase,
       providerReference: "invented",
       refund: refund && { create: {} },
+      chargeback: chargeback && { create: {} },
     },
   });
   if (purchase === "paid")
     await db.creditEntry.create({
       data: { ownerId, key: `purchase:${id}`, amount: packCredits },
+    });
+  if (chargeback)
+    await db.creditEntry.create({
+      data: { ownerId, key: `refund:${id}:chargeback`, amount: -packCredits },
     });
   return { ownerId, purchaseId: id };
 }

@@ -63,6 +63,24 @@ const actions = {
       purchaseId,
       status: "refunded",
     }),
+  sendChargebackNotice: ({ purchaseId, tag }: Target, call: number) =>
+    applyNotice({
+      noticeId: `${purchaseId}-${tag}-${call}`,
+      purchaseId,
+      status: "charged_back",
+    }),
+  sendRefundOrChargeback: ({ purchaseId, tag }: Target, call: number) =>
+    applyNotice({
+      noticeId: `${purchaseId}-${tag}-${call}`,
+      purchaseId,
+      status: call % 2 ? "refunded" : "charged_back",
+    }),
+  sendReimbursedNotice: ({ purchaseId, tag }: Target, call: number) =>
+    applyNotice({
+      noticeId: `${purchaseId}-${tag}-${call}`,
+      purchaseId,
+      status: "reimbursed",
+    }),
   refundOrSpend: ({ ownerId, purchaseId, tag }: Target, call: number) =>
     call % 2
       ? approveRefund(purchaseId, provider)
