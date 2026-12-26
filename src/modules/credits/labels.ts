@@ -20,14 +20,12 @@ export function balanceText(balance: number): string {
   return `${balance === 1 ? "Te queda" : "Te quedan"} ${creditCount(balance)}.`;
 }
 
-/** A cost and what it buys, such as "Una lista cuesta 1 crédito e incluye 3 ajustes." */
 export function costText(subject: string, refinements: number): string {
   const included =
     refinements > 0 ? ` e incluye ${refinementCount(refinements)}` : "";
   return `${subject} ${creditCount(resultPrice)}${included}.`;
 }
 
-/** What opening a list for new needs will use: an included change or credits. */
 export function nextListCost({
   balance,
   refinementsPerCredit,
