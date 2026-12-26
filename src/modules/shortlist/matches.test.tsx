@@ -1,11 +1,14 @@
-import { act, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { photoRules } from "@/modules/extracto-homes/config";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
+import nextConfig from "../../../next.config";
+import { matchConfig } from "./match-config";
 import { Matches, type Explain } from "./matches";
 import { rankListings } from "./rank-listings";
-import type { Importance } from "./schema";
+import type { Importance, RankedListing, SharedHome } from "./schema";
 
 const must = { priority: "must" } as const;
 const nice = { priority: "nice" } as const;
@@ -42,7 +45,7 @@ const withoutBalcony = home("without-balcony", {
 const toConfirm = home("to-confirm", { balcony: true });
 
 function show(
-  listings: Listing[],
+  listings: RankedListing[],
   explain: Explain,
   openReasons: boolean | undefined = true,
 ) {
@@ -153,4 +156,85 @@ it("shows only the main reason without open reasons", async () => {
   expect(cards().flatMap(openTexts)).toEqual([]);
   expect(screen.queryByText(/Es el único de la lista|Va al final/)).toBeNull();
   expect(screen.queryByText("Más razones")).toBeNull();
+});
+
+describe("the photo in the tile", () => {
+  const tileOf = (card: HTMLElement) => card.querySelector("svg");
+
+  function shared(total: number): SharedHome {
+    return {
+      id: "extracto/home1",
+      facts: best.facts,
+      source: { url: null },
+      sharedBy: "Inmobiliaria de Prueba",
+      photos: { first: "/fotos/home1/0123456789abcdef", total },
+    };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says which home it is, loads near the screen and only from encaja", () => {
+    show([shared(12)], never);
+
+    const photo = screen.getByRole("img", { name: "Foto del aviso 1, Lince" });
+    const addresses = photo
+      .getAttribute("srcset")!
+      .split(", ")
+      .map((candidate) => candidate.split(" ")[0]);
+    expect(photo.getAttribute("loading")).toBe("lazy");
+    expect(
+      addresses.every((address) =>
+        /^\/fotos\/home1\/0123456789abcdef\/\d+$/.test(address!),
+      ),
+    ).toBe(true);
+    expect(tileOf(cards()[0]!)).not.toBeNull();
+  });
+
+  it("asks only for widths of at most 60 KB", () => {
+    const { imageSizes = [], deviceSizes = [] } = nextConfig.images!;
+    const weights = [...imageSizes, ...deviceSizes].map(
+      (width) => photoRules.sizes.get(`${width}`)?.bytes,
+    );
+
+    expect(weights).toEqual([60_000, 60_000]);
+  });
+
+  it.each([
+    [1, "Ver detalles y foto"],
+    [12, "Ver detalles y 12 fotos"],
+  ])("counts %i in the link to the details", (total, label) => {
+    show([shared(total)], never);
+
+    expect(screen.getByText(label).tagName).toBe("SUMMARY");
+  });
+
+  it("leaves the tile and no text when the photo fails", () => {
+    show([shared(12)], never);
+
+    fireEvent.error(screen.getByRole("img"));
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(tileOf(cards()[0]!)).not.toBeNull();
+  });
+
+  it("uncovers the tile when the photo takes too long", () => {
+    vi.useFakeTimers();
+    show([shared(12)], never);
+    const isCovered = () => screen.getByRole("img").matches(".bg-line");
+    expect(isCovered()).toBe(true);
+
+    act(() => vi.advanceTimersByTime(matchConfig.photoPatienceMs));
+
+    expect(isCovered()).toBe(false);
+  });
+
+  it("shows a home without photos as before", () => {
+    show([best], never);
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("Ver detalles")).toBeDefined();
+  });
 });

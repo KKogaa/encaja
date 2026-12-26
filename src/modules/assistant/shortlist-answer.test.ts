@@ -7,13 +7,17 @@ import { fakeDb } from "../../../tests/fake-db";
 import { shortlistAnswer } from "./shortlist-answer";
 
 const fake = fakeDb();
-const readShared = vi.hoisted(() => vi.fn());
+const { readShared, readPhotos } = vi.hoisted(() => ({
+  readShared: vi.fn(),
+  readPhotos: vi.fn(),
+}));
 const packs = vi.hoisted(() => vi.fn<() => number | undefined>());
 vi.mock("@/modules/purchases/config", () => ({ lowestPrice: packs }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
+  getExtractoPhotos: readPhotos,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -75,6 +79,7 @@ describe("shortlistAnswer", () => {
     expect(await ask(pay)).toContain("Resultado guardado el");
     expect(await getBalance("renter")).toBe(2);
     expect(readShared).toHaveBeenCalledWith({ use: "assistant" });
+    expect(readPhotos).not.toHaveBeenCalled();
   });
 
   it.each([

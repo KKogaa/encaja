@@ -58,12 +58,18 @@ const ownListingSchema = z.intersection(
   z.object({ id: z.string().optional(), sharedBy: z.undefined().optional() }),
 );
 
+export const homePhotosSchema = z.object({
+  first: z.string().regex(/^\/fotos\/[\w-]{1,64}\/[0-9a-f]{16}$/),
+  total: z.int().positive(),
+});
+
 export const sharedHomeSchema = z.object({
   id: z.string(),
   facts: factsSchema,
   source: z.object({ url: sourceUrlSchema.nullable() }),
   sharedBy: z.string(),
   lastSeenAt: z.coerce.date().optional(),
+  photos: homePhotosSchema.optional(),
 });
 
 export const leftOutSchema = z.object({
@@ -104,6 +110,7 @@ export const shortlistSchema = z.object({
 });
 
 export type SharedHome = z.infer<typeof sharedHomeSchema>;
+export type HomePhotos = z.infer<typeof homePhotosSchema>;
 export type RankedListing = z.infer<typeof rankedListingSchema>;
 export type NeedKey = z.infer<typeof needKeySchema>;
 export type MonthlyCost = z.infer<typeof monthlyCostSchema>;

@@ -3,6 +3,7 @@ import { EventType } from "@ag-ui/core";
 import { getCredits } from "@/modules/credits/data";
 import { getOwnNeeds, saveSearch } from "@/modules/needs/data";
 import type { Needs } from "@/modules/needs/schema";
+import { shortlistWithPhotos } from "@/modules/shortlist/home-photos";
 import {
   openShortlistFor,
   requestFor,
@@ -49,6 +50,11 @@ function resultOf(needs: Needs, opening: Opening): ChatResult {
   }
 }
 
+async function withPhotos(opening: Opening): Promise<Opening> {
+  if (opening.status !== "delivered") return opening;
+  return { ...opening, result: await shortlistWithPhotos(opening.result) };
+}
+
 type OpeningTerms = {
   pay: boolean;
   save: boolean;
@@ -72,13 +78,17 @@ async function* openHomes(
       onlyIfPaid,
       signal,
     );
+    const [shown, credits] = await Promise.all([
+      withPhotos(opening),
+      creditsOf(ownerId),
+    ]);
     yield {
       type: EventType.STATE_SNAPSHOT,
       snapshot: {
         ...(understood && { understood }),
         ...(notes && { notes }),
-        result: resultOf(needs, opening),
-        credits: await creditsOf(ownerId),
+        result: resultOf(needs, shown),
+        credits,
       } satisfies ChatState,
     };
   } catch (error) {
