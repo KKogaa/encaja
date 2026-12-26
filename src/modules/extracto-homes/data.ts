@@ -34,7 +34,7 @@ async function readFrom(view: keyof typeof views): Promise<ExtractoHomes> {
     const parsed = rows.map((row) => schema.safeParse(row));
     const homes = parsed.flatMap((row) => (row.success ? [row.data] : []));
     const leftOut = rows.length - homes.length;
-    if (leftOut > 0) console.warn(`Extracto rows left out: ${leftOut}`);
+    if (leftOut > 0) console.warn(`Extracto ${view} left out: ${leftOut}`);
     return { status: "read", homes };
   } catch (error) {
     console.error(`Extracto ${view} unavailable: ${loggableKind(error)}`);

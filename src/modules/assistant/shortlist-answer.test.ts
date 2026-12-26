@@ -152,6 +152,16 @@ describe("shortlistAnswer", () => {
     },
   );
 
+  it("reads extracto once for a saved answer during an outage", async () => {
+    await ask(pay);
+    share([home("test-agency")], true);
+    readShared.mockClear();
+
+    await ask(pay);
+
+    expect(readShared).toHaveBeenCalledOnce();
+  });
+
   it("shows a saved answer with a room, and reads the rooms only for it", async () => {
     const readings = () => readShared.mock.calls.map(([{ rooms }]) => rooms);
     readShared.mockImplementation(async ({ rooms }) => ({

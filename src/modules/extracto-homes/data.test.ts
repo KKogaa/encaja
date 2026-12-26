@@ -178,7 +178,7 @@ describe("reading extracto's homes", () => {
     answers(row, { ...row, code: "home-2", district: "Breña", ...bad });
 
     expect((await readHomes()).map(({ code }) => code)).toEqual(["home-1"]);
-    expect(log.warn).toHaveBeenCalledWith("Extracto rows left out: 1");
+    expect(log.warn).toHaveBeenCalledWith("Extracto homes left out: 1");
     expect(logged()).not.toMatch(/home-|Breña|portal/);
   });
 
@@ -275,7 +275,7 @@ describe("reading extracto's rooms", () => {
     answers(roomRow, { ...roomRow, code: "room-2", ...bad });
 
     expect((await readRooms()).map(({ code }) => code)).toEqual(["room-1"]);
-    expect(log.warn).toHaveBeenCalledWith("Extracto rows left out: 1");
+    expect(log.warn).toHaveBeenCalledWith("Extracto rooms left out: 1");
     expect(logged()).not.toMatch(/room-|invented/);
   });
 

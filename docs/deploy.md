@@ -204,7 +204,7 @@ from a source with paid use ([shared listings](shared-listings.md)) and run `pnp
 The app reads them from extracto's database ([ADR 0019](adr/0019-reading-extracto-homes.md)) and ranks them with the
 other shared homes ([ADR 0021](adr/0021-ranking-extracto-homes.md)). They show once the `extracto` permission is
 recorded ([shared listings](shared-listings.md#extractos-homes)). Leave its paid and assistant use off unless every
-site's owner allows it. extracto must have its `encaja_homes_v1` view in place.
+site's owner allows it. extracto must have its `encaja_homes_v1` and `encaja_rooms_v1` views in place.
 
 1. Get the address of extracto's database with `turso db show <name> --url` and a **read-only** token for that
    database with `turso db tokens create <name> --read-only`. The token can read the whole database. Never use a

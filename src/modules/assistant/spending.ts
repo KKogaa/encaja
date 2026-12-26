@@ -104,11 +104,10 @@ export async function savedResultStatus(
   { homeIds }: SavedResult,
 ): Promise<"available" | "gone" | "not_loaded"> {
   const wholeHomes = await missingHomes(ownerId, homeIds, false);
-  const { missing, extractoUnavailable } = wholeHomes.missing.some(
-    isExtractoHome,
-  )
-    ? await missingHomes(ownerId, homeIds, true)
-    : wholeHomes;
+  const { missing, extractoUnavailable } =
+    !wholeHomes.extractoUnavailable && wholeHomes.missing.some(isExtractoHome)
+      ? await missingHomes(ownerId, homeIds, true)
+      : wholeHomes;
   if (missing.length === 0) return "available";
   return extractoUnavailable && missing.every(isExtractoHome)
     ? "not_loaded"
