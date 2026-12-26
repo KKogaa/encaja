@@ -215,6 +215,10 @@ the open points of that ADR are settled. Empty, or with one wrong entry, no phot
 wrong entry also logs `EXTRACTO_PHOTO_HOSTS is not valid`. Photos also need the
 [permission](shared-listings.md#extractos-homes) and extracto's `encaja_home_photos_v1` view.
 
+When a site's owner asks to be named, add the name after its host, as in
+`fotos.example.com=Portal Ejemplo,img.example.org` ([ADR 0030](adr/0030-name-a-photo-site.md)). Its homes then say
+"Fotos: Portal Ejemplo" with their photos. A name has at most 60 characters and no comma or `=`.
+
 With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
 names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
 `Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until

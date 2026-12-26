@@ -167,7 +167,14 @@ describe("the photo in the tile", () => {
       facts: best.facts,
       source: { url: null },
       sharedBy: "Inmobiliaria de Prueba",
-      photos: { first: "/fotos/home1/0123456789abcdef", total },
+      photos: {
+        first: "/fotos/home1/0123456789abcdef",
+        total,
+        rest: Array.from(
+          { length: total - 1 },
+          (_, index) => `/fotos/home1/${String(index).padStart(16, "0")}`,
+        ),
+      },
     };
   }
 

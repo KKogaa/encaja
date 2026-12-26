@@ -58,6 +58,9 @@
     color: var(--page-foreground);
     line-height: 1.45;
   }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
 
   h1,
   h2,

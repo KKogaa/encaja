@@ -6,11 +6,12 @@ import type { ReactNode } from "react";
 import { formatMoney, type FactRow } from "@/modules/listings/fact-rows";
 import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
 import type { Currency } from "@/modules/needs/schema";
-import { HomePhoto } from "./home-photo";
 import { needLabels } from "./labels";
 import { matchConfig } from "./match-config";
 import { matchRows, otherRows } from "./match-rows";
-import type { Claim, HomePhotos, Match, MonthlyCost } from "./schema";
+import { PhotoGrid, TilePhoto } from "./photo-gallery";
+import type { Gallery } from "./photo-viewer";
+import type { Claim, Match, MonthlyCost } from "./schema";
 
 const unconfirmedAfterMs =
   matchConfig.unconfirmedAfterDays * 24 * 60 * 60 * 1000;
@@ -98,13 +99,13 @@ function detailsLabel(photos: number): string {
 
 function Details({
   match,
-  photos,
+  gallery,
   currency,
   question,
   children,
 }: {
   match: Match;
-  photos: number;
+  gallery?: Gallery;
   currency: Currency;
   question: ReactNode;
   children: ReactNode;
@@ -113,8 +114,11 @@ function Details({
   const others = otherRows(match, currency);
   return (
     <details data-why>
-      <summary className={disclosureClass}>{detailsLabel(photos)}</summary>
+      <summary className={disclosureClass}>
+        {detailsLabel(gallery?.addresses.length ?? 0)}
+      </summary>
       <div className="space-y-2.5 @min-[46rem]:space-y-3.5 @min-[46rem]:pb-2">
+        {gallery && <PhotoGrid gallery={gallery} />}
         {children}
         {url && (
           <div>
@@ -211,27 +215,18 @@ function SharedBy({ name, lastSeenAt }: { name: string; lastSeenAt?: Date }) {
 function HomeTile({
   id,
   number,
-  photo,
-  district,
+  gallery,
 }: {
   id: string;
   number?: number;
-  photo?: HomePhotos["first"];
-  district: string;
+  gallery?: Gallery;
 }) {
-  const home = number === undefined ? "aviso" : `aviso ${number}`;
   return (
     <div className="absolute top-0 left-0 size-22 overflow-hidden rounded-br-card @min-[46rem]:h-full @min-[46rem]:w-38 @min-[46rem]:rounded-br-none @min-[46rem]:group-has-[details[data-why][open]]:h-38 @min-[46rem]:group-has-[details[data-why][open]]:rounded-br-card">
       <Tile id={id} className="size-full" />
-      {photo && (
-        <HomePhoto
-          key={photo}
-          address={photo}
-          alt={`Foto del ${home}, ${district}`}
-        />
-      )}
+      {gallery && <TilePhoto key={gallery.addresses[0]} gallery={gallery} />}
       {number !== undefined && (
-        <span className="absolute top-0 left-0 flex size-7 items-center justify-center rounded-br-control bg-card font-display text-lg font-bold @min-[46rem]:size-9.5 @min-[46rem]:text-[1.4375rem]">
+        <span className="pointer-events-none absolute top-0 left-0 z-[2] flex size-7 items-center justify-center rounded-br-control bg-card font-display text-lg font-bold @min-[46rem]:size-9.5 @min-[46rem]:text-[1.4375rem]">
           {number}
         </span>
       )}
@@ -304,15 +299,19 @@ export function MatchItem({
   const [, ...prices] = matchRows(match, currency);
   const district = listing.facts.district ?? "Distrito no indicado";
   const photos = listing.sharedBy === undefined ? undefined : listing.photos;
+  const home = number === undefined ? "aviso" : `aviso ${number}`;
+  const gallery = photos && {
+    id: listing.id ?? "",
+    district,
+    home: `${home}, ${district}`,
+    addresses: [photos.first, ...(photos.rest ?? [])],
+    site: photos.site,
+    url: listing.source.url,
+  };
   return (
     <li className={`@container group ${number === undefined ? "py-1.5" : ""}`}>
       <div className="relative overflow-hidden rounded-card bg-card @min-[46rem]:min-h-38 @min-[46rem]:pb-2 @min-[46rem]:pl-38">
-        <HomeTile
-          id={listing.id ?? ""}
-          number={number}
-          photo={photos?.first}
-          district={district}
-        />
+        <HomeTile id={listing.id ?? ""} number={number} gallery={gallery} />
         <div className="min-h-22 pt-2 pr-4 pl-25.5 @min-[46rem]:grid @min-[46rem]:min-h-0 @min-[46rem]:grid-cols-[minmax(0,1fr)_16.25rem] @min-[46rem]:gap-x-4 @min-[46rem]:pt-4 @min-[46rem]:pr-5.5 @min-[46rem]:pl-5.5">
           <div>
             <h2 className="text-[1.3125rem] leading-[1.1] @min-[46rem]:text-[1.625rem]">
@@ -336,7 +335,7 @@ export function MatchItem({
           )}
           <Details
             match={match}
-            photos={photos?.total ?? 0}
+            gallery={gallery}
             currency={currency}
             question={question}
           >
