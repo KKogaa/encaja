@@ -306,6 +306,7 @@ export function useChat({
   account,
   districts,
   onIncomplete,
+  onAccountChange,
 }: {
   initialText?: string;
   initialAdjustment?: string;
@@ -313,6 +314,7 @@ export function useChat({
   account?: { credits: ChatCredits; paid: boolean };
   districts: District[];
   onIncomplete: (hasSavedNeeds: boolean) => void;
+  onAccountChange: () => void;
 }) {
   const [text, setText] = useState(initialText);
   const [adjustment, setAdjustment] = useState(initialAdjustment);
@@ -340,6 +342,7 @@ export function useChat({
   const savedNeedsRef = useRef<Needs | undefined>(initialSavedNeeds);
   const districtsRef = useRef(districts);
   const onIncompleteRef = useRef(onIncomplete);
+  const onAccountChangeRef = useRef(onAccountChange);
 
   useEffect(() => {
     currentRef.current = current;
@@ -368,6 +371,10 @@ export function useChat({
   useEffect(() => {
     onIncompleteRef.current = onIncomplete;
   }, [onIncomplete]);
+
+  useEffect(() => {
+    onAccountChangeRef.current = onAccountChange;
+  }, [onAccountChange]);
 
   useEffect(() => {
     return () => {
@@ -490,11 +497,13 @@ export function useChat({
 
       let sawResult = false;
       let finished = false;
-      const failCut = () =>
+      const failCut = () => {
         updateCurrent((turn) => ({
           ...turn,
           phase: { status: "failed", stage: inAccount ? "search" : stage },
         }));
+        if (inAccount) onAccountChangeRef.current();
+      };
 
       const slowTimer = setTimeout(() => {
         if (activeRunRef.current !== controller || sawResult) return;
@@ -629,7 +638,10 @@ export function useChat({
             }
 
             const found = selectionFrom(result, districtsRef.current);
-            if (inAccount) forgetDescribed();
+            if (inAccount) {
+              forgetDescribed();
+              onAccountChangeRef.current();
+            }
             if (intent === "change") {
               forgetKeptMessage();
               setAdjustment("");
@@ -842,6 +854,7 @@ export function useChat({
         updateCurrent((turn) => ({ ...turn, phase: { status: "signed_out" } }));
         return;
       }
+      onAccountChangeRef.current();
     } else if (!storeNeeds(point.needs)) {
       throw new Error("The browser does not allow saving");
     }

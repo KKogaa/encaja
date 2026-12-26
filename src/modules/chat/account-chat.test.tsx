@@ -17,7 +17,11 @@ import {
 import type { ChatCredits, ChatState } from "./contract";
 import { encodeEvent, type ChatEvent } from "./events";
 
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const districts = [{ slug: "lince", name: "Lince" }];
@@ -176,6 +180,7 @@ describe("Chat on / with an account", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     router.push.mockReset();
+    router.refresh.mockReset();
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -226,6 +231,7 @@ describe("Chat on / with an account", () => {
     ).toBeDefined();
     expect(screen.getByText("Te quedan 3 ajustes gratis.")).toBeDefined();
     expect(sent(0).forwardedProps).toMatchObject({ account: true, pay: true });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
   });
@@ -333,6 +339,7 @@ describe("Chat on / with an account", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "No se pudo. Inténtalo otra vez: no pagarás dos veces.",
     );
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     click("Reintentar");
 
     expect(

@@ -48,6 +48,7 @@ export function Chat({
     districts,
     onIncomplete: (hasSavedNeeds) =>
       router.push(hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades"),
+    onAccountChange: router.refresh,
   });
 
   function submitDescribe(event: FormEvent<HTMLFormElement>) {

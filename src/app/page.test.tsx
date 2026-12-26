@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/server/auth", () => ({ optionalUser: mocks.optionalUser }));
