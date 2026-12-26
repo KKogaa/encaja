@@ -1409,6 +1409,22 @@ describe("Chat on / (signed out)", () => {
       expect(field().value).toBe(text);
     });
 
+    it("doesn't come back once a new description is answered", async () => {
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => sseResponse(selectionEvents())),
+      );
+
+      const chat = renderChat();
+      fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
+      sendFirst();
+      await screen.findByText("Estos 2 avisos encajan mejor.");
+
+      comeBack(chat);
+      expect(field().value).toBe("");
+    });
+
     it("is gone after starting over", async () => {
       vi.stubGlobal(
         "fetch",

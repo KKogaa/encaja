@@ -673,7 +673,7 @@ export function useChat({
             const found = selectionFrom(result, districtsRef.current);
             if (inAccount) onAccountChangeRef.current();
             if (!reopens && !found?.selection.saveFailed) forgetDescribed(mark);
-            if (!reopens && intent === "change") forgetKeptMessage(mark);
+            if (!reopens) forgetKeptMessage(mark);
             setSavedNeeds(result.needs);
             savedNeedsRef.current = result.needs;
             setStartingOver(false);
