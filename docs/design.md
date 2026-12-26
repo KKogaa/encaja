@@ -82,7 +82,7 @@ How everything looks is in the [design system](design-system.md).
 ### Credits: built, inside `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`
 
 - **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
-  taxes. A pending or failed payment comes first.
+  taxes. A pending payment comes first; on `/creditos`, a failed one too.
 - **Buying:** `/creditos` says what one credit pays, each pack's price per credit, and, before paying, who
   sells and when the credits arrive. 1 to 4 packs, smallest first and chosen, and one button that names the
   amount. A single pack shows without a choice. Packs are on sale only with a seller configured. While
