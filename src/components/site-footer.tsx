@@ -9,16 +9,21 @@ export function SiteFooter() {
       <a href={sourceUrl()} className={`py-3.5 ${linkClass}`}>
         Código fuente
       </a>
-      {seller() && (
-        <nav className="flex flex-wrap gap-x-5">
-          <TextLink href="/terminos" layout="standalone">
-            Términos
-          </TextLink>
-          <TextLink href="/reclamos" layout="standalone">
-            Libro de reclamaciones
-          </TextLink>
-        </nav>
-      )}
+      <nav className="flex flex-wrap gap-x-5">
+        <TextLink href="/creditos" layout="standalone">
+          Cuánto cuesta
+        </TextLink>
+        {seller() && (
+          <>
+            <TextLink href="/terminos" layout="standalone">
+              Términos
+            </TextLink>
+            <TextLink href="/reclamos" layout="standalone">
+              Libro de reclamaciones
+            </TextLink>
+          </>
+        )}
+      </nav>
     </footer>
   );
 }

@@ -143,13 +143,18 @@ export function Chat({
         <Button type="submit" disabled={!chat.text.trim()}>
           Ver mis opciones
         </Button>
-        <TextLink
-          href="/necesidades"
-          layout="centered"
-          onClick={chat.keepForForm}
-        >
-          Llenar el formulario
-        </TextLink>
+        <div className="flex flex-wrap justify-center gap-x-6 md:justify-start">
+          <TextLink
+            href="/necesidades"
+            layout="standalone"
+            onClick={chat.keepForForm}
+          >
+            Llenar el formulario
+          </TextLink>
+          <TextLink href="/creditos" layout="standalone">
+            Cuánto cuesta
+          </TextLink>
+        </div>
       </div>
     </form>
   );

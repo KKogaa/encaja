@@ -181,11 +181,11 @@ lines of 1.5 along every tile edge, `#0d3b31` at 35%. Over them, in this order a
    around its centre. It has a drawn shadow under it, turned with it: a rectangle of 108 by 106 at -3, 4 from
    the tile's corner, `#0b2b24` at 45%. It is the only shadow in the app, and the tile doesn't move.
 
-| Start page | Phone                                                                                                                                                                                                                                                                                             | Desktop                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Floor      | Full width, 160 tall, right under the header                                                                                                                                                                                                                                                      | Right half, edge to edge, at least 560 tall                    |
-| Text       | Under the floor: 20 above, 20 at the sides                                                                                                                                                                                                                                                        | Left half, centred vertically, 64 on the left, 56 on the right |
-| Order      | Title, text box, AI notice, primary button, form link; with saved needs, "Lo que buscas", primary button, composer with secondary button, and links to change them or start over. Then the districts. In a conversation: messages and answers, then the composer; no floor, headline or districts | The same; the districts are one row under both halves          |
+| Start page | Phone                                                                                                                                                                                                                                                                                                                            | Desktop                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Floor      | Full width, 160 tall, right under the header                                                                                                                                                                                                                                                                                     | Right half, edge to edge, at least 560 tall                    |
+| Text       | Under the floor: 20 above, 20 at the sides                                                                                                                                                                                                                                                                                       | Left half, centred vertically, 64 on the left, 56 on the right |
+| Order      | Title, text box, AI notice, primary button, form link and "Cuánto cuesta" on one row; with saved needs, "Lo que buscas", primary button, composer with secondary button, and links to change them or start over. Then the districts. In a conversation: messages and answers, then the composer; no floor, headline or districts | The same; the districts are one row under both halves          |
 
 The districts are a `muted` 14 label and the names in 16, weight 600, 18 apart.
 
@@ -244,7 +244,7 @@ without underline. Footer in `muted` 14, with the source link always visible.
 - **Stacked facts** (`ListingFacts` with `stacked`): for sentences. The label is 14 `muted` above, the value
   16 in weight 600 below, with a `line` between rows.
 - **Pack row:** a radio row at least 56 tall: "N créditos" in Gabarito 700 at 18 with the price per credit
-  below in `muted` 14, and the price in Gabarito 700 at 20 at the right.
+  below in `muted` 14, and the price in Gabarito 700 at 20 at the right. Signed out, the same row without the radio.
 - **Buying layout:** on desktop `/creditos` has two columns under the title, 480 for the packs and button and
   the rest for "Antes de pagar", 32 apart. The button fills its column.
 - **Button with an amount:** a primary button may carry the price it charges and the site where it is paid

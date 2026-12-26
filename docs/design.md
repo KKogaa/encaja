@@ -22,8 +22,8 @@ How everything looks is in the [design system](design-system.md).
   stays as before until the account story.
 - **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
-- **Leave out:** feature lists, a tour, anything about credits, avatars, typing dots, greetings and any
-  sentence written by the model.
+- **Leave out:** feature lists, a tour, prices and the balance, avatars, typing dots, greetings and any
+  sentence written by the model. One quiet link, "Cuánto cuesta", says where the prices are.
 
 ### Needs: built, `/necesidades`
 
@@ -103,7 +103,9 @@ How everything looks is in the [design system](design-system.md).
 - **Refunds:** the purchase page says if one is in process, done or failed.
 - **Reversed payments:** the purchase page and "Mis compras" say so. The page adds that the remaining credits
   were removed.
-- **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions,
+- **Before running out:** `/creditos` is public and linked on the start page and in every footer. Signed out, it says what a
+  credit pays, what is free, the credits a new account gets and the packs, with a button to sign in.
+- **Leave out:** the balance where nothing can be spent, discounts with a countdown, prompts to buy during free actions,
   badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   History and receipts open on request.
 
@@ -119,7 +121,7 @@ How everything looks is in the [design system](design-system.md).
 
 ### Terms and complaints book: built as drafts, `/terminos` and `/reclamos`, linked in the footer once there is a seller
 
-- **Matters most:** who sells, what a credit pays for, and one button to send a complaint.
+- **Matters most:** who sells, what a credit pays for, and one button to send a complaint. What a credit pays for uses the same sentence as `/creditos`.
 - **Leave out:** legal text nobody reviewed, a form that stores identity documents.
 
 ### Account: built, `/cuenta`
