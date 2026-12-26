@@ -1,4 +1,9 @@
-import { resultPrice, type BalanceChange, type Refusal } from "./schema";
+import {
+  resultPrice,
+  type BalanceChange,
+  type Credits,
+  type Refusal,
+} from "./schema";
 
 export function creditCount(amount: number): string {
   return amount === 1 ? "1 crédito" : `${amount} créditos`;
@@ -13,6 +18,23 @@ export const noCredits = "No tienes créditos.";
 export function balanceText(balance: number): string {
   if (balance < resultPrice) return noCredits;
   return `${balance === 1 ? "Te queda" : "Te quedan"} ${creditCount(balance)}.`;
+}
+
+/** A cost and what it buys, such as "Una lista cuesta 1 crédito e incluye 3 ajustes." */
+export function costText(subject: string, refinements: number): string {
+  const included =
+    refinements > 0 ? ` e incluye ${refinementCount(refinements)}` : "";
+  return `${subject} ${creditCount(resultPrice)}${included}.`;
+}
+
+/** What opening a list for new needs will use: an included change or credits. */
+export function nextListCost({
+  balance,
+  refinementsPerCredit,
+}: Pick<Credits, "balance" | "refinementsPerCredit">): string {
+  if (balance < resultPrice)
+    return `No tienes créditos para ver otra lista. ${costText("Cuesta", refinementsPerCredit)}`;
+  return `${costText("La lista nueva cuesta", refinementsPerCredit)} ${balanceText(balance)}`;
 }
 
 export function changeAmount(amount: number): string {

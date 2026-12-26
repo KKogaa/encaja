@@ -9,6 +9,7 @@ import { TextLink } from "@/components/link";
 import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
 import {
   balanceText,
+  costText,
   creditCount,
   failed,
   noCredits,
@@ -37,8 +38,19 @@ function problemWith(status: OpenStatus): string | undefined {
   }
 }
 
+function includedUse(left: number): string {
+  return left === 1
+    ? "Gratis: usa tu último ajuste."
+    : `Gratis: usa 1 de tus ${refinementCount(left)}.`;
+}
+
+function paidUse({ balance, refinementsPerCredit }: Credits): string {
+  if (refinementsPerCredit === 0) return balanceText(balance);
+  return `Incluye ${refinementCount(refinementsPerCredit)}. ${balanceText(balance)}`;
+}
+
 export function Offer({
-  credits: { balance, priceFrom, freeRefinements, refinementsPerCredit },
+  credits,
   open,
   onHomesMissing,
 }: {
@@ -48,6 +60,7 @@ export function Offer({
 }) {
   const [opening, setOpening] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const { balance, priceFrom, freeRefinements, refinementsPerCredit } = credits;
   const free = freeRefinements > 0;
   const label = free ? "Ver mis opciones" : priced("Ver mis opciones");
 
@@ -77,18 +90,16 @@ export function Offer({
             : `Te falta ${creditCount(resultPrice)} para verlos.`}
         </WaitNotice>
         {priceFrom !== undefined && (
-          <>
-            <BuyCredits
-              priceFrom={priceFrom}
-              from="/opciones"
-              variant="primary"
-            />
-            <Hint>
-              Un crédito paga esta lista y{" "}
-              {refinementCount(refinementsPerCredit)}. Si nada encaja, no pagas.
-            </Hint>
-          </>
+          <BuyCredits
+            priceFrom={priceFrom}
+            from="/opciones"
+            variant="primary"
+          />
         )}
+        <Hint>
+          {costText("Una lista cuesta", refinementsPerCredit)} Si nada encaja,
+          no pagas.
+        </Hint>
         <TextLink href="/necesidades" layout="standalone">
           Cambiar mis necesidades
         </TextLink>
@@ -101,11 +112,7 @@ export function Offer({
       <Button type="button" onClick={show} disabled={opening}>
         {opening ? "Abriendo…" : label}
       </Button>
-      <Hint>
-        {free
-          ? `Gratis: ${freeRefinements === 1 ? "te queda" : "te quedan"} ${refinementCount(freeRefinements)}.`
-          : `Incluye ${refinementCount(refinementsPerCredit)}. ${balanceText(balance)}`}
-      </Hint>
+      <Hint>{free ? includedUse(freeRefinements) : paidUse(credits)}</Hint>
     </div>
   );
 }

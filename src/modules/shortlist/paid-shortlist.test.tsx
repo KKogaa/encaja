@@ -101,11 +101,47 @@ describe("Shortlist paid with credits", () => {
   it("opens a free refinement without agreeing to pay", () => {
     open.mockResolvedValue("delivered");
     render(page({ freeRefinements: 1 }));
-    expect(screen.getByText("Gratis: te queda 1 ajuste.")).toBeTruthy();
+    expect(screen.getByText("Gratis: usa tu último ajuste.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
 
     expect(open).toHaveBeenCalledExactlyOnceWith({ pay: false });
+  });
+
+  it("says how many free adjustments a new list can use", () => {
+    render(page({ freeRefinements: 2 }));
+
+    expect(screen.getByText("Gratis: usa 1 de tus 2 ajustes.")).toBeTruthy();
+  });
+
+  it.each([
+    [{ freeRefinements: 2 }, "Te quedan 2 ajustes gratis."],
+    [{ freeRefinements: 1 }, "Te queda 1 ajuste gratis."],
+    [
+      {},
+      "No tienes créditos para ver otra lista. Cuesta 1 crédito e incluye 3 ajustes.",
+    ],
+    [
+      { balance: 1, refinementsPerCredit: 1 },
+      "La lista nueva cuesta 1 crédito e incluye 1 ajuste. Te queda 1 crédito.",
+    ],
+    [
+      { balance: 1, refinementsPerCredit: 0 },
+      "La lista nueva cuesta 1 crédito. Te queda 1 crédito.",
+    ],
+  ])("says under the adjust box what a change uses: %o", (credits, cost) => {
+    render(page(credits, ranked(2000)));
+
+    expect(screen.getByText(cost)).toBeTruthy();
+  });
+
+  it.each([
+    [1, "Incluye 1 ajuste. Te quedan 2 créditos."],
+    [0, "Te quedan 2 créditos."],
+  ])("follows a list that includes %i changes", (included, hint) => {
+    render(page({ balance: 2, refinementsPerCredit: included }));
+
+    expect(screen.getByText(hint)).toBeTruthy();
   });
 
   it("says plainly when there are no credits", () => {
@@ -135,7 +171,7 @@ describe("Shortlist paid with credits", () => {
     ).toBe("/creditos?volver=/opciones");
     expect(
       screen.getByText(
-        "Un crédito paga esta lista y 3 ajustes. Si nada encaja, no pagas.",
+        "Una lista cuesta 1 crédito e incluye 3 ajustes. Si nada encaja, no pagas.",
       ),
     ).toBeTruthy();
   });
@@ -236,7 +272,9 @@ describe("Shortlist paid with credits", () => {
     });
     const { rerender } = render(page({ balance: 2 }, ranked(2000, 2900)));
     expect(
-      screen.getByText(/Tras ajustar, ver el resultado cuesta 1 crédito/),
+      screen.getByText(
+        "La lista nueva cuesta 1 crédito e incluye 3 ajustes. Te quedan 2 créditos.",
+      ),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
       target: { value: "más barato" },

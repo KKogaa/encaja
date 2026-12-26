@@ -235,7 +235,10 @@ function PaidComparison({
         ),
         disabled: true,
       };
-    return { label: priced("Comparar"), note: balanceText(balance) };
+    return {
+      label: priced("Comparar"),
+      note: `Volver a compararlos es gratis. ${balanceText(balance)}`,
+    };
   }
 
   async function open(ids: string[]) {
