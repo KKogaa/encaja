@@ -6,6 +6,7 @@ import {
   getActiveSharedListings,
   recordSource,
   setExpiry,
+  setPhotos,
   withdrawSource,
 } from "./data";
 import { importFile } from "./import-file";
@@ -22,6 +23,7 @@ const usage = [
   "  pnpm sources record <id> --name <nombre> --evidence <dónde está el permiso> --granted-on <AAAA-MM-DD> [--expires-on <AAAA-MM-DD>] [--allow-photos] [--allow-paid-use] [--allow-assistant]",
   "  pnpm sources import <id> <archivo.csv>",
   "  pnpm sources expire <id> <AAAA-MM-DD, hoy o después>",
+  "  pnpm sources photos <id> on|off",
   "  pnpm sources withdraw <id>",
 ];
 
@@ -141,6 +143,21 @@ async function expire(args: string[]): Promise<Outcome> {
   return done(`El permiso de "${sourceId}" vale hasta el ${date.data}.`);
 }
 
+const photoSwitch = new Map([
+  ["on", { allowed: true, line: "Fotos activadas" }],
+  ["off", { allowed: false, line: "Fotos desactivadas" }],
+]);
+
+async function photos(args: string[]): Promise<Outcome> {
+  const [sourceId, position = ""] = args;
+  const change = photoSwitch.get(position);
+  if (!sourceId || !change) return failed(...usage);
+  const result = await setPhotos(sourceId, change.allowed);
+  if (result === "none") return failed(noPermission(sourceId));
+  if (result === "ended") return failed(permissionEnded(sourceId));
+  return done(`${change.line}: ${sourceId}.`);
+}
+
 async function withdraw(args: string[]): Promise<Outcome> {
   const [sourceId] = args;
   if (!sourceId) return failed(...usage);
@@ -155,6 +172,7 @@ const commands = new Map([
   ["record", record],
   ["import", load],
   ["expire", expire],
+  ["photos", photos],
   ["withdraw", withdraw],
 ]);
 

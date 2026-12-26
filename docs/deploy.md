@@ -207,8 +207,15 @@ site's owner allows it. extracto must have its `encaja_homes_v1` view in place.
 
 Optional: `EXTRACTO_TIMEOUT_MS` (5000) limits how long one read waits.
 
-With neither variable nothing is read. With only one, reading fails and names the missing one. When the database
-doesn't answer in time, refuses the token or has no view, the log says
+`EXTRACTO_PHOTO_HOSTS` names the sites whose photos `/fotos/` may serve
+([ADR 0028](adr/0028-photos-through-encaja.md)): exact host names separated by commas, such as
+`fotos.example.com,img.example.org`, without `https://`, wildcards, ports, paths or IP addresses. Leave it empty until
+the open points of that ADR are settled. Empty, or with one wrong entry, no photo is served and nothing is fetched; a
+wrong entry also logs `EXTRACTO_PHOTO_HOSTS is not valid`. Photos also need the
+[permission](shared-listings.md#extractos-homes) and extracto's `encaja_home_photos_v1` view.
+
+With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
+names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
 `Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
 it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later.
 

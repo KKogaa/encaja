@@ -1,6 +1,6 @@
 import "server-only";
-import { createClient, LibsqlError } from "@libsql/client";
 import { extractoConfig } from "./config";
+import { loggableKind, readView } from "./read-view";
 import { extractoHomeSchema, viewColumns, type ExtractoHome } from "./schema";
 
 const query = `SELECT ${viewColumns.join(", ")} FROM encaja_homes_v1`;
@@ -10,38 +10,11 @@ export type ExtractoHomes =
   | { status: "unavailable" }
   | { status: "read"; homes: ExtractoHome[] };
 
-async function readView({
-  url,
-  authToken,
-  timeoutMs,
-}: NonNullable<ReturnType<typeof extractoConfig>>) {
-  const client = createClient({ url, authToken });
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    const tooSlow = Object.assign(new Error("Too slow"), {
-      name: "TimeoutError",
-    });
-    timer = setTimeout(() => reject(tooSlow), timeoutMs);
-  });
-  try {
-    const { rows } = await Promise.race([client.execute(query), deadline]);
-    return rows;
-  } finally {
-    clearTimeout(timer);
-    client.close();
-  }
-}
-
-function loggableKind(error: unknown): string {
-  if (error instanceof LibsqlError) return error.code;
-  return error instanceof Error ? error.name : "unknown";
-}
-
 export async function readExtractoHomes(): Promise<ExtractoHomes> {
   const config = extractoConfig();
   if (!config) return { status: "not-connected" };
   try {
-    const rows = await readView(config);
+    const rows = await readView(config, query);
     const parsed = rows.map((row) => extractoHomeSchema.safeParse(row));
     const homes = parsed.flatMap((row) => (row.success ? [row.data] : []));
     const leftOut = rows.length - homes.length;
