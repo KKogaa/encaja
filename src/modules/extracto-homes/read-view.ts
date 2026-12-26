@@ -7,6 +7,7 @@ type Connection = NonNullable<ReturnType<typeof extractoConfig>>;
 export async function readView(
   { url, authToken, timeoutMs }: Connection,
   query: InStatement,
+  fallback?: (error: unknown) => InStatement | null,
 ) {
   const client = createClient({ url, authToken });
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -16,8 +17,14 @@ export async function readView(
     });
     timer = setTimeout(() => reject(tooSlow), timeoutMs);
   });
+  const run = (statement: InStatement) =>
+    Promise.race([client.execute(statement), deadline]);
   try {
-    const { rows } = await Promise.race([client.execute(query), deadline]);
+    const { rows } = await run(query).catch((error) => {
+      const next = fallback?.(error);
+      if (!next) throw error;
+      return run(next);
+    });
     return rows;
   } finally {
     clearTimeout(timer);

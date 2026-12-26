@@ -169,14 +169,18 @@ with their defaults: `BCRP_RATE_URL` (series `PD04640PD`), `BCRP_TIMEOUT_MS` (50
 ### 6. AI assistants
 
 Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSISTANT_ACCESS=on` opens `/api/mcp`,
-`/.well-known/oauth-protected-resource/api/mcp`, and the assistant section on `/cuenta`
+`/.well-known/oauth-protected-resource/api/mcp`, the install page `/conectar` with its button in the desktop top bar,
+and the assistant section on `/cuenta`
 ([ADR 0014](adr/0014-assistant-access.md), [ADR 0031](adr/0031-assistants-sign-in-with-clerk.md)). It also
 requires Clerk keys and `ASSISTANT_URL` (the exact public URL of `/api/mcp`, using `https://` or `http://` on
-localhost, with no query or hash). Any other value closes all of them at once, including for keys already made.
+localhost, with no query or hash). Any other value closes all of them at once.
 Redeploy after changing it. Add a rate limit too, for example a Vercel Firewall rule on `POST /api/mcp`.
-A connected assistant can spend 1 credit a day unless the renter changes it
+A connected assistant can spend 1 credit a day unless the renter changes it on `/cuenta`
 ([ADR 0015](adr/0015-assistant-spending.md)). Each credit covers 10 assistant lists; they stay separate from
 the site's lists and included changes ([ADR 0033](adr/0033-price-of-assistant-lists.md)).
+
+Old copied keys (`encaja_...`) are no longer accepted; their table (`assistant_tokens`) remains until a later release
+drops it so deployments stay compatible with the running version.
 
 To try it on your machine, configure Clerk keys, `ASSISTANT_URL=http://localhost:3000/api/mcp`, and
 `ASSISTANT_ACCESS=on` in `.env`, then run `pnpm dev`.

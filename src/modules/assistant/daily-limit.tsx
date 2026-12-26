@@ -17,10 +17,12 @@ const messages = {
 
 export function DailyLimitForm({
   limit,
+  label = "Puede gastar al día",
   spending,
   save,
 }: {
   limit: DailyLimit;
+  label?: string;
   spending: string;
   save: (limit: DailyLimit) => Promise<void>;
 }) {
@@ -42,7 +44,7 @@ export function DailyLimitForm({
   return (
     <form onSubmit={submit} className="space-y-1 md:max-w-95">
       {state === "failed" && <ErrorNotice>{messages.failed}</ErrorNotice>}
-      <Label htmlFor="daily-limit">Puede gastar al día</Label>
+      <Label htmlFor="daily-limit">{label}</Label>
       <div className="flex gap-2">
         <Select
           id="daily-limit"

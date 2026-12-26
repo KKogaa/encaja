@@ -20,6 +20,8 @@ export const columns = [
   "estacionamiento",
   "mascotas",
   "amoblado",
+  "refrigeradora",
+  "lavadora",
 ] as const;
 
 type Column = (typeof columns)[number];
@@ -103,6 +105,8 @@ const rowSchema = z.object({
   estacionamiento: optional(yesOrNo("estacionamiento")),
   mascotas: optional(yesOrNo("mascotas")),
   amoblado: optional(yesOrNo("amoblado")),
+  refrigeradora: optional(yesOrNo("refrigeradora")),
+  lavadora: optional(yesOrNo("lavadora")),
 });
 
 type Cells = z.infer<typeof rowSchema>;
@@ -125,6 +129,8 @@ function toFacts(cells: Cells, officialName: (name: string) => string) {
     parking: cells.estacionamiento,
     petsAllowed: cells.mascotas,
     furnished: cells.amoblado,
+    fridge: cells.refrigeradora,
+    washingMachine: cells.lavadora,
   });
 }
 

@@ -26,6 +26,8 @@ const viewRow = z.object({
   parking: flag,
   pets_allowed: flag,
   furnished: flag,
+  fridge: flag,
+  washing_machine: flag,
   last_seen_at: z.iso.datetime(),
 });
 
@@ -69,6 +71,8 @@ function commonFacts(row: CommonRow) {
     parking: yesOrNo(row.parking),
     petsAllowed: yesOrNo(row.pets_allowed),
     furnished: yesOrNo(row.furnished),
+    fridge: yesOrNo(row.fridge),
+    washingMachine: yesOrNo(row.washing_machine),
   };
 }
 

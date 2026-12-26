@@ -3,22 +3,23 @@
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth";
+import { allowAssistant, disconnectAssistant } from "./assistants";
 import { assistantConfig } from "./config";
-import { createToken, revokeToken } from "./data";
-import { dailyLimitSchema, type NewToken } from "./schema";
+import { assistantIdSchema, dailyLimitSchema } from "./schema";
 import { setDailyLimit } from "./spending";
 
-export async function connectAssistantAction(): Promise<NewToken> {
+export async function disconnectAssistantAction(id: unknown): Promise<void> {
   const user = await requireUser();
-  if (!assistantConfig().enabled) notFound();
-  const created = await createToken(user.id);
+  const assistantId = assistantIdSchema.parse(id);
+  if (!(await disconnectAssistant(user.id, assistantId))) notFound();
   revalidatePath("/cuenta");
-  return created;
 }
 
-export async function disconnectAssistantAction(): Promise<void> {
+export async function allowAssistantAction(id: unknown): Promise<void> {
   const user = await requireUser();
-  await revokeToken(user.id);
+  if (!assistantConfig().enabled) notFound();
+  const assistantId = assistantIdSchema.parse(id);
+  if (!(await allowAssistant(user.id, assistantId))) notFound();
   revalidatePath("/cuenta");
 }
 

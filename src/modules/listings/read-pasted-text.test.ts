@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "./correct-facts";
 import { readPastedText } from "./read-pasted-text";
+import { answerSchema } from "./reading";
 
 const answer = vi.fn();
 vi.mock("@/server/ai/ask-model", () => ({ askModel: () => answer() }));
@@ -84,5 +85,10 @@ describe("readPastedText", () => {
       status: "read",
       listing: { facts: { homeKind: "whole_home", bedrooms: 3 } },
     });
+  });
+
+  it("keeps fridge and washingMachine out of the model's answer", () => {
+    expect(answerSchema.shape).not.toHaveProperty("fridge");
+    expect(answerSchema.shape).not.toHaveProperty("washingMachine");
   });
 });
