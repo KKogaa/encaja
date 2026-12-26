@@ -67,7 +67,7 @@ level.
 - **Strip phone numbers and emails** before any AI call. Never log listing text, prompts or AI answers.
 - **Private data:** call `requireUser()` from `@/server/auth` in every private route and action, and filter
   by its id. Tables with user data have an indexed `ownerId`. Someone else's record returns 404. The proxy
-  alone protects nothing. `/api/mcp` takes the owner from the assistant's key instead (ADR 0014).
+  alone protects nothing. `/api/mcp` takes the owner from the assistant's Clerk OAuth token or copied key instead (ADR 0014, ADR 0030).
 - Only `src/server/auth`, `src/proxy.ts` and `src/app/layout.tsx` import Clerk.
 - Get the database client with `getDb()` inside a function. The build runs without a database.
 - Every change to credits, purchases or refunds runs in `inWriteTransaction()` (ADR 0018). It can run its
