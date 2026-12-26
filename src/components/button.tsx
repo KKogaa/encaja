@@ -61,8 +61,14 @@ export function ButtonLink({
 export function ButtonAnchor({
   kind,
   compact,
+  stretch,
   className,
   ...props
-}: Look & ComponentProps<"a">) {
-  return <a {...props} className={buttonClass({ kind, compact, className })} />;
+}: Look & { stretch?: boolean } & ComponentProps<"a">) {
+  return (
+    <a
+      {...props}
+      className={buttonClass({ kind, compact, stretch, className })}
+    />
+  );
 }
