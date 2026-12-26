@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
+import { matchConfig } from "./match-config";
 import { rankListings } from "./rank-listings";
 import { orderExplanation, rankReasons } from "./rank-reason";
 
@@ -173,7 +174,7 @@ describe("must-haves to confirm", () => {
   });
 
   it.each([
-    [{ maintenance: null }, "mantenimiento no indicado"],
+    [{ rent: soles(2800), maintenance: null }, "mantenimiento no indicado"],
     [{ rent: null }, "alquiler no indicado"],
     [{ rent: { amount: 500, currency: "USD" } }, "falta el tipo de cambio"],
   ] satisfies [Partial<Facts>, string][])(
@@ -189,6 +190,77 @@ describe("must-haves to confirm", () => {
     expect(texts({}, [home(1800, { district: null })])).toEqual([
       "Falta confirmar en qué distrito está.",
     ]);
+  });
+});
+
+describe("a rent with room for a maintenance not stated", () => {
+  const roomy = { maintenance: null };
+  const toConfirm =
+    "Falta confirmar cuánto cuesta al mes (mantenimiento no indicado).";
+
+  it("is still to confirm in first place, and isn't compared by cost", () => {
+    expect(
+      rank({ ...base, balcony: nice }, [
+        home(1750),
+        home(1800),
+        home(2000, { ...roomy, balcony: true }),
+      ]),
+    ).toEqual({
+      rents: [2000, 1750, 1800],
+      texts: [
+        toConfirm,
+        "Cumple lo obligatorio. Falta saber si tiene balcón.",
+        "Cumple lo obligatorio. Falta saber si tiene balcón. Cuesta S/ 50 más que el 2.º.",
+      ],
+    });
+  });
+
+  it.each([
+    [
+      "first",
+      [home(1000, roomy), home(2900)],
+      [toConfirm, "Es el único de la lista que cumple todo lo que pediste."],
+    ],
+    [
+      "in the middle",
+      [home(1500), home(1000, roomy), home(2900)],
+      [
+        "Cumple todo lo que pediste y es el más barato de los que lo cumplen.",
+        toConfirm,
+        "Cumple todo lo que pediste. Cuesta S/ 1,400 más que el 1.º.",
+      ],
+    ],
+    [
+      "last, though not for what it misses",
+      [home(1500), home(1000, roomy)],
+      ["Es el único de la lista que cumple todo lo que pediste.", toConfirm],
+    ],
+  ])("doesn't meet everything when it is %s", (_place, listings, expected) => {
+    expect(texts({}, listings)).toEqual(expected);
+  });
+
+  it("is last only for another must-have to confirm", () => {
+    expect(
+      texts({ petsAllowed: must }, [
+        home(1500, { petsAllowed: true }),
+        home(1000, roomy),
+      ])[1],
+    ).toBe("Va al final: falta confirmar si acepta mascotas.");
+  });
+
+  it("isn't said to meet a budget that is a wish", () => {
+    const budget = { ...base.budget, ...nice };
+    const missing =
+      "Falta saber cuánto cuesta al mes (mantenimiento no indicado).";
+
+    expect(texts({ budget }, [home(1000, roomy)])).toEqual([
+      `Cumple lo obligatorio. ${missing}`,
+    ]);
+    expect(
+      texts({ ...optional, districts: { slugs: ["jesus-maria"], ...nice } }, [
+        home(1000, roomy),
+      ]),
+    ).toEqual([`Está fuera de los distritos que pediste. ${missing}`]);
   });
 });
 
@@ -222,7 +294,8 @@ describe("needs without must-haves", () => {
 });
 
 describe("the order explanation", () => {
-  const [confirmed, wishes, cheapest] = orderExplanation.split(/(?<=\.) /);
+  const [confirmed, wishes, cheapest, maintenance, ...others] =
+    orderExplanation.split(/(?<=\.) /);
 
   it("puts homes with nothing to confirm first, though dearer and with fewer wishes", () => {
     expect(confirmed).toBe(
@@ -265,6 +338,35 @@ describe("the order explanation", () => {
       texts: [
         "Cumple todo lo que pediste y es el más barato de los que lo cumplen.",
         "Cumple todo lo que pediste. Cuesta S/ 1,400 más que el 1.º.",
+      ],
+    });
+  });
+
+  it("then says how a maintenance not stated is ordered, with its margin", () => {
+    const { maxMonthly } = base.budget;
+    const share = matchConfig.maintenanceAllowanceShare;
+    const margin = maxMonthly * share;
+    const rent = maxMonthly - margin;
+    const unstated = { maintenance: null };
+
+    expect(maintenance).toBe(
+      `Si falta el mantenimiento pero el alquiler deja libre al menos el ${share * 100} % de tu máximo, lo ordenamos como si el mantenimiento costara eso.`,
+    );
+    expect(others).toEqual([]);
+    expect(rank(base, [home(maxMonthly), home(rent, unstated)]).rents).toEqual([
+      maxMonthly,
+      rent,
+    ]);
+    expect(
+      rank(base, [home(maxMonthly), home(rent - 1, unstated)]).rents,
+    ).toEqual([rent - 1, maxMonthly]);
+    expect(
+      rank(base, [home(rent + 1, unstated), home(maxMonthly)]),
+    ).toMatchObject({
+      rents: [maxMonthly, rent + 1],
+      texts: [
+        expect.any(String),
+        "Va al final: falta confirmar cuánto cuesta al mes (mantenimiento no indicado).",
       ],
     });
   });

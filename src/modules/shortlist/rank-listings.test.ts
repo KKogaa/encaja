@@ -261,6 +261,118 @@ describe("order", () => {
   });
 });
 
+describe("a home that only misses its maintenance", () => {
+  const budget = {
+    maxMonthly: 3500,
+    currency: "PEN",
+    priority: "must",
+  } as const;
+  const known = home({ rent: soles(3500) });
+
+  function unstated(rent: Facts["rent"], facts: Partial<Facts> = {}) {
+    return home({ rent, maintenance: null, ...facts });
+  }
+
+  it("keeps its place when its rent is well under the maximum", () => {
+    const search = {
+      budget,
+      bedrooms: { min: 2, priority: "must" },
+      balcony: { priority: "nice" },
+    } as const;
+    const ranked = matches(
+      [
+        home({ rent: soles(1750) }),
+        home({ rent: soles(1750), district: "Jesús María" }),
+        unstated(soles(2000), { balcony: true }),
+      ],
+      search,
+    );
+
+    expect(ranked.map(({ listing }) => listing.facts.rent?.amount)).toEqual([
+      2000, 1750, 1750,
+    ]);
+    expect(ranked[0]).toMatchObject({
+      cost: { status: "incomplete", ...soles(2000) },
+      explanation: { unknowns: [{ need: "budget" }] },
+    });
+    expect(ranked[0]?.checks).toContainEqual({
+      need: "budget",
+      priority: "must",
+      outcome: "unknown",
+    });
+  });
+
+  it.each([
+    ["more room than the margin", 2624, [2624, 3500]],
+    ["exactly the margin", 2625, [2625, 3500]],
+    ["less room than the margin", 2626, [3500, 2626]],
+  ])("with %s", (_case, rent, order) => {
+    expect(rents([unstated(soles(rent)), known], { budget })).toEqual(order);
+  });
+
+  it("goes between known totals as if its maintenance used the margin", () => {
+    expect(
+      rents(
+        [
+          home({ rent: soles(2900) }),
+          unstated(soles(2000)),
+          home({ rent: soles(2800) }),
+        ],
+        { budget },
+      ),
+    ).toEqual([2800, 2000, 2900]);
+  });
+
+  it("converts its rent before measuring the room", () => {
+    expect(
+      rents([unstated(dollars(751)), unstated(dollars(750)), known], {
+        budget,
+      }),
+    ).toEqual([750, 3500, 751]);
+  });
+
+  it.each([
+    ["no stated rent", unstated(null)],
+    ["a rent that can't be converted", unstated(dollars(500))],
+    [
+      "a stated maintenance that can't be converted",
+      home({ rent: soles(1000), maintenance: dollars(50) }),
+    ],
+  ])("gets no benefit with %s", (_case, listing) => {
+    expect(rents([listing, known], { budget }, null)).toEqual([
+      3500,
+      listing.facts.rent?.amount,
+    ]);
+  });
+
+  it("still counts another must-have to confirm", () => {
+    const petsAllowed = { priority: "must" } as const;
+
+    expect(
+      rents(
+        [
+          unstated(soles(1000)),
+          home({ rent: soles(3400), petsAllowed: true }),
+          unstated(soles(1100), { petsAllowed: true }),
+        ],
+        { budget, petsAllowed },
+      ),
+    ).toEqual([1100, 3400, 1000]);
+  });
+
+  it("is left out when its rent alone is over the maximum", () => {
+    expect(rents([known, unstated(soles(3501))], { budget })).toEqual([3500]);
+  });
+
+  it("counts the budget as a wish met when it is a nice-to-have", () => {
+    expect(
+      rents([home({ rent: soles(3600) }), unstated(soles(2000)), known], {
+        budget: { ...budget, priority: "nice" },
+      }),
+    ).toEqual([2000, 3500, 3600]);
+  });
+});
+
 describe("nothing fits", () => {
   it("names the must-have that excluded the most homes", () => {
     const listings = [

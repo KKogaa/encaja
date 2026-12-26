@@ -3,7 +3,7 @@ import type { Facts, Money } from "@/modules/listings/schema";
 import type { Currency } from "@/modules/needs/schema";
 import type { MonthlyCost } from "./schema";
 
-function toCents(amount: number): number {
+export function toCents(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
 
