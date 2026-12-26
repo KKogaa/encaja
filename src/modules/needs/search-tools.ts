@@ -40,7 +40,22 @@ export function searchTools<
       : { tools: searchOrAsk, rule: searchOrAskRule };
 }
 
+const { shape } = answerSchema;
+
+const questionWithAnyFields = answerSchema.extend({
+  question: questionSchema,
+  budget: shape.budget.prefault(null),
+  districts: shape.districts.prefault(null),
+  bedrooms: shape.bedrooms.prefault(null),
+  areaM2: shape.areaM2.prefault(null),
+  balcony: shape.balcony.prefault(null),
+  parking: shape.parking.prefault(null),
+  petsAllowed: shape.petsAllowed.prefault(null),
+  furnished: shape.furnished.prefault(null),
+  otherRequirements: shape.otherRequirements.prefault([]),
+});
+
 export const needsTools = searchTools(
   answerSchema.omit({ question: true }),
-  answerSchema.extend({ question: questionSchema }),
+  questionWithAnyFields,
 );
