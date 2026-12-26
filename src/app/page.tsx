@@ -42,16 +42,24 @@ export default async function HomePage() {
   if (account?.needs.status === "unreadable") redirect("/necesidades");
 
   return (
-    <main className="group flex min-h-[calc(100dvh-57px)] flex-1 flex-col">
-      <h1 className="sr-only">Chat con encaja</h1>
-      <StartFloor className="h-20 w-full shrink-0 group-has-[[data-conversation]]:hidden" />
-      <StartNeeds
-        key={user?.id}
-        account={account}
-        districts={districts}
-        explain={explainShortlistAction}
-        maxTextLength={readingConfig().maxTextLength}
-      />
+    <main className="group flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:grid md:grid-cols-2">
+      <div className="relative h-40 shrink-0 group-has-[[data-conversation]]:hidden md:order-2 md:h-auto md:group-has-[[data-conversation]]:block">
+        <div className="absolute inset-0">
+          <div className="h-full md:sticky md:top-0 md:h-dvh md:max-h-full">
+            <StartFloor className="block size-full" />
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col">
+        <h1 className="sr-only">Chat con encaja</h1>
+        <StartNeeds
+          key={user?.id}
+          account={account}
+          districts={districts}
+          explain={explainShortlistAction}
+          maxTextLength={readingConfig().maxTextLength}
+        />
+      </div>
     </main>
   );
 }

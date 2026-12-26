@@ -11,8 +11,8 @@ The cement-tile floor of an old Lima flat. Listings have no photos, so each home
 follows it from the shortlist to the comparison. Everything around the tiles is quiet: flat cards, one green,
 big prices.
 
-The product is about a piece that fits. The start page is a chat under a strip of that floor, and encaja's name in
-the chat carries one of its tiles.
+The product is about a piece that fits. The start page is a chat beside that floor (under a band of it on a phone),
+and encaja's name in the chat carries one of its tiles.
 
 ## Colour
 
@@ -172,9 +172,12 @@ Colourways (a, b, c), all checked with all five motifs:
 
 **Logo.** One petal tile in colourway 1, 26 wide, next to "encaja" in Gabarito 24.
 
-**Start page floor.** A strip of petal tiles of 80, one row, full width, right under the header: ground `#17594a`,
-figure `#cfdccb`, accent `#7fa892`, the same in light and dark. Joints are lines along every tile edge, `#0d3b31` at
-35%. It leaves when a conversation starts, to give the thread its space.
+**Start page floor.** Petal tiles of 80: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`, the same in light
+and dark. Joints are lines along every tile edge, `#0d3b31` at 35%. From 800 wide (`md`) it fills the right half of the
+page, full height under the header, with the chat in the left half; it stays in view while chatting, so sending
+moves nothing sideways. On a phone it is a 160 band under the header that leaves when a conversation starts, to
+give the thread its space. A home card takes its wide layout only where its own column has room (736), so in the
+chat beside the floor it keeps the phone layout on most screens.
 
 Tiles appear on the start page, on homes and in the logo. Not as page backgrounds, dividers, icons or empty
 states.
