@@ -2,6 +2,7 @@ import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { creditsConfig } from "@/modules/credits/config";
 import { failed, priced } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import { nameAssistant } from "./assistants";
@@ -14,11 +15,12 @@ const readingRules = `- "Por confirmar" and "no indicado" mark what a listing do
 
 const seeDescription = `Ranks homes for rent in Lima against the needs the renter saved in encaja, best first, and explains each one. The answer is in Spanish.
 ${readingRules}
-- It never spends credits. After the renter changes their needs, the first match uses one of their free adjustments, if any are left.`;
+- It never spends credits nor uses one of the renter's lists.`;
 
 function openDescription(): string {
   const { savedHours, repeatMinutes } = assistantConfig();
-  return `Opens the renter's matches when ver_opciones says they cost a credit, and answers the same way. It can spend ${resultPrice} of the renter's credits, so ask them first.
+  const { assistantLists } = creditsConfig();
+  return `Opens the renter's matches when ver_opciones says they are not open yet, and answers the same way. It uses one of the renter's lists, or spends ${resultPrice} of the renter's credits, which pays ${assistantLists} lists, so ask them first.
 ${readingRules}
 - Send a new id_operacion for each thing the renter asks for, and the same one to retry it. For ${savedHours} hours a retry returns the saved result and is never charged again.
 - Without id_operacion, the same request within ${repeatMinutes} minutes returns the saved result.

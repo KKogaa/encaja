@@ -76,7 +76,7 @@ export default async function AccountPage() {
             <ConnectAssistant
               connection={await getConnection(user.id)}
               dailyLimit={await getDailyLimit(user.id)}
-              includedChanges={creditsConfig().refinements.shortlist}
+              listsPerCredit={creditsConfig().assistantLists}
               connect={connectAssistantAction}
               disconnect={disconnectAssistantAction}
               saveDailyLimit={setDailyLimitAction}

@@ -13,6 +13,10 @@ export function refinementCount(amount: number): string {
   return amount === 1 ? "1 ajuste" : `${amount} ajustes`;
 }
 
+export function listCount(amount: number): string {
+  return amount === 1 ? "1 lista" : `${amount} listas`;
+}
+
 export const noCredits = "No tienes créditos.";
 
 export function balanceText(balance: number): string {
@@ -52,6 +56,15 @@ export const changeReasons: Record<BalanceChange["reason"], string> = {
   refund: "Devolución",
 };
 
+export function changeReason({
+  reason,
+  byAssistant,
+}: Pick<BalanceChange, "reason" | "byAssistant">): string {
+  return byAssistant && reason === "shortlist"
+    ? "Búsqueda de tu asistente"
+    : changeReasons[reason];
+}
+
 export function priced(action: string): string {
   return `${action} (${creditCount(resultPrice)})`;
 }
@@ -59,11 +72,11 @@ export function priced(action: string): string {
 export function creditPays({
   refinements,
   alerts,
-  assistant,
+  assistantLists,
 }: {
   refinements: number;
   alerts: boolean;
-  assistant: boolean;
+  assistantLists?: number;
 }): string {
   const shortlist =
     refinements > 0
@@ -76,9 +89,9 @@ export function creditPays({
   const subject =
     resultPrice === 1 ? "Un crédito paga" : `${creditCount(resultPrice)} pagan`;
   const base = `${subject} ${items.join(", ")} o ${last}. Si nada encaja, no pagas.`;
-  return assistant
-    ? `${base} Lo que abra tu asistente de IA cuesta lo mismo.`
-    : base;
+  return assistantLists === undefined
+    ? base
+    : `${base} Con tu asistente de IA, ${creditCount(resultPrice)} ${resultPrice === 1 ? "paga" : "pagan"} ${listCount(assistantLists)}.`;
 }
 
 export const refusals: Record<Refusal, string> = {
