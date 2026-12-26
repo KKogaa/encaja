@@ -112,7 +112,11 @@ for each home in the shortlist, once per visit; without a key the reasons keep a
 
 Create an account in the [Claude Console](https://platform.claude.com) and set a monthly spend limit
 **before** creating a key. Anyone can send text without signing in, so add a rate limit (for example a
-Vercel Firewall rule on `POST /`, `POST /necesidades`, `POST /avisos` and `POST /opciones`) too. Then add the key to Vercel as `ANTHROPIC_API_KEY`,
+Vercel Firewall rule on `POST /`, `POST /api/chat`, `POST /necesidades`, `POST /avisos` and `POST /opciones`) too.
+The chat route also counts messages in the database (`rate_limit_counts`, keyed by an HMAC of the caller's address;
+no raw IP is stored or logged). Optional variables, with their defaults: `CHAT_LIMIT_PER_MINUTE` (6 per visitor),
+`CHAT_LIMIT_PER_DAY` (60 per visitor) and `CHAT_LIMIT_ALL_PER_DAY` (1000 for everyone).
+Then add the key to Vercel as `ANTHROPIC_API_KEY`,
 marked sensitive. Optional variables, with their defaults: `AI_READ_MODEL` (`claude-haiku-5-5`), `AI_READ_TIMEOUT_MS`
 (15000), `AI_READ_MAX_RETRIES` (1), `AI_READ_MAX_TOKENS` (4096), `AI_READ_MAX_TEXT_LENGTH` (600
 characters of needs) and `AI_READ_MAX_LISTING_LENGTH` (6000 characters of a listing). `ADJUST_STEP_SHARE`

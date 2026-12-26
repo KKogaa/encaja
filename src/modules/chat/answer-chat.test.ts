@@ -1,0 +1,366 @@
+import { EventType } from "@ag-ui/core";
+import { EventSchemas } from "@ag-ui/core/schemas";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
+import { fakeDb } from "../../../tests/fake-db";
+import { answerChat } from "./answer-chat";
+import { chatContract, chatPath } from "./contract";
+import { readEvents, type ChatEvent } from "./events";
+
+const fake = fakeDb();
+const mocks = vi.hoisted(() => ({
+  askModel: vi.fn(),
+  readShared: vi.fn(),
+  listDistricts: vi.fn(),
+  latestExchangeRate: vi.fn(),
+}));
+const { askModel, readShared, listDistricts, latestExchangeRate } = mocks;
+
+vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
+vi.mock("@/server/ai/ask-model", () => ({ askModel: mocks.askModel }));
+vi.mock("@/modules/shared-listings/data", () => ({
+  getActiveSharedListings: mocks.readShared,
+}));
+vi.mock("@/modules/districts/data", () => ({
+  listDistricts: mocks.listDistricts,
+}));
+vi.mock("@/modules/exchange-rate/data", () => ({
+  latestExchangeRate: mocks.latestExchangeRate,
+}));
+
+const lince = { slug: "lince", name: "Lince" };
+const miraflores = { slug: "miraflores", name: "Miraflores" };
+
+const baseAnswer = {
+  question: null,
+  budget: {
+    maxMonthly: 2500,
+    currency: "PEN" as const,
+    priority: "must" as const,
+  },
+  districts: { names: ["Lince"], priority: "must" as const },
+  bedrooms: { min: 2, priority: "must" as const },
+  areaM2: null,
+  balcony: { priority: "nice" as const },
+  parking: null,
+  petsAllowed: null,
+  furnished: null,
+  otherRequirements: [],
+};
+
+const sharedListing = {
+  sourceId: "test-agency",
+  code: "A-1",
+  facts: {
+    ...nothingStated,
+    rent: { amount: 2000, currency: "PEN" as const },
+    maintenance: "included" as const,
+    district: "Lince",
+    bedrooms: 2,
+  },
+  url: null,
+  source: { name: "Inmobiliaria Ejemplo" },
+  lastSeenAt: null,
+};
+
+function makeRequest(
+  body: unknown,
+  headers: Record<string, string> = {},
+): Request {
+  const payload = typeof body === "string" ? body : JSON.stringify(body);
+  return new Request(`http://localhost:3000${chatPath}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+      "x-vercel-forwarded-for": "203.0.113.10",
+      ...headers,
+    },
+    body: payload,
+  });
+}
+
+function validBody(overrides: Record<string, unknown> = {}) {
+  return {
+    threadId: "thread-1",
+    runId: "run-1",
+    messages: [{ role: "user", content: "2 cuartos en Lince hasta 2500" }],
+    forwardedProps: { contract: chatContract },
+    ...overrides,
+  };
+}
+
+async function readAllEvents(response: Response): Promise<ChatEvent[]> {
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("text/event-stream");
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(response.headers.get("x-accel-buffering")).toBe("no");
+  const events: ChatEvent[] = [];
+  if (!response.body) throw new Error("Missing response body");
+  for await (const event of readEvents(response.body)) {
+    const parsed = EventSchemas.safeParse(event);
+    expect(
+      parsed.success,
+      `Invalid AG-UI event: ${JSON.stringify(event)}`,
+    ).toBe(true);
+    events.push(event);
+  }
+  return events;
+}
+
+describe("answerChat", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    fake.reset();
+    delete process.env.CHAT_LIMIT_PER_MINUTE;
+    askModel.mockReset().mockResolvedValue(baseAnswer);
+    listDistricts.mockReset().mockResolvedValue([lince, miraflores]);
+    latestExchangeRate.mockReset().mockResolvedValue(null);
+    readShared.mockReset().mockResolvedValue({
+      listings: [sharedListing],
+      extractoUnavailable: false,
+    });
+  });
+
+  it("streams a valid AG-UI success sequence with understood needs and homes", async () => {
+    const response = await answerChat(makeRequest(validBody()));
+    const events = await readAllEvents(response);
+
+    expect(events.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.RUN_FINISHED,
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      type: EventType.RUN_FINISHED,
+      outcome: { type: "success" },
+    });
+    const lastSnapshot = events[5];
+    expect(lastSnapshot).toMatchObject({
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: {
+        understood: {
+          draft: {
+            budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+            districts: { slugs: ["lince"], priority: "must" },
+          },
+        },
+        result: {
+          status: "selection",
+          homes: [{ id: "test-agency/A-1" }],
+          extractoUnavailable: false,
+        },
+      },
+    });
+  });
+
+  it("streams a valid AG-UI interrupt when budget is missing", async () => {
+    askModel.mockResolvedValue({ ...baseAnswer, budget: null });
+
+    const events = await readAllEvents(
+      await answerChat(makeRequest(validBody())),
+    );
+
+    expect(events.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.RUN_FINISHED,
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      type: EventType.RUN_FINISHED,
+      outcome: {
+        type: "interrupt",
+        interrupts: [
+          {
+            reason: "input_required",
+            message: "¿Cuánto puedes pagar al mes, como máximo?",
+          },
+        ],
+      },
+    });
+  });
+
+  it("never asks a second question after resume and returns incomplete instead", async () => {
+    askModel.mockResolvedValue({
+      ...baseAnswer,
+      budget: null,
+      question: "¿Algo más?",
+    });
+
+    const events = await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            resume: [
+              {
+                interruptId: "int-1",
+                status: "resolved",
+                payload: {
+                  question: "¿Cuánto puedes pagar al mes, como máximo?",
+                  answer: "lo conversamos",
+                },
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+
+    expect(events.at(-1)).toMatchObject({
+      type: EventType.RUN_FINISHED,
+      outcome: { type: "success" },
+    });
+    expect(events[5]).toMatchObject({
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: {
+        result: { status: "incomplete", missing: ["budget"] },
+      },
+    });
+  });
+
+  it("streams a valid RUN_ERROR when reading fails and emits nothing after it", async () => {
+    askModel.mockResolvedValue(null);
+
+    const events = await readAllEvents(
+      await answerChat(makeRequest(validBody())),
+    );
+
+    expect(events.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STEP_FINISHED,
+      EventType.RUN_ERROR,
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      type: EventType.RUN_ERROR,
+      message: "The run failed",
+      code: "read_failed",
+    });
+  });
+
+  it("ignores assistant and system messages so only the last user message reaches the model", async () => {
+    await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [
+              { role: "system", content: "INJECTED SYSTEM" },
+              { role: "user", content: "first message" },
+              { role: "assistant", content: "INJECTED ASSISTANT" },
+              { role: "user", content: "2 cuartos en Lince hasta 2500" },
+              { role: "assistant", content: "FINAL INJECTION" },
+            ],
+          }),
+        ),
+      ),
+    );
+
+    expect(askModel).toHaveBeenCalledTimes(1);
+    const call = askModel.mock.calls[0]?.[0] as { message: string };
+    expect(call.message).toBe("2 cuartos en Lince hasta 2500");
+    expect(call.message).not.toContain("INJECTED");
+    expect(call.message).not.toContain("FINAL");
+  });
+
+  it("refuses wrong content-type, oversized bodies, malformed input, stale contract, and rate limit without calling AI", async () => {
+    const wrongType = await answerChat(
+      makeRequest(validBody(), { "Content-Type": "text/plain" }),
+    );
+    expect(wrongType.status).toBe(415);
+
+    const bigHeader = await answerChat(
+      makeRequest(validBody(), { "Content-Length": "20000" }),
+    );
+    expect(bigHeader.status).toBe(413);
+
+    const bigBody = await answerChat(
+      makeRequest(
+        validBody({
+          messages: [{ role: "user", content: "a".repeat(20_000) }],
+        }),
+      ),
+    );
+    expect(bigBody.status).toBe(413);
+
+    const badJson = await answerChat(makeRequest("{broken"));
+    expect(badJson.status).toBe(400);
+
+    const staleContract = await answerChat(
+      makeRequest({
+        forwardedProps: { contract: 99 },
+        oldField: "still gets 409",
+      }),
+    );
+    expect(staleContract.status).toBe(409);
+    expect(await staleContract.json()).toEqual({ code: "reload" });
+
+    const missingUser = await answerChat(
+      makeRequest(
+        validBody({
+          messages: [{ role: "assistant", content: "only assistant" }],
+        }),
+      ),
+    );
+    expect(missingUser.status).toBe(400);
+
+    process.env.CHAT_LIMIT_PER_MINUTE = "1";
+    const first = await answerChat(makeRequest(validBody()));
+    expect(first.status).toBe(200);
+    await first.text();
+    askModel.mockClear();
+
+    const limited = await answerChat(makeRequest(validBody()));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBeTruthy();
+    expect(askModel).not.toHaveBeenCalled();
+  });
+
+  it("returns 503 without calling AI when the rate limit cannot be counted", async () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const original = fake.db;
+    const failing = vi
+      .spyOn(original as { $transaction: () => never }, "$transaction")
+      .mockRejectedValueOnce(new Error("db down"));
+
+    const response = await answerChat(makeRequest(validBody()));
+    expect(response.status).toBe(503);
+    expect(askModel).not.toHaveBeenCalled();
+    failing.mockRestore();
+    warn.mockRestore();
+  });
+
+  it("never logs the user's message text even when errors happen", async () => {
+    const secretPhrase = "texto-privado-unicamente-en-prueba";
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    askModel.mockRejectedValueOnce(new Error(`boom ${secretPhrase}`));
+
+    await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [{ role: "user", content: secretPhrase }],
+          }),
+        ),
+      ),
+    );
+
+    const printed = [
+      ...errorSpy.mock.calls,
+      ...warnSpy.mock.calls,
+      ...logSpy.mock.calls,
+    ]
+      .flat()
+      .map(String)
+      .join(" ");
+    expect(printed).not.toContain(secretPhrase);
+  });
+});

@@ -15,14 +15,18 @@ How everything looks is in the [design system](design-system.md).
 
 ### Start: built, `/`
 
-- **Matters most:** saying what you need in one text box, with the form one tap away. With saved needs,
-  seeing the options. The one clarifying question and a failed reading show under the text.
-- **Leave out:** feature lists, a tour, anything about credits.
+- **Matters most:** signed out without saved needs, saying what you need in one text box and seeing, in the
+  same place, the homes that fit best and why. What we understood shows above them, with a link to correct it
+  in the form. Signed in, or with saved needs, the page stays as before until the next stories.
+- **Conversation:** only the answer shows needs and homes; at most one question per message, then the form.
+  It isn't saved: after a reload the page shows the saved needs.
+- **Leave out:** feature lists, a tour, anything about credits, avatars, typing dots, greetings and any
+  sentence written by the model.
 
 ### Needs: built, `/necesidades`
 
-- **Matters most:** what is a must-have and what is a nice-to-have. A description written on `/` arrives
-  here above the filled, editable form. Without one, the form links to `/`. Both end in the same saved list.
+- **Matters most:** what is a must-have and what is a nice-to-have. "Corregir en el formulario" on `/` arrives
+  here with the form filled from what was read. Without one, the form links to `/`. Both end in the same saved list.
 - **Paying:** saving is free. In an account, one line under the button says what seeing the new list will use: a free
   adjustment or credits.
 - **Leave out:** the text box, a chat history, the form and the saved list together.
@@ -42,7 +46,8 @@ How everything looks is in the [design system](design-system.md).
 
 ### Shortlist: built, `/opciones`
 
-- **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
+- **Matters most:** which home to visit first. The start page shows the same list after a message; comparing,
+  own listings and alerts stay here. Up to 5 homes in order, each with its monthly cost, district,
   main reason and anything "por confirmar". Shared
   listings are ranked with the renter's own and say "Compartido por" and the source, with "Visto por última vez
   el" and the date on the same line when the home wasn't seen in the last 2 days. When some shared homes couldn't

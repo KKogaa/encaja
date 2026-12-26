@@ -17,6 +17,12 @@ vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/server/auth", () => ({ optionalUser: mocks.optionalUser }));
 vi.mock("@/modules/needs/data", () => ({ getOwnNeeds: mocks.getOwnNeeds }));
 vi.mock("@/modules/needs/actions", () => ({ describeNeedsAction: vi.fn() }));
+vi.mock("@/modules/shortlist/actions", () => ({
+  explainShortlistAction: vi.fn(),
+}));
+vi.mock("@/modules/districts/data", () => ({
+  listDistricts: async () => [{ slug: "lince", name: "Lince" }],
+}));
 
 describe("HomePage", () => {
   beforeEach(() => {
@@ -34,10 +40,23 @@ describe("HomePage", () => {
     );
     expect(screen.getByLabelText("Cuéntalo con tus palabras")).toBeDefined();
     expect(screen.getByText("Una IA en EE. UU. leerá tu texto.")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Continuar" })).toBeDefined();
     expect(
-      screen.getByRole("button", { name: "Llenar el formulario" }),
+      screen.getByRole("button", { name: "Ver mis opciones" }),
     ).toBeDefined();
+    expect(
+      screen
+        .getByRole("link", { name: "Llenar el formulario" })
+        .getAttribute("href"),
+    ).toBe("/necesidades");
+  });
+
+  it("keeps today's box for a signed-in renter without saved needs", async () => {
+    mocks.optionalUser.mockResolvedValue({ id: "user_1" });
+    mocks.getOwnNeeds.mockResolvedValue({ status: "empty" });
+
+    render(await HomePage());
+
+    expect(screen.getByRole("button", { name: "Continuar" })).toBeDefined();
   });
 
   it("sends an account with unreadable needs to the form", async () => {

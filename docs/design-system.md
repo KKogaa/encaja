@@ -181,11 +181,11 @@ lines of 1.5 along every tile edge, `#0d3b31` at 35%. Over them, in this order a
    around its centre. It has a drawn shadow under it, turned with it: a rectangle of 108 by 106 at -3, 4 from
    the tile's corner, `#0b2b24` at 45%. It is the only shadow in the app, and the tile doesn't move.
 
-| Start page | Phone                                                                                                                                   | Desktop                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Floor      | Full width, 160 tall, right under the header                                                                                            | Right half, edge to edge, at least 560 tall                    |
-| Text       | Under the floor: 20 above, 20 at the sides                                                                                              | Left half, centred vertically, 64 on the left, 56 on the right |
-| Order      | Title, text box, AI notice, primary button, form link; with saved needs, primary button and the link to change them. Then the districts | The same; the districts are one row under both halves          |
+| Start page | Phone                                                                                                                                                                                                           | Desktop                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Floor      | Full width, 160 tall, right under the header                                                                                                                                                                    | Right half, edge to edge, at least 560 tall                    |
+| Text       | Under the floor: 20 above, 20 at the sides                                                                                                                                                                      | Left half, centred vertically, 64 on the left, 56 on the right |
+| Order      | Title, text box, AI notice, primary button, form link; with saved needs, primary button and the link to change them. Then the districts. In a conversation: message and answer; no floor, headline or districts | The same; the districts are one row under both halves          |
 
 The districts are a `muted` 14 label and the names in 16, weight 600, 18 apart.
 
@@ -306,6 +306,21 @@ On desktop the first three are columns. While open, the tile stays 152 tall.
   because it is wider than the column. It fits 5 columns in 350 without scrolling sideways. Below 390 wide,
   the amount and the district are 12. On desktop: values 16, cost 26.
 
+### Message
+
+What the person wrote on the start page: a `card` box with 12 corners at the right, at most 85% wide (60% on
+desktop), with "Tú:" for screen readers. Our side is never in a box.
+
+### Answer line
+
+One sentence under a message, weight 600, `role="status"`: the progress, then the result. Code writes it.
+
+### Understood
+
+A card: "Entendimos" with the link to the form on the same row, then the needs as a wrapping list, solid
+diamond for a must and hollow for a wish, under the labels "Obligatorio" and "Deseable". Notes are `wait`
+notices inside it.
+
 ### Notices
 
 - **Needs the person** (a question, not enough credits, a pending payment): `wait` box, weight 600.
@@ -332,17 +347,17 @@ to the h1 when it changes. No spinner.
 
 ## States
 
-| State             | What it looks like                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| Focus             | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Never removed                        |
-| Busy              | The button says it ("Comparando…"), `line` fill, `foreground` text, disabled. No spinner                |
-| Disabled          | Same look as busy. Prefer leaving it enabled and explaining what is missing                             |
-| Loading           | The card with `line` shapes for tile, district and cost, and "Cargando…" for screen readers. No shimmer |
-| Reason on its way | "…" in its place, with `aria-busy`. The card doesn't change height                                      |
-| Empty             | One sentence and the main action. No drawing                                                            |
-| Nothing fits      | The must-have that excluded the most homes in a `wait` box, then the way to change it                   |
-| Field error       | 2 border in `danger` and one sentence below, joined with `aria-describedby`. What was typed stays       |
-| Failure           | Error notice above the button that failed, with `role="alert"`. It says if nothing was charged          |
+| State             | What it looks like                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Focus             | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Never removed                                                                                                                       |
+| Busy              | The button says it ("Comparando…"), `line` fill, `foreground` text, disabled. No spinner                                                                                                               |
+| Disabled          | Same look as busy. Prefer leaving it enabled and explaining what is missing                                                                                                                            |
+| Loading           | The card with `line` shapes for tile, district and cost, and "Cargando…" for screen readers. In a conversation, one shape for "Entendimos" and three homes; each is replaced as it arrives. No shimmer |
+| Reason on its way | "…" in its place, with `aria-busy`. The card doesn't change height                                                                                                                                     |
+| Empty             | One sentence and the main action. No drawing                                                                                                                                                           |
+| Nothing fits      | The must-have that excluded the most homes in a `wait` box, then the way to change it                                                                                                                  |
+| Field error       | 2 border in `danger` and one sentence below, joined with `aria-describedby`. What was typed stays                                                                                                      |
+| Failure           | Error notice above the button that failed, with `role="alert"`. It says if nothing was charged                                                                                                         |
 
 **Motion.** Colour changes on hover and press take 120 ms. Nothing else moves, and nothing at all with
 `prefers-reduced-motion`.
