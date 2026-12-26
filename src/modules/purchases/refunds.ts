@@ -12,7 +12,7 @@ import {
 } from "@/server/payments/provider";
 import { inWriteTransaction } from "@/server/write-transaction";
 import { findPurchase, type FoundPurchase } from "./find-purchase";
-import type { RefundState } from "./schema";
+import type { Purchase, RefundState } from "./schema";
 
 export type RefundRefusal =
   "not_found" | "not_paid" | "already_refunded" | "spent";
@@ -48,6 +48,13 @@ async function openRefund(purchaseId: string): Promise<Opened> {
     });
     return { status: "open", providerReference, attempt };
   });
+}
+
+export async function canBeRefunded(
+  ownerId: string,
+  { status, credits }: Purchase,
+): Promise<boolean> {
+  return status === "paid" && hasUnspentCredits(getDb(), { ownerId, credits });
 }
 
 export async function approveRefund(

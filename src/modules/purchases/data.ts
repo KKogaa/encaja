@@ -10,7 +10,14 @@ import type {
 import { inWriteTransaction } from "@/server/write-transaction";
 import { findPurchase, type FoundPurchase } from "./find-purchase";
 import { closeRefund } from "./refunds";
-import type { Pack, PaymentState, Purchase, RefundState } from "./schema";
+import {
+  readReturnPath,
+  type Pack,
+  type PaymentState,
+  type Purchase,
+  type RefundState,
+  type ReturnPath,
+} from "./schema";
 
 const shown = {
   id: true,
@@ -19,6 +26,7 @@ const shown = {
   status: true,
   createdAt: true,
   paidAt: true,
+  returnPath: true,
   refund: { select: { status: true } },
 } as const;
 
@@ -36,10 +44,13 @@ export async function startPurchase(
   pack: Pack,
   provider: PaymentProvider,
   origin: string,
-  payerEmail?: string,
+  {
+    payerEmail,
+    returnPath,
+  }: { payerEmail?: string; returnPath?: ReturnPath } = {},
 ): Promise<string | undefined> {
   const { id } = await inWriteTransaction((db) =>
-    db.purchase.create({ data: { ownerId, ...pack } }),
+    db.purchase.create({ data: { ownerId, ...pack, returnPath } }),
   );
   try {
     const { checkoutUrl, providerReference } = await provider.startPurchase({
@@ -123,13 +134,16 @@ export async function applyNotice(notice: Notice): Promise<void> {
 function toPurchase({
   refund,
   status,
+  returnPath,
   ...purchase
-}: Omit<Purchase, "status"> & {
+}: Omit<Purchase, "status" | "returnPath"> & {
   status: PaymentState;
+  returnPath: string | null;
   refund: { status: RefundState } | null;
 }): Purchase {
   return {
     ...purchase,
+    returnPath: readReturnPath(returnPath),
     status: refund ? `refund_${refund.status}` : status,
   };
 }

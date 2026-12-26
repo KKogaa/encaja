@@ -1,5 +1,5 @@
 import { currencyLabels } from "@/modules/needs/labels";
-import type { BuyProblem, PurchaseStatus } from "./schema";
+import type { BuyProblem, PurchaseStatus, ReturnPath } from "./schema";
 
 export function formatPrice(centimos: number): string {
   const amount = (centimos / 100).toLocaleString("es-PE", {
@@ -31,6 +31,13 @@ export const statusLabels: Record<PurchaseStatus, string> = {
   refund_pending: "Devolución en curso",
   refund_completed: "Devuelta",
   refund_failed: "Devolución fallida",
+};
+
+export const returnLabels: Record<ReturnPath, string> = {
+  "/opciones": "Volver a mis opciones",
+  "/comparar": "Volver a la comparación",
+  "/alertas": "Volver a mis alertas",
+  "/cuenta": "Volver a mi cuenta",
 };
 
 export const buyProblems: Record<BuyProblem, string> = {

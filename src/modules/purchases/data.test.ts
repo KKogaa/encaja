@@ -87,7 +87,9 @@ describe("starting a purchase", () => {
     };
     const email = "renter@example.com";
 
-    await startPurchase("renter", pack, watched, "http://a.test", email);
+    await startPurchase("renter", pack, watched, "http://a.test", {
+      payerEmail: email,
+    });
 
     expect(emails).toEqual([email]);
     expect(JSON.stringify(fake.rows("purchase"))).not.toContain(email);

@@ -4,7 +4,6 @@ import { expect, it, vi } from "vitest";
 import CreditsPage from "./page";
 
 const mocks = vi.hoisted(() => ({ getBalance: vi.fn() }));
-vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@/server/auth", () => ({
   optionalUser: async () => ({ id: "user_1" }),
 }));
@@ -18,6 +17,16 @@ vi.mock("@/modules/purchases/config", () => ({
   seller: () => ({ name: "Vendedor Inventado S.A.C.", ruc: "20000000001" }),
 }));
 
+async function read(volver?: string) {
+  const page = await CreditsPage({
+    params: Promise.resolve({}),
+    searchParams: Promise.resolve({ volver }),
+  });
+  const stream = await renderToReadableStream(page);
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
 it.each([
   [0, false],
   [2, true],
@@ -26,9 +35,7 @@ it.each([
   async (balance, saysBalance) => {
     mocks.getBalance.mockResolvedValue(balance);
 
-    const stream = await renderToReadableStream(await CreditsPage());
-    await stream.allReady;
-    const html = await new Response(stream).text();
+    const html = await read();
 
     expect(html.includes("Te quedan 2 créditos.")).toBe(saysBalance);
     expect(html).toContain(
@@ -38,3 +45,15 @@ it.each([
     expect(html).toContain("Al confirmarse el pago.");
   },
 );
+
+it.each([
+  ["/comparar", true],
+  ["https://example.com", false],
+])("sends '%s' with the purchase: %s", async (volver, isKept) => {
+  mocks.getBalance.mockResolvedValue(0);
+
+  const html = await read(volver);
+
+  expect(html.includes('name="volver"')).toBe(isKept);
+  expect(html.includes("sigues donde estabas")).toBe(isKept);
+});

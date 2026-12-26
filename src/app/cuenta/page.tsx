@@ -25,6 +25,7 @@ import { listOwnPurchases } from "@/modules/purchases/data";
 import {
   OwnPurchases,
   RefundInProcess,
+  UnfinishedPurchase,
 } from "@/modules/purchases/own-purchases";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
@@ -39,19 +40,24 @@ async function Credits({ ownerId }: { ownerId: string }) {
   ]);
   const onSale = packsOnSale() !== undefined;
   return (
-    <div className="space-y-1">
-      <p>
-        {balanceText(balance)}{" "}
-        {onSale ? (
-          <TextLink href="/creditos">Comprar créditos</TextLink>
-        ) : (
-          balance < resultPrice && notOnSale
-        )}
-      </p>
-      <RefundInProcess purchases={purchases} />
-      <BalanceHistory changes={changes} />
-      <OwnPurchases purchases={purchases} />
-    </div>
+    <>
+      {purchases[0]?.status === "pending" && (
+        <UnfinishedPurchase latest={purchases[0]} />
+      )}
+      <div className="space-y-1">
+        <p>
+          {balanceText(balance)}{" "}
+          {onSale ? (
+            <TextLink href="/creditos">Comprar créditos</TextLink>
+          ) : (
+            balance < resultPrice && notOnSale
+          )}
+        </p>
+        <RefundInProcess purchases={purchases} />
+        <BalanceHistory changes={changes} />
+        <OwnPurchases purchases={purchases} />
+      </div>
+    </>
   );
 }
 

@@ -35,3 +35,24 @@ it("grants nothing to a deleted user whose session is still open", async () => {
   expect(page).not.toContain("cuesta");
   expect(fake.rows("creditEntry")).toEqual([]);
 });
+
+it.each([
+  ["pending", true],
+  ["failed", false],
+])("shows a latest purchase that is %s at the top: %s", async (status, is) => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+  fake.insert("purchase", {
+    ownerId: "user_gone",
+    credits: 10,
+    priceInCentimos: 1000,
+    status,
+  });
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html.includes("No agregamos créditos.")).toBe(is);
+});

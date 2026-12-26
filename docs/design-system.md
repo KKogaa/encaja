@@ -247,6 +247,8 @@ without underline. Footer in `muted` 14, with the source link always visible.
   below in `muted` 14, and the price in Gabarito 700 at 20 at the right.
 - **Buying layout:** on desktop `/creditos` has two columns under the title, 480 for the packs and button and
   the rest for "Antes de pagar", 32 apart. The button fills its column.
+- **Purchase layout:** under the title, a purchase page keeps one column of at most 520. A value may have a
+  second line in `muted` 14, as the seller's RUC.
 
 ### Needs, saved
 
@@ -322,6 +324,11 @@ Clerk draws it. In `src/app/layout.tsx` set `appearance.variables` from the `--p
 `colorPrimary`, `colorPrimaryForeground`, `colorDanger`, `colorForeground`, `colorMutedForeground`,
 `colorBackground` (card), `colorInput` (card), `colorBorder` (muted), `colorRing` (focus), `fontFamily` and
 `borderRadius` (8). Check it in dark too.
+
+### Self-updating page
+
+A status that changes without the person says so in a sentence, has a manual secondary button, and moves focus
+to the h1 when it changes. No spinner.
 
 ## States
 

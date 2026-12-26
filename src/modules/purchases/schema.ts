@@ -1,3 +1,22 @@
+import { z } from "zod";
+
+const returnPathSchema = z.enum([
+  "/opciones",
+  "/comparar",
+  "/alertas",
+  "/cuenta",
+]);
+
+export type ReturnPath = z.infer<typeof returnPathSchema>;
+
+export function readReturnPath(value: unknown): ReturnPath | undefined {
+  return returnPathSchema.safeParse(value).data;
+}
+
+export function creditsPath(from?: ReturnPath): string {
+  return from ? `/creditos?volver=${from}` : "/creditos";
+}
+
 export type Pack = { credits: number; priceInCentimos: number };
 
 export type Packs = [smallest: Pack, ...larger: Pack[]];
@@ -24,6 +43,7 @@ export type Purchase = Pack & {
   status: PurchaseStatus;
   createdAt: Date;
   paidAt: Date | null;
+  returnPath?: ReturnPath;
 };
 
 export type BuyProblem =

@@ -6,7 +6,12 @@ import {
 } from "@/modules/needs/labels";
 import type { FactKey, Facts, Listing, Money } from "./schema";
 
-export type FactRow = { label: string; value: string; missing: boolean };
+export type FactRow = {
+  label: string;
+  value: string;
+  detail?: string;
+  missing: boolean;
+};
 
 export const notStated = "no indicado";
 
