@@ -106,6 +106,10 @@ export function fakeDb() {
   };
 
   const relations: Record<string, (row: Row) => Row> = {
+    refund: (row) => {
+      const purchase = rows("purchase").find(({ id }) => id === row.purchaseId);
+      return { purchase: purchase ? related("purchase", purchase) : null };
+    },
     purchase: (row) => ({
       refund:
         rows("refund").find(({ purchaseId }) => purchaseId === row.id) ?? null,

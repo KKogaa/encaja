@@ -93,9 +93,7 @@ const outcomes: Record<PurchaseStatus, Outcome> = {
     ),
   },
   charged_back: {
-    sentence: () => (
-      <p>Se revirtió tu pago y retiramos los créditos de esta compra.</p>
-    ),
+    sentence: () => <p>Retiramos los créditos que quedaban de esta compra.</p>,
   },
 };
 

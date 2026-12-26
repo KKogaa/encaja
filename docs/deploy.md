@@ -314,7 +314,8 @@ Otherwise, refund with the command, not in the panel. If you did it in the panel
 the order's notice again.
 
 "Devuelta en parte" means that part of the payment was returned in Mercado Pago's panel. The credits don't change.
-The case stays in the list until the purchase is refunded in full.
+The case stays in the list until the purchase is refunded in full. With "sin créditos", the purchase never got its
+credits and no command adds them: return the rest of the payment in the panel. That case stays in the list.
 
 To try it on your machine, buy a pack, run `NODE_ENV=development pnpm refunds approve <purchase number>` and
 open `/pago-de-prueba?compra=<purchase number>` to complete or refuse it.
@@ -330,7 +331,11 @@ its credits are removed ([ADR 0025](adr/0025-chargebacks-and-partial-refunds.md)
 3. Wait for the decision, which can take up to 6 months. If you win, the credits come back by themselves. If you
    lose, nothing else changes.
 
-Don't refund a purchase that is charged back: the command refuses it.
+If the log says "A reimbursed purchase never got its credits", no command adds them either: return the payment in
+the panel.
+
+Don't refund a purchase that is charged back: the command refuses it, and `pnpm refunds list` leaves its refund
+out until you win.
 
 To try both cases on your machine, open `/pago-de-prueba?compra=<purchase number>` for a paid purchase.
 

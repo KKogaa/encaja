@@ -62,7 +62,9 @@ async function list(): Promise<Report> {
     ...partial.map((purchase) =>
       caseLine(
         purchase.id,
-        "Devuelta en parte",
+        purchase.status === "paid"
+          ? "Devuelta en parte"
+          : "Devuelta en parte, sin créditos",
         purchase,
         purchase.partiallyRefundedAt,
       ),

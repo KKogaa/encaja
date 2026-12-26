@@ -13,12 +13,16 @@ async function ledgerTotal(db: Db, ownerId: string): Promise<number> {
   return _sum.amount ?? 0;
 }
 
+export const notChargedBack = {
+  OR: [{ chargeback: null }, { chargeback: { status: "reimbursed" } }],
+} satisfies Prisma.PurchaseWhereInput;
+
 async function heldForRefunds(db: Db, ownerId: string): Promise<number> {
   const { _sum } = await db.purchase.aggregate({
     where: {
       ownerId,
       refund: { status: "pending" },
-      OR: [{ chargeback: null }, { chargeback: { status: "reimbursed" } }],
+      ...notChargedBack,
     },
     _sum: { credits: true },
   });

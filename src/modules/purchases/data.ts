@@ -102,9 +102,10 @@ async function closePayment(
 
 async function recordPartialRefund(
   db: Prisma.TransactionClient,
-  { id }: FoundPurchase,
+  { id, status }: FoundPurchase,
 ): Promise<void> {
-  console.error("A payment was returned in part", id);
+  const gotItsCredits = status === "paid";
+  console.error("A payment was returned in part", id, { gotItsCredits });
   await db.purchase.update({
     where: { id },
     data: { partiallyRefundedAt: new Date() },

@@ -337,7 +337,7 @@ describe("a refunded or reversed purchase", () => {
     ["refund_pending", "Devolución en curso", /no puedes usar los créditos/],
     ["refund_completed", "Compra devuelta", /retiramos los créditos/],
     ["refund_failed", "La devolución falló", /Tus créditos no cambiaron/],
-    ["charged_back", "Pago revertido", /Se revirtió tu pago y retiramos/],
+    ["charged_back", "Pago revertido", /Retiramos los créditos que quedaban/],
   ] as const)("says that it is %s", (status, title, text) => {
     render(details({ ...paid, status }));
 

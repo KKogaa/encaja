@@ -27,7 +27,8 @@ Option 1, in a new table, `chargebacks`.
   charged back.
 - **If the seller wins,** exactly what was removed comes back, once, unless a refund completed. The purchase
   returns to the state it had. That end is final: an older notice doesn't open the chargeback again.
-- **While charged back,** a payment notice adds nothing and a refund can't be approved.
+- **While charged back,** a payment notice adds nothing and a refund can't be approved. An open one
+  leaves `pnpm refunds list` until the seller wins.
 - **The ledger keys start with words it already had:** `refund:<id>:chargeback` and
   `purchase:<id>:chargeback`. The running version reads the reason from the first word and fails on a new one.
   So the history says "Devolución" and "Compra".

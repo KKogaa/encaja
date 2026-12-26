@@ -56,6 +56,39 @@ describe("pnpm refunds list", () => {
     expect((await findOwnPurchase("renter", purchaseId))?.status).toBe("paid");
   });
 
+  it("says when a payment returned in part never gave its credits", async () => {
+    const { id } = fake.insert("purchase", {
+      ownerId: "renter",
+      credits: 10,
+      priceInCentimos: 1000,
+    });
+    const purchaseId = id as string;
+    await applyNotice({
+      noticeId: "1",
+      purchaseId,
+      status: "partially_refunded",
+    });
+
+    const { lines } = await runRefundsCommand(["list"]);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("Devuelta en parte, sin créditos");
+  });
+
+  it("leaves out a refund while its purchase is charged back", async () => {
+    const purchaseId = paidPurchase();
+    fake.insert("refund", { purchaseId, updatedAt: new Date() });
+    await applyNotice({ noticeId: "1", purchaseId, status: "charged_back" });
+    const during = await runRefundsCommand(["list"]);
+
+    await applyNotice({ noticeId: "2", purchaseId, status: "reimbursed" });
+    const after = await runRefundsCommand(["list"]);
+
+    expect(during.lines).toEqual(nothing.lines);
+    expect(after.lines).toHaveLength(1);
+    expect(after.lines[0]).toContain(purchaseId);
+  });
+
   it("leaves out a payment returned in part once its refund completes", async () => {
     const purchaseId = paidPurchase();
     const base = { purchaseId };

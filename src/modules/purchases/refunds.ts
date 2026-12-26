@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import {
   hasUnspentCredits,
+  notChargedBack,
   removeRefundedCredits,
 } from "@/modules/credits/ledger";
 import { getDb } from "@/server/db";
@@ -105,7 +106,7 @@ export async function closeRefund(
 
 export async function listOpenRefunds() {
   return getDb().refund.findMany({
-    where: { status: { not: "completed" } },
+    where: { status: { not: "completed" }, purchase: notChargedBack },
     orderBy: { updatedAt: "asc" },
     select: {
       purchaseId: true,
@@ -125,6 +126,7 @@ export async function listPartialRefunds() {
     orderBy: { partiallyRefundedAt: "asc" },
     select: {
       id: true,
+      status: true,
       credits: true,
       priceInCentimos: true,
       partiallyRefundedAt: true,
