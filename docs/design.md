@@ -15,11 +15,13 @@ How everything looks is in the [design system](design-system.md).
 
 ### Start: built, `/`
 
-- **Matters most:** signed out without saved needs, saying what you need in one text box and seeing, in the
-  same place, the homes that fit best and why. What we understood shows above them, with a link to correct it
-  in the form. Signed in, or with saved needs, the page stays as before until the next stories.
-- **Conversation:** only the answer shows needs and homes; at most one question per message, then the form.
-  It isn't saved: after a reload the page shows the saved needs.
+- **Matters most:** signed out, saying what you need in one text box and seeing, in the same place, the
+  homes that fit best and why. What we understood shows above them, with a link to correct it in the form.
+  Another message adjusts the list. With saved needs, the page shows what you are looking for, "Ver mis
+  opciones", the chat to adjust them, "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, the page
+  stays as before until the account story.
+- **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
+  question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
 - **Leave out:** feature lists, a tour, prices and the balance, avatars, typing dots, greetings and any
   sentence written by the model. One quiet link, "Cuánto cuesta", says where the prices are.
 

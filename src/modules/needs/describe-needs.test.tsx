@@ -251,8 +251,18 @@ describe("the first page with saved needs", () => {
   const saveInBrowser = (value: string) =>
     window.localStorage.setItem("encaja:needs:v1", value);
 
+  it("offers the options and a follow-up box to a visitor", () => {
+    saveInBrowser(JSON.stringify(needs));
+
+    start();
+
+    expect(link("Ver mis opciones")).toBe("/opciones");
+    expect(link("Cambiar lo que necesito")).toBe("/necesidades");
+    expect(link("Cuánto cuesta")).toBe("/creditos");
+    expect(screen.getByRole("textbox")).toBeDefined();
+  });
+
   it.each([
-    ["this browser", undefined, JSON.stringify(needs), "/opciones"],
     ["the account", { status: "saved", needs }, null, "/opciones"],
     [
       "this browser but not yet the account",

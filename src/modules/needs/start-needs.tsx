@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ButtonLink } from "@/components/button";
 import { TextLink } from "@/components/link";
 import { Chat } from "@/modules/chat/chat";
+import { readKeptMessage } from "@/modules/chat/kept-message";
 import type { District } from "@/modules/districts/schema";
 import type { Explain } from "@/modules/shortlist/matches";
 import { DescribeNeeds, type Reader } from "./describe-needs";
@@ -65,19 +66,16 @@ export function StartNeeds({
   }, [unreadable, router]);
 
   if (inAccount) return <SavedNeeds optionsHref="/opciones" />;
-  if (inBrowser === undefined || unreadable) return <DescribeBoxPlaceholder />;
+  if (stored === undefined || unreadable) return <DescribeBoxPlaceholder />;
   const needsSavingToAccount = account !== undefined;
-  if (!talking && inBrowser === "saved")
-    return (
-      <SavedNeeds
-        optionsHref={needsSavingToAccount ? "/necesidades" : "/opciones"}
-      />
-    );
+  const parsed = parseStoredNeeds(stored);
 
   if (!needsSavingToAccount) {
     return (
       <Chat
         initialText={readDescribed()?.text}
+        initialAdjustment={readKeptMessage()}
+        savedNeeds={parsed.status === "saved" ? parsed.needs : undefined}
         maxTextLength={reader.maxTextLength}
         districts={districts}
         explain={explain}
@@ -85,6 +83,9 @@ export function StartNeeds({
       />
     );
   }
+
+  if (!talking && parsed.status === "saved")
+    return <SavedNeeds optionsHref="/necesidades" />;
 
   function open(described: Described) {
     storeDescribed(described);

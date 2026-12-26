@@ -393,4 +393,278 @@ describe("answerChat", () => {
       .join(" ");
     expect(printed).not.toContain(secretPhrase);
   });
+
+  it("applies a change to state.needs and searches with the updated needs", async () => {
+    askModel.mockResolvedValue({
+      question: null,
+      changes: [
+        {
+          need: "budget",
+          action: "lower",
+          value: null,
+          currency: null,
+          priority: null,
+          districts: [],
+        },
+      ],
+      near: [],
+      other: [],
+    });
+    const currentNeeds = {
+      budget: {
+        maxMonthly: 2500,
+        currency: "PEN" as const,
+        priority: "must" as const,
+      },
+      districts: { slugs: ["lince"], priority: "must" as const },
+      bedrooms: { min: 2, priority: "must" as const },
+    };
+
+    const events = await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [{ role: "user", content: "más barato" }],
+            state: { needs: currentNeeds },
+            forwardedProps: { contract: chatContract, intent: "change" },
+          }),
+        ),
+      ),
+    );
+
+    expect(events.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.RUN_FINISHED,
+    ]);
+    expect(events[5]).toMatchObject({
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: {
+        understood: {
+          draft: {
+            budget: { maxMonthly: 2250, currency: "PEN", priority: "must" },
+            districts: { slugs: ["lince"], priority: "must" },
+            bedrooms: { min: 2, priority: "must" },
+          },
+        },
+        notes: [],
+        result: {
+          status: "selection",
+          needs: {
+            budget: { maxMonthly: 2250, currency: "PEN", priority: "must" },
+            districts: { slugs: ["lince"], priority: "must" },
+            bedrooms: { min: 2, priority: "must" },
+          },
+        },
+      },
+    });
+  });
+
+  it("changes only the requested need when correcting a reading", async () => {
+    askModel.mockResolvedValue({
+      question: null,
+      changes: [
+        {
+          need: "bedrooms",
+          action: "set",
+          value: 3,
+          currency: null,
+          priority: null,
+          districts: [],
+        },
+      ],
+      near: [],
+      other: [],
+    });
+    const currentNeeds = {
+      budget: {
+        maxMonthly: 2500,
+        currency: "PEN" as const,
+        priority: "must" as const,
+      },
+      districts: { slugs: ["lince"], priority: "must" as const },
+      bedrooms: { min: 2, priority: "must" as const },
+      balcony: { priority: "nice" as const },
+    };
+
+    const events = await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [{ role: "user", content: "son 3 dormitorios" }],
+            state: { needs: currentNeeds },
+            forwardedProps: { contract: chatContract, intent: "change" },
+          }),
+        ),
+      ),
+    );
+
+    expect(events[5]).toMatchObject({
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: {
+        result: {
+          status: "selection",
+          needs: {
+            ...currentNeeds,
+            bedrooms: { min: 3, priority: "must" },
+          },
+        },
+      },
+    });
+  });
+
+  it("asks one question on an unclear change and never asks again after resume", async () => {
+    askModel.mockResolvedValue({
+      question: "¿Cuánto menos quieres pagar?",
+      changes: [],
+      near: [],
+      other: [],
+    });
+    const currentNeeds = {
+      budget: {
+        maxMonthly: 2500,
+        currency: "PEN" as const,
+        priority: "must" as const,
+      },
+      districts: { slugs: ["lince"], priority: "must" as const },
+    };
+
+    const first = await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [{ role: "user", content: "cámbialo" }],
+            state: { needs: currentNeeds },
+            forwardedProps: { contract: chatContract, intent: "change" },
+          }),
+        ),
+      ),
+    );
+    expect(first.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STEP_FINISHED,
+      EventType.RUN_FINISHED,
+    ]);
+    expect(first.at(-1)).toMatchObject({
+      type: EventType.RUN_FINISHED,
+      outcome: {
+        type: "interrupt",
+        interrupts: [
+          {
+            reason: "input_required",
+            message: "¿Cuánto menos quieres pagar?",
+          },
+        ],
+      },
+    });
+    expect(readShared).not.toHaveBeenCalled();
+
+    const second = await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [{ role: "user", content: "cámbialo" }],
+            state: { needs: currentNeeds },
+            resume: [
+              {
+                interruptId: "int-1",
+                status: "resolved",
+                payload: {
+                  question: "¿Cuánto menos quieres pagar?",
+                  answer: "lo que sea",
+                },
+              },
+            ],
+            forwardedProps: { contract: chatContract, intent: "change" },
+          }),
+        ),
+      ),
+    );
+    expect(second.at(-1)).toMatchObject({
+      type: EventType.RUN_FINISHED,
+      outcome: { type: "success" },
+    });
+    expect(second[2]).toMatchObject({
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: { result: { status: "unchanged" } },
+    });
+  });
+
+  it("reports near requests as notes without searching or changing districts", async () => {
+    askModel.mockResolvedValue({
+      question: null,
+      changes: [],
+      near: ["cerca del parque Kennedy"],
+      other: [],
+    });
+    const currentNeeds = {
+      budget: {
+        maxMonthly: 2500,
+        currency: "PEN" as const,
+        priority: "must" as const,
+      },
+      districts: { slugs: ["lince"], priority: "must" as const },
+    };
+
+    const events = await readAllEvents(
+      await answerChat(
+        makeRequest(
+          validBody({
+            messages: [{ role: "user", content: "cerca del parque Kennedy" }],
+            state: { needs: currentNeeds },
+            forwardedProps: { contract: chatContract, intent: "change" },
+          }),
+        ),
+      ),
+    );
+
+    expect(events.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.RUN_FINISHED,
+    ]);
+    expect(events[2]).toMatchObject({
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: {
+        understood: { draft: currentNeeds },
+        notes: [
+          "No podemos juzgar la cercanía («cerca del parque Kennedy»): de cada aviso solo sabemos el distrito.",
+        ],
+        result: { status: "unchanged" },
+      },
+    });
+    expect(readShared).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 when state.needs is invalid or missing for change intent without calling AI", async () => {
+    const missing = await answerChat(
+      makeRequest(
+        validBody({
+          messages: [{ role: "user", content: "más barato" }],
+          forwardedProps: { contract: chatContract, intent: "change" },
+        }),
+      ),
+    );
+    expect(missing.status).toBe(400);
+
+    const invalid = await answerChat(
+      makeRequest(
+        validBody({
+          messages: [{ role: "user", content: "más barato" }],
+          state: { needs: { budget: "bad" } },
+          forwardedProps: { contract: chatContract, intent: "change" },
+        }),
+      ),
+    );
+    expect(invalid.status).toBe(400);
+    expect(askModel).not.toHaveBeenCalled();
+  });
 });

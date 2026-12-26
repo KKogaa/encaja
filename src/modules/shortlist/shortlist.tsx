@@ -37,8 +37,7 @@ import { AdjustForm } from "./adjust-form";
 import type { AdjustRequest, Adjuster } from "./adjust-request";
 import { AdjustmentSummary } from "./adjustment-summary";
 import { applyRequest } from "./apply-request";
-import { changedNeeds, homeName } from "./compare-shortlists";
-import { needLabels } from "./labels";
+import { changedNeeds, compareShortlists } from "./compare-shortlists";
 import { LoadingHomes } from "./loading-homes";
 import { Matches, type Answers, type Explain } from "./matches";
 import { NeedsMissing, NextStep } from "./needs-gate";
@@ -50,7 +49,7 @@ import {
   type SharedSelection,
 } from "./rank-listings";
 import { mostExcluding } from "./result-text";
-import { maxMatches, type Match, type ShortlistResult } from "./schema";
+import type { Match, ShortlistResult } from "./schema";
 
 const subscribeToNothing = () => () => {};
 
@@ -132,16 +131,6 @@ function adjustingCost(credits: Credits): string {
     : nextListCost(credits);
 }
 
-function whyDropped(
-  match: Match,
-  setup: Omit<Parameters<typeof rankListings>[0], "listings">,
-): string {
-  const { result } = rankListings({ ...setup, listings: [match.listing] });
-  return result.status === "nothing_fits"
-    ? `${homeName(match)}: no cumple ${needLabels[result.need]}`
-    : `${homeName(match)}: quedó fuera de las primeras ${maxMatches}`;
-}
-
 function Ranked({
   needs: saved,
   saveNeeds,
@@ -179,18 +168,18 @@ function Ranked({
   });
   const hasHomes =
     shortlist !== undefined && shortlist.result.status !== "no_listings";
-  const changed = last ? changedNeeds(last.before, needs, districts) : [];
-  const previous = shortlist && changed.length > 0 ? last?.matches : undefined;
-  const dropped = (previous ?? []).filter(
-    (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
-  );
-  const sameOrder =
-    previous !== undefined &&
-    previous.length > 0 &&
-    previous.length === matches.length &&
-    previous.every(
-      ({ listing }, position) => matches[position]?.listing.id === listing.id,
-    );
+  const comparison = last
+    ? compareShortlists({
+        before: last.before,
+        after: needs,
+        previousMatches: last.matches,
+        matches,
+        districts,
+        rate,
+        hasShortlist: shortlist !== undefined,
+      })
+    : undefined;
+  const previous = comparison?.previous;
 
   async function apply(request: AdjustRequest) {
     // The renter may have undone a change while this request was being read.
@@ -227,14 +216,12 @@ function Ranked({
           apply={apply}
         />
       )}
-      {last && (
+      {last && comparison && (
         <AdjustmentSummary
-          changed={changed}
+          changed={comparison.changed}
           notes={last.notes}
-          dropped={dropped.map((home) =>
-            whyDropped(home, { needs, districts, rate }),
-          )}
-          sameOrder={sameOrder}
+          dropped={comparison.dropped}
+          sameOrder={comparison.sameOrder}
           undo={() => undo(last.before)}
         />
       )}

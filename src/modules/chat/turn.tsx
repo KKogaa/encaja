@@ -7,24 +7,47 @@ import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice, waitClass } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
 import { homesNotLoaded } from "@/modules/shared-listings/labels";
+import { AdjustmentSummary } from "@/modules/shortlist/adjustment-summary";
 import { LoadingHomes } from "@/modules/shortlist/loading-homes";
 import { Matches, type Explain } from "@/modules/shortlist/matches";
 import { RateNote } from "@/modules/shortlist/rate-note";
 import { mostExcluding } from "@/modules/shortlist/result-text";
 import {
+  readStoredVisits,
   storeVisit,
   visitsIn,
-  readStoredVisits,
 } from "@/modules/visits/storage";
 import type { Visit } from "@/modules/visits/schema";
-import type { UnderstoodState } from "./contract";
+import type { ChatIntent } from "./contract";
 import { incompleteMessage } from "./missing-needs";
-import { Understood } from "./understood";
-import type { RunPhase } from "./use-chat";
+import { NeedGroups, Understood } from "./understood";
+import {
+  selectionLine,
+  type ActiveTurn,
+  type SelectionState,
+  type TurnSummary,
+} from "./use-chat";
 
-function Message({ text }: { text: string }) {
+export function Message({
+  text,
+  scrollOnMount = false,
+}: {
+  text: string;
+  scrollOnMount?: boolean;
+}) {
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (scrollOnMount) {
+      ref.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
+    }
+  }, [scrollOnMount]);
+
   return (
-    <p className="max-w-[85%] self-end rounded-card bg-card px-3.5 py-2.5 md:max-w-[60%]">
+    <p
+      ref={ref}
+      className="max-w-[85%] self-end rounded-card bg-card px-3.5 py-2.5 md:max-w-[60%]"
+    >
       <span className="sr-only">Tú: </span>
       {text}
     </p>
@@ -36,6 +59,21 @@ function AnswerLine({ text }: { text: string }) {
     <p role="status" className="font-semibold">
       {text}
     </p>
+  );
+}
+
+export function CollapsedTurn({ turn }: { turn: TurnSummary }) {
+  return (
+    <div className="flex flex-col gap-3 md:gap-3.5">
+      <Message text={turn.text} />
+      {turn.asked && (
+        <>
+          <p className="text-muted">{turn.asked.question}</p>
+          <Message text={turn.asked.answer} />
+        </>
+      )}
+      <p className="text-muted">{turn.line}</p>
+    </div>
   );
 }
 
@@ -54,11 +92,15 @@ function UnderstoodSkeleton() {
 
 function QuestionForm({
   question,
+  intent,
+  formHref,
   maxTextLength,
   onAnswer,
   onFillForm,
 }: {
   question: string;
+  intent: ChatIntent;
+  formHref: string;
   maxTextLength: number;
   onAnswer: (reply: string) => void;
   onFillForm: () => void;
@@ -93,9 +135,9 @@ function QuestionForm({
       </div>
       <div className="flex flex-col gap-2 md:items-start">
         <Button type="submit" disabled={!reply.trim()}>
-          Ver mis opciones
+          {intent === "change" ? "Ajustar" : "Ver mis opciones"}
         </Button>
-        <TextLink href="/necesidades" layout="centered" onClick={onFillForm}>
+        <TextLink href={formHref} layout="centered" onClick={onFillForm}>
           Llenar el formulario
         </TextLink>
       </div>
@@ -108,56 +150,117 @@ async function keepInBrowser(listingId: string, visit: Visit) {
     throw new Error("The browser does not allow saving");
 }
 
-function resultLine(
-  phase: Extract<RunPhase, { status: "selection" }>,
-): string | undefined {
-  const result = phase.shortlist?.result;
-  if (!result) return undefined;
-  if (result.status === "no_listings") return "Aún no tienes avisos.";
-  if (result.status === "nothing_fits") return "Ningún aviso encaja.";
-  return result.matches.length === 1
-    ? "Solo este aviso encaja."
-    : `Estos ${result.matches.length} avisos encajan mejor.`;
+function SelectionHomes({
+  selection,
+  previous,
+  explain,
+  answers,
+}: {
+  selection: SelectionState;
+  previous?: Parameters<typeof Matches>[0]["previous"];
+  explain: Explain;
+  answers: Parameters<typeof Matches>[0]["answers"];
+}) {
+  return (
+    <>
+      {selection.shortlist?.result.status === "ranked" && (
+        <>
+          <Matches
+            matches={selection.shortlist.result.matches}
+            previous={previous}
+            currency={selection.needs.budget.currency}
+            explain={explain}
+            answers={answers}
+          />
+          {selection.shortlist.rate !== "unavailable" && (
+            <RateNote rate={selection.shortlist.rate} />
+          )}
+          <TextLink href="/opciones" layout="centered">
+            Comparar o agregar avisos
+          </TextLink>
+        </>
+      )}
+      {selection.shortlist?.result.status === "no_listings" && (
+        <TextLink href="/avisos" layout="centered">
+          Agregar un aviso
+        </TextLink>
+      )}
+    </>
+  );
+}
+
+function AllNeedsDetails({
+  draft,
+  districts,
+}: {
+  draft: ActiveTurn["understood"] extends undefined
+    ? never
+    : NonNullable<ActiveTurn["understood"]>["draft"];
+  districts: District[];
+}) {
+  return (
+    <details className="open:w-full">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold text-primary underline decoration-[1.5px] underline-offset-4 hover:decoration-[2.5px] [&::-webkit-details-marker]:hidden">
+        Ver todo lo que pediste
+      </summary>
+      <div className="mt-2 space-y-2 border-t border-line pt-2.5">
+        <NeedGroups needs={draft} districts={districts} />
+      </div>
+    </details>
+  );
 }
 
 export function Turn({
-  text,
-  asked,
-  understood,
-  phase,
+  turn,
+  fallbackSelection,
+  hasSavedNeeds,
   districts,
   explain,
   maxTextLength,
   onAnswer,
   onRetry,
+  onUndo,
   onFillForm,
 }: {
-  text: string;
-  asked?: { question: string; answer: string };
-  understood?: UnderstoodState;
-  phase: RunPhase;
+  turn: ActiveTurn;
+  fallbackSelection?: SelectionState;
+  hasSavedNeeds: boolean;
   districts: District[];
   explain: Explain;
   maxTextLength: number;
   onAnswer: (reply: string) => void;
   onRetry: () => void;
+  onUndo: () => Promise<void>;
   onFillForm: () => void;
 }) {
+  const { phase, understood } = turn;
   const answers = {
     saved: visitsIn(readStoredVisits() ?? null),
     save: keepInBrowser,
   };
+  const formHref = hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades";
   const editHref =
-    phase.status === "selection" ? "/necesidades?editar=1" : "/necesidades";
+    phase.status === "selection" || hasSavedNeeds
+      ? "/necesidades?editar=1"
+      : "/necesidades";
+
+  const keepHomesVisible =
+    turn.intent === "change" &&
+    fallbackSelection !== undefined &&
+    (phase.status === "question" ||
+      phase.status === "unchanged" ||
+      phase.status === "failed" ||
+      phase.status === "limited" ||
+      phase.status === "reload");
 
   return (
     <div className="flex flex-col gap-3 md:gap-3.5">
-      <Message text={text} />
+      <Message text={turn.text} scrollOnMount />
 
-      {asked && (
+      {turn.asked && (
         <>
-          <p className="text-muted">{asked.question}</p>
-          <Message text={asked.answer} />
+          <p className="text-muted">{turn.asked.question}</p>
+          <Message text={turn.asked.answer} />
         </>
       )}
 
@@ -174,7 +277,7 @@ export function Turn({
             <WaitNotice role="status" className="space-y-1">
               <p>Está tardando más de lo normal.</p>
               <TextLink
-                href="/necesidades"
+                href={formHref}
                 layout="standalone"
                 className="text-inherit"
                 onClick={onFillForm}
@@ -183,7 +286,7 @@ export function Turn({
               </TextLink>
             </WaitNotice>
           )}
-          {understood ? (
+          {turn.intent === "describe" && understood ? (
             <Understood
               understood={understood}
               districts={districts}
@@ -200,6 +303,8 @@ export function Turn({
       {phase.status === "question" && (
         <QuestionForm
           question={phase.question}
+          intent={turn.intent}
+          formHref={formHref}
           maxTextLength={maxTextLength}
           onAnswer={onAnswer}
           onFillForm={onFillForm}
@@ -215,66 +320,87 @@ export function Turn({
             <Understood
               understood={understood}
               districts={districts}
-              editHref="/necesidades"
+              editHref={formHref}
               onEdit={onFillForm}
             />
           )}
-          <ButtonLink href="/necesidades" onClick={onFillForm}>
+          <ButtonLink href={formHref} onClick={onFillForm}>
             Llenar el formulario
           </ButtonLink>
         </>
       )}
 
+      {phase.status === "unchanged" && (
+        <>
+          <AnswerLine text="No cambiamos nada." />
+          <WaitNotice role="status" aria-label="Qué cambió">
+            {phase.notes.length > 0 ? (
+              phase.notes.map((note) => <p key={note}>{note}</p>)
+            ) : (
+              <p>
+                No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70
+                m²».
+              </p>
+            )}
+          </WaitNotice>
+        </>
+      )}
+
       {phase.status === "selection" && (
         <>
-          {resultLine(phase) && <AnswerLine text={resultLine(phase)!} />}
-          {phase.extractoUnavailable && (
+          {selectionLine(phase.selection) && (
+            <AnswerLine text={selectionLine(phase.selection)!} />
+          )}
+          {phase.selection.extractoUnavailable && (
             <ErrorNotice>{homesNotLoaded}</ErrorNotice>
           )}
-          {phase.saveFailed && (
+          {phase.selection.saveFailed && (
             <ErrorNotice>Tu navegador no permite guardar.</ErrorNotice>
           )}
-          {phase.ownUnreadable && (
+          {phase.selection.ownUnreadable && (
             <ErrorNotice>
               No pudimos leer los avisos de este navegador.
             </ErrorNotice>
           )}
-          {phase.shortlist?.rate === "unavailable" && (
-            <RateNote rate={phase.shortlist.rate} />
+          {phase.selection.shortlist?.rate === "unavailable" && (
+            <RateNote rate={phase.selection.shortlist.rate} />
           )}
-          {phase.shortlist?.result.status === "nothing_fits" && (
+          {phase.selection.shortlist?.result.status === "nothing_fits" && (
             <WaitNotice role="status">
-              {mostExcluding(phase.shortlist.result)}
+              {mostExcluding(phase.selection.shortlist.result)}
             </WaitNotice>
           )}
-          {understood && (
-            <Understood
-              understood={understood}
-              districts={districts}
-              editHref={editHref}
+          {phase.comparison ? (
+            <AdjustmentSummary
+              changed={phase.comparison.changed}
+              notes={phase.notes}
+              dropped={phase.comparison.dropped}
+              sameOrder={phase.comparison.sameOrder}
+              undo={onUndo}
+              details={
+                understood && (
+                  <AllNeedsDetails
+                    draft={understood.draft}
+                    districts={districts}
+                  />
+                )
+              }
             />
-          )}
-          {phase.shortlist?.result.status === "ranked" && (
-            <>
-              <Matches
-                matches={phase.shortlist.result.matches}
-                currency={phase.needs.budget.currency}
-                explain={explain}
-                answers={answers}
+          ) : (
+            understood && (
+              <Understood
+                understood={understood}
+                districts={districts}
+                editHref={editHref}
               />
-              {phase.shortlist.rate !== "unavailable" && (
-                <RateNote rate={phase.shortlist.rate} />
-              )}
-              <TextLink href="/opciones" layout="centered">
-                Comparar o agregar avisos
-              </TextLink>
-            </>
+            )
           )}
-          {phase.shortlist?.result.status === "no_listings" && (
-            <TextLink href="/avisos" layout="centered">
-              Agregar un aviso
-            </TextLink>
-          )}
+          <SelectionHomes
+            selection={phase.selection}
+            previous={phase.comparison?.previous}
+            explain={explain}
+            answers={answers}
+          />
         </>
       )}
 
@@ -282,13 +408,15 @@ export function Turn({
         <>
           <ErrorNotice>
             {phase.stage === "read"
-              ? "No pudimos leerlo."
+              ? turn.intent === "change"
+                ? "No pudimos leerlo. Inténtalo otra vez."
+                : "No pudimos leerlo."
               : "No se pudo. Inténtalo otra vez."}
           </ErrorNotice>
           <div className="flex flex-col gap-2 md:items-start">
-            {phase.stage === "read" ? (
+            {phase.stage === "read" && turn.intent === "describe" ? (
               <>
-                <ButtonLink href="/necesidades" onClick={onFillForm}>
+                <ButtonLink href={formHref} onClick={onFillForm}>
                   Llenar el formulario
                 </ButtonLink>
                 <Button type="button" kind="secondary" onClick={onRetry}>
@@ -301,7 +429,7 @@ export function Turn({
                   Reintentar
                 </Button>
                 <TextLink
-                  href="/necesidades"
+                  href={formHref}
                   layout="centered"
                   onClick={onFillForm}
                 >
@@ -323,11 +451,7 @@ export function Turn({
             <Button type="button" onClick={onRetry}>
               Reintentar
             </Button>
-            <TextLink
-              href="/necesidades"
-              layout="centered"
-              onClick={onFillForm}
-            >
+            <TextLink href={formHref} layout="centered" onClick={onFillForm}>
               Llenar el formulario
             </TextLink>
           </div>
@@ -343,6 +467,14 @@ export function Turn({
             Recargar
           </Button>
         </>
+      )}
+
+      {keepHomesVisible && fallbackSelection && (
+        <SelectionHomes
+          selection={fallbackSelection}
+          explain={explain}
+          answers={answers}
+        />
       )}
     </div>
   );

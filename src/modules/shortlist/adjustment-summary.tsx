@@ -4,7 +4,7 @@ import { Card } from "@/components/card";
 import { TextButton } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ChangedNeed } from "./compare-shortlists";
 
 export function AdjustmentSummary({
@@ -13,12 +13,14 @@ export function AdjustmentSummary({
   dropped,
   sameOrder,
   undo,
+  details,
 }: {
   changed: ChangedNeed[];
   notes: string[];
   dropped: string[];
   sameOrder: boolean;
   undo: () => Promise<void>;
+  details?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -80,9 +82,18 @@ export function AdjustmentSummary({
         </div>
       )}
       {failed && <ErrorNotice>No pudimos deshacer el cambio.</ErrorNotice>}
-      <TextButton type="button" onClick={revert}>
-        Deshacer
-      </TextButton>
+      {details ? (
+        <div className="flex flex-wrap items-start gap-x-5 gap-y-1">
+          <TextButton type="button" onClick={revert}>
+            Deshacer
+          </TextButton>
+          {details}
+        </div>
+      ) : (
+        <TextButton type="button" onClick={revert}>
+          Deshacer
+        </TextButton>
+      )}
     </Card>
   );
 }
