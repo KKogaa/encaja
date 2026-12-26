@@ -37,7 +37,13 @@ const defaults: Record<string, Row> = {
   creditReservation: { byAssistant: false },
   purchase: { status: "pending", providerReference: null, paidAt: null },
   refund: { status: "pending" },
+  listingSource: { expiresOn: null, withdrawnAt: null },
 };
+
+const withoutUndefined = (row: Row): Row =>
+  Object.fromEntries(
+    Object.entries(row).filter(([, value]) => value !== undefined),
+  );
 
 const isFilter = (value: unknown): value is Row =>
   typeof value === "object" && value !== null && !(value instanceof Date);
@@ -60,10 +66,15 @@ function matchesField(actual: unknown, wanted: unknown): boolean {
     const operator = operators[name];
     if (operator) return operator(actual as never, value as never);
     if (actual === null) return false;
+    if (name === "OR") return matchesAny(actual, value);
     if (isFilter(actual) && name in actual)
       return matchesField(actual[name], value);
     throw new Error(`fakeDb doesn't support the filter "${name}"`);
   });
+}
+
+function matchesAny(row: unknown, options: unknown): boolean {
+  return (options as Where[]).some((wanted) => matchesField(row, wanted));
 }
 
 function flatten(name: string, where: Where): [string, unknown][] {
@@ -94,6 +105,10 @@ export function fakeDb() {
     alertDigest: (row) => ({
       homes: rows("alertedHome").filter(({ digestId }) => digestId === row.id),
     }),
+    sharedListing: (row) => ({
+      source:
+        rows("listingSource").find(({ id }) => id === row.sourceId) ?? null,
+    }),
   };
 
   const related = (name: string, row: Row): Row => ({
@@ -104,7 +119,9 @@ export function fakeDb() {
   const find = (name: string, where: Where = {}) =>
     rows(name).filter((row) =>
       flatten(name, where).every(([field, wanted]) =>
-        matchesField(related(name, row)[field], wanted),
+        field === "OR"
+          ? matchesAny(related(name, row), wanted)
+          : matchesField(related(name, row)[field], wanted),
       ),
     );
 
@@ -120,7 +137,7 @@ export function fakeDb() {
       id: `${name}_${++ids}`,
       createdAt: new Date(),
       ...defaults[name],
-      ...data,
+      ...withoutUndefined(data),
     };
     if (duplicate(name, row)) throw new Error(`Duplicate ${name}`);
     rows(name).push(row);

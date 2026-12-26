@@ -166,8 +166,10 @@ from a source with paid use ([shared listings](shared-listings.md)) and run `pnp
 
 ### 8. Extracto's homes
 
-Not used yet: the app can read them, but no page asks for them ([ADR 0019](adr/0019-reading-extracto-homes.md)).
-extracto must have its `encaja_homes_v1` view in place.
+The app reads them from extracto's database ([ADR 0019](adr/0019-reading-extracto-homes.md)) and ranks them with the
+other shared homes ([ADR 0021](adr/0021-ranking-extracto-homes.md)). They show once the `extracto` permission is
+recorded ([shared listings](shared-listings.md#extractos-homes)). Leave its paid and assistant use off unless every
+site's owner allows it. extracto must have its `encaja_homes_v1` view in place.
 
 1. Get the address of extracto's database with `turso db show <name> --url` and a **read-only** token for that
    database with `turso db tokens create <name> --read-only`. The token can read the whole database. Never use a
@@ -185,7 +187,8 @@ Optional: `EXTRACTO_TIMEOUT_MS` (5000) limits how long one read waits.
 
 With neither variable nothing is read. With only one, reading fails and names the missing one. When the database
 doesn't answer in time, refuses the token or has no view, the log says
-`Extracto homes unavailable` with the kind of failure.
+`Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
+it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later.
 
 ## Check a deployment
 

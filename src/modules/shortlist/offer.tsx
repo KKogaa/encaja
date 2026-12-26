@@ -21,9 +21,21 @@ import {
 } from "@/modules/credits/schema";
 import { NextStep } from "./needs-gate";
 
-export type OpenShortlist = (input: {
-  pay: boolean;
-}) => Promise<"delivered" | "no_match" | Refusal>;
+type OpenStatus = "delivered" | "no_match" | "homes_unavailable" | Refusal;
+
+export type OpenShortlist = (input: { pay: boolean }) => Promise<OpenStatus>;
+
+function problemWith(status: OpenStatus): string | undefined {
+  switch (status) {
+    case "delivered":
+    case "no_match":
+      return undefined;
+    case "homes_unavailable":
+      return failed;
+    default:
+      return refusals[status];
+  }
+}
 
 export function Offer({
   credits: { balance, onSale, freeRefinements, refinementsPerCredit },
@@ -41,9 +53,7 @@ export function Offer({
     setOpening(true);
     setProblem(undefined);
     try {
-      const status = await open({ pay: !free });
-      if (status !== "delivered" && status !== "no_match")
-        setProblem(refusals[status]);
+      setProblem(problemWith(await open({ pay: !free })));
     } catch (cause) {
       console.warn("The shortlist cannot be opened", cause);
       setProblem(failed);

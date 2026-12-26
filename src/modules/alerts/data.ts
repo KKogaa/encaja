@@ -12,7 +12,7 @@ import {
   possibleMatches,
 } from "@/modules/shortlist/rank-listings";
 import type { SharedHome } from "@/modules/shortlist/schema";
-import { sharedHome } from "@/modules/shortlist/shared-home";
+import { isExtractoHome, sharedHome } from "@/modules/shortlist/shared-home";
 import { getDb } from "@/server/db";
 import {
   alertLimitSchema,
@@ -67,11 +67,14 @@ export async function alertRefusal(
   return limit - sent * resultPrice < resultPrice ? "alert_limit" : undefined;
 }
 
-export async function alertableHomes(): Promise<SharedHome[]> {
-  const shared = await getActiveSharedListings();
-  return shared
-    .filter(({ source: { allows } }) => allows.paidUse)
-    .map(sharedHome);
+export async function alertableHomes(): Promise<{
+  homes: SharedHome[];
+  extractoUnavailable: boolean;
+}> {
+  const { listings, extractoUnavailable } = await getActiveSharedListings({
+    use: "paid",
+  });
+  return { homes: listings.map(sharedHome), extractoUnavailable };
 }
 
 export async function sentHomeIds(ownerId: string): Promise<Set<string>> {
@@ -148,15 +151,19 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
   const digests = rows.map(({ id, createdAt, homes, ...row }) => {
     const needs = needsSchema.parse(row.needs);
     const ids = new Set(homes.map(({ homeId }) => homeId));
-    const listings = available.filter((home) => ids.has(home.id));
+    const listings = available.homes.filter((home) => ids.has(home.id));
     const assessed = assessListings({ needs, listings, districts, rate });
     const matches = possibleMatches(assessed.homes);
+    const notLoaded = available.extractoUnavailable
+      ? [...ids].filter(isExtractoHome).length
+      : 0;
     return {
       id,
       createdAt,
       currency: needs.budget.currency,
       matches,
-      hidden: homes.length - matches.length,
+      hidden: homes.length - matches.length - notLoaded,
+      notLoaded,
       rate: assessed.rate,
     };
   });

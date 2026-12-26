@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { Db } from "@/modules/credits/ledger";
 import { homesFor } from "@/modules/shortlist/own-shortlist";
+import { isExtractoHome } from "@/modules/shortlist/shared-home";
 import { getDb } from "@/server/db";
 import { assistantConfig } from "./config";
 import { dailyLimitSchema, type DailyLimit } from "./schema";
@@ -83,11 +84,15 @@ export async function saveResult(
   });
 }
 
-export async function canStillShow(
+export async function savedResultStatus(
   ownerId: string,
   { homeIds }: SavedResult,
-): Promise<boolean> {
-  const homes = await homesFor(ownerId, "assistant");
+): Promise<"available" | "gone" | "not_loaded"> {
+  const { homes, extractoUnavailable } = await homesFor(ownerId, "assistant");
   const ids = new Set(homes.map(({ id }) => id));
-  return homeIds.every((id) => ids.has(id));
+  const missing = homeIds.filter((id) => !ids.has(id));
+  if (missing.length === 0) return "available";
+  return extractoUnavailable && missing.every(isExtractoHome)
+    ? "not_loaded"
+    : "gone";
 }

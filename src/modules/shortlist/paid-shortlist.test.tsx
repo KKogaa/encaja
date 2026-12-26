@@ -141,6 +141,11 @@ describe("Shortlist paid with credits", () => {
 
   it.each([
     ["busy", async () => "busy" as const, /Tienes otro pedido en curso/],
+    [
+      "not loaded",
+      async () => "homes_unavailable" as const,
+      /no pagarás dos veces/,
+    ],
     ["failed", () => Promise.reject(new Error("offline")), /no pagarás dos/],
   ])("explains a %s request", async (_, answer, message) => {
     open.mockImplementation(answer);
@@ -151,6 +156,9 @@ describe("Shortlist paid with credits", () => {
     );
 
     expect((await screen.findByRole("alert")).textContent).toMatch(message);
+    expect(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    ).toHaveProperty("disabled", false);
   });
 
   it("shows what changed and the cost when the free adjustments are used", async () => {

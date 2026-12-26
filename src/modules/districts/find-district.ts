@@ -14,3 +14,8 @@ export function districtFinder(covered: District[]) {
   );
   return (name: string) => byName.get(comparable(name));
 }
+
+export function officialNamer(covered: District[]) {
+  const findDistrict = districtFinder(covered);
+  return (name: string): string => findDistrict(name)?.name ?? name;
+}

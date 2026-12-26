@@ -49,6 +49,23 @@ Other columns are ignored and named in the output. No photos are stored.
 
 A file that can't be read or saved changes nothing. An invalid row leaves its listing as it was.
 
+### Extracto's homes
+
+They aren't imported: the app reads them from extracto's database ([ADR 0021](adr/0021-ranking-extracto-homes.md),
+[setup](deploy.md#8-extractos-homes)). They show only while encaja has an active permission with the id
+`extracto`:
+
+```bash
+pnpm sources record extracto --name "Avisos de extracto" \
+  --evidence "Signed forms in the operator's archive" --granted-on 2026-12-20
+```
+
+That one record covers every site, so add `--allow-paid-use` or `--allow-assistant` only when every site's owner
+allows it. `withdraw` and `expire` work as below.
+
+`pnpm sources import extracto` is refused. If you imported a CSV from extracto under another id, its homes would
+show twice: hide them with `pnpm sources withdraw <id>`. Nothing is deleted.
+
 ## 3. End a permission
 
 ```bash

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Hint } from "@/components/field";
 import { disclosureClass } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
+import { homesNotLoaded } from "@/modules/shared-listings/labels";
 import { MatchItem } from "@/modules/shortlist/match-item";
 import { RateNote } from "@/modules/shortlist/rate-note";
 import { maxMatches, type Match } from "@/modules/shortlist/schema";
@@ -39,7 +40,7 @@ function DateHeading({ children }: { children: ReactNode }) {
 }
 
 function DigestHomes({ digest }: { digest: Digest }) {
-  const { matches, currency, hidden, rate } = digest;
+  const { matches, currency, hidden, notLoaded, rate } = digest;
   const rest = matches.slice(maxMatches);
   return (
     <>
@@ -57,6 +58,7 @@ function DigestHomes({ digest }: { digest: Digest }) {
         </details>
       )}
       {hidden > 0 && <Hint>{hiddenHomes(hidden)}</Hint>}
+      {notLoaded > 0 && <Hint>{homesNotLoaded}</Hint>}
       <RateNote rate={rate} />
     </>
   );

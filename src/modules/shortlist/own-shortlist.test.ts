@@ -1,0 +1,131 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getBalance } from "@/modules/credits/data";
+import { nothingStated } from "@/modules/listings/correct-facts";
+import type { Needs } from "@/modules/needs/schema";
+import { fakeDb } from "../../../tests/fake-db";
+import { getOwnShortlist, openOwnShortlist } from "./own-shortlist";
+
+const fake = fakeDb();
+const readShared = vi.hoisted(() => vi.fn());
+vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
+vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
+vi.mock("@/modules/shared-listings/data", () => ({
+  getActiveSharedListings: readShared,
+}));
+vi.mock("@/modules/districts/data", () => ({
+  listDistricts: async () => [{ slug: "lince", name: "Lince" }],
+}));
+vi.mock("@/modules/exchange-rate/data", () => ({
+  latestExchangeRate: async () => null,
+}));
+
+const needs: Needs = {
+  budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+
+function home(sourceId: string, amount = 2000) {
+  return {
+    sourceId,
+    code: "A",
+    facts: {
+      ...nothingStated,
+      rent: { amount, currency: "PEN" },
+      maintenance: "included",
+      district: "Lince",
+    },
+    url: null,
+    source: { name: "Inmobiliaria de Prueba" },
+    lastSeenAt: null,
+  };
+}
+
+function share(listings: object[], extractoUnavailable = false) {
+  readShared.mockResolvedValue({ listings, extractoUnavailable });
+}
+
+beforeEach(() => {
+  fake.reset();
+  fake.insert("search", { ownerId: "renter", needs });
+  readShared.mockReset();
+  share([home("test-agency"), home("extracto")]);
+});
+
+describe("openOwnShortlist", () => {
+  it("charges once for a list with extracto's homes", async () => {
+    const opened = await openOwnShortlist("renter", true);
+    await openOwnShortlist("renter", true);
+
+    expect(opened).toMatchObject({
+      status: "delivered",
+      result: {
+        result: {
+          matches: [
+            { listing: { id: "test-agency/A" } },
+            { listing: { id: "extracto/A" } },
+          ],
+        },
+      },
+    });
+    expect(await getBalance("renter")).toBe(2);
+    expect(readShared).toHaveBeenCalledWith({ use: "paid" });
+  });
+
+  it("neither charges nor reserves while extracto's homes are missing", async () => {
+    share([home("test-agency")], true);
+
+    expect(await openOwnShortlist("renter", true)).toEqual({
+      status: "homes_unavailable",
+    });
+    expect(await getBalance("renter")).toBe(3);
+    expect(fake.rows("creditReservation")).toEqual([]);
+    expect(fake.rows("creditResult")).toEqual([]);
+  });
+
+  it("keeps the free adjustment for when extracto's homes are back", async () => {
+    await openOwnShortlist("renter", true);
+    const adjusted = {
+      ...needs,
+      budget: { ...needs.budget, maxMonthly: 2500 },
+    };
+    fake.rows("search")[0]!.needs = adjusted;
+    share([home("test-agency")], true);
+    const free = async () =>
+      (await getOwnShortlist("renter")).credits.freeRefinements;
+    const before = await free();
+
+    await openOwnShortlist("renter", false);
+    expect(await free()).toBe(before);
+
+    share([home("test-agency"), home("extracto")]);
+    expect(await openOwnShortlist("renter", false)).toMatchObject({
+      status: "delivered",
+    });
+    expect(await free()).toBe(before - 1);
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("charges nothing when no home fits", async () => {
+    share([home("extracto", 9000)]);
+
+    expect(await openOwnShortlist("renter", true)).toEqual({
+      status: "no_match",
+    });
+    expect(await getBalance("renter")).toBe(3);
+  });
+});
+
+describe("getOwnShortlist", () => {
+  it("shows a paid list and says when extracto's homes are missing", async () => {
+    await openOwnShortlist("renter", true);
+    share([home("test-agency")], true);
+
+    expect(await getOwnShortlist("renter")).toMatchObject({
+      shortlist: {
+        result: { matches: [{ listing: { id: "test-agency/A" } }] },
+      },
+      extractoUnavailable: true,
+    });
+  });
+});
