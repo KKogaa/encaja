@@ -15,18 +15,27 @@ import { StartNeeds } from "./start-needs";
 import type { StoredNeeds } from "./storage";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  unstable_isUnrecognizedActionError: (error: unknown) =>
+    error instanceof Error && error.name === "UnrecognizedActionError",
+}));
 
 const text = "2 cuartos en Lince, máximo 2500, ojalá con balcón";
 
 function start(account?: StoredNeeds) {
   return render(
-    <StartNeeds account={account} reader={{ read, maxTextLength: 600 }} />,
+    <StartNeeds
+      account={account}
+      districts={[{ slug: "lince", name: "Lince" }]}
+      explain={async () => []}
+      reader={{ read, maxTextLength: 600 }}
+    />,
   );
 }
 
 function open() {
-  const view = start();
+  const view = start({ status: "empty" });
   type("Cuéntalo con tus palabras", text);
   click("Continuar");
   return view;
@@ -114,7 +123,11 @@ describe("describing needs in one's own words", () => {
 
   it("asks the clarifying question and sends the answer", async () => {
     read
-      .mockResolvedValueOnce({ status: "question", question: "¿Qué precio?" })
+      .mockResolvedValueOnce({
+        status: "question",
+        question: "¿Qué precio?",
+        partial: { status: "read", draft: {}, uncovered: [], ignored: [] },
+      })
       .mockResolvedValueOnce({ status: "failed" });
     open();
 
@@ -127,6 +140,23 @@ describe("describing needs in one's own words", () => {
     expect(read).toHaveBeenLastCalledWith({
       text,
       followUp: { question: "¿Qué precio?", answer: "2500" },
+    });
+  });
+
+  it("asks to reload and keeps the text after an unrecognized server action", async () => {
+    const stale = new Error("missing action");
+    stale.name = "UnrecognizedActionError";
+    read.mockRejectedValueOnce(stale);
+    open();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Actualizamos encaja. Recarga la página: tu texto se conserva.",
+    );
+    expect(screen.getByRole("button", { name: "Recargar" })).toBeDefined();
+    expect(
+      JSON.parse(window.sessionStorage.getItem("encaja:described:v1") ?? ""),
+    ).toEqual({
+      text,
     });
   });
 
@@ -176,7 +206,7 @@ describe("describing needs in one's own words", () => {
     const page = await arrive(open());
     page.unmount();
 
-    start();
+    start({ status: "empty" });
 
     expect(screen.getByRole("textbox")).toHaveProperty("value", text);
   });
@@ -242,7 +272,11 @@ describe("the first page with saved needs", () => {
 
   it("never sends the box from the server", () => {
     const html = renderToString(
-      <StartNeeds reader={{ read, maxTextLength: 600 }} />,
+      <StartNeeds
+        districts={[{ slug: "lince", name: "Lince" }]}
+        explain={async () => []}
+        reader={{ read, maxTextLength: 600 }}
+      />,
     );
 
     expect(html).toContain("Cargando…");

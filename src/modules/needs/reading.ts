@@ -52,4 +52,6 @@ export type ReadNeeds = {
 };
 
 export type Reading =
-  ReadNeeds | { status: "question"; question: string } | { status: "failed" };
+  | ReadNeeds
+  | { status: "question"; question: string; partial: ReadNeeds }
+  | { status: "failed" };

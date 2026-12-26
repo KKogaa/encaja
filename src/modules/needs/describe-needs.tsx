@@ -1,14 +1,15 @@
 "use client";
 
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { TextButton } from "@/components/link";
-import { waitClass } from "@/components/notice";
+import { WaitNotice, waitClass } from "@/components/notice";
 
 import { Button } from "@/components/button";
 import { Hint, Input, Label, Textarea } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Described } from "./described-storage";
+import { storeDescribed, type Described } from "./described-storage";
 import type { DescribeRequest, Reading } from "./reading";
 
 export type Read = (request: DescribeRequest) => Promise<Reading>;
@@ -17,7 +18,7 @@ export type Read = (request: DescribeRequest) => Promise<Reading>;
 export type Reader = { read: Read; maxTextLength: number };
 
 type Turn =
-  | { status: "writing" | "reading" | "failed" }
+  | { status: "writing" | "reading" | "failed" | "reload" }
   | { status: "asking"; question: string };
 
 export function DescribeNeeds({
@@ -34,6 +35,7 @@ export function DescribeNeeds({
   const [turn, setTurn] = useState<Turn>({ status: "writing" });
   const question = turn.status === "asking" ? turn.question : undefined;
   const failed = turn.status === "failed";
+  const reload = turn.status === "reload";
   const reading = turn.status === "reading";
   // A reading that arrives after the renter left must not change their form.
   const left = useRef(false);
@@ -58,6 +60,10 @@ export function DescribeNeeds({
           : result,
       );
     } catch (error) {
+      if (unstable_isUnrecognizedActionError(error)) {
+        storeDescribed({ text });
+        return setTurn({ status: "reload" });
+      }
       console.warn("The description cannot be read", error);
       setTurn({ status: "failed" });
     }
@@ -105,23 +111,38 @@ export function DescribeNeeds({
         </label>
       )}
       {failed && <ErrorNotice>No pudimos leerlo.</ErrorNotice>}
+      {reload && (
+        <WaitNotice role="alert">
+          Actualizamos encaja. Recarga la página: tu texto se conserva.
+        </WaitNotice>
+      )}
       <div className="flex flex-col gap-2 md:items-start">
-        {failed && (
-          <Button type="button" onClick={skip}>
-            Llenar el formulario
+        {reload ? (
+          <Button type="button" onClick={() => window.location.reload()}>
+            Recargar
           </Button>
-        )}
-        <Button
-          type="submit"
-          kind={failed ? "secondary" : "primary"}
-          disabled={reading || !text.trim() || (!!question && !answer.trim())}
-        >
-          {reading ? "Leyendo…" : failed ? "Reintentar" : "Continuar"}
-        </Button>
-        {!failed && (
-          <TextButton type="button" layout="centered" onClick={skip}>
-            Llenar el formulario
-          </TextButton>
+        ) : (
+          <>
+            {failed && (
+              <Button type="button" onClick={skip}>
+                Llenar el formulario
+              </Button>
+            )}
+            <Button
+              type="submit"
+              kind={failed ? "secondary" : "primary"}
+              disabled={
+                reading || !text.trim() || (!!question && !answer.trim())
+              }
+            >
+              {reading ? "Leyendo…" : failed ? "Reintentar" : "Continuar"}
+            </Button>
+            {!failed && (
+              <TextButton type="button" layout="centered" onClick={skip}>
+                Llenar el formulario
+              </TextButton>
+            )}
+          </>
         )}
       </div>
     </form>
