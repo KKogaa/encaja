@@ -6,6 +6,10 @@ import {
   type StateSnapshotEvent,
   type StepFinishedEvent,
   type StepStartedEvent,
+  type ToolCallArgsEvent,
+  type ToolCallEndEvent,
+  type ToolCallResultEvent,
+  type ToolCallStartEvent,
 } from "@ag-ui/core";
 
 export type ChatEvent =
@@ -13,6 +17,10 @@ export type ChatEvent =
   | StepStartedEvent
   | StepFinishedEvent
   | StateSnapshotEvent
+  | ToolCallStartEvent
+  | ToolCallArgsEvent
+  | ToolCallEndEvent
+  | ToolCallResultEvent
   | RunFinishedEvent
   | RunErrorEvent;
 

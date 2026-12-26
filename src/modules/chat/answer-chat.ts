@@ -1,7 +1,10 @@
 import "server-only";
 import { EventType } from "@ag-ui/core";
+import { accountMark } from "@/server/account-mark";
 import { readingConfig } from "@/server/ai/reading-config";
-import { takeTurn, visitorKey } from "@/server/rate-limit";
+import { optionalUser, type User } from "@/server/auth";
+import { takeTurn, visitorKey, type TurnResult } from "@/server/rate-limit";
+import { accountRun } from "./account-run";
 import { chatConfig } from "./config";
 import {
   chatRequestSchema,
@@ -10,7 +13,7 @@ import {
   type ChatErrorCode,
   type ChatRequest,
 } from "./contract";
-import { encodeEvent, keepAliveComment } from "./events";
+import { encodeEvent, keepAliveComment, type ChatEvent } from "./events";
 import { visitorRun } from "./visitor-run";
 
 function jsonError(
@@ -67,10 +70,10 @@ async function readBoundedText(
 }
 
 function openStream(
-  request: ChatRequest,
-  text: string,
+  events: AsyncGenerator<ChatEvent>,
   keepAliveMs: number,
   signal: AbortSignal,
+  onCancel: () => void,
 ): Response {
   const encoder = new TextEncoder();
   let closed = false;
@@ -85,6 +88,7 @@ function openStream(
     cancel() {
       closed = true;
       stopTimer();
+      onCancel();
     },
     async start(controller) {
       const send = (raw: string) => {
@@ -103,7 +107,7 @@ function openStream(
       timer = setInterval(() => send(keepAliveComment), keepAliveMs);
       let sawError = false;
       try {
-        for await (const event of visitorRun(request, text)) {
+        for await (const event of events) {
           if (event.type === EventType.RUN_ERROR) sawError = true;
           send(encodeEvent(event));
         }
@@ -141,6 +145,45 @@ function openStream(
   });
 }
 
+function needsReading({ forwardedProps: { intent } }: ChatRequest): boolean {
+  return intent !== "show" && intent !== "restore";
+}
+
+function isComplete(
+  { forwardedProps: { intent }, state }: ChatRequest,
+  user: User | null,
+): boolean {
+  switch (intent) {
+    case "show":
+      return state?.needs !== undefined;
+    case "restore":
+      return user !== null && state?.needs !== undefined;
+    case "change":
+      return user !== null || state?.needs !== undefined;
+    default:
+      return true;
+  }
+}
+
+function countMessage(who: string): Promise<TurnResult> {
+  const config = chatConfig();
+  return takeTurn([
+    {
+      scope: "chat:min",
+      who,
+      max: config.perMinute,
+      seconds: config.minuteSeconds,
+    },
+    {
+      scope: "chat:day",
+      who,
+      max: config.perDay,
+      seconds: config.daySeconds,
+    },
+    { scope: "chat:all", max: config.allPerDay, seconds: config.daySeconds },
+  ]);
+}
+
 export async function answerChat(request: Request): Promise<Response> {
   if (!isJsonRequest(request)) return jsonError(415, "unsupported_media_type");
 
@@ -173,27 +216,22 @@ export async function answerChat(request: Request): Promise<Response> {
   ).safeParse(parsed);
   if (!validated.success) return jsonError(400, "invalid_request");
 
-  const text = lastUserText(validated.data.messages, maxTextLength);
-  if (!text) return jsonError(400, "invalid_request");
+  const user = await optionalUser();
+  const { account: pageAccount } = validated.data.forwardedProps;
+  if (pageAccount && !user) return jsonError(401, "signed_out");
+  if (user && pageAccount !== accountMark(user.id))
+    return jsonError(409, "reload");
+  if (!isComplete(validated.data, user))
+    return jsonError(400, "invalid_request");
 
-  const who = visitorKey(request.headers);
-  let turn: Awaited<ReturnType<typeof takeTurn>>;
+  const reads = needsReading(validated.data);
+  const text = lastUserText(validated.data.messages, maxTextLength) ?? "";
+  if (reads && !text) return jsonError(400, "invalid_request");
+
+  let turn: TurnResult = { ok: true };
   try {
-    turn = await takeTurn([
-      {
-        scope: "chat:min",
-        who,
-        max: config.perMinute,
-        seconds: config.minuteSeconds,
-      },
-      {
-        scope: "chat:day",
-        who,
-        max: config.perDay,
-        seconds: config.daySeconds,
-      },
-      { scope: "chat:all", max: config.allPerDay, seconds: config.daySeconds },
-    ]);
+    if (reads)
+      turn = await countMessage(user?.id ?? visitorKey(request.headers));
   } catch (error) {
     console.error(
       "Chat limit failed",
@@ -208,5 +246,10 @@ export async function answerChat(request: Request): Promise<Response> {
     });
   }
 
-  return openStream(validated.data, text, config.keepAliveMs, request.signal);
+  const gone = new AbortController();
+  const signal = AbortSignal.any([request.signal, gone.signal]);
+  const events = user
+    ? accountRun(user.id, validated.data, text, signal)
+    : visitorRun(validated.data, text);
+  return openStream(events, config.keepAliveMs, signal, () => gone.abort());
 }

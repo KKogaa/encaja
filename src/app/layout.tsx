@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { Figtree, Gabarito } from "next/font/google";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { ConnectLink, SiteHeader } from "@/components/site-header";
+import { assistantConfig } from "@/modules/assistant/config";
 import { isClerkConfigured } from "@/server/auth/config";
 import { SignIn } from "@/server/auth/sign-in-button";
 import "./globals.css";
@@ -47,12 +48,14 @@ const signInAppearance = {
 const accountLink = <Link href="/cuenta">Mi cuenta</Link>;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const connectLink = assistantConfig().enabled && <ConnectLink />;
   return (
     <html lang="es-PE" className={`${figtree.variable} ${gabarito.variable}`}>
       <body className="flex min-h-dvh flex-col antialiased">
         {isClerkConfigured() ? (
           <ClerkProvider localization={esMX} appearance={signInAppearance}>
             <SiteHeader>
+              {connectLink}
               <Show when="signed-out">
                 <SignIn inHeader />
               </Show>
@@ -67,7 +70,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </ClerkProvider>
         ) : (
           <>
-            <SiteHeader>{accountLink}</SiteHeader>
+            <SiteHeader>
+              {connectLink}
+              {accountLink}
+            </SiteHeader>
             {children}
           </>
         )}

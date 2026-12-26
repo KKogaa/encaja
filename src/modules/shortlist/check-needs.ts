@@ -1,7 +1,13 @@
 import type { District } from "@/modules/districts/schema";
+import { isRoom } from "@/modules/listings/home-kind";
 import type { Facts } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
-import { needKeySchema, type Check, type MonthlyCost } from "./schema";
+import {
+  needKeySchema,
+  type Check,
+  type MonthlyCost,
+  type NeedKey,
+} from "./schema";
 
 type Outcome = Check["outcome"];
 export type FindDistrict = (name: string) => District | undefined;
@@ -35,6 +41,11 @@ function ifStated(value: boolean | null): Outcome {
   return value === null ? "unknown" : outcomeOf(value);
 }
 
+function isAbout(need: NeedKey, needs: Needs, facts: Facts): boolean {
+  if (need === "bedrooms") return !isRoom(facts.homeKind);
+  return need !== "areaM2" || needs.homeKind !== "either";
+}
+
 export function checkNeeds(
   needs: Needs,
   facts: Facts,
@@ -53,7 +64,7 @@ export function checkNeeds(
   };
   return needKeySchema.options.flatMap((need) => {
     const stated = needs[need];
-    return stated
+    return stated && isAbout(need, needs, facts)
       ? [{ need, priority: stated.priority, outcome: outcomes[need] }]
       : [];
   });

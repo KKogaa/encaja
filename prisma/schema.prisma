@@ -191,6 +191,26 @@ model AssistantToken {
   @@map("assistant_tokens")
 }
 
+model ConnectedAssistant {
+  id             String    @id @default(cuid())
+  ownerId        String
+  clientId       String
+  name           String?
+  disconnectedAt DateTime?
+  createdAt      DateTime  @default(now())
+  lastUsedAt     DateTime
+
+  @@unique([ownerId, clientId])
+  @@map("connected_assistants")
+}
+
+model DeletedAccount {
+  mark      String   @id
+  deletedAt DateTime @default(now())
+
+  @@map("deleted_accounts")
+}
+
 model AssistantLimit {
   ownerId      String @id
   dailyCredits Int

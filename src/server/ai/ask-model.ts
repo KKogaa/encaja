@@ -1,7 +1,7 @@
 import "server-only";
-import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
+import { withClaude } from "./claude";
 import { askGemini } from "./gemini";
 import { apiKeyVariable, isGemini } from "./providers";
 import { redactContacts } from "./redact";
@@ -36,24 +36,19 @@ export async function askModel<Schema extends z.ZodType>({
       message: content,
       schema,
     });
-  try {
-    const { model, timeoutMs, maxRetries, maxTokens, effort } = settings;
-    const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries });
-    const response = await client.messages.parse({
+  const { model, maxTokens, effort } = settings;
+  const response = await withClaude(apiKey, settings, (client) =>
+    client.messages.parse({
       model,
       max_tokens: maxTokens,
       system: instructions,
       messages: [{ role: "user", content }],
       output_config: { format: zodOutputFormat(schema), effort },
-    });
-    if (response.stop_reason === "end_turn")
-      return response.parsed_output ?? undefined;
-    console.warn("The model did not finish", response.stop_reason);
-  } catch (error) {
-    if (!(error instanceof Anthropic.AnthropicError)) throw error;
-    // The error's message can quote the answer, so only its type is logged.
-    const status = error instanceof Anthropic.APIError ? error.status : "";
-    console.warn("The model cannot answer", error.constructor.name, status);
-  }
+    }),
+  );
+  if (!response) return undefined;
+  if (response.stop_reason === "end_turn")
+    return response.parsed_output ?? undefined;
+  console.warn("The model did not finish", response.stop_reason);
   return undefined;
 }

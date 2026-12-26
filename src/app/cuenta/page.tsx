@@ -4,14 +4,14 @@ import { connection } from "next/server";
 import { deleteAccountAction } from "@/modules/account/actions";
 import { DeleteAccount } from "@/modules/account/delete-account";
 import {
-  connectAssistantAction,
+  allowAssistantAction,
   disconnectAssistantAction,
   setDailyLimitAction,
 } from "@/modules/assistant/actions";
+import { listAssistants } from "@/modules/assistant/assistants";
 import { assistantConfig } from "@/modules/assistant/config";
 import { AlertsLink } from "@/modules/alerts/alerts-link";
-import { ConnectAssistant } from "@/modules/assistant/connect-assistant";
-import { getConnection } from "@/modules/assistant/data";
+import { MyAssistants } from "@/modules/assistant/my-assistants";
 import { getDailyLimit } from "@/modules/assistant/spending";
 import { TextLink } from "@/components/link";
 import { notOnSale } from "@/modules/credits/buy-credits";
@@ -61,6 +61,23 @@ async function Credits({ ownerId }: { ownerId: string }) {
   );
 }
 
+async function Assistants({ ownerId }: { ownerId: string }) {
+  const [assistants, dailyLimit] = await Promise.all([
+    listAssistants(ownerId),
+    getDailyLimit(ownerId),
+  ]);
+  return (
+    <MyAssistants
+      assistants={assistants}
+      dailyLimit={dailyLimit}
+      listsPerCredit={creditsConfig().assistantLists}
+      disconnect={disconnectAssistantAction}
+      allow={allowAssistantAction}
+      saveDailyLimit={setDailyLimitAction}
+    />
+  );
+}
+
 export default async function AccountPage() {
   await connection();
   const user = await optionalUser();
@@ -72,16 +89,7 @@ export default async function AccountPage() {
         <>
           <Credits ownerId={user.id} />
           <AlertsLink ownerId={user.id} />
-          {assistantConfig().enabled && (
-            <ConnectAssistant
-              connection={await getConnection(user.id)}
-              dailyLimit={await getDailyLimit(user.id)}
-              includedChanges={creditsConfig().refinements.shortlist}
-              connect={connectAssistantAction}
-              disconnect={disconnectAssistantAction}
-              saveDailyLimit={setDailyLimitAction}
-            />
-          )}
+          {assistantConfig().enabled && <Assistants ownerId={user.id} />}
           <DeleteAccount deleteAccount={deleteAccountAction} />
         </>
       ) : (

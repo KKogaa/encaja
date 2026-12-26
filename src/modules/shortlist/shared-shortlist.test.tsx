@@ -186,10 +186,10 @@ describe("Shortlist with shared listings", () => {
 
     expect(ranked()).toEqual([
       { cost: "S/ 1,500", sharedBy: label, asksToVisit: false },
+      { cost: "S/ 900 (incompleto)", sharedBy: label, asksToVisit: false },
       { cost: "S/ 2,000", sharedBy: undefined, asksToVisit: true },
       { cost: "S/ 2,000", sharedBy: label, asksToVisit: false },
       { cost: "S/ 2,600", sharedBy: undefined, asksToVisit: true },
-      { cost: "S/ 900 (incompleto)", sharedBy: label, asksToVisit: false },
     ]);
   });
 
@@ -215,6 +215,17 @@ describe("Shortlist with shared listings", () => {
     ).toBe("/avisos");
     expect(screen.queryByRole("link", { name: "Comparar avisos" })).toBeNull();
     expect(screen.getByLabelText("¿Qué quieres ajustar?")).toBeTruthy();
+  });
+
+  it("offers comparing when two shared homes fit with no own listings", async () => {
+    await open([], [shared("A", 1500), shared("B", 1800)]);
+
+    expect(
+      screen
+        .getByRole("link", { name: "Comparar avisos" })
+        .getAttribute("href"),
+    ).toBe("/comparar");
+    expect(screen.queryByRole("link", { name: "Agregar un aviso" })).toBeNull();
   });
 
   it("sends the server my needs and none of my listings", async () => {

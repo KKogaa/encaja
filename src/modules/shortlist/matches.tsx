@@ -7,6 +7,7 @@ import { VisitQuestion } from "@/modules/visits/visit-question";
 import { movement } from "./compare-shortlists";
 import { byImportance } from "./explain-match";
 import { MatchItem } from "./match-item";
+import { rankReasons } from "./rank-reason";
 import type { Explanation, Importance, Match, RankedListing } from "./schema";
 
 export type Explain = (explanations: Explanation[]) => Promise<Importance[]>;
@@ -62,14 +63,17 @@ export function Matches({
   currency,
   explain,
   answers,
+  openReasons = false,
 }: {
   matches: Match[];
   previous?: Match[] | undefined;
   currency: Currency;
   explain: Explain;
   answers?: Answers;
+  openReasons?: boolean;
 }) {
   const importance = useImportance(matches, explain);
+  const places = openReasons && matches.length > 1 ? rankReasons(matches) : [];
   return (
     <ol className="space-y-2.5 md:space-y-3">
       {matches.map((match, position) => (
@@ -87,6 +91,8 @@ export function Matches({
           currency={currency}
           explaining={importance === undefined}
           moved={previous && movement(previous, match, position)}
+          openReasons={openReasons}
+          place={places[position]}
         />
       ))}
     </ol>

@@ -23,6 +23,7 @@ The account owner does this once, in this order.
    `VERCEL_ENV`.
 4. Keep **Deployment Protection** and **Git Fork Protection** on, so previews stay private and a fork
    can't read the variables without approval.
+5. Nothing to set: `vercel.json` lets `/api/chat` stop, and not charge, when the person closes the page.
 
 ### 2. Turso databases
 
@@ -75,6 +76,16 @@ Without these keys, private features deny access and public pages work.
 
 Never delete a user by hand in the Clerk dashboard: only `/cuenta` removes their rows too. Deleted in
 Clerk alone, the rows stay behind and an assistant key of theirs keeps working.
+
+For AI assistants signing in with OAuth ([ADR 0031](adr/0031-assistants-sign-in-with-clerk.md)):
+
+1. Start with the development instance and a public test address for `/api/mcp`.
+2. Run `clerk agents mcp configure https://<test-address>/api/mcp --instance dev`, then `clerk agents mcp check`
+   with the same address. Repeat for production when ready.
+3. In Clerk's OAuth settings, turn **Include Audience** and **client ID metadata documents (CIMD)** on, allow
+   only Claude's and ChatGPT's clients, leave dynamic client registration off, and keep default scopes as small
+   as possible (`openid`). Leave the refresh token grace period as it is.
+4. Set `ASSISTANT_URL` in Vercel to the exact public URL of `/api/mcp` (for example `https://example.pe/api/mcp`).
 
 A verified account receives `CREDITS_STARTING` credits once (optional, 3). Changing it doesn't affect
 accounts that already received theirs.
@@ -157,15 +168,22 @@ with their defaults: `BCRP_RATE_URL` (series `PD04640PD`), `BCRP_TIMEOUT_MS` (50
 
 ### 6. AI assistants
 
-Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSISTANT_ACCESS=on` lets renters
-connect their assistant on `/cuenta` and opens `/api/mcp`
-([ADR 0014](adr/0014-assistant-access.md)). Any other value closes both at once, also for keys already made.
+Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSISTANT_ACCESS=on` opens `/api/mcp`,
+`/.well-known/oauth-protected-resource/api/mcp`, the install page `/conectar` with its button in the desktop top bar,
+and the assistant section on `/cuenta`
+([ADR 0014](adr/0014-assistant-access.md), [ADR 0031](adr/0031-assistants-sign-in-with-clerk.md)). It also
+requires Clerk keys and `ASSISTANT_URL` (the exact public URL of `/api/mcp`, using `https://` or `http://` on
+localhost, with no query or hash). Any other value closes all of them at once.
 Redeploy after changing it. Add a rate limit too, for example a Vercel Firewall rule on `POST /api/mcp`.
-A connected assistant can spend 1 credit a day unless the renter changes it
-([ADR 0015](adr/0015-assistant-spending.md)).
+A connected assistant can spend 1 credit a day unless the renter changes it on `/cuenta`
+([ADR 0015](adr/0015-assistant-spending.md)). Each credit covers 10 assistant lists; they stay separate from
+the site's lists and included changes ([ADR 0033](adr/0033-price-of-assistant-lists.md)).
 
-To try it on your machine, set it in `.env`, run `pnpm dev`, connect on `/cuenta` and give your assistant the
-address and the key.
+Old copied keys (`encaja_...`) are no longer accepted; their table (`assistant_tokens`) remains until a later release
+drops it so deployments stay compatible with the running version.
+
+To try it on your machine, configure Clerk keys, `ASSISTANT_URL=http://localhost:3000/api/mcp`, and
+`ASSISTANT_ACCESS=on` in `.env`, then run `pnpm dev`.
 
 ### 7. Alerts for new matches
 
@@ -191,7 +209,7 @@ from a source with paid use ([shared listings](shared-listings.md)) and run `pnp
 The app reads them from extracto's database ([ADR 0019](adr/0019-reading-extracto-homes.md)) and ranks them with the
 other shared homes ([ADR 0021](adr/0021-ranking-extracto-homes.md)). They show once the `extracto` permission is
 recorded ([shared listings](shared-listings.md#extractos-homes)). Leave its paid and assistant use off unless every
-site's owner allows it. extracto must have its `encaja_homes_v1` view in place.
+site's owner allows it. extracto must have its `encaja_homes_v1` and `encaja_rooms_v1` views in place.
 
 1. Get the address of extracto's database with `turso db show <name> --url` and a **read-only** token for that
    database with `turso db tokens create <name> --read-only`. The token can read the whole database. Never use a
@@ -207,8 +225,19 @@ site's owner allows it. extracto must have its `encaja_homes_v1` view in place.
 
 Optional: `EXTRACTO_TIMEOUT_MS` (5000) limits how long one read waits.
 
-With neither variable nothing is read. With only one, reading fails and names the missing one. When the database
-doesn't answer in time, refuses the token or has no view, the log says
+`EXTRACTO_PHOTO_HOSTS` names the sites whose photos `/fotos/` may serve
+([ADR 0028](adr/0028-photos-through-encaja.md)): exact host names separated by commas, such as
+`fotos.example.com,img.example.org`, without `https://`, wildcards, ports, paths or IP addresses. Leave it empty until
+the open points of that ADR are settled. Empty, or with one wrong entry, no photo is served and nothing is fetched; a
+wrong entry also logs `EXTRACTO_PHOTO_HOSTS is not valid`. Photos also need the
+[permission](shared-listings.md#extractos-homes) and extracto's `encaja_home_photos_v1` view.
+
+When a site's owner asks to be named, add the name after its host, as in
+`fotos.example.com=Portal Ejemplo,img.example.org` ([ADR 0030](adr/0030-name-a-photo-site.md)). Its homes then say
+"Fotos: Portal Ejemplo" with their photos. A name has at most 60 characters and no comma or `=`.
+
+With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
+names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
 `Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
 it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later.
 

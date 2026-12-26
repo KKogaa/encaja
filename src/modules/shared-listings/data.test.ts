@@ -11,9 +11,13 @@ import {
 import type { SharedUse } from "./schema";
 
 const fake = fakeDb();
-const extracto = vi.hoisted(() => vi.fn());
+const { extracto, extractoRooms } = vi.hoisted(() => ({
+  extracto: vi.fn(),
+  extractoRooms: vi.fn(),
+}));
 vi.mock("@/modules/extracto-homes/data", () => ({
   readExtractoHomes: extracto,
+  readExtractoRooms: extractoRooms,
 }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/write-transaction", { spy: true });
@@ -49,6 +53,17 @@ beforeEach(() => {
         code: "X-1",
         facts: { ...nothingStated, district: "jesus maria" },
         url: "https://example.com/x-1",
+        lastSeenAt: seen,
+      },
+    ],
+  });
+  extractoRooms.mockReset().mockResolvedValue({
+    status: "read",
+    homes: [
+      {
+        code: "R-1",
+        facts: { ...nothingStated, homeKind: "private_room" },
+        url: null,
         lastSeenAt: seen,
       },
     ],
@@ -193,6 +208,51 @@ describe("getActiveSharedListings", () => {
       expect(await shownIds("free")).toEqual(shown);
     },
   );
+});
+
+describe("getActiveSharedListings with rooms", () => {
+  async function read(rooms?: boolean) {
+    const { listings, extractoUnavailable } = await getActiveSharedListings({
+      use: "free",
+      rooms,
+    });
+    return { codes: listings.map(({ code }) => code), extractoUnavailable };
+  }
+
+  it("never reads the rooms when they aren't asked for", async () => {
+    permit("extracto");
+    extractoRooms.mockResolvedValue({ status: "unavailable" });
+    const homes = { codes: ["X-1"], extractoUnavailable: false };
+
+    expect(await read()).toEqual(homes);
+    expect(await read(false)).toEqual(homes);
+    expect(extractoRooms).not.toHaveBeenCalled();
+  });
+
+  it("adds the rooms to the homes when they are asked for", async () => {
+    permit("extracto");
+
+    expect(await read(true)).toEqual({
+      codes: ["X-1", "R-1"],
+      extractoUnavailable: false,
+    });
+  });
+
+  it.each([
+    ["rooms", extractoRooms, ["X-1"]],
+    ["homes", extracto, ["R-1"]],
+  ])("says so when only the %s can't be read", async (_, failed, codes) => {
+    permit("extracto");
+    failed.mockResolvedValue({ status: "unavailable" });
+
+    expect(await read(true)).toEqual({ codes, extractoUnavailable: true });
+  });
+
+  it("reads no rooms without a permission", async () => {
+    await read(true);
+
+    expect(extractoRooms).not.toHaveBeenCalled();
+  });
 });
 
 describe("saveSharedListings", () => {

@@ -31,9 +31,9 @@ pnpm sources import demo-agency /path/to/file.csv
 Comma-separated, UTF-8, with this first row. Only `codigo` is required; an empty cell means not stated.
 
 ```csv
-codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito,balcon,estacionamiento,mascotas,amoblado
-A-1,https://agencia.example/a-1,2500,PEN,incluido,,70.5,2,Lince,si,,no,
-A-2,,900,USD,300,PEN,,0,Jesús María,,,,
+codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito,balcon,estacionamiento,mascotas,amoblado,refrigeradora,lavadora
+A-1,https://agencia.example/a-1,2500,PEN,incluido,,70.5,2,Lince,si,,no,,,
+A-2,,900,USD,300,PEN,,0,Jesús María,,,,,,
 ```
 
 - `codigo`: the owner's own code, unique in the file. Importing it again updates that listing. A listing the
@@ -42,7 +42,7 @@ A-2,,900,USD,300,PEN,,0,Jesús María,,,,
 - Numbers have no thousands separator (`2500`, not `2,500` or `2.500`).
 - `moneda` and `moneda_mantenimiento`: `PEN` or `USD`.
 - `mantenimiento`: a number or `incluido`.
-- `balcon`, `estacionamiento`, `mascotas` and `amoblado`: `si` or `no`. A file without these columns still works.
+- `balcon`, `estacionamiento`, `mascotas`, `amoblado`, `refrigeradora` and `lavadora`: `si` or `no`. A file without these columns still works.
 
 Valid rows are loaded and each invalid row is listed with its number; the command then exits with code 1.
 Other columns are ignored and named in the output. No photos are stored.
@@ -62,6 +62,18 @@ pnpm sources record extracto --name "Avisos de extracto" \
 
 That one record covers every site, so add `--allow-paid-use` or `--allow-assistant` only when every site's owner
 allows it. `withdraw` and `expire` work as below.
+
+Photos are off. This turns them on or off for a source whose permission is still active, and changes nothing else:
+
+```bash
+pnpm sources photos extracto on
+pnpm sources photos extracto off
+```
+
+Turn them on only when every site's owner allows photos. They also need `EXTRACTO_PHOTO_HOSTS`
+([setup](deploy.md#8-extractos-homes)). After `on`, a photo that was asked for while photos were off can stay missing
+for up to an hour. After `off`, `withdraw` or the end date, no new photo is served, but copies already kept can be seen
+for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not "Invalidate") the tag `fotos`, or `foto-<code>` for one home.
 
 `pnpm sources import extracto` is refused. If you imported a CSV from extracto under another id, its homes would
 show twice: hide them with `pnpm sources withdraw <id>`. Nothing is deleted.

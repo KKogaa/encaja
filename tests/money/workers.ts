@@ -6,7 +6,7 @@ import type { Action, Answer, Order } from "./worker.mts";
 export type Helper = "protected" | "no-transaction" | "read-first";
 
 const processes = ["a", "b"];
-const callsPerProcess = 5;
+const defaultCalls = 5;
 const headStartMs = 15;
 
 function nextMessage(worker: ChildProcess): Promise<unknown> {
@@ -50,6 +50,7 @@ export function startWorkers(helper: Helper, env: NodeJS.ProcessEnv) {
     async runTogether(
       action: Action,
       target: { ownerId: string; purchaseId: string },
+      calls = defaultCalls,
     ): Promise<Answer[]> {
       const startAt = Date.now() + headStartMs;
       const answers = workers.map(({ name, process }) => {
@@ -57,7 +58,7 @@ export function startWorkers(helper: Helper, env: NodeJS.ProcessEnv) {
         const order: Order = {
           action,
           startAt,
-          calls: callsPerProcess,
+          calls,
           target: { ...target, tag: name },
         };
         process.send(order);

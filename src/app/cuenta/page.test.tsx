@@ -56,3 +56,85 @@ it.each([
 
   expect(html.includes("No agregamos créditos.")).toBe(is);
 });
+
+it("labels assistant shortlist charges in the balance history", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+  fake.insert("creditEntry", {
+    ownerId: "user_gone",
+    key: "shortlist:assistant:a",
+    amount: -1,
+    byAssistant: true,
+  });
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain("Búsqueda de tu asistente");
+});
+
+it("hides the assistants section while assistant access is off", async () => {
+  vi.stubEnv("ASSISTANT_ACCESS", "off");
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).not.toContain("Tus asistentes de IA");
+});
+
+it("shows the daily limit control and no key when assistant access is on", async () => {
+  vi.stubEnv("ASSISTANT_ACCESS", "on");
+  vi.stubEnv("ASSISTANT_URL", "https://encaja.example.pe/api/mcp");
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain("Tus asistentes de IA");
+  expect(html).toContain("Todavía no conectas ninguno.");
+  expect(html).toContain('id="daily-limit"');
+  expect(html).toContain("1 crédito paga 10 listas nuevas.");
+  expect(html).not.toContain("Clave");
+});
+
+it("lists connected assistants with the shared daily limit", async () => {
+  vi.stubEnv("ASSISTANT_ACCESS", "on");
+  vi.stubEnv("ASSISTANT_URL", "https://encaja.example.pe/api/mcp");
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+  fake.insert("connectedAssistant", {
+    ownerId: "user_gone",
+    clientId: "https://claude.ai/client.json",
+    name: "Claude",
+    disconnectedAt: null,
+    lastUsedAt: new Date(),
+  });
+  fake.insert("connectedAssistant", {
+    ownerId: "user_gone",
+    clientId: "https://chatgpt.com/client.json",
+    name: "ChatGPT",
+    disconnectedAt: null,
+    lastUsedAt: new Date("2026-12-19T15:00:00Z"),
+  });
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain("Claude");
+  expect(html).toContain("claude.ai");
+  expect(html).toContain("ChatGPT");
+  expect(html).toContain("chatgpt.com");
+  expect(html).toContain("Pueden gastar al día, entre todos");
+  expect(html).not.toContain("Clave");
+});
