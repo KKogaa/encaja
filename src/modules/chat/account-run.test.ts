@@ -1,9 +1,12 @@
 // @vitest-environment node
 import { EventType } from "@ag-ui/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { creditsConfig } from "@/modules/credits/config";
 import { getBalance, getCredits } from "@/modules/credits/data";
+import { resultPrice } from "@/modules/credits/schema";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
+import { getOwnShortlist, requestFor } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
 import { accountRun } from "./account-run";
 import {
@@ -33,6 +36,16 @@ vi.mock("@/modules/exchange-rate/data", () => ({
 }));
 
 const owner = "renter";
+const starting = creditsConfig().starting;
+const includedChanges = creditsConfig().refinements.shortlist;
+
+function modelSays(answer: unknown) {
+  askModel.mockResolvedValue(answer);
+}
+
+function modelFails() {
+  askModel.mockRejectedValue(new Error("down"));
+}
 
 function needsUpTo(maxMonthly: number): Needs {
   return {
@@ -71,6 +84,8 @@ const cheaper = {
   near: [],
   other: [],
 };
+const sameAsBefore = { ...cheaper, changes: [] };
+const unclearChange = { ...sameAsBefore, question: "¿Más barato?" };
 
 function share(amount: number, extractoUnavailable = false) {
   readShared.mockResolvedValue({
@@ -91,6 +106,10 @@ function share(amount: number, extractoUnavailable = false) {
     ],
     extractoUnavailable,
   });
+}
+
+function savedNeeds() {
+  return fake.rows("search")[0]?.needs as Needs;
 }
 
 function save(needs: Needs) {
@@ -125,7 +144,58 @@ async function run(
     .map(({ snapshot }) =>
       chatStateSchema.parse(JSON.parse(JSON.stringify(snapshot))),
     );
-  return { last: events.at(-1), states, state: states.at(-1) };
+  return { events, last: events.at(-1), states, state: states.at(-1) };
+}
+
+async function ledger() {
+  const entries = fake.rows("creditEntry");
+  return {
+    charges: entries
+      .filter(({ key }) => key !== "starting")
+      .map(({ ownerId, amount }) => ({ ownerId, amount })),
+    results: fake.rows("creditResult").map(({ ownerId, entryId }) => ({
+      ownerId,
+      charge: entries.find(({ id }) => id === entryId)?.key,
+    })),
+    reservations: fake.rows("creditReservation"),
+    balance: await getBalance(owner),
+  };
+}
+
+const untouched = {
+  charges: [],
+  results: [],
+  reservations: [],
+  balance: starting,
+};
+
+function keyFor(needs: Needs) {
+  return `shortlist:${requestFor(needs)}`;
+}
+
+function ledgerWith(charges: { needs: Needs; results: number }[]) {
+  return {
+    charges: charges.map(() => ({ ownerId: owner, amount: -resultPrice })),
+    results: charges.flatMap(({ needs, results }) =>
+      Array(results).fill({ ownerId: owner, charge: keyFor(needs) }),
+    ),
+    reservations: [],
+    balance: starting - charges.length * resultPrice,
+  };
+}
+
+const firstList = { needs: needsUpTo(2500), results: 1 };
+
+function holdHomes() {
+  const asked = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
+  const answer = readShared.getMockImplementation()!;
+  readShared.mockImplementation(async () => {
+    asked.resolve();
+    await held.promise;
+    return answer();
+  });
+  return { asked: asked.promise, release: held.resolve };
 }
 
 async function spend(times: number) {
@@ -146,7 +216,8 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   fake.reset();
-  askModel.mockReset().mockResolvedValue(reading(2500));
+  askModel.mockReset();
+  modelSays(reading(2500));
   readShared.mockReset();
   share(2000);
 });
@@ -172,6 +243,30 @@ describe("accountRun", () => {
     expect(fake.rows("search")).toMatchObject([
       { ownerId: owner, needs: needsUpTo(2500) },
     ]);
+    expect(await ledger()).toEqual(ledgerWith([firstList]));
+  });
+
+  it("links the included changes to the first charge, then charges again", async () => {
+    share(500);
+    await run({ pay: true });
+    modelSays(cheaper);
+
+    for (const change of Array(includedChanges).keys()) {
+      const { state } = await run({ intent: "change", pay: true });
+      expect(state?.result).toMatchObject({ charge: "refinement" });
+      expect(await ledger()).toEqual(
+        ledgerWith([{ ...firstList, results: change + 2 }]),
+      );
+    }
+
+    const { state } = await run({ intent: "change", pay: true });
+    expect(state?.result).toMatchObject({ charge: "credit" });
+    expect(await ledger()).toEqual(
+      ledgerWith([
+        { ...firstList, results: includedChanges + 1 },
+        { needs: savedNeeds(), results: 1 },
+      ]),
+    );
   });
 
   it("doesn't charge again for the same needs", async () => {
@@ -180,13 +275,29 @@ describe("accountRun", () => {
 
     expect(state?.result).toMatchObject({ status: "shortlist" });
     expect(state?.result).not.toHaveProperty("charge");
-    expect(await getBalance(owner)).toBe(2);
-    expect(await included()).toBe(3);
+    expect(await ledger()).toEqual(ledgerWith([firstList]));
+    expect(await included()).toBe(includedChanges);
+  });
+
+  it("reopens a paid list for free, in the chat and on its own page", async () => {
+    const { state: paid } = await run({ pay: true });
+
+    const { state } = await run(
+      { intent: "show", pay: true },
+      { needs: firstList.needs },
+    );
+    const page = await getOwnShortlist(owner);
+
+    expect(state?.result).toMatchObject({ status: "shortlist" });
+    expect(state?.result).not.toHaveProperty("charge");
+    expect(paid?.result).toMatchObject({ shortlist: page.shortlist });
+    expect(await ledger()).toEqual(ledgerWith([firstList]));
+    expect(await included()).toBe(includedChanges);
   });
 
   it("uses an included change only when new homes show", async () => {
     await run({ pay: true });
-    askModel.mockResolvedValue(cheaper);
+    modelSays(cheaper);
 
     share(9000);
     const { state: nothing } = await run({ intent: "change" });
@@ -202,7 +313,7 @@ describe("accountRun", () => {
 
   it("changes the needs stored in the account, not the ones sent", async () => {
     save(needsUpTo(2500));
-    askModel.mockResolvedValue(cheaper);
+    modelSays(cheaper);
 
     const { state } = await run(
       { intent: "change", pay: true },
@@ -213,8 +324,8 @@ describe("accountRun", () => {
   });
 
   it.each([
-    ["a question", () => askModel.mockResolvedValue(reading(null))],
-    ["a failed reading", () => askModel.mockRejectedValue(new Error("down"))],
+    ["a question", () => modelSays(reading(null))],
+    ["a failed reading", modelFails],
     ["nothing that fits", () => share(9000)],
     ["unreadable shared homes", () => share(2000, true)],
     [
@@ -227,8 +338,21 @@ describe("accountRun", () => {
     const { state } = await run({ pay: true });
 
     expect(state?.result?.status).not.toBe("shortlist");
-    expect(await getBalance(owner)).toBe(3);
-    expect(fake.rows("creditResult")).toEqual([]);
+    expect(await ledger()).toEqual(untouched);
+  });
+
+  it.each([
+    ["changes nothing", sameAsBefore],
+    ["needs a question", unclearChange],
+  ])("charges nothing for a change that %s", async (_, answer) => {
+    save(needsUpTo(2500));
+    modelSays(answer);
+
+    const { state } = await run({ intent: "change", pay: true });
+
+    expect(state?.result?.status).not.toBe("shortlist");
+    expect(readShared).not.toHaveBeenCalled();
+    expect(await ledger()).toEqual(untouched);
   });
 
   it("charges nothing and sends no homes when the page didn't show a price", async () => {
@@ -239,21 +363,24 @@ describe("accountRun", () => {
       needs: needsUpTo(2500),
       reason: "needs_credit",
     });
-    expect(await getBalance(owner)).toBe(3);
+    expect(state?.credits).toMatchObject({ balance: starting });
+    expect(await ledger()).toEqual(untouched);
 
     const { state: shown } = await run(
       { intent: "show", pay: true },
       { needs: needsUpTo(2500) },
     );
     expect(shown?.result).toMatchObject({ charge: "credit" });
+    expect(await ledger()).toEqual(ledgerWith([firstList]));
     expect(askModel).toHaveBeenCalledTimes(1);
   });
 
-  it("never takes the balance below zero", async () => {
+  it("sends no homes and never takes the balance below zero", async () => {
     await getBalance(owner);
-    await spend(3);
+    await spend(starting);
+    const before = await ledger();
 
-    const { state } = await run({ pay: true });
+    const { state, events } = await run({ pay: true });
 
     expect(state?.result).toEqual({
       status: "refused",
@@ -261,7 +388,11 @@ describe("accountRun", () => {
       reason: "no_credits",
     });
     expect(state?.credits?.balance).toBe(0);
-    expect(await getBalance(owner)).toBe(0);
+    expect(await ledger()).toEqual(before);
+    expect(before).toMatchObject({ balance: 0, results: [] });
+    expect(JSON.stringify(events)).not.toMatch(
+      /test-agency|Inmobiliaria de Prueba/,
+    );
   });
 
   it("saves the needs but doesn't charge once the page is gone", async () => {
@@ -271,7 +402,57 @@ describe("accountRun", () => {
     await run({ pay: true }, { signal: gone.signal });
 
     expect(fake.rows("search")).toHaveLength(1);
-    expect(await getBalance(owner)).toBe(3);
+    expect(await ledger()).toEqual(untouched);
+  });
+
+  it.each([
+    ["a first list", "describe" as const, async () => {}, untouched],
+    [
+      "an included change",
+      "change" as const,
+      async () => {
+        await run({ pay: true });
+        modelSays(cheaper);
+      },
+      ledgerWith([firstList]),
+    ],
+  ])(
+    "charges nothing for %s when the page closes while homes are ranked",
+    async (_, intent, prepare, expected) => {
+      await prepare();
+      const page = new AbortController();
+      const homes = holdHomes();
+
+      const running = run({ intent, pay: true }, { signal: page.signal });
+      await homes.asked;
+      page.abort();
+      homes.release();
+      const { state } = await running;
+
+      expect(state).not.toHaveProperty("result");
+      expect(fake.rows("search")).toHaveLength(1);
+      expect(await ledger()).toEqual(expected);
+      expect(console.error).not.toHaveBeenCalled();
+    },
+  );
+
+  it("logs a real failure even when the page has closed", async () => {
+    const page = new AbortController();
+    const asked = Promise.withResolvers<void>();
+    const homes = Promise.withResolvers<never>();
+    readShared.mockImplementation(() => {
+      asked.resolve();
+      return homes.promise;
+    });
+
+    const running = run({ pay: true }, { signal: page.signal });
+    await asked.promise;
+    page.abort();
+    homes.reject(new Error("down"));
+    await running;
+
+    expect(console.error).toHaveBeenCalledWith("Chat opening failed", "Error");
+    expect(await ledger()).toEqual(untouched);
   });
 
   it.each([
@@ -301,23 +482,26 @@ describe("accountRun", () => {
     },
   );
 
-  it("on a retry, opens for free the homes that the first try charged", async () => {
-    await run({ pay: true });
+  it("opens for free the homes that were charged but never arrived", async () => {
+    const { state: lost } = await run({ pay: true });
+    const homes = { ...lost?.result, charge: undefined };
 
-    const { state } = await run({ pay: true, retry: true });
+    const { state: retried } = await run({ pay: true, retry: true });
+    const { state: shown } = await run(
+      { intent: "show", pay: true },
+      { needs: firstList.needs },
+    );
 
     expect(askModel).toHaveBeenCalledTimes(1);
-    expect(state?.result).toMatchObject({
-      status: "shortlist",
-      needs: needsUpTo(2500),
-    });
-    expect(state?.result).not.toHaveProperty("charge");
-    expect(await getBalance(owner)).toBe(2);
+    expect(lost?.result).toMatchObject({ charge: "credit" });
+    expect(retried?.result).toEqual(homes);
+    expect(shown?.result).toEqual(homes);
+    expect(await ledger()).toEqual(ledgerWith([firstList]));
   });
 
   it("reads again when the first try saved nothing", async () => {
     save(needsUpTo(2500));
-    askModel.mockResolvedValue(cheaper);
+    modelSays(cheaper);
 
     const { state } = await run(
       { intent: "change", pay: true, retry: true },
@@ -329,7 +513,7 @@ describe("accountRun", () => {
 
   it("goes back to the earlier needs without opening homes or using an included change", async () => {
     await run({ pay: true });
-    askModel.mockResolvedValue(cheaper);
+    modelSays(cheaper);
     await run({ intent: "change" });
 
     const { state, last } = await run(

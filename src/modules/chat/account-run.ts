@@ -65,7 +65,13 @@ async function* openHomes(
   try {
     if (save) await saveSearch(ownerId, needs);
     if (signal.aborted) return;
-    const opening = await openShortlistFor(ownerId, needs, pay, onlyIfPaid);
+    const opening = await openShortlistFor(
+      ownerId,
+      needs,
+      pay,
+      onlyIfPaid,
+      signal,
+    );
     yield {
       type: EventType.STATE_SNAPSHOT,
       snapshot: {
@@ -76,6 +82,7 @@ async function* openHomes(
       } satisfies ChatState,
     };
   } catch (error) {
+    if (error === signal.reason) return;
     console.error(
       "Chat opening failed",
       error instanceof Error ? error.name : "error",

@@ -1,6 +1,9 @@
+import { setTimeout as pause } from "node:timers/promises";
 import { EventType } from "@ag-ui/core";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { creditsConfig } from "@/modules/credits/config";
+import { getBalance } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
@@ -60,6 +63,26 @@ const baseAnswer = {
   otherRequirements: [],
 };
 
+const lowerBudget = {
+  question: null,
+  changes: [
+    {
+      need: "budget",
+      action: "lower",
+      value: null,
+      currency: null,
+      priority: null,
+      districts: [],
+    },
+  ],
+  near: [],
+  other: [],
+};
+
+function modelSays(answer: unknown) {
+  askModel.mockResolvedValue(answer);
+}
+
 const sharedListing = {
   sourceId: "test-agency",
   code: "A-1",
@@ -78,6 +101,7 @@ const sharedListing = {
 function makeRequest(
   body: unknown,
   headers: Record<string, string> = {},
+  signal?: AbortSignal,
 ): Request {
   const payload = typeof body === "string" ? body : JSON.stringify(body);
   return new Request(`http://localhost:3000${chatPath}`, {
@@ -89,6 +113,7 @@ function makeRequest(
       ...headers,
     },
     body: payload,
+    signal,
   });
 }
 
@@ -125,7 +150,8 @@ describe("answerChat", () => {
     vi.restoreAllMocks();
     fake.reset();
     delete process.env.CHAT_LIMIT_PER_MINUTE;
-    askModel.mockReset().mockResolvedValue(baseAnswer);
+    askModel.mockReset();
+    modelSays(baseAnswer);
     optionalUser.mockReset().mockResolvedValue(null);
     listDistricts.mockReset().mockResolvedValue([lince, miraflores]);
     latestExchangeRate.mockReset().mockResolvedValue(null);
@@ -173,7 +199,7 @@ describe("answerChat", () => {
   });
 
   it("streams a valid AG-UI interrupt when budget is missing", async () => {
-    askModel.mockResolvedValue({ ...baseAnswer, budget: null });
+    modelSays({ ...baseAnswer, budget: null });
 
     const events = await readAllEvents(
       await answerChat(makeRequest(validBody())),
@@ -201,7 +227,7 @@ describe("answerChat", () => {
   });
 
   it("never asks a second question after resume and returns incomplete instead", async () => {
-    askModel.mockResolvedValue({
+    modelSays({
       ...baseAnswer,
       budget: null,
       question: "¿Algo más?",
@@ -239,7 +265,7 @@ describe("answerChat", () => {
   });
 
   it("streams a valid RUN_ERROR when reading fails and emits nothing after it", async () => {
-    askModel.mockResolvedValue(null);
+    modelSays(null);
 
     const events = await readAllEvents(
       await answerChat(makeRequest(validBody())),
@@ -408,7 +434,7 @@ describe("answerChat", () => {
   });
 
   it("applies a change to state.needs and searches with the updated needs", async () => {
-    askModel.mockResolvedValue({
+    modelSays({
       question: null,
       changes: [
         {
@@ -479,7 +505,7 @@ describe("answerChat", () => {
   });
 
   it("changes only the requested need when correcting a reading", async () => {
-    askModel.mockResolvedValue({
+    modelSays({
       question: null,
       changes: [
         {
@@ -532,7 +558,7 @@ describe("answerChat", () => {
   });
 
   it("asks one question on an unclear change and never asks again after resume", async () => {
-    askModel.mockResolvedValue({
+    modelSays({
       question: "¿Cuánto menos quieres pagar?",
       changes: [],
       near: [],
@@ -610,7 +636,7 @@ describe("answerChat", () => {
   });
 
   it("reports near requests as notes without searching or changing districts", async () => {
-    askModel.mockResolvedValue({
+    modelSays({
       question: null,
       changes: [],
       near: ["cerca del parque Kennedy"],
@@ -690,6 +716,7 @@ describe("answerChat", () => {
       },
     };
     const accountTables = ["search", "creditEntry", "creditResult"];
+    const spentTables = ["creditResult", "creditReservation"];
 
     it("tells an ended session to sign in, without reading account data", async () => {
       fake.insert("search", { ownerId: "renter", needs: {} });
@@ -793,6 +820,65 @@ describe("answerChat", () => {
       expect(askModel).not.toHaveBeenCalled();
       expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
     });
+
+    it.each([
+      ["describe", baseAnswer],
+      ["change", lowerBudget],
+    ])("writes no credits for a visitor on %s", async (intent, answer) => {
+      modelSays(answer);
+      const events = await readAllEvents(
+        await answerChat(
+          makeRequest(
+            validBody({
+              state: shown,
+              forwardedProps: { contract: chatContract, intent, pay: true },
+            }),
+          ),
+        ),
+      );
+
+      expect(events.at(-1)).toMatchObject({ type: EventType.RUN_FINISHED });
+      expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
+    });
+
+    it.each([
+      [
+        "closes the answer",
+        (_: AbortController, body: ReadableStream) => body.cancel(),
+      ],
+      ["drops the request", (page: AbortController) => page.abort()],
+    ])(
+      "charges nothing when the page %s while homes are ranked",
+      async (_, leave) => {
+        optionalUser.mockResolvedValue({ id: "renter" });
+        const asked = Promise.withResolvers<void>();
+        const homes = Promise.withResolvers<object>();
+        readShared.mockImplementation(() => {
+          asked.resolve();
+          return homes.promise;
+        });
+        const page = new AbortController();
+        const { body } = await answerChat(
+          makeRequest(
+            validBody({ forwardedProps: { ...account, pay: true } }),
+            {},
+            page.signal,
+          ),
+        );
+
+        await asked.promise;
+        await leave(page, body!);
+        homes.resolve({
+          listings: [sharedListing],
+          extractoUnavailable: false,
+        });
+        await pause(0);
+
+        expect(fake.rows("search")).toHaveLength(1);
+        expect(spentTables.flatMap((table) => fake.rows(table))).toEqual([]);
+        expect(await getBalance("renter")).toBe(creditsConfig().starting);
+      },
+    );
 
     it("charges the session's owner, never one from the request", async () => {
       optionalUser.mockResolvedValue({ id: "renter" });

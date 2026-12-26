@@ -38,11 +38,31 @@ const spend = (ownerId: string, request: string) =>
     async () => request,
   );
 
+const busyRetries = { times: 20, pauseMs: 25 };
+
+async function openList(
+  ownerId: string,
+  request: string,
+  retriesLeft = busyRetries.times,
+): Promise<unknown> {
+  const delivery = await deliverResult(
+    ownerId,
+    { kind: "shortlist", request, pay: true },
+    async () => request,
+  );
+  if (delivery.status !== "busy" || !retriesLeft) return delivery;
+  await pause(busyRetries.pauseMs);
+  return openList(ownerId, request, retriesLeft - 1);
+}
+
 const actions = {
   readBalance: ({ ownerId }: Target) => getBalance(ownerId),
   spend: ({ ownerId, tag }: Target, call: number) =>
     spend(ownerId, `${tag}-${call}`),
   repeatRequest: ({ ownerId }: Target) => spend(ownerId, "same"),
+  openSameList: ({ ownerId }: Target) => openList(ownerId, "same"),
+  openOtherList: ({ ownerId, tag }: Target, call: number) =>
+    openList(ownerId, `${tag}-${call}`),
   repeatNotice: ({ purchaseId }: Target) =>
     applyNotice({
       noticeId: purchaseId,

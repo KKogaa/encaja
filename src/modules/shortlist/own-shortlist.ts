@@ -93,6 +93,7 @@ export async function openShortlistFor(
   needs: Needs,
   pay: boolean,
   onlyIfPaid = false,
+  signal?: AbortSignal,
 ): Promise<Opening> {
   const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
   if (extractoUnavailable) return { status: "homes_unavailable" };
@@ -105,7 +106,10 @@ export async function openShortlistFor(
   const delivery = await deliverResult(
     ownerId,
     { kind: "shortlist", request: requestFor(needs), pay },
-    async () => shortlist,
+    async () => {
+      signal?.throwIfAborted();
+      return shortlist;
+    },
   );
   return delivery.status === "no_match" ? { ...delivery, shortlist } : delivery;
 }
