@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "../../../tests/fake-db";
-import { buyPackAction } from "./actions";
+import { buyPackAction, purchaseStatusAction } from "./actions";
 
 const fake = fakeDb();
 const user = vi.fn(async () => ({ id: "renter" }));
@@ -20,9 +20,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-function buy(pack = "10:1000") {
+function buy(pack = "10:1000", volver?: string) {
   const form = new FormData();
   form.set("pack", pack);
+  if (volver !== undefined) form.set("volver", volver);
   return buyPackAction(undefined, form);
 }
 
@@ -117,10 +118,41 @@ describe("buying a pack", () => {
     );
   });
 
+  it.each(["/opciones", "/comparar", "/alertas", "/cuenta"])(
+    "keeps %s with the purchase",
+    async (volver) => {
+      await expect(buy("10:1000", volver)).rejects.toThrow("redirect");
+      expect(fake.rows("purchase")).toMatchObject([{ returnPath: volver }]);
+    },
+  );
+
+  it.each([
+    "https://example.com/opciones",
+    "//example.com",
+    "/opciones/../terminos",
+    "/terminos",
+    "javascript:alert(1)",
+    "",
+  ])("drops the return path '%s'", async (volver) => {
+    await expect(buy("10:1000", volver)).rejects.toThrow("redirect");
+    expect(fake.rows("purchase")[0]?.returnPath).toBeUndefined();
+  });
+
   it("denies a signed-out request", async () => {
     user.mockRejectedValueOnce(new Error("Authentication required"));
 
     await expect(buy()).rejects.toThrow("Authentication");
     expect(fake.rows("purchase")).toEqual([]);
+  });
+});
+
+describe("purchaseStatusAction", () => {
+  it("reads the renter's own purchase only", async () => {
+    const pack = { credits: 10, priceInCentimos: 1000 };
+    const own = fake.insert("purchase", { ownerId: "renter", ...pack });
+    const other = fake.insert("purchase", { ownerId: "other", ...pack });
+
+    expect(await purchaseStatusAction(own.id as string)).toBe("pending");
+    expect(await purchaseStatusAction(other.id as string)).toBeUndefined();
   });
 });

@@ -9,7 +9,13 @@ import { ErrorNotice } from "@/components/notice";
 import { useActionState, useCallback, useState } from "react";
 import { creditCount } from "@/modules/credits/labels";
 import { buyProblems, formatPrice } from "./labels";
-import { packCode, type BuyProblem, type Pack, type Packs } from "./schema";
+import {
+  packCode,
+  type BuyProblem,
+  type Pack,
+  type Packs,
+  type ReturnPath,
+} from "./schema";
 
 const priceClass = "font-display text-xl font-bold whitespace-nowrap";
 
@@ -78,9 +84,11 @@ function PackChoices({
 
 export function BuyPack({
   packs,
+  returnPath,
   buy,
 }: {
   packs: Packs;
+  returnPath?: ReturnPath;
   buy: (
     previous: BuyProblem | undefined,
     form: FormData,
@@ -103,6 +111,7 @@ export function BuyPack({
       onSubmit={(event) => read(event.currentTarget)}
       className="space-y-4"
     >
+      {returnPath && <input type="hidden" name="volver" value={returnPath} />}
       {packs.length > 1 ? (
         <PackChoices packs={packs} chosen={chosen} disabled={paying} />
       ) : (

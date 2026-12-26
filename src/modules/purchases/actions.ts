@@ -6,8 +6,13 @@ import { z } from "zod";
 import { requireUser, verifiedEmail } from "@/server/auth";
 import { paymentProvider } from "@/server/payments";
 import { packsOnSale } from "./config";
-import { startPurchase } from "./data";
-import { packCode, type BuyProblem } from "./schema";
+import { findOwnPurchase, startPurchase } from "./data";
+import {
+  packCode,
+  readReturnPath,
+  type BuyProblem,
+  type PurchaseStatus,
+} from "./schema";
 
 export async function buyPackAction(
   _previous: BuyProblem | undefined,
@@ -25,13 +30,18 @@ export async function buyPackAction(
     : undefined;
   if (provider.needsPayerEmail && !payerEmail) return "no_email";
   const origin = z.url().parse((await headers()).get("origin"));
-  const checkoutUrl = await startPurchase(
-    user.id,
-    pack,
-    provider,
-    origin,
+  const checkoutUrl = await startPurchase(user.id, pack, provider, origin, {
     payerEmail,
-  );
+    returnPath: readReturnPath(form.get("volver")),
+  });
   if (!checkoutUrl) return "not_started";
   redirect(checkoutUrl);
+}
+
+export async function purchaseStatusAction(
+  id: string,
+): Promise<PurchaseStatus | undefined> {
+  const user = await requireUser();
+  const purchase = await findOwnPurchase(user.id, z.string().parse(id));
+  return purchase?.status;
 }

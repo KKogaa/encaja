@@ -1,6 +1,5 @@
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { getBalance } from "@/modules/credits/data";
 import { creditsConfig } from "@/modules/credits/config";
 import { balanceText, refinementCount } from "@/modules/credits/labels";
@@ -11,7 +10,12 @@ import { BeforePaying } from "@/modules/purchases/before-paying";
 import { packsOnSale, seller } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
 import { UnfinishedPurchase } from "@/modules/purchases/own-purchases";
-import type { Packs, Seller } from "@/modules/purchases/schema";
+import {
+  readReturnPath,
+  type Packs,
+  type ReturnPath,
+  type Seller,
+} from "@/modules/purchases/schema";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
 
@@ -27,10 +31,12 @@ async function Checkout({
   ownerId,
   packs,
   identity,
+  returnPath,
 }: {
   ownerId: string;
   packs: Packs;
   identity: Seller;
+  returnPath?: ReturnPath;
 }) {
   const [balance, purchases] = await Promise.all([
     getBalance(ownerId),
@@ -41,15 +47,17 @@ async function Checkout({
       <UnfinishedPurchase latest={purchases[0]} />
       <p>{lead(balance)}</p>
       <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
-        <BuyPack packs={packs} buy={buyPackAction} />
-        <BeforePaying seller={identity} />
+        <BuyPack packs={packs} returnPath={returnPath} buy={buyPackAction} />
+        <BeforePaying seller={identity} returnPath={returnPath} />
       </div>
     </>
   );
 }
 
-export default async function CreditsPage() {
-  await connection();
+export default async function CreditsPage({
+  searchParams,
+}: PageProps<"/creditos">) {
+  const returnPath = readReturnPath((await searchParams).volver);
   const user = await optionalUser();
   const packs = packsOnSale();
   const identity = seller();
@@ -62,7 +70,12 @@ export default async function CreditsPage() {
         <SignedOut invitation="Ingresa para comprar créditos." />
       )}
       {packs && identity && user && (
-        <Checkout ownerId={user.id} packs={packs} identity={identity} />
+        <Checkout
+          ownerId={user.id}
+          packs={packs}
+          identity={identity}
+          returnPath={returnPath}
+        />
       )}
     </Page>
   );

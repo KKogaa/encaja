@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 export function Page({ children }: { children: ReactNode }) {
   return (
@@ -8,6 +8,6 @@ export function Page({ children }: { children: ReactNode }) {
   );
 }
 
-export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1>{children}</h1>;
+export function PageTitle(props: ComponentProps<"h1">) {
+  return <h1 {...props} />;
 }

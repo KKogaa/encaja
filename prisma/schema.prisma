@@ -132,6 +132,7 @@ model Purchase {
   providerReference String?
   createdAt         DateTime        @default(now())
   paidAt            DateTime?
+  returnPath        String?
   notices           PaymentNotice[]
   refund            Refund?
 

@@ -2,73 +2,173 @@ import { ButtonAnchor } from "@/components/button";
 import { Card } from "@/components/card";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
-import { PageTitle } from "@/components/page";
 import type { ReactNode } from "react";
+import { creditCount } from "@/modules/credits/labels";
+import type { FactRow } from "@/modules/listings/fact-rows";
 import { ListingFacts } from "@/modules/listings/listing-facts";
 import { NextStep } from "@/modules/shortlist/needs-gate";
-import { formatDay, formatPrice, statusTitles } from "./labels";
-import type { Purchase, PurchaseStatus } from "./schema";
+import { formatDay, formatPrice, returnLabels } from "./labels";
+import {
+  PendingUpdates,
+  PurchaseTitle,
+  type ReadStatus,
+} from "./purchase-updates";
+import {
+  creditsPath,
+  type Purchase,
+  type PurchaseStatus,
+  type Seller,
+} from "./schema";
 
-const outcomes: Record<PurchaseStatus, (id: string) => ReactNode> = {
-  pending: (id) => (
-    <>
-      <WaitNotice role="status">
-        Aún no agregamos créditos. Si ya pagaste, espera unos minutos.
-      </WaitNotice>
-      <ButtonAnchor href={`/compras/${id}`}>Actualizar</ButtonAnchor>
-      <p>
-        ¿No pagaste? <TextLink href="/creditos">Compra de nuevo</TextLink>
-      </p>
-    </>
-  ),
-  failed: () => (
-    <>
-      <ErrorNotice>No agregamos créditos.</ErrorNotice>
-      <NextStep href="/creditos" label="Intentar de nuevo" />
-    </>
-  ),
-  paid: () => <NextStep href="/opciones" label="Ver mis opciones" />,
-  refund_pending: () => (
-    <WaitNotice role="status">
-      Mientras tanto, no puedes usar los créditos de esta compra.
-    </WaitNotice>
-  ),
-  refund_completed: () => (
-    <p>Devolvimos tu pago y retiramos los créditos de esta compra.</p>
-  ),
-  refund_failed: () => (
-    <ErrorNotice>
-      Tus créditos no cambiaron. Estamos revisando el caso.
-    </ErrorNotice>
-  ),
+type Shown = {
+  purchase: Purchase;
+  balance: number;
+  readStatus: ReadStatus;
 };
 
-export function PurchaseDetails({ purchase }: { purchase: Purchase }) {
-  const { id, status, credits, priceInCentimos, createdAt, paidAt } = purchase;
+type Outcome = {
+  sentence: (shown: Shown) => ReactNode;
+  next?: (shown: Shown) => ReactNode;
+};
+
+const outcomes: Record<PurchaseStatus, Outcome> = {
+  pending: {
+    sentence: () => (
+      <WaitNotice>
+        Aún no agregamos créditos. Si ya pagaste, no pagues otra vez: llegan
+        solos.
+      </WaitNotice>
+    ),
+    next: ({ purchase: { id }, readStatus }) => (
+      <>
+        <PendingUpdates id={id} readStatus={readStatus} />
+        <ButtonAnchor href={`/compras/${id}`} kind="secondary">
+          Actualizar ahora
+        </ButtonAnchor>
+      </>
+    ),
+  },
+  failed: {
+    sentence: () => <ErrorNotice>No agregamos créditos.</ErrorNotice>,
+    next: ({ purchase: { returnPath } }) => (
+      <>
+        <p>
+          Si tu banco o Yape muestra un cobro, escríbenos con el número de
+          compra.
+        </p>
+        <NextStep href={creditsPath(returnPath)} label="Intentar de nuevo" />
+      </>
+    ),
+  },
+  paid: {
+    sentence: ({ purchase: { credits }, balance }) => (
+      <p>
+        Agregamos {creditCount(credits)}. Ahora tienes {balance}.
+      </p>
+    ),
+    next: ({ purchase: { returnPath } }) => (
+      <NextStep
+        href={returnPath ?? "/opciones"}
+        label={returnPath ? returnLabels[returnPath] : "Ver mis opciones"}
+      />
+    ),
+  },
+  refund_pending: {
+    sentence: () => (
+      <WaitNotice>
+        Mientras tanto, no puedes usar los créditos de esta compra.
+      </WaitNotice>
+    ),
+  },
+  refund_completed: {
+    sentence: () => (
+      <p>Devolvimos tu pago y retiramos los créditos de esta compra.</p>
+    ),
+  },
+  refund_failed: {
+    sentence: () => (
+      <ErrorNotice>
+        Tus créditos no cambiaron. Estamos revisando el caso.
+      </ErrorNotice>
+    ),
+  },
+};
+
+function mailDraft(address: string, subject: string): string {
+  return `mailto:${address}?subject=${encodeURIComponent(subject)}`;
+}
+
+function factRows(purchase: Purchase, seller: Seller | undefined): FactRow[] {
+  const { id, credits, priceInCentimos, createdAt, paidAt } = purchase;
   const rows = [
-    ["Créditos", String(credits)],
-    ["Total, con IGV", formatPrice(priceInCentimos)],
-    ["Fecha", formatDay(paidAt ?? createdAt)],
-    ["Número", id],
-  ] as const;
+    { label: "Créditos", value: String(credits) },
+    { label: "Total, con IGV", value: formatPrice(priceInCentimos) },
+    { label: "Fecha", value: formatDay(paidAt ?? createdAt) },
+    ...(paidAt && seller
+      ? [
+          {
+            label: "Vende",
+            value: seller.name,
+            detail: `RUC\u00a0${seller.ruc}`,
+          },
+        ]
+      : []),
+    { label: "Número", value: id },
+  ];
+  return rows.map((row) => ({ ...row, missing: false }));
+}
+
+export function PurchaseDetails({
+  seller,
+  refundable,
+  ...shown
+}: Shown & { seller: Seller | undefined; refundable: boolean }) {
+  const { purchase } = shown;
+  const { id, status, paidAt, returnPath } = purchase;
+  const { sentence, next } = outcomes[status];
+  const isPending = status === "pending";
   return (
     <>
-      <PageTitle>{statusTitles[status]}</PageTitle>
-      {outcomes[status](id)}
-      <Card className="[&_dd]:wrap-anywhere [&_dt]:shrink-0">
-        <ListingFacts
-          rows={rows.map(([label, value]) => ({
-            label,
-            value,
-            missing: false,
-          }))}
-          note={
-            paidAt
-              ? "Constancia de compra. No es boleta ni factura."
-              : undefined
-          }
-        />
-      </Card>
+      <PurchaseTitle status={status} />
+      <div className="max-w-130 space-y-6">
+        <div aria-live="polite">{sentence(shown)}</div>
+        {next?.(shown)}
+        <Card className="[&_dd]:wrap-anywhere [&_dt]:shrink-0">
+          <ListingFacts
+            rows={factRows(purchase, seller)}
+            note={
+              paidAt
+                ? "Constancia de compra. No es boleta ni factura."
+                : undefined
+            }
+          />
+        </Card>
+        <div
+          className={`flex gap-x-5 ${isPending ? "flex-col items-start" : "flex-wrap"}`}
+        >
+          {isPending && (
+            <TextLink href={creditsPath(returnPath)} layout="standalone">
+              No pagué: comprar de nuevo
+            </TextLink>
+          )}
+          {seller && (
+            <TextLink
+              href={mailDraft(seller.email, `Compra ${id}`)}
+              layout="standalone"
+            >
+              Escribir sobre esta compra
+            </TextLink>
+          )}
+          {seller && refundable && (
+            <TextLink
+              href={mailDraft(seller.email, `Devolución de la compra ${id}`)}
+              layout="standalone"
+            >
+              Pedir devolución
+            </TextLink>
+          )}
+        </div>
+      </div>
     </>
   );
 }

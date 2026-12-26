@@ -36,7 +36,15 @@ vi.mock("@/modules/purchases/config", () => ({
 const pages = [
   ["/cuenta", "Ingresa para ver tu cuenta.", () => AccountPage()],
   ["/alertas", "Ingresa para recibir alertas.", () => AlertsPage()],
-  ["/creditos", "Ingresa para comprar créditos.", () => CreditsPage()],
+  [
+    "/creditos",
+    "Ingresa para comprar créditos.",
+    () =>
+      CreditsPage({
+        params: Promise.resolve({}),
+        searchParams: Promise.resolve({}),
+      }),
+  ],
   [
     "/compras/[id]",
     "Ingresa para ver tu compra.",

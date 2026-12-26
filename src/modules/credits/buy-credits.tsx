@@ -1,5 +1,6 @@
 import { ButtonLink, type ButtonKind } from "@/components/button";
 import { formatPrice } from "@/modules/purchases/labels";
+import { creditsPath } from "@/modules/purchases/schema";
 
 export const notOnSale = "Aún no se pueden comprar.";
 
@@ -13,7 +14,7 @@ export function BuyCredits({
   variant: ButtonKind;
 }) {
   return (
-    <ButtonLink href={`/creditos?volver=${from}`} kind={variant}>
+    <ButtonLink href={creditsPath(from)} kind={variant}>
       Comprar créditos, desde {formatPrice(priceFrom)}
     </ButtonLink>
   );
