@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deliverResult, getBalance, getCredits } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
-import { requestFor } from "@/modules/shortlist/own-shortlist";
+import { requestFor, rankOwn } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
 import { shortlistAnswer, type Payment } from "./shortlist-answer";
 
@@ -12,8 +12,6 @@ const { readShared, readPhotos } = vi.hoisted(() => ({
   readShared: vi.fn(),
   readPhotos: vi.fn(),
 }));
-const packs = vi.hoisted(() => vi.fn<() => number | undefined>());
-vi.mock("@/modules/purchases/config", () => ({ lowestPrice: packs }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
@@ -63,7 +61,6 @@ beforeEach(() => {
   fake.insert("search", { ownerId: "renter", needs });
   fake.insert("assistantLimit", { ownerId: "renter", dailyCredits: 5 });
   readShared.mockReset();
-  packs.mockReset();
   share([home("test-agency"), home("extracto")]);
 });
 
@@ -190,20 +187,25 @@ describe("shortlistAnswer", () => {
   const must =
     "Hay avisos que encajan. La lista nueva cuesta 1 crédito, que paga 10 listas.";
   const options = "https://example.com/opciones";
-  const spend = (amount: number, byAssistant?: true) =>
+  const spend = (amount: number, byAssistant?: true, key = "spent") =>
     fake.insert("creditEntry", {
       ownerId: "renter",
-      key: "spent",
+      key,
       amount,
       byAssistant,
     });
   const dailyLimit = (dailyCredits: number) =>
     (fake.rows("assistantLimit")[0]!.dailyCredits = dailyCredits);
 
-  it("says the cost and the balance before the list is opened", async () => {
-    expect(await ask()).toBe(
+  it("says the cost, balance and no homes before the list is opened", async () => {
+    const answer = await ask();
+
+    expect(answer).toBe(
       `${must} Te quedan 3 créditos. Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`,
     );
+    expect(answer).not.toContain("Lince");
+    expect(answer).not.toContain("S/");
+    expect(answer).not.toContain("Aviso original:");
   });
 
   describe.each([
@@ -236,14 +238,24 @@ describe("shortlistAnswer", () => {
     });
   });
 
-  it("offers to buy when packs are on sale", async () => {
-    packs.mockReturnValue(990);
+  it("never shows pack prices or a link to /creditos when out of credits or limited", async () => {
     await getBalance("renter");
     spend(-3);
 
-    expect(await ask()).toBe(
-      `${must} No tienes créditos. Puedes comprar desde S/ 9.90 en https://example.com/creditos`,
-    );
+    const outOfCredits = await ask();
+    expect(outOfCredits).toBe(`${must} No tienes créditos.`);
+    expect(outOfCredits).not.toContain("/creditos");
+    expect(outOfCredits).not.toContain("S/");
+
+    spend(2, undefined, "refunded");
+    dailyLimit(1);
+    spend(-1, true, "assistant-spent");
+
+    const limited = await ask();
+    expect(limited).not.toContain("/creditos");
+    expect(limited).not.toContain("S/");
+    expect(limited).toContain("/opciones");
+    expect(limited).toContain("/cuenta");
   });
 
   const budget = (maxMonthly: number) =>
@@ -267,7 +279,7 @@ describe("shortlistAnswer", () => {
     budget(2500);
 
     expect(await ask()).toBe(
-      `Hay avisos que encajan. Abrirla usa 1 de tus 9 listas, sin cobrar créditos. Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`,
+      `Hay avisos que encajan. Abrirla usa 1 de tus 9 listas, sin cobrar créditos. Te quedan 2 créditos. Pregunta antes de abrirla con abrir_opciones, o ábrela con el precio del sitio en ${options}`,
     );
     expect(await open(2)).toMatch(
       /^Gratis: usó 1 lista\. Te quedan 8 listas\./,
@@ -345,6 +357,59 @@ describe("shortlistAnswer", () => {
     await expect(ask(pay)).rejects.toThrow("down");
     expect(await getBalance("renter")).toBe(3);
     expect(fake.rows("creditResult")).toEqual([]);
+  });
+
+  it("says no credits are left when the opening spends the last credit", async () => {
+    await getBalance("renter");
+    spend(-2);
+
+    expect(await ask(pay)).toMatch(
+      /^Se cobró 1 crédito, que paga 10 listas\. Te quedan 9 listas\. No tienes créditos\./,
+    );
+  });
+
+  it("matches the site order and marks missing facts", async () => {
+    fake.rows("search")[0]!.needs = {
+      ...needs,
+      petsAllowed: { priority: "must" },
+    };
+    const confirmed = {
+      ...home("test-agency", 2200),
+      code: "C1",
+      facts: { ...home("test-agency", 2200).facts, petsAllowed: true },
+    };
+    const unknown = {
+      ...home("test-agency", 2000),
+      code: "U1",
+      facts: { ...home("test-agency", 2000).facts, petsAllowed: null },
+    };
+    share([unknown, confirmed]);
+
+    const { shortlist } = await rankOwn(
+      "renter",
+      fake.rows("search")[0]!.needs as Needs,
+      "assistant",
+    );
+    const answer = await ask(pay);
+
+    expect(shortlist.result.status).toBe("ranked");
+    if (shortlist.result.status === "ranked") {
+      expect(shortlist.result.matches).toHaveLength(2);
+      expect(answer).toContain("1. Lince");
+      expect(answer).toContain("2. Lince");
+      expect(answer).toMatch(/Por confirmar|no indicado/i);
+      const [firstPrice, secondPrice] = shortlist.result.matches.map((match) =>
+        match.listing.facts.rent?.amount.toLocaleString("es-PE", {
+          maximumFractionDigits: 0,
+        }),
+      );
+      expect(firstPrice).toBeDefined();
+      expect(secondPrice).toBeDefined();
+      expect(firstPrice).not.toBe(secondPrice);
+      expect(answer.indexOf(firstPrice!)).toBeLessThan(
+        answer.indexOf(secondPrice!),
+      );
+    }
   });
 
   it("says nothing was charged when nothing fits", async () => {

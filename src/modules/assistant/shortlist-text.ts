@@ -13,7 +13,6 @@ import {
   homesNotLoaded,
   homesNotLoadedUncharged,
 } from "@/modules/shared-listings/labels";
-import { formatPrice } from "@/modules/purchases/labels";
 import { matchRows, otherRows } from "@/modules/shortlist/match-rows";
 import { mostExcluding, rateText } from "@/modules/shortlist/result-text";
 import type { Claim, Match, ShortlistResult } from "@/modules/shortlist/schema";
@@ -103,26 +102,22 @@ export type Funds = {
   limitUsed: boolean;
   listsLeft: number;
   listsPerCredit: number;
-  priceFrom?: number;
 };
 
 function howToOpen(
-  { balance, dailyLimit, limitUsed, listsLeft, priceFrom }: Funds,
+  { balance, dailyLimit, limitUsed, listsLeft }: Funds,
   siteUrl: string,
 ): string {
   const options = page("/opciones", siteUrl);
-  const ask = `Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`;
-  if (listsLeft > 0) return ask;
-  if (balance < resultPrice) {
-    if (priceFrom === undefined) return noCredits;
-    return `${noCredits} Puedes comprar desde ${formatPrice(priceFrom)} en ${page("/creditos", siteUrl)}`;
-  }
   const left = balanceText(balance);
+  if (listsLeft > 0)
+    return `${left} Pregunta antes de abrirla con abrir_opciones, o ábrela con el precio del sitio en ${options}`;
+  if (balance < resultPrice) return noCredits;
   if (dailyLimit < resultPrice)
     return `${left} Tu asistente no puede gastar créditos: ábrela en ${options}`;
   if (limitUsed)
     return `${left} Tu asistente ya gastó su límite de hoy, ${creditCount(dailyLimit)}: ábrela en ${options} o cambia el límite en ${page("/cuenta", siteUrl)}`;
-  return `${left} ${ask}`;
+  return `${left} Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`;
 }
 
 function openingCost({ listsLeft, listsPerCredit }: Funds): string {

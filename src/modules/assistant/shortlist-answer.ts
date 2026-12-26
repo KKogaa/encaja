@@ -74,8 +74,10 @@ async function savedAnswer(
 }
 
 async function fundsOf(ownerId: string): Promise<Funds> {
-  const [{ balance, freeRefinements, priceFrom }, dailyLimit] =
-    await Promise.all([getCredits(ownerId, kind), getDailyLimit(ownerId)]);
+  const [{ balance, freeRefinements }, dailyLimit] = await Promise.all([
+    getCredits(ownerId, kind),
+    getDailyLimit(ownerId),
+  ]);
   const limited = await assistantRefusal(getDb(), ownerId, dailyLimit);
   return {
     balance,
@@ -83,7 +85,6 @@ async function fundsOf(ownerId: string): Promise<Funds> {
     limitUsed: limited === "daily_limit",
     listsLeft: freeRefinements,
     listsPerCredit: creditsConfig().assistantLists,
-    priceFrom,
   };
 }
 
