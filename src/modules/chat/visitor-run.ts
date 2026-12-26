@@ -72,6 +72,8 @@ export type Found = {
   needs: Needs;
 };
 
+export type Opened = Omit<Found, "understood"> & Pick<ChatState, "understood">;
+
 export type Search = (found: Found) => AsyncGenerator<ChatEvent>;
 
 async function* searchShared({
@@ -80,7 +82,7 @@ async function* searchShared({
   understood,
   notes,
   needs,
-}: Found): AsyncGenerator<ChatEvent> {
+}: Opened): AsyncGenerator<ChatEvent> {
   yield { type: EventType.STEP_STARTED, stepName: "search" };
 
   let selection: Awaited<ReturnType<typeof selectShared>>;
@@ -99,7 +101,7 @@ async function* searchShared({
   yield {
     type: EventType.STATE_SNAPSHOT,
     snapshot: {
-      understood,
+      ...(understood && { understood }),
       ...(notes && { notes }),
       result: {
         status: "selection",
@@ -292,8 +294,13 @@ export async function* visitorRun(
     protocolVersion,
   };
 
-  if (request.forwardedProps.intent === "change" && request.state?.needs) {
-    yield* changeRun(request, text, request.state.needs, searchShared);
+  const { threadId, runId, forwardedProps, state } = request;
+  if (forwardedProps.intent === "show" && state?.needs) {
+    yield* searchShared({ threadId, runId, needs: state.needs });
+    return;
+  }
+  if (forwardedProps.intent === "change" && state?.needs) {
+    yield* changeRun(request, text, state.needs, searchShared);
     return;
   }
 

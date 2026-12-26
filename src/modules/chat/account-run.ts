@@ -22,6 +22,7 @@ import {
   runError,
   successFinish,
   type Found,
+  type Opened,
 } from "./visitor-run";
 
 async function creditsOf(ownerId: string): Promise<ChatCredits> {
@@ -47,8 +48,6 @@ function resultOf(needs: Needs, opening: Opening): ChatResult {
       return { status: "refused", needs, reason: opening.status };
   }
 }
-
-type Opened = Omit<Found, "understood"> & Pick<ChatState, "understood">;
 
 type OpeningTerms = {
   pay: boolean;
