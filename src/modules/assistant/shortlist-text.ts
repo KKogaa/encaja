@@ -2,10 +2,10 @@ import type { Charge } from "@/modules/credits/data";
 import {
   balanceText,
   creditCount,
+  listCount,
   noCredits,
-  refinementCount,
 } from "@/modules/credits/labels";
-import { resultPrice, type Credits } from "@/modules/credits/schema";
+import { resultPrice } from "@/modules/credits/schema";
 import type { FactRow } from "@/modules/listings/fact-rows";
 import type { Currency } from "@/modules/needs/schema";
 import {
@@ -85,15 +85,18 @@ export type Funds = {
   balance: number;
   dailyLimit: number;
   limitUsed: boolean;
-  includedChanges: number;
+  listsLeft: number;
+  listsPerCredit: number;
   priceFrom?: number;
 };
 
 function howToOpen(
-  { balance, dailyLimit, limitUsed, priceFrom }: Funds,
+  { balance, dailyLimit, limitUsed, listsLeft, priceFrom }: Funds,
   siteUrl: string,
 ): string {
   const options = page("/opciones", siteUrl);
+  const ask = `Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`;
+  if (listsLeft > 0) return ask;
   if (balance < resultPrice) {
     if (priceFrom === undefined) return noCredits;
     return `${noCredits} Puedes comprar desde ${formatPrice(priceFrom)} en ${page("/creditos", siteUrl)}`;
@@ -103,37 +106,45 @@ function howToOpen(
     return `${left} Tu asistente no puede gastar créditos: ábrela en ${options}`;
   if (limitUsed)
     return `${left} Tu asistente ya gastó su límite de hoy, ${creditCount(dailyLimit)}: ábrela en ${options} o cambia el límite en ${page("/cuenta", siteUrl)}`;
-  return `${left} Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`;
+  return `${left} ${ask}`;
+}
+
+function openingCost({ listsLeft, listsPerCredit }: Funds): string {
+  if (listsLeft === 1)
+    return "Abrirla usa tu última lista, sin cobrar créditos.";
+  if (listsLeft > 1)
+    return `Abrirla usa 1 de tus ${listCount(listsLeft)}, sin cobrar créditos.`;
+  return listCost("La", listsPerCredit);
 }
 
 export function mustPayText(funds: Funds, siteUrl: string): string {
-  return `Hay avisos que encajan. ${listCost("La", funds.includedChanges)} ${howToOpen(funds, siteUrl)}`;
+  return `Hay avisos que encajan. ${openingCost(funds)} ${howToOpen(funds, siteUrl)}`;
 }
 
 export const alreadyPaidText = "Gratis: ya pagaste esta lista.";
 
 export const uncharged = "No se cobró nada.";
 
-function freeChangesLeft(left: number): string {
-  return left === 1
-    ? "Te queda 1 ajuste gratis."
-    : `Te quedan ${refinementCount(left)} gratis.`;
+function listsLeftText(left: number): string {
+  if (left === 0) return "";
+  return left === 1 ? "Te queda 1 lista." : `Te quedan ${listCount(left)}.`;
 }
 
 export function chargeText(
   charge: Charge,
-  { balance, freeRefinements, refinementsPerCredit }: Credits,
+  {
+    balance,
+    listsLeft,
+    listsPerCredit,
+  }: Pick<Funds, "balance" | "listsLeft" | "listsPerCredit">,
 ): string {
   if (charge === "refinement")
-    return freeRefinements
-      ? `Gratis: usó 1 ajuste. ${freeChangesLeft(freeRefinements)}`
-      : "Gratis: usó tu último ajuste.";
-  const includes = refinementsPerCredit
-    ? `Incluye ${refinementCount(refinementsPerCredit)}.`
-    : "";
+    return listsLeft
+      ? `Gratis: usó 1 lista. ${listsLeftText(listsLeft)}`
+      : "Gratis: usó tu última lista.";
   return [
-    `Se cobró ${creditCount(resultPrice)}.`,
-    includes,
+    `Se cobró ${creditCount(resultPrice)}, que paga ${listCount(listsPerCredit)}.`,
+    listsLeftText(listsLeft),
     balanceText(balance),
   ]
     .filter(Boolean)

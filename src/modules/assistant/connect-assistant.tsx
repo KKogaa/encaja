@@ -67,14 +67,14 @@ function NewConnection({ token }: { token: string }) {
 export function ConnectAssistant({
   connection,
   dailyLimit,
-  includedChanges,
+  listsPerCredit,
   connect,
   disconnect,
   saveDailyLimit,
 }: {
   connection: Connection;
   dailyLimit: DailyLimit;
-  includedChanges: number;
+  listsPerCredit: number;
   connect: () => Promise<NewToken>;
   disconnect: () => Promise<void>;
   saveDailyLimit: (limit: DailyLimit) => Promise<void>;
@@ -115,7 +115,7 @@ export function ConnectAssistant({
           <p>Conectado hasta el {formatDay(active.expiresAt)}.</p>
           <DailyLimitForm
             limit={dailyLimit}
-            spending={dailySpendingText(includedChanges, dailyLimit)}
+            spending={dailySpendingText(listsPerCredit, dailyLimit)}
             save={saveDailyLimit}
           />
           {failure}
@@ -130,7 +130,7 @@ export function ConnectAssistant({
       ) : (
         <>
           {connection.status === "expired" && <p>La conexión venció.</p>}
-          <p>{beforeConnectingText(includedChanges, dailyLimit)}</p>
+          <p>{beforeConnectingText(listsPerCredit, dailyLimit)}</p>
           {failure}
           <Button
             type="button"

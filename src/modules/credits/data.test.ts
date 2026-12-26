@@ -2,7 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
-import { deliverResult, getBalance, getBalanceHistory } from "./data";
+import {
+  deliverResult,
+  getBalance,
+  getBalanceHistory,
+  getCredits,
+  hasOpened,
+  type LimitedCall,
+} from "./data";
 
 const fake = fakeDb();
 const verified = vi.fn(async () => true);
@@ -15,6 +22,22 @@ function spend(
   kind: "shortlist" | "comparison" = "comparison",
 ) {
   return deliverResult("renter", { kind, request, pay: true }, produce);
+}
+
+const byAssistant: LimitedCall<string> = {
+  byAssistant: true,
+  refusal: async () => undefined,
+  findSaved: async () => undefined,
+  save: async () => {},
+};
+
+function openFromAssistant(request: string) {
+  return deliverResult(
+    "renter",
+    { kind: "assistant_shortlist", request, pay: true },
+    async () => request,
+    byAssistant,
+  );
 }
 
 beforeEach(() => {
@@ -170,6 +193,80 @@ describe("spending", () => {
   });
 });
 
+describe("lists opened by the assistant", () => {
+  it("pays 10 lists with 1 credit, then charges again", async () => {
+    const charges = [];
+    for (const request of "abcdefghijk") {
+      const delivery = await openFromAssistant(request);
+      charges.push(
+        delivery.status === "delivered" ? delivery.charge : delivery.status,
+      );
+    }
+
+    expect(charges).toEqual([
+      "credit",
+      ...Array(9).fill("refinement"),
+      "credit",
+    ]);
+    expect(await getBalance("renter")).toBe(1);
+  });
+
+  it("uses a list left with no balance", async () => {
+    await openFromAssistant("a");
+    for (const request of ["x", "y"]) await spend(request);
+
+    expect(await openFromAssistant("b")).toMatchObject({
+      status: "delivered",
+      charge: "refinement",
+    });
+    expect(await getBalance("renter")).toBe(0);
+    expect(await getCredits("renter", "assistant_shortlist")).toMatchObject({
+      freeRefinements: 8,
+    });
+  });
+
+  it("uses nothing for a list paid on the site, and still charges a new one", async () => {
+    await spend("a", undefined, "shortlist");
+
+    expect(await openFromAssistant("a")).toEqual({
+      status: "delivered",
+      result: "a",
+    });
+    expect(await hasOpened("renter", "assistant_shortlist", "a")).toBe(true);
+    expect(await getCredits("renter", "assistant_shortlist")).toMatchObject({
+      freeRefinements: 0,
+    });
+    expect(await openFromAssistant("b")).toMatchObject({ charge: "credit" });
+    expect(await getBalance("renter")).toBe(1);
+  });
+
+  it("opens neither the site's list nor its included changes", async () => {
+    await spend("a", undefined, "shortlist");
+    const site = await getCredits("renter", "shortlist");
+
+    await openFromAssistant("b");
+
+    expect(await getCredits("renter", "shortlist")).toEqual({
+      ...site,
+      balance: site.balance - 1,
+    });
+    expect(await hasOpened("renter", "shortlist", "b")).toBe(false);
+    expect(await spend("b", undefined, "shortlist")).toMatchObject({
+      charge: "refinement",
+    });
+    expect(await getBalance("renter")).toBe(1);
+  });
+
+  it("asks the site's own price for a list the assistant paid", async () => {
+    await openFromAssistant("a");
+
+    expect(await spend("a", undefined, "shortlist")).toMatchObject({
+      charge: "credit",
+    });
+    expect(await getBalance("renter")).toBe(1);
+  });
+});
+
 describe("balance history", () => {
   it("shows an account only its own changes, newest first", async () => {
     await spend("a");
@@ -180,6 +277,32 @@ describe("balance history", () => {
     expect(history.map(({ reason, amount }) => [reason, amount])).toEqual([
       ["comparison", -1],
       ["starting", 3],
+    ]);
+  });
+
+  it("marks what the assistant opened, before and after its own price", async () => {
+    await getBalance("renter");
+    fake.insert("creditEntry", {
+      ownerId: "renter",
+      key: "shortlist:old",
+      amount: -1,
+      byAssistant: true,
+      createdAt: new Date(0),
+    });
+    await openFromAssistant("a");
+    await spend("b", undefined, "shortlist");
+
+    const history = await getBalanceHistory("renter");
+
+    expect(
+      history
+        .map(({ reason, amount, byAssistant }) => [reason, amount, byAssistant])
+        .toSorted(),
+    ).toEqual([
+      ["shortlist", -1, false],
+      ["shortlist", -1, true],
+      ["shortlist", -1, true],
+      ["starting", 3, false],
     ]);
   });
 });

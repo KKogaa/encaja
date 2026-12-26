@@ -2,7 +2,8 @@ import { z } from "zod";
 
 export const resultPrice = 1;
 
-export type ResultKind = "shortlist" | "comparison" | "alert";
+export type ResultKind =
+  "shortlist" | "assistant_shortlist" | "comparison" | "alert";
 
 export const changeReasonSchema = z.enum([
   "starting",
@@ -17,6 +18,7 @@ export type BalanceChange = {
   id: string;
   reason: z.infer<typeof changeReasonSchema>;
   amount: number;
+  byAssistant: boolean;
   createdAt: Date;
 };
 
