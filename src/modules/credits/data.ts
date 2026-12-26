@@ -1,4 +1,5 @@
 import "server-only";
+import { isAccountDeleted } from "@/modules/account/data";
 import { lowestPrice } from "@/modules/purchases/config";
 import { hasVerifiedEmail } from "@/server/auth";
 import { getDb } from "@/server/db";
@@ -50,13 +51,14 @@ async function grantStartingCredits(ownerId: string): Promise<void> {
   const key = startingKey;
   const granted = await getDb().creditEntry.count({ where: { ownerId, key } });
   if (granted || !(await hasVerifiedEmail(ownerId))) return;
-  await inWriteTransaction((db) =>
-    db.creditEntry.upsert({
+  await inWriteTransaction(async (db) => {
+    if (await isAccountDeleted(db, ownerId)) return;
+    await db.creditEntry.upsert({
       where: { ownerId_key: { ownerId, key } },
       create: { ownerId, key, amount: creditsConfig().starting },
       update: {},
-    }),
-  );
+    });
+  });
 }
 
 function paidResults(db: Db, ownerId: string, kind: ResultKind) {

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import { deliverResult, getBalance, getBalanceHistory } from "./data";
 
@@ -54,6 +55,13 @@ describe("starting credits", () => {
 
     expect(await getBalance("renter")).toBe(0);
     expect(await spend("a")).toEqual({ status: "no_credits" });
+  });
+
+  it("are not granted to a deleted account", async () => {
+    fake.insert("deletedAccount", { mark: accountMark("renter") });
+
+    expect(await getBalance("renter")).toBe(0);
+    expect(fake.rows("creditEntry")).toEqual([]);
   });
 });
 

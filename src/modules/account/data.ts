@@ -1,9 +1,26 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+import { accountMark } from "@/server/account-mark";
 import { inWriteTransaction } from "@/server/write-transaction";
+
+export async function isAccountDeleted(
+  db: Prisma.TransactionClient,
+  ownerId: string,
+): Promise<boolean> {
+  const mark = accountMark(ownerId);
+  return (await db.deletedAccount.count({ where: { mark } })) > 0;
+}
 
 /** Every table with an ownerId has to be emptied here. */
 export async function deleteAccountData(ownerId: string): Promise<void> {
+  const mark = accountMark(ownerId);
   await inWriteTransaction(async (db) => {
+    await db.connectedAssistant.deleteMany({ where: { ownerId } });
+    await db.deletedAccount.upsert({
+      where: { mark },
+      create: { mark },
+      update: {},
+    });
     await db.assistantToken.deleteMany({ where: { ownerId } });
     await db.assistantLimit.deleteMany({ where: { ownerId } });
     await db.assistantResult.deleteMany({ where: { ownerId } });
