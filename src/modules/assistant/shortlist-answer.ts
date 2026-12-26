@@ -1,22 +1,31 @@
 import "server-only";
+import { creditsConfig } from "@/modules/credits/config";
 import {
   assistantRefusal,
   deliverResult,
+  getBalance,
   getCredits,
+  type Charge,
   type LimitedCall,
 } from "@/modules/credits/data";
+import { refusals } from "@/modules/credits/labels";
+import type { Refusal } from "@/modules/credits/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { lowestPrice } from "@/modules/purchases/config";
 import { rankOwn, requestFor } from "@/modules/shortlist/own-shortlist";
 import type { ShortlistResult } from "@/modules/shortlist/schema";
 import { getDb } from "@/server/db";
 import {
+  alreadyPaidText,
+  chargeText,
+  mustPayText,
   needsMissingText,
   notLoadedText,
   partialText,
-  refusalText,
   savedHidden,
   savedText,
   shortlistText,
+  uncharged,
 } from "./shortlist-text";
 import {
   findSavedResult,
@@ -62,6 +71,35 @@ async function savedAnswer(
   }
 }
 
+async function refusedText(
+  refusal: Refusal,
+  ownerId: string,
+  siteUrl: string,
+): Promise<string> {
+  if (refusal === "busy" || refusal === "alert_limit") return refusals[refusal];
+  const balance = await getBalance(ownerId);
+  const dailyLimit = await getDailyLimit(ownerId);
+  const limited = await assistantRefusal(getDb(), ownerId, dailyLimit);
+  return mustPayText(
+    {
+      balance,
+      dailyLimit,
+      limitUsed: limited === "daily_limit",
+      includedChanges: creditsConfig().refinements.shortlist,
+      priceFrom: lowestPrice(),
+    },
+    siteUrl,
+  );
+}
+
+async function spentText(
+  ownerId: string,
+  charge: Charge | undefined,
+): Promise<string> {
+  if (!charge) return alreadyPaidText;
+  return chargeText(charge, await getCredits(ownerId, "shortlist"));
+}
+
 async function hasPaid(ownerId: string, request: string): Promise<boolean> {
   const { paid } = await getCredits(ownerId, "shortlist");
   return paid.includes(request);
@@ -88,11 +126,14 @@ export async function shortlistAnswer(
   );
   const answer = shortlistText(shortlist, needs.budget.currency, siteUrl);
   const ranked = shortlist.result.status === "ranked";
-  if (extractoUnavailable)
-    return !ranked || (await hasPaid(ownerId, request))
-      ? partialText(answer)
+  const unranked = `${answer}\n\n${uncharged}`;
+  if (extractoUnavailable) {
+    if (!ranked) return partialText(unranked);
+    return (await hasPaid(ownerId, request))
+      ? partialText(`${alreadyPaidText}\n\n${answer}`)
       : notLoadedText;
-  if (!ranked) return answer;
+  }
+  if (!ranked) return unranked;
   const fresh = {
     answer,
     homeIds: shownHomeIds(shortlist),
@@ -106,14 +147,12 @@ export async function shortlistAnswer(
   );
   switch (delivery.status) {
     case "delivered":
-      return delivery.result === fresh ? answer : savedText(delivery.result);
+      return delivery.result === fresh
+        ? `${await spentText(ownerId, delivery.charge)}\n\n${answer}`
+        : savedText(delivery.result);
     case "no_match":
-      return answer;
+      return unranked;
     default:
-      return refusalText(
-        delivery.status,
-        await getDailyLimit(ownerId),
-        siteUrl,
-      );
+      return refusedText(delivery.status, ownerId, siteUrl);
   }
 }

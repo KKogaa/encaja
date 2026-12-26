@@ -19,6 +19,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={disconnect}
         dailyLimit={1}
+        includedChanges={3}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -37,6 +38,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={end}
         dailyLimit={1}
+        includedChanges={3}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -56,6 +58,7 @@ describe("ConnectAssistant", () => {
         }}
         disconnect={disconnect}
         dailyLimit={1}
+        includedChanges={3}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -73,6 +76,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={pending}
         dailyLimit={1}
+        includedChanges={3}
         saveDailyLimit={pending}
       />,
     );
@@ -92,6 +96,7 @@ describe("ConnectAssistant", () => {
         connect={() => new Promise<never>(() => {})}
         disconnect={disconnect}
         dailyLimit={1}
+        includedChanges={3}
         saveDailyLimit={saveDailyLimit}
       />,
     );
@@ -100,18 +105,34 @@ describe("ConnectAssistant", () => {
     expect(screen.getByRole("button", { name: "Conectando…" })).toBeDefined();
   });
 
-  it("says what it could spend before connecting", () => {
+  const cost = "Una lista nueva cuesta 1 crédito e incluye 3 ajustes.";
+  const free = "Ver lo ya pagado es gratis.";
+  const none =
+    "No puede gastar créditos. Puede ver lo ya pagado y usar tus ajustes gratis.";
+  const active = { status: "active", expiresAt } as const;
+
+  it.each([
+    [
+      { status: "none" },
+      2,
+      `${cost} ${free} Podrá gastar hasta 2 créditos al día.`,
+    ],
+    [{ status: "none" }, 0, `${cost} ${none}`],
+    [active, 2, `${cost} ${free}`],
+    [active, 0, none],
+  ] as const)("says what it can spend: %o, %i", (connection, limit, text) => {
     render(
       <ConnectAssistant
-        connection={{ status: "none" }}
+        connection={connection}
         connect={connect}
         disconnect={disconnect}
-        dailyLimit={2}
+        dailyLimit={limit}
+        includedChanges={3}
         saveDailyLimit={saveDailyLimit}
       />,
     );
 
-    expect(screen.getByText(/gastar hasta 2 créditos al día/)).toBeDefined();
+    expect(screen.getByText(text)).toBeDefined();
   });
 
   it("saves the daily limit and says if it could not", async () => {
@@ -123,6 +144,7 @@ describe("ConnectAssistant", () => {
         connect={connect}
         disconnect={disconnect}
         dailyLimit={1}
+        includedChanges={3}
         saveDailyLimit={save}
       />,
     );

@@ -23,6 +23,8 @@ How everything looks is in the [design system](design-system.md).
 
 - **Matters most:** what is a must-have and what is a nice-to-have. A description written on `/` arrives
   here above the filled, editable form. Without one, the form links to `/`. Both end in the same saved list.
+- **Paying:** saving is free. In an account, one line under the button says what seeing the new list will use: a free
+  adjustment or credits.
 - **Leave out:** the text box, a chat history, the form and the saved list together.
 
 ### Add a listing: built, `/avisos`
@@ -53,8 +55,9 @@ How everything looks is in the [design system](design-system.md).
   home that moved says where it was. Proximity and anything no listing states gets "no podemos juzgar".
 - **Order:** fewest must-haves to confirm, most nice-to-haves met, fewest nice-to-haves broken, complete
   cost before incomplete, lowest monthly cost.
-- **Paying:** in an account, one button with its cost shows the homes. It stays paid for those needs, with 3
-  free adjustments. Signed out, it is free.
+- **Paying:** in an account, one button with its cost shows the homes, with what it includes and the balance below. It stays
+  paid for those needs, with the free adjustments set in the config. The adjust box says how many are left or, with none,
+  what a new list costs. Signed out, it is free and shows no cost.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
 ### Why a home fits: built, inside `/opciones`
@@ -72,7 +75,7 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** what is different between 2 to 5 homes, picked from every saved listing. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
-- **Paying:** in an account, the button says its cost. The same homes stay paid.
+- **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner.
 
@@ -97,7 +100,7 @@ How everything looks is in the [design system](design-system.md).
 ### Alerts: built, `/alertas`, only when they are turned on
 
 - **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
-  alerts on, what one costs and the most they can spend in a month.
+  alerts on, what one costs, the most they can spend in a month and the balance. Once on, what they spent this month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
 - **Homes that couldn't be read:** one error notice for the page, however many alerts include them.
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
@@ -116,7 +119,8 @@ How everything looks is in the [design system](design-system.md).
   buying credits and a purchase. When accounts are off, only a sentence saying so.
 - **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
   once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
-  replaces nothing.
+  replaces nothing. Before connecting and beside the daily limit, what a new list costs and that seeing paid ones is
+  free. Its answers say the cost and the balance before spending.
 - **Leave out:** setup guides for each assistant, a list of what it asked for, a profile, statistics, settings nobody asked for.
 
 ## Rules

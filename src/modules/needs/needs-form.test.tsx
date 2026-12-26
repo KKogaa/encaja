@@ -140,12 +140,19 @@ describe("NeedsForm", () => {
       districts: { slugs: ["miraflores"], priority: "must" },
     } as const;
     const stored = { ...needs, districts: { ...needs.districts } };
+    const credits = {
+      balance: 2,
+      freeRefinements: 0,
+      refinementsPerCredit: 3,
+      paid: [],
+    };
     const inBrowser = () =>
       window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
 
     it("shows the account's search, not the browser's", async () => {
       inBrowser();
       const account = {
+        credits,
         stored: {
           status: "saved" as const,
           needs: {
@@ -164,7 +171,11 @@ describe("NeedsForm", () => {
 
     it("moves what was typed before signing in into the account", async () => {
       inBrowser();
-      const account = { stored: { status: "empty" as const }, save: vi.fn() };
+      const account = {
+        credits,
+        stored: { status: "empty" as const },
+        save: vi.fn(),
+      };
       render(<NeedsForm account={account} />);
       await screen.findByLabelText("Miraflores");
       save();
@@ -174,8 +185,52 @@ describe("NeedsForm", () => {
       expect(window.localStorage.length).toBe(0);
     });
 
+    it.each([
+      [
+        { freeRefinements: 2 },
+        "Ver la lista nueva usará 1 de tus 2 ajustes gratis.",
+      ],
+      [
+        { freeRefinements: 1 },
+        "Ver la lista nueva usará tu último ajuste gratis.",
+      ],
+      [
+        {},
+        "La lista nueva cuesta 1 crédito e incluye 3 ajustes. Te quedan 2 créditos.",
+      ],
+      [
+        { balance: 0 },
+        "No tienes créditos para ver otra lista. Cuesta 1 crédito e incluye 3 ajustes.",
+      ],
+      [
+        { refinementsPerCredit: 0 },
+        "La lista nueva cuesta 1 crédito. Te quedan 2 créditos.",
+      ],
+    ])(
+      "says before saving what the new list will use: %o",
+      async (has, use) => {
+        const account = {
+          credits: { ...credits, ...has },
+          stored: { status: "empty" as const },
+          save: vi.fn(),
+        };
+        render(<NeedsForm account={account} />);
+
+        expect(
+          await screen.findByText(`Guardar es gratis. ${use}`),
+        ).toBeTruthy();
+      },
+    );
+
+    it("shows no cost when signed out", async () => {
+      await openForm();
+
+      expect(screen.queryByText(/gratis|crédito/)).toBeNull();
+    });
+
     it("says it is saving and blocks a second save", async () => {
       const account = {
+        credits,
         stored: { status: "empty" as const },
         save: vi.fn(() => new Promise<void>(() => {})),
       };
@@ -194,6 +249,7 @@ describe("NeedsForm", () => {
     it("keeps the entries when the account cannot save", async () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       const account = {
+        credits,
         stored: { status: "empty" as const },
         save: vi.fn().mockRejectedValue(new Error("down")),
       };

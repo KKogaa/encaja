@@ -15,6 +15,8 @@ const needs: Needs = {
 const off: OwnAlerts = {
   limit: undefined,
   pause: undefined,
+  balance: 2,
+  spent: 0,
   digests: [],
 };
 const on: OwnAlerts = { ...off, limit: 3 };
@@ -80,7 +82,13 @@ describe("OwnAlertsView", () => {
     const save = vi.fn(async () => {});
     show({ alerts: off, save });
     expect(
-      screen.getByText(/Cada alerta cuesta 1 crédito y aparece aquí/),
+      screen.getByText(
+        /cuesta 1 crédito, sin importar cuántos avisos traiga. .* no pagas/,
+      ),
+    ).toBeDefined();
+    expect(screen.getByText("Te quedan 2 créditos.")).toBeDefined();
+    expect(
+      screen.getByRole("option", { name: "3 créditos", selected: true }),
     ).toBeDefined();
     expect(screen.queryByText("Desactivar alertas")).toBeNull();
 
@@ -88,6 +96,44 @@ describe("OwnAlertsView", () => {
     click("Activar alertas");
 
     await vi.waitFor(() => expect(save).toHaveBeenCalledExactlyOnceWith(5));
+  });
+
+  it.each<[Partial<OwnAlerts>, string]>([
+    [{}, "Este mes: 0 de 3 créditos. Te quedan 2 créditos."],
+    [{ limit: 1, spent: 0 }, "Este mes: 0 de 1 crédito. Te quedan 2 créditos."],
+    [
+      { limit: 2, spent: 3 },
+      "Este mes gastaron 3 créditos. Te quedan 2 créditos.",
+    ],
+    [
+      { spent: 1, balance: 0, pause: "no_credits" },
+      "Este mes: 1 de 3 créditos.",
+    ],
+    [
+      { spent: 3, balance: 0, pause: "alert_limit" },
+      "Este mes: 3 de 3 créditos. No tienes créditos.",
+    ],
+  ])("says what was spent this month: %o", (state, text) => {
+    show({ alerts: { ...on, ...state } });
+
+    expect(screen.getByText(text)).toBeDefined();
+  });
+
+  it("says first that the limit stops the month's spending", () => {
+    show({ alerts: { ...on, spent: 3, pause: "alert_limit" } });
+
+    expect(screen.getAllByRole("status")[0]!.textContent?.trim()).toBe(
+      "Tus alertas llegaron a su límite de este mes. No gastarán más, salvo que lo subas.",
+    );
+  });
+
+  it("shows no cost on an alert already received", () => {
+    show({ alerts: { ...on, digests: [digest("old", 1)] } });
+
+    const alert = screen
+      .getByText("Alerta del 20 dic. 2026")
+      .closest("section");
+    expect(alert?.textContent).not.toMatch(/crédito/);
   });
 
   it("turns alerts off", async () => {

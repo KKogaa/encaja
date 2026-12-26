@@ -2,9 +2,12 @@
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
+import { Hint } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { includedChange, nextListCost } from "@/modules/credits/labels";
+import type { Credits } from "@/modules/credits/schema";
 import { useDistricts } from "@/modules/districts/use-districts";
 import { DescribedNotes } from "./described-notes";
 import { forgetDescribed, readDescribed } from "./described-storage";
@@ -30,8 +33,16 @@ import { useStoredText } from "./use-stored-text";
 /** A signed-in renter's search, kept in their account instead of the browser. */
 export type AccountSearch = {
   stored: StoredNeeds;
+  credits: Credits;
   save: (needs: Needs) => Promise<void>;
 };
+
+function savingCost(credits: Credits): string {
+  const { freeRefinements } = credits;
+  if (freeRefinements === 0)
+    return `Guardar es gratis. ${nextListCost(credits)}`;
+  return `Guardar es gratis. Ver la lista nueva usará ${includedChange(freeRefinements)} gratis.`;
+}
 
 function savedNeeds(stored: StoredNeeds): Needs | undefined {
   return stored.status === "saved" ? stored.needs : undefined;
@@ -40,12 +51,12 @@ function savedNeeds(stored: StoredNeeds): Needs | undefined {
 function Editor({
   initial,
   draft,
-  saveToAccount,
+  account,
 }: {
   initial: StoredNeeds;
   /** Needs typed before signing in, offered to an account with none. */
   draft?: Needs;
-  saveToAccount?: AccountSearch["save"];
+  account?: AccountSearch;
 }) {
   const [saved, setSaved] = useState(savedNeeds(initial));
   const [editing, setEditing] = useState(!saved);
@@ -90,7 +101,7 @@ function Editor({
     setFailure(undefined);
     setErrors(result.ok ? {} : result.errors);
     if (!result.ok) return;
-    if (saveToAccount) return void keepInAccount(result.needs, saveToAccount);
+    if (account) return void keepInAccount(result.needs, account.save);
     if (!storeNeeds(result.needs))
       return setFailure("Tu navegador no permite guardar.");
     showSaved(result.needs);
@@ -101,7 +112,7 @@ function Editor({
       <NeedsSummary
         needs={saved}
         districts={districts.status === "ready" ? districts.districts : []}
-        inAccount={saveToAccount !== undefined}
+        inAccount={account !== undefined}
         onEdit={() => setEditing(true)}
       />
     );
@@ -146,6 +157,7 @@ function Editor({
       <Button type="submit" disabled={saving}>
         {saving ? "Guardando…" : "Guardar"}
       </Button>
+      {account && <Hint>{savingCost(account.credits)}</Hint>}
     </form>
   );
 }
@@ -161,7 +173,7 @@ export function NeedsForm({ account }: { account?: AccountSearch }) {
     <Editor
       initial={onlyCopyUnreadable ? inBrowser : account.stored}
       draft={savedNeeds(inBrowser)}
-      saveToAccount={account.save}
+      account={account}
     />
   );
 }

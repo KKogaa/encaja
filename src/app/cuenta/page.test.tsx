@@ -30,7 +30,9 @@ it("grants nothing to a deleted user whose session is still open", async () => {
   const stream = await renderToReadableStream(await AccountPage());
   await stream.allReady;
 
-  expect(await new Response(stream).text()).toContain(noCredits);
+  const page = await new Response(stream).text();
+  expect(page).toContain(noCredits);
+  expect(page).not.toContain("cuesta");
   expect(fake.rows("creditEntry")).toEqual([]);
 });
 

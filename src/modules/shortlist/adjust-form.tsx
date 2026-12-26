@@ -64,7 +64,10 @@ export function AdjustForm({
           {reading ? "Leyendo…" : "Ajustar"}
         </Button>
       </div>
-      <Hint id="adjustment-hint">{cost} Una IA en EE. UU. leerá tu texto.</Hint>
+      <div id="adjustment-hint">
+        {cost && <Hint>{cost}</Hint>}
+        <Hint>Una IA en EE. UU. leerá tu texto.</Hint>
+      </div>
     </form>
   );
 }

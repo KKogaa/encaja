@@ -1,6 +1,7 @@
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { getCredits } from "@/modules/credits/data";
 import { saveNeedsAction } from "@/modules/needs/actions";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { NeedsForm } from "@/modules/needs/needs-form";
@@ -8,11 +9,19 @@ import { optionalUser } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Tus necesidades · encaja" };
 
+async function ownData(ownerId: string) {
+  const [stored, credits] = await Promise.all([
+    getOwnNeeds(ownerId),
+    getCredits(ownerId, "shortlist"),
+  ]);
+  return { stored, credits };
+}
+
 export default async function NeedsPage() {
   await connection();
   const user = await optionalUser();
   const account = user && {
-    stored: await getOwnNeeds(user.id),
+    ...(await ownData(user.id)),
     save: saveNeedsAction,
   };
 

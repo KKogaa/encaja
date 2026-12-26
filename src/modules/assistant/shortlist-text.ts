@@ -1,14 +1,22 @@
-import { creditCount, refusals } from "@/modules/credits/labels";
-import { resultPrice, type Refusal } from "@/modules/credits/schema";
+import type { Charge } from "@/modules/credits/data";
+import {
+  balanceText,
+  creditCount,
+  noCredits,
+  refinementCount,
+} from "@/modules/credits/labels";
+import { resultPrice, type Credits } from "@/modules/credits/schema";
 import type { FactRow } from "@/modules/listings/fact-rows";
 import type { Currency } from "@/modules/needs/schema";
 import {
   homesNotLoaded,
   homesNotLoadedUncharged,
 } from "@/modules/shared-listings/labels";
+import { formatPrice } from "@/modules/purchases/labels";
 import { matchRows, otherRows } from "@/modules/shortlist/match-rows";
 import { mostExcluding, rateText } from "@/modules/shortlist/result-text";
 import type { Claim, Match, ShortlistResult } from "@/modules/shortlist/schema";
+import { listCost } from "./cost-text";
 import type { SavedResult } from "./spending";
 
 function claimLines(title: string, claims: Claim[]): string[] {
@@ -73,28 +81,63 @@ export function needsMissingText(siteUrl: string): string {
   return `Primero, indica lo que necesitas en ${page("/necesidades", siteUrl)}`;
 }
 
-export function refusalText(
-  refusal: Refusal,
-  dailyLimit: number,
+export type Funds = {
+  balance: number;
+  dailyLimit: number;
+  limitUsed: boolean;
+  includedChanges: number;
+  priceFrom?: number;
+};
+
+function howToOpen(
+  { balance, dailyLimit, limitUsed, priceFrom }: Funds,
   siteUrl: string,
 ): string {
   const options = page("/opciones", siteUrl);
-  const account = page("/cuenta", siteUrl);
-  switch (refusal) {
-    case "needs_credit": {
-      const open = `Hay avisos que encajan. Verlos cuesta ${creditCount(resultPrice)}: ábrelos en ${options}`;
-      return dailyLimit < resultPrice
-        ? open
-        : `${open} o permite que tu asistente use abrir_opciones.`;
-    }
-    case "daily_limit":
-      return `${refusals.daily_limit} Su límite es de ${creditCount(dailyLimit)} al día. Puedes cambiarlo en ${account} o abrir tus opciones en ${options}. Lo que ya pagaste sigue gratis en ver_opciones.`;
-    case "no_credits":
-      return `${refusals.no_credits} Revisa tu saldo en ${account}`;
-    case "alert_limit":
-    case "busy":
-      return refusals[refusal];
+  if (balance < resultPrice) {
+    if (priceFrom === undefined) return noCredits;
+    return `${noCredits} Puedes comprar desde ${formatPrice(priceFrom)} en ${page("/creditos", siteUrl)}`;
   }
+  const left = balanceText(balance);
+  if (dailyLimit < resultPrice)
+    return `${left} Tu asistente no puede gastar créditos: ábrela en ${options}`;
+  if (limitUsed)
+    return `${left} Tu asistente ya gastó su límite de hoy, ${creditCount(dailyLimit)}: ábrela en ${options} o cambia el límite en ${page("/cuenta", siteUrl)}`;
+  return `${left} Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`;
+}
+
+export function mustPayText(funds: Funds, siteUrl: string): string {
+  return `Hay avisos que encajan. ${listCost("La", funds.includedChanges)} ${howToOpen(funds, siteUrl)}`;
+}
+
+export const alreadyPaidText = "Gratis: ya pagaste esta lista.";
+
+export const uncharged = "No se cobró nada.";
+
+function freeChangesLeft(left: number): string {
+  return left === 1
+    ? "Te queda 1 ajuste gratis."
+    : `Te quedan ${refinementCount(left)} gratis.`;
+}
+
+export function chargeText(
+  charge: Charge,
+  { balance, freeRefinements, refinementsPerCredit }: Credits,
+): string {
+  if (charge === "refinement")
+    return freeRefinements
+      ? `Gratis: usó 1 ajuste. ${freeChangesLeft(freeRefinements)}`
+      : "Gratis: usó tu último ajuste.";
+  const includes = refinementsPerCredit
+    ? `Incluye ${refinementCount(refinementsPerCredit)}.`
+    : "";
+  return [
+    `Se cobró ${creditCount(resultPrice)}.`,
+    includes,
+    balanceText(balance),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function savedText({ answer, createdAt }: SavedResult): string {

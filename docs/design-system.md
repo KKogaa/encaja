@@ -228,6 +228,8 @@ without underline. Footer in `muted` 14, with the source link always visible.
 - Yes or no: two secondary buttons side by side with `aria-pressed`. The chosen one is filled.
 - Yes, no or not stated, in a form: a select with an empty option, "Sí" and "No", two per row.
 - The button may sit beside a one-line field, as in "Ajustar".
+- **Cost line:** a hint under the control that can spend: the cost if the button doesn't say it, what it includes and
+  the balance. Two lines at most at 390. A free or paid action never shows a price.
 
 ### Card, list and facts
 
@@ -313,8 +315,8 @@ On desktop the first three are columns. While open, the tile stays 152 tall.
 ### Sticky action bar
 
 Only in the comparison picker, where the list can be long. It uses `position: sticky` inside the form, never
-`fixed`, so it doesn't cover the footer. `card` with a `line` on top, the primary button inside, and room for
-the phone's bottom edge (`env(safe-area-inset-bottom)`).
+`fixed`, so it doesn't cover the footer. `card` with a `line` on top, the primary button and its cost line inside,
+and room for the phone's bottom edge (`env(safe-area-inset-bottom)`).
 
 ### Sign-in window
 
