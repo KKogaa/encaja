@@ -47,12 +47,19 @@ describe("HomePage", () => {
     vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
   });
 
+  it("shows the floor with its gap, the tile that fits it and the line", async () => {
+    const { container } = render(await HomePage());
+
+    expect(container.querySelector("[data-gap]")).not.toBeNull();
+    expect(container.querySelector("[data-loose-tile]")).not.toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Encuentra el depa que encaja contigo.",
+    );
+  });
+
   it("opens as a chat that greets a new renter, with the AI notice", async () => {
     render(await HomePage());
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Chat con encaja",
-    );
     expect(
       screen.getByText(
         "Hola. Cuéntanos qué depa buscas: distrito, cuánto puedes pagar al mes y lo que no puede faltar.",
