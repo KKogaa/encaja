@@ -1,32 +1,32 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
   InvalidNoticeError,
-  noticeStatuses,
+  refundStatuses,
   type Notice,
   type PaymentProvider,
 } from "./provider";
+import { isSigned, sign } from "./signature";
 
 const signatureHeader = "x-fake-signature";
 
-const noticeSchema = z.strictObject({
+const anyNotice = z.strictObject({
   noticeId: z.string().min(1).max(100),
   purchaseId: z.string().min(1).max(100),
-  status: z.enum(noticeStatuses),
 });
 
-function sign(secret: string, body: string): Buffer {
-  return createHmac("sha256", secret).update(body).digest();
-}
-
-function isSigned(secret: string, body: string, signature: string): boolean {
-  const expected = sign(secret, body);
-  const received = Buffer.from(signature, "hex");
-  return (
-    received.length === expected.length && timingSafeEqual(received, expected)
-  );
-}
+const noticeSchema = z.discriminatedUnion("status", [
+  anyNotice.extend({
+    status: z.literal("paid"),
+    payment: z.strictObject({
+      providerReference: z.string().min(1),
+      totalInCentimos: z.int(),
+      paidInCentimos: z.int(),
+      currency: z.string(),
+    }),
+  }),
+  anyNotice.extend({ status: z.enum(["failed", ...refundStatuses]) }),
+]);
 
 function parseJson(body: string): unknown {
   try {
@@ -38,6 +38,8 @@ function parseJson(body: string): unknown {
 
 export function fakeProvider(secret: string): PaymentProvider {
   return {
+    needsPayerEmail: false,
+
     async startPurchase({ purchaseId, returnUrl }) {
       const checkout = new URL("/pago-de-prueba", returnUrl);
       checkout.searchParams.set("compra", purchaseId);

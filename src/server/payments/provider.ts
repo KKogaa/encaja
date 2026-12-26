@@ -5,21 +5,31 @@ export const noticeStatuses = [...paymentStatuses, ...refundStatuses] as const;
 export type PaymentStatus = (typeof paymentStatuses)[number];
 export type RefundResult = (typeof refundStatuses)[number];
 
-export type Notice = {
-  noticeId: string;
-  purchaseId: string;
-  status: PaymentStatus | RefundResult;
+export type Payment = {
+  providerReference: string;
+  totalInCentimos: number;
+  paidInCentimos: number;
+  currency: string;
 };
 
+type NoticeBase = { noticeId: string; purchaseId: string };
+
+export type Notice =
+  | (NoticeBase & { status: "paid"; payment: Payment })
+  | (NoticeBase & { status: "failed" | RefundResult });
+
 export interface PaymentProvider {
+  readonly needsPayerEmail: boolean;
+
   startPurchase(input: {
     purchaseId: string;
     amountInCentimos: number;
     currency: "PEN";
     returnUrl: string;
+    payerEmail?: string;
   }): Promise<{ checkoutUrl: string; providerReference: string }>;
 
-  confirmNotice(request: Request): Promise<Notice>;
+  confirmNotice(request: Request): Promise<Notice | undefined>;
 
   refund(input: {
     purchaseId: string;

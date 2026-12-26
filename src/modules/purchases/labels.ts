@@ -36,5 +36,6 @@ export const statusLabels: Record<PurchaseStatus, string> = {
 export const buyProblems: Record<BuyProblem, string> = {
   not_for_sale: "Ya no se pueden comprar créditos.",
   price_changed: "El precio cambió. Actualiza la página.",
+  no_email: "Necesitas un correo verificado para comprar.",
   not_started: "No pudimos abrir el pago. Inténtalo de nuevo.",
 };
