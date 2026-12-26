@@ -9,7 +9,7 @@ look, not the content or the flow. Read both before an interface story.
 
 The cement-tile floor of an old Lima flat. Each home gets a tile, and that tile follows it from the shortlist to
 the comparison. When a home has photos we may show, the first one takes the tile's place in the shortlist, the
-chat and the alerts, at the same size. Everything around the tiles is quiet: flat cards, one green, big prices.
+chat, the alerts and the comparison, at the same size. Everything around the tiles is quiet: flat cards, one green, big prices.
 
 The product is about a piece that fits. The start page shows it: a floor with one gap, and the tile that finds its
 place there, beside the chat (above it on a phone). encaja's name in the chat carries one of its tiles.
@@ -324,7 +324,7 @@ On desktop the first three are columns. While open, the photo or tile stays 152 
 
 ### Comparison
 
-- One `card` table with a tile and the district on top of each column, 4 apart. Tiles are square on a phone
+- One `card` table with a photo or tile and the district on top of each column, 4 apart. The tile stays under the photo and shows if it fails. Tiles and photos are square on a phone
   and 130 tall on desktop, 110 with 4 or 5 homes.
 - The name of each row goes above its values, in `muted` 14, so columns get the full width on a phone.
 - "No cumple" is written in `danger` bold under the value. Never colour alone.

@@ -297,9 +297,9 @@ describe("the order explanation", () => {
   const [confirmed, wishes, cheapest, maintenance, ...others] =
     orderExplanation.split(/(?<=\.) /);
 
-  it("puts homes with nothing to confirm first, though dearer and with fewer wishes", () => {
+  it("puts homes with fewer must-haves to confirm first, though dearer and with fewer wishes", () => {
     expect(confirmed).toBe(
-      "Primero, los que cumplen todo lo obligatorio sin nada por confirmar.",
+      "Primero, los que tienen menos de lo obligatorio por confirmar.",
     );
     expect(
       rank({ ...base, petsAllowed: must, balcony: nice }, [

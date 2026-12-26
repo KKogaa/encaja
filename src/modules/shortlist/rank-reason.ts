@@ -7,7 +7,7 @@ import type { Check, Match, NeedKey } from "./schema";
 const allowancePercent = matchConfig.maintenanceAllowanceShare * 100;
 
 export const orderExplanation = [
-  "Primero, los que cumplen todo lo obligatorio sin nada por confirmar.",
+  "Primero, los que tienen menos de lo obligatorio por confirmar.",
   "Después, los que cumplen más de lo deseable.",
   "Entre iguales, el más barato.",
   `Si falta el mantenimiento pero el alquiler deja libre al menos el ${allowancePercent} % de tu máximo, lo ordenamos como si el mantenimiento costara eso.`,
