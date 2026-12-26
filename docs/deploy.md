@@ -250,7 +250,8 @@ changing them.
 
 `CREDITS_PACKS` lists 1 to 4 packs as `credits:céntimos`, separated by commas and without spaces, such as
 `10:1500,25:3000` (invented prices). The price is the total, IGV included, and each size appears once. If the
-setting is missing or any pack in it is invalid, nothing is on sale and the log says so.
+setting is missing or any pack in it is invalid, nothing is on sale. The log says so once the provider and the
+four `SELLER_` variables are set.
 
 The four `SELLER_` variables alone show `/terminos` and `/reclamos`, linked in the footer.
 

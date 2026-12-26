@@ -69,14 +69,17 @@ describe("BuyPack", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("keeps the chosen pack when the payment doesn't open", async () => {
+  it.each<[string, (radio: HTMLInputElement) => void]>([
+    ["", (radio) => fireEvent.click(radio)],
+    [" before the page loaded", (radio) => (radio.checked = true)],
+  ])("keeps the pack chosen%s if the payment fails", async (_when, choose) => {
     const buy = vi.fn().mockResolvedValue("not_started");
     render(<BuyPack packs={packs} buy={buy} />);
     const larger = screen.getByRole<HTMLInputElement>("radio", { name: /^25/ });
     const pay = screen.getByRole("button", {
       name: "Pagar con Yape o tarjeta",
     });
-    fireEvent.click(larger);
+    choose(larger);
 
     fireEvent.click(pay);
     await screen.findByRole("alert");

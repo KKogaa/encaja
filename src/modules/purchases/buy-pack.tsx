@@ -30,8 +30,13 @@ function OnlyPack({ pack }: { pack: Pack }) {
   );
 }
 
-function PackChoices({ packs }: { packs: Packs }) {
-  const [chosen, choose] = useState(packCode(packs[0]));
+function PackChoices({
+  packs,
+  chosen,
+}: {
+  packs: Packs;
+  chosen: FormDataEntryValue | null;
+}) {
   return (
     <Card role="radiogroup" aria-label="Créditos">
       {packs.map((pack) => {
@@ -46,7 +51,6 @@ function PackChoices({ packs }: { packs: Packs }) {
               name="pack"
               value={code}
               defaultChecked={code === chosen}
-              onChange={() => choose(code)}
               className="size-5 shrink-0"
             />
             <span className="grow">{creditCount(pack.credits)}</span>{" "}
@@ -72,10 +76,19 @@ export function BuyPack({
   ) => Promise<BuyProblem | undefined>;
 }) {
   const [problem, submit, paying] = useActionState(buy, undefined);
+  const [chosen, choose] = useState<FormDataEntryValue | null>(
+    packCode(packs[0]),
+  );
   return (
-    <form action={submit} className="space-y-4">
+    <form
+      action={submit}
+      onSubmit={(event) =>
+        choose(new FormData(event.currentTarget).get("pack"))
+      }
+      className="space-y-4"
+    >
       {packs.length > 1 ? (
-        <PackChoices packs={packs} />
+        <PackChoices packs={packs} chosen={chosen} />
       ) : (
         <OnlyPack pack={packs[0]} />
       )}
