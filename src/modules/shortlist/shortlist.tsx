@@ -33,16 +33,14 @@ import {
   storeVisit,
   visitsIn,
 } from "@/modules/visits/storage";
-import { VisitQuestion } from "@/modules/visits/visit-question";
 import { AdjustForm } from "./adjust-form";
 import type { AdjustRequest, Adjuster } from "./adjust-request";
 import { AdjustmentSummary } from "./adjustment-summary";
 import { applyRequest } from "./apply-request";
-import { changedNeeds, homeName, movement } from "./compare-shortlists";
-import { byImportance } from "./explain-match";
+import { changedNeeds, homeName } from "./compare-shortlists";
 import { needLabels } from "./labels";
 import { LoadingHomes } from "./loading-homes";
-import { MatchItem } from "./match-item";
+import { Matches, type Answers, type Explain } from "./matches";
 import { NeedsMissing, NextStep } from "./needs-gate";
 import { Offer, type OpenShortlist } from "./offer";
 import { RateNote } from "./rate-note";
@@ -52,18 +50,10 @@ import {
   type SharedSelection,
 } from "./rank-listings";
 import { mostExcluding } from "./result-text";
-import {
-  maxMatches,
-  type Explanation,
-  type Importance,
-  type Match,
-  type RankedListing,
-  type ShortlistResult,
-} from "./schema";
+import { maxMatches, type Match, type ShortlistResult } from "./schema";
 
 const subscribeToNothing = () => () => {};
 
-type Explain = (explanations: Explanation[]) => Promise<Importance[]>;
 type Setup = {
   districts: District[];
   rate: ExchangeRate | null;
@@ -74,10 +64,6 @@ type SaveNeeds = (needs: Needs) => Promise<void>;
 type SelectShared = (
   needs: Needs,
 ) => Promise<SharedSelection & { extractoUnavailable: boolean }>;
-type Answers = {
-  saved: Visits;
-  save: (listingId: string, visit: Visit) => Promise<void>;
-};
 
 async function keepNeedsInBrowser(needs: Needs) {
   if (!storeNeeds(needs)) throw new Error("The browser does not allow saving");
@@ -86,83 +72,6 @@ async function keepNeedsInBrowser(needs: Needs) {
 async function keepInBrowser(listingId: string, visit: Visit) {
   if (!storeVisit(listingId, visit))
     throw new Error("The browser does not allow saving");
-}
-
-function useImportance(
-  matches: Match[],
-  explain: Explain,
-): Importance[] | undefined {
-  const request = JSON.stringify(matches.map(({ explanation }) => explanation));
-  // A saved answer refreshes the page, which hands over a new function: don't ask the AI again.
-  const [ask] = useState(() => explain);
-  const [answer, setAnswer] = useState<{
-    request: string;
-    homes: Importance[];
-  }>();
-  useEffect(() => {
-    let current = true;
-    function keep(homes: Importance[]) {
-      if (current) setAnswer({ request, homes });
-    }
-    ask(JSON.parse(request)).then(keep, () => keep([]));
-    return () => {
-      current = false;
-    };
-  }, [request, ask]);
-  return answer?.request === request ? answer.homes : undefined;
-}
-
-function Question({
-  listing: { id, sharedBy },
-  answers,
-}: {
-  listing: RankedListing;
-  answers: Answers;
-}) {
-  if (id === undefined || sharedBy !== undefined) return null;
-  return (
-    <VisitQuestion
-      saved={answers.saved[id]}
-      save={(visit) => answers.save(id, visit)}
-    />
-  );
-}
-
-function Matches({
-  matches,
-  previous,
-  currency,
-  explain,
-  answers,
-}: {
-  matches: Match[];
-  previous: Match[] | undefined;
-  currency: Currency;
-  explain: Explain;
-  answers: Answers;
-}) {
-  const importance = useImportance(matches, explain);
-  return (
-    <ol className="space-y-2.5 md:space-y-3">
-      {matches.map((match, position) => (
-        <MatchItem
-          key={match.listing.id}
-          number={position + 1}
-          question={<Question listing={match.listing} answers={answers} />}
-          match={{
-            ...match,
-            explanation: byImportance(
-              match.explanation,
-              importance?.find(({ rank }) => rank === position + 1),
-            ),
-          }}
-          currency={currency}
-          explaining={importance === undefined}
-          moved={previous && movement(previous, match, position)}
-        />
-      ))}
-    </ol>
-  );
 }
 
 function Result({
