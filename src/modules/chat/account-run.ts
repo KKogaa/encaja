@@ -113,17 +113,14 @@ async function* eventsFor(
   const stored = await getOwnNeeds(ownerId);
   const saved = stored.status === "saved" ? stored.needs : undefined;
   const shown = saved !== undefined && shownOnPage(request, saved);
-  if (saved && intent === "show" && shown) {
-    const opened = { threadId, runId, needs: saved };
-    yield* openHomes(ownerId, opened, { pay, save: false, signal });
-    return;
-  }
   if (saved && (intent === "show" || (retry && !shown))) {
-    const understood = { draft: saved, uncovered: [], ignored: [] };
+    const understood = shown
+      ? undefined
+      : { draft: saved, uncovered: [], ignored: [] };
     yield* openHomes(
       ownerId,
       { threadId, runId, understood, needs: saved },
-      { pay, save: false, onlyIfPaid: intent === "show", signal },
+      { pay, save: false, onlyIfPaid: !shown, signal },
     );
     return;
   }

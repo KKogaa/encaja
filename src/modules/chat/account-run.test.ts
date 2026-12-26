@@ -277,19 +277,42 @@ describe("accountRun", () => {
   it.each([
     ["the page had none", undefined],
     ["the page had others", needsUpTo(2500)],
-  ])("opens the needs that the first try saved, when %s", async (_, needs) => {
-    save(needsUpTo(2250));
+  ])(
+    "on a retry, shows needs saved meanwhile without charging, when %s",
+    async (_, needs) => {
+      save(needsUpTo(2250));
 
-    const { state } = await run(
-      { intent: "change", pay: true, retry: true },
-      { needs },
-    );
+      const { state } = await run(
+        { intent: "change", pay: true, retry: true },
+        { needs },
+      );
 
-    expect(askModel).not.toHaveBeenCalled();
+      expect(askModel).not.toHaveBeenCalled();
+      expect(state).toMatchObject({
+        understood: { draft: needsUpTo(2250) },
+        result: {
+          status: "refused",
+          needs: needsUpTo(2250),
+          reason: "needs_credit",
+        },
+      });
+      expect(await getBalance(owner)).toBe(3);
+      expect(fake.rows("creditResult")).toEqual([]);
+    },
+  );
+
+  it("on a retry, opens for free the homes that the first try charged", async () => {
+    await run({ pay: true });
+
+    const { state } = await run({ pay: true, retry: true });
+
+    expect(askModel).toHaveBeenCalledTimes(1);
     expect(state?.result).toMatchObject({
-      needs: needsUpTo(2250),
-      charge: "credit",
+      status: "shortlist",
+      needs: needsUpTo(2500),
     });
+    expect(state?.result).not.toHaveProperty("charge");
+    expect(await getBalance(owner)).toBe(2);
   });
 
   it("reads again when the first try saved nothing", async () => {

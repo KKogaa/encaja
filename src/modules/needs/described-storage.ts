@@ -42,7 +42,8 @@ export function forgetDescribed(account?: string): void {
 }
 
 export function storeDescribed(described: Described, account?: string): void {
-  if (!described.text.trim()) return forgetDescribed(account);
+  forgetDescribed(account);
+  if (!described.text.trim()) return;
   try {
     window.sessionStorage.setItem(
       keyFor(storageKey, account),

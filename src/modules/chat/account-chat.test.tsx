@@ -397,6 +397,10 @@ describe("Chat on / with an account", () => {
   });
 
   it("doesn't show what another account wrote in this tab", async () => {
+    window.sessionStorage.setItem(
+      "encaja:described:v1",
+      JSON.stringify({ text: "un depa en Miraflores" }),
+    );
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
     const first = open();
     describeNeeds();
