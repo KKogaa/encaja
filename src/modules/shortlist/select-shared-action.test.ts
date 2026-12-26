@@ -120,11 +120,55 @@ describe("selectSharedAction", () => {
     const { homes } = await selectSharedAction(needs);
 
     expect(homes.map(({ id, photos }) => [id, photos])).toEqual([
-      ["extracto/A", { first: "/fotos/A/0000000000000001", total: 2 }],
+      [
+        "extracto/A",
+        {
+          first: "/fotos/A/0000000000000001",
+          rest: ["/fotos/A/0000000000000002"],
+          total: 2,
+        },
+      ],
       ["extracto/B", undefined],
     ]);
     expect(JSON.stringify(homes)).not.toContain("invented.example");
     expect(readPhotos).toHaveBeenCalledExactlyOnceWith(["A", "B"]);
+  });
+
+  it("shows a repeated photo once, and at most 50", async () => {
+    const photos = Array.from({ length: 51 }, (_, index) =>
+      photo("A", index + 1),
+    );
+    readShared.mockResolvedValue({
+      listings: extractos,
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({
+      status: "read",
+      photos: [photos[0]!, ...photos],
+    });
+
+    const { homes } = await selectSharedAction(needs);
+
+    const shown = homes[0]!.photos!;
+    expect(shown.total).toBe(50);
+    expect(new Set([shown.first, ...shown.rest!]).size).toBe(50);
+  });
+
+  it("adds the name of a site that asked for it", async () => {
+    vi.stubEnv(
+      "EXTRACTO_PHOTO_HOSTS",
+      "pictures.invented.example=Portal de Prueba",
+    );
+    readShared.mockResolvedValue({
+      listings: extractos,
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({ status: "read", photos: [photo("A", 1)] });
+
+    const { homes } = await selectSharedAction(needs);
+
+    expect(homes[0]).toMatchObject({ photos: { site: "Portal de Prueba" } });
+    vi.unstubAllEnvs();
   });
 
   it.each([

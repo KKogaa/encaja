@@ -26,16 +26,33 @@ export function extractoConfig() {
 const hostName =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-const hostList = z.array(z.string().regex(hostName));
+const siteList = z.array(
+  z.union([
+    z.tuple([z.string().regex(hostName)]),
+    z.tuple([z.string().regex(hostName), z.string().trim().min(1).max(60)]),
+  ]),
+);
 
-export function photoHosts(): string[] {
+function photoSites(): [host: string, credit?: string][] {
   const setting = process.env.EXTRACTO_PHOTO_HOSTS;
   if (!setting) return [];
-  const names = setting.split(",").map((name) => name.trim());
-  const hosts = hostList.safeParse(names);
-  if (hosts.success) return hosts.data;
+  const entries = setting.split(",").map((entry) => entry.trim().split("="));
+  const sites = siteList.safeParse(entries);
+  if (sites.success) return sites.data;
   console.error("EXTRACTO_PHOTO_HOSTS is not valid");
   return [];
+}
+
+export function photoHosts(): string[] {
+  return photoSites().map(([host]) => host);
+}
+
+export function photoCredits(): Map<string, string> {
+  return new Map(
+    photoSites().flatMap(([host, credit]) =>
+      credit ? [[host, credit] as const] : [],
+    ),
+  );
 }
 
 const phoneBytes = 60_000;

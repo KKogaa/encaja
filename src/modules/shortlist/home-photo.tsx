@@ -4,7 +4,8 @@ import Image, { type ImageLoaderProps } from "next/image";
 import { useEffect, useState } from "react";
 import { matchConfig } from "./match-config";
 
-const addressFor = ({ src, width }: ImageLoaderProps) => `${src}/${width}`;
+export const addressFor = ({ src, width }: ImageLoaderProps) =>
+  `${src}/${width}`;
 
 export function HomePhoto({
   address,

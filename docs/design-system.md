@@ -176,14 +176,21 @@ in the same box, and nothing moves or says so; a late photo still takes its plac
 tile and no message. Unlike a tile, a photo has a text for screen readers, which says only whose it is: "Foto del
 aviso 1, Lince". Only photos near the screen load, at most 60 KB each.
 
-**Photos picked, not built.** The rest of the same look, for the stories that add it:
+**All the photos.** In the open details, a grid of squares right under the link, edge to edge, with 2 between them: 4
+across on a phone, 6 on desktop, in the site's order. A single photo shows whole instead. A photo that fails leaves the
+home's tile in its cell. They are asked for only once the details open. If the site asks for its name, one line under
+them says "Fotos: <site>".
 
-- **Open details (#140):** all the photos in a grid of squares right under the link, edge to edge, with 2 between
-  them: 4 across on a phone, 6 on desktop. A single photo shows whole instead. If the site asks for its name, one
-  line under them says "Fotos: <site>".
-- **Viewer (#140):** any photo opens it, full screen: the district and "Cerrar" on top, the photo whole, "Foto 3 de
-  12" between two outlined arrow buttons, and the grid below with a `primary` edge on the current one. It moves by
-  swipe, arrow keys, Home and End, and closes with Esc. A photo that fails leaves the home's tile in its place.
+**Viewer.** Any photo opens it, full screen, and so does the photo in the tile: the district and "Cerrar" on top, the
+photo whole, "Foto 3 de 12" between two outlined arrow buttons, and the grid below (on the right on desktop) with a
+`primary` edge on the current one. It moves by swipe, arrow keys, Home and End, and closes with Esc, back to where it
+was opened. An arrow at an end turns `line` and `muted`. With one photo there are no arrows and no grid. A photo that
+fails says "No pudimos cargar esta foto." with "Reintentar", and its square stays flat. With reduced motion nothing
+slides. A named site shows under the position, with the link to the advert. Each photo's text for screen readers
+says its number and its home: "Foto 3 de 12 del aviso 1, Lince".
+
+**Photos picked, not built.** The rest of the same look, for the story that adds it:
+
 - **Comparison (#141):** the first photo in the box of the column's tile, at the same size.
 
 **Logo.** One petal tile in colourway 1, 26 wide, next to "encaja" in Gabarito 24.
