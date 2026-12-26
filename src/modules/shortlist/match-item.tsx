@@ -275,7 +275,7 @@ export function MatchItem({
   const { listing, cost, explanation } = match;
   const [, ...prices] = matchRows(match, currency);
   return (
-    <li className={`group ${number === undefined ? "py-1.5" : ""}`}>
+    <li className={`@container group ${number === undefined ? "py-1.5" : ""}`}>
       <div className="relative overflow-hidden rounded-card bg-card @min-[46rem]:min-h-38 @min-[46rem]:pb-2 @min-[46rem]:pl-38">
         <HomeTile id={listing.id ?? ""} number={number} />
         <div className="min-h-22 pt-2 pr-4 pl-25.5 @min-[46rem]:grid @min-[46rem]:min-h-0 @min-[46rem]:grid-cols-[minmax(0,1fr)_16.25rem] @min-[46rem]:gap-x-4 @min-[46rem]:pt-4 @min-[46rem]:pr-5.5 @min-[46rem]:pl-5.5">

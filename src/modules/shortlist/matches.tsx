@@ -75,7 +75,7 @@ export function Matches({
   const importance = useImportance(matches, explain);
   const places = openReasons && matches.length > 1 ? rankReasons(matches) : [];
   return (
-    <ol className="@container space-y-2.5 md:space-y-3">
+    <ol className="space-y-2.5 md:space-y-3">
       {matches.map((match, position) => (
         <MatchItem
           key={match.listing.id}
