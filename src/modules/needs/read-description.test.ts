@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callsWith } from "../../../tests/tool-call";
 import { readDescription } from "./read-description";
 
 const mocks = vi.hoisted(() => ({
-  askModel: vi.fn(),
+  callTool: vi.fn(),
   listDistricts: vi.fn(),
 }));
 
-vi.mock("@/server/ai/ask-model", () => ({ askModel: mocks.askModel }));
+vi.mock("@/server/ai/call-tool", () => ({ callTool: mocks.callTool }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: mocks.listDistricts,
 }));
@@ -24,9 +25,17 @@ const baseAnswer = {
   otherRequirements: [],
 };
 
+function modelSays(answer: object) {
+  mocks.callTool.mockImplementation(callsWith(answer));
+}
+
+function toolsOffered() {
+  return Object.keys(mocks.callTool.mock.calls[0]![0].tools);
+}
+
 describe("readDescription", () => {
   beforeEach(() => {
-    mocks.askModel.mockReset();
+    mocks.callTool.mockReset();
     mocks.listDistricts.mockReset().mockResolvedValue([
       { slug: "lince", name: "Lince" },
       { slug: "miraflores", name: "Miraflores" },
@@ -34,7 +43,7 @@ describe("readDescription", () => {
   });
 
   it("keeps what was already read when the model asks a question", async () => {
-    mocks.askModel.mockResolvedValue({
+    modelSays({
       ...baseAnswer,
       question: "¿Los 2500 son soles o dólares?",
       districts: { names: ["Lince", "Barranco"], priority: "must" },
@@ -58,8 +67,8 @@ describe("readDescription", () => {
     });
   });
 
-  it("returns the reading instead of asking again on a follow-up", async () => {
-    mocks.askModel.mockResolvedValue({
+  it("can only search on a follow-up", async () => {
+    modelSays({
       ...baseAnswer,
       question: "¿Algo más?",
     });
@@ -70,5 +79,34 @@ describe("readDescription", () => {
     });
 
     expect(result.status).toBe("read");
+    expect(toolsOffered()).toEqual(["search_homes"]);
+  });
+
+  it("turns the arguments of a search into the needs", async () => {
+    modelSays({
+      ...baseAnswer,
+      budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+      districts: { names: ["Lince"], priority: "must" },
+    });
+
+    expect(await readDescription({ text: "2 cuartos en Lince" })).toEqual({
+      status: "read",
+      draft: {
+        budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+        bedrooms: { min: 2, priority: "must" },
+      },
+      uncovered: [],
+      ignored: [],
+    });
+    expect(toolsOffered()).toEqual(["search_homes", "ask_renter"]);
+  });
+
+  it("reports a failure when the model makes no usable call", async () => {
+    mocks.callTool.mockResolvedValue(undefined);
+
+    expect(await readDescription({ text: "2 cuartos" })).toEqual({
+      status: "failed",
+    });
   });
 });

@@ -79,6 +79,38 @@ describe("chat events", () => {
     ]);
   });
 
+  it("skips the search's tool call and still returns its result", async () => {
+    const toolCallId = "call-1";
+    const result: ChatEvent = {
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: { result: { status: "unchanged" } },
+    };
+
+    const events = await collect(
+      streamOf(
+        [
+          {
+            type: EventType.TOOL_CALL_START as const,
+            toolCallId,
+            toolCallName: "search_homes",
+          },
+          { type: EventType.TOOL_CALL_ARGS as const, toolCallId, delta: "{}" },
+          { type: EventType.TOOL_CALL_END as const, toolCallId },
+          result,
+          {
+            type: EventType.TOOL_CALL_RESULT as const,
+            messageId: "message-1",
+            toolCallId,
+            role: "tool" as const,
+            content: "{}",
+          },
+        ].map((event) => encodeEvent(event)),
+      ),
+    );
+
+    expect(events).toEqual([result]);
+  });
+
   it("returns what arrived if a stream ends without RUN_FINISHED or RUN_ERROR", async () => {
     const events = await collect(
       streamOf([

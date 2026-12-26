@@ -70,3 +70,42 @@ describe("a replay", () => {
     });
   });
 });
+
+const geminiUrl =
+  "https://generativelanguage.googleapis.com/v1beta/models/x:generateContent";
+
+describe.each([
+  ["Gemini", "gemini-3.5-flash-lite", geminiUrl],
+  ["Claude", "claude-haiku-5-5", "https://api.anthropic.com/v1/messages"],
+])("a saved request with %s", (_, model, url) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["a search", { question: null, rent: 2000 }, 0, "search_homes"],
+    ["a question", { question: "¿Soles?", rent: null }, 0, "ask_renter"],
+    ["an answered question", { question: null, rent: 1 }, 1, "search_homes"],
+  ])(
+    "replays %s as a tool call and records it",
+    async (_, answer, turn, name) => {
+      vi.stubEnv("AI_READ_MODEL", model);
+      vi.stubEnv("AI_EXPLAIN_MODEL", model);
+      vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+      vi.stubEnv("GEMINI_API_KEY", "test-key");
+      const key = { kind: "requests", id: "R", turn } as const;
+      const turns = turn === 0 ? [answer] : [null, answer];
+      const saved = { ...emptyAnswers(), requests: { R: turns } };
+
+      const response = await replayAi(saved)(key, () => fetch(url));
+      const body = await response.clone().text();
+      vi.stubGlobal("fetch", async () => response);
+      const recorded = emptyAnswers();
+      await liveAi(recorded)(key, () => fetch(url));
+
+      expect(body).toContain(`"name":"${name}"`);
+      expect(recorded.requests.R?.[turn]).toEqual(answer);
+    },
+  );
+});
