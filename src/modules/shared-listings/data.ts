@@ -3,7 +3,10 @@ import type { ListingSource } from "@/generated/prisma/client";
 import { listDistricts } from "@/modules/districts/data";
 import { officialNamer } from "@/modules/districts/find-district";
 import { photoHosts } from "@/modules/extracto-homes/config";
-import { readExtractoHomes } from "@/modules/extracto-homes/data";
+import {
+  readExtractoHomes,
+  readExtractoRooms,
+} from "@/modules/extracto-homes/data";
 import {
   readHomePhotos,
   type HomePhotos,
@@ -152,20 +155,24 @@ async function storedListings(
   );
 }
 
-async function extractoListings(use: SharedUse): Promise<SharedListings> {
+async function extractoListings(
+  use: SharedUse,
+  rooms: boolean,
+): Promise<SharedListings> {
   const permission = await getDb().listingSource.findFirst({
     where: { id: extractoSourceId, ...activeSource(), ...allowedFor[use] },
   });
   if (!permission) return { listings: [], extractoUnavailable: false };
-  const read = await readExtractoHomes();
-  if (read.status !== "read")
-    return {
-      listings: [],
-      extractoUnavailable: read.status === "unavailable",
-    };
+  const reads = await Promise.all([
+    readExtractoHomes(),
+    ...(rooms ? [readExtractoRooms()] : []),
+  ]);
+  const homes = reads.flatMap((read) =>
+    read.status === "read" ? read.homes : [],
+  );
   const officialName = officialNamer(await listDistricts());
   const source = describeSource(permission);
-  const listings = read.homes.map(({ facts, ...home }) => ({
+  const listings = homes.map(({ facts, ...home }) => ({
     ...home,
     sourceId: extractoSourceId,
     facts: {
@@ -175,7 +182,10 @@ async function extractoListings(use: SharedUse): Promise<SharedListings> {
     importedAt: null,
     source,
   }));
-  return { listings, extractoUnavailable: false };
+  return {
+    listings,
+    extractoUnavailable: reads.some(({ status }) => status === "unavailable"),
+  };
 }
 
 export async function getExtractoPhotos(codes: string[]): Promise<HomePhotos> {
@@ -196,9 +206,11 @@ export async function getExtractoPhotos(codes: string[]): Promise<HomePhotos> {
 export async function getActiveSharedListings({
   use,
   sourceId,
+  rooms = false,
 }: {
   use: SharedUse;
   sourceId?: string;
+  rooms?: boolean;
 }): Promise<SharedListings> {
   if (sourceId)
     return {
@@ -207,7 +219,7 @@ export async function getActiveSharedListings({
     };
   const [stored, extracto] = await Promise.all([
     storedListings(use, undefined),
-    extractoListings(use),
+    extractoListings(use, rooms),
   ]);
   return { ...extracto, listings: [...stored, ...extracto.listings] };
 }

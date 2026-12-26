@@ -1,7 +1,7 @@
 import { LibsqlError } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
-import { readExtractoHomes } from "./data";
+import { readExtractoHomes, readExtractoRooms } from "./data";
 
 const client = vi.hoisted(() => ({
   create: vi.fn(),
@@ -39,6 +39,19 @@ const emptyRow = {
   ...Object.fromEntries(Object.keys(row).map((column) => [column, null])),
   code: "home-2",
   last_seen_at: row.last_seen_at,
+};
+
+const roomRow = {
+  ...row,
+  code: "room-1",
+  rental_unit: "private_room",
+  area_m2: 14,
+  bathroom_type: "shared",
+  bills_included: "some",
+  minimum_stay_months: 6,
+  max_occupants: 1,
+  current_housemates: 0,
+  tenant_preference: "solo mujeres",
 };
 
 const log = { warn: vi.fn(), error: vi.fn() };
@@ -86,6 +99,7 @@ describe("reading extracto's homes", () => {
         lastSeenAt: new Date("2026-12-24T10:30:00.000Z"),
         facts: {
           ...nothingStated,
+          homeKind: "whole_home",
           rent: { amount: 2500, currency: "PEN" },
           maintenance: { amount: 200, currency: "PEN" },
           areaM2: 65.5,
@@ -130,7 +144,7 @@ describe("reading extracto's homes", () => {
     const [home] = await readHomes();
 
     expect(home?.url).toBeNull();
-    expect(home?.facts).toEqual(nothingStated);
+    expect(home?.facts).toEqual({ ...nothingStated, homeKind: "whole_home" });
   });
 
   it("leaves a district of only spaces unknown", async () => {
@@ -180,6 +194,100 @@ describe("reading extracto's homes", () => {
     answers({ ...row, url });
 
     expect(await readHomes()).toMatchObject([{ code: "home-1", url: null }]);
+  });
+});
+
+describe("reading extracto's rooms", () => {
+  async function readRooms() {
+    const result = await readExtractoRooms();
+    if (result.status !== "read") throw new Error(result.status);
+    return result.homes;
+  }
+
+  it("returns what the listing states about the room, without bedrooms", async () => {
+    answers(roomRow);
+
+    expect(await readRooms()).toEqual([
+      {
+        code: "room-1",
+        url: "https://portal.example/aviso/1",
+        lastSeenAt: new Date("2026-12-24T10:30:00.000Z"),
+        facts: {
+          rent: { amount: 2500, currency: "PEN" },
+          maintenance: { amount: 200, currency: "PEN" },
+          areaM2: 14,
+          bedrooms: null,
+          district: "Lince",
+          balcony: true,
+          parking: false,
+          petsAllowed: true,
+          furnished: false,
+          homeKind: "private_room",
+          bathroom: "shared",
+          billsIncluded: "some",
+          minimumStayMonths: 6,
+          maxOccupants: 1,
+          currentHousemates: 0,
+          tenantPreference: "solo mujeres",
+        },
+      },
+    ]);
+  });
+
+  it("asks only the rooms view, by column name", async () => {
+    answers();
+
+    await readRooms();
+
+    const [query] = client.execute.mock.calls[0] ?? [];
+    expect(query).toMatch(
+      /^SELECT code, url, [a-z0-9_, ]+ FROM encaja_rooms_v1$/,
+    );
+    expect(query).not.toMatch(/bedrooms|fridge|washing_machine/);
+  });
+
+  it("leaves every empty fact unknown, and the kind of an unclear one", async () => {
+    answers({
+      ...Object.fromEntries(
+        Object.keys(roomRow).map((column) => [column, null]),
+      ),
+      code: "room-2",
+      rental_unit: "unknown",
+      last_seen_at: row.last_seen_at,
+    });
+
+    const [room] = await readRooms();
+
+    expect(room?.facts).toEqual({
+      ...nothingStated,
+      homeKind: "shared_unclear",
+    });
+  });
+
+  it.each([
+    { rental_unit: "whole_home" },
+    { rental_unit: null },
+    { bathroom_type: "ensuite" },
+    { bills_included: 1 },
+    { max_occupants: 0 },
+    { tenant_preference: "an invented text" },
+  ])("leaves out only the row with %o", async (bad) => {
+    answers(roomRow, { ...roomRow, code: "room-2", ...bad });
+
+    expect((await readRooms()).map(({ code }) => code)).toEqual(["room-1"]);
+    expect(log.warn).toHaveBeenCalledWith("Extracto rows left out: 1");
+    expect(logged()).not.toMatch(/room-|invented/);
+  });
+
+  it("says unavailable when the view is missing", async () => {
+    client.execute.mockRejectedValue(
+      new LibsqlError("no such table", "SQLITE_UNKNOWN"),
+    );
+
+    expect(await readExtractoRooms()).toEqual({ status: "unavailable" });
+    expect(log.error).toHaveBeenCalledWith(
+      "Extracto rooms unavailable: SQLITE_UNKNOWN",
+    );
   });
 });
 

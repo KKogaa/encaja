@@ -1,4 +1,4 @@
-# 0031. Rooms and shared homes
+# 0033. Rooms and shared homes
 
 - **Status:** accepted
 - **Date:** 2026-12-26
@@ -25,7 +25,8 @@ room would lose in a search for either.
 Option 3.
 
 - extracto publishes rooms in their own view, `encaja_rooms_v1`. encaja reads it only when a search accepts
-  rooms.
+  rooms, so a problem with it never affects a whole-home search. In a search that reads both views, one that
+  fails makes extracto unavailable, with the rules of ADR 0021.
 - Needs get an optional `homeKind`: `room` or `either`. Without it, the search is for a whole home. That is
   never stored as a value, so needs saved before keep the same request and a paid list stays paid.
 - A listing's kind is `whole_home`, `private_room`, `shared_room`, `shared_unclear` or not stated. Listings of

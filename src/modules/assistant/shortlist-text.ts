@@ -7,6 +7,7 @@ import {
 } from "@/modules/credits/labels";
 import { resultPrice, type Credits } from "@/modules/credits/schema";
 import type { FactRow } from "@/modules/listings/fact-rows";
+import type { Facts } from "@/modules/listings/schema";
 import type { Currency } from "@/modules/needs/schema";
 import {
   homesNotLoaded,
@@ -28,11 +29,26 @@ function rowLines(rows: FactRow[]): string[] {
   return rows.map(({ label, value }) => `${label}: ${value}`);
 }
 
+function kindLines(kind: Facts["homeKind"]): string[] {
+  switch (kind) {
+    case "whole_home":
+      return [];
+    case "private_room":
+      return ["Habitación privada"];
+    case "shared_room":
+      return ["Habitación compartida"];
+    case "shared_unclear":
+    case null:
+      return ["Tipo por confirmar"];
+  }
+}
+
 function homeText(match: Match, position: number, currency: Currency): string {
   const { listing, explanation } = match;
   const { url } = listing.source;
   return [
     `${position + 1}. ${listing.facts.district ?? "Distrito no indicado"}`,
+    ...kindLines(listing.facts.homeKind),
     ...(listing.sharedBy ? [`Compartido por ${listing.sharedBy}`] : []),
     ...claimLines("Por confirmar", explanation.unknowns),
     ...rowLines(matchRows(match, currency)),

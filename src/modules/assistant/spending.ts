@@ -84,13 +84,31 @@ export async function saveResult(
   });
 }
 
+async function missingHomes(
+  ownerId: string,
+  homeIds: string[],
+  rooms: boolean,
+) {
+  const { homes, extractoUnavailable } = await homesFor(
+    ownerId,
+    "assistant",
+    rooms,
+  );
+  const ids = new Set(homes.map(({ id }) => id));
+  const missing = homeIds.filter((id) => !ids.has(id));
+  return { missing, extractoUnavailable };
+}
+
 export async function savedResultStatus(
   ownerId: string,
   { homeIds }: SavedResult,
 ): Promise<"available" | "gone" | "not_loaded"> {
-  const { homes, extractoUnavailable } = await homesFor(ownerId, "assistant");
-  const ids = new Set(homes.map(({ id }) => id));
-  const missing = homeIds.filter((id) => !ids.has(id));
+  const wholeHomes = await missingHomes(ownerId, homeIds, false);
+  const { missing, extractoUnavailable } = wholeHomes.missing.some(
+    isExtractoHome,
+  )
+    ? await missingHomes(ownerId, homeIds, true)
+    : wholeHomes;
   if (missing.length === 0) return "available";
   return extractoUnavailable && missing.every(isExtractoHome)
     ? "not_loaded"
