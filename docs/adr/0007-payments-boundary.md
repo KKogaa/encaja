@@ -1,6 +1,6 @@
 # 0007. A payments interface and our own credit ledger
 
-- **Status:** accepted
+- **Status:** accepted; extended by [ADR 0023](0023-mercado-pago.md)
 - **Date:** 2026-12-22
 - **Deciders:** Andrés
 

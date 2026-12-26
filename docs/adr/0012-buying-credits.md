@@ -1,6 +1,6 @@
 # 0012. How a credit pack is bought
 
-- **Status:** accepted
+- **Status:** accepted; extended by [ADR 0023](0023-mercado-pago.md)
 - **Date:** 2026-12-23
 - **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 

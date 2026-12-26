@@ -5,6 +5,7 @@ import {
   hasVerifiedEmail,
   requireUser,
   UnauthenticatedError,
+  verifiedEmail,
 } from ".";
 
 const { clerkAuth, users } = vi.hoisted(() => ({
@@ -68,6 +69,37 @@ describe("requireUser", () => {
   });
 });
 
+describe("verifiedEmail", () => {
+  const address = (id: string, status: string) => ({
+    id,
+    emailAddress: `${id}@example.com`,
+    verification: { status },
+  });
+
+  beforeEach(() => setKeys("publishable", "secret"));
+
+  it.each([
+    ["the primary address", "verified", "verified", "primary@example.com"],
+    ["another verified address", "unverified", "verified", "other@example.com"],
+    ["nothing", "unverified", "unverified", undefined],
+  ])("returns %s", async (_case, primary, other, expected) => {
+    users.getUser.mockReset().mockResolvedValue({
+      primaryEmailAddressId: "primary",
+      emailAddresses: [address("other", other), address("primary", primary)],
+    });
+
+    expect(await verifiedEmail("user_1")).toBe(expected);
+    expect(await hasVerifiedEmail("user_1")).toBe(expected !== undefined);
+  });
+
+  it("returns nothing without Clerk, where every account counts as verified", async () => {
+    setKeys("", "");
+
+    expect(await verifiedEmail("user_1")).toBeUndefined();
+    expect(await hasVerifiedEmail("user_1")).toBe(true);
+  });
+});
+
 describe("a user Clerk no longer has", () => {
   beforeEach(() => {
     setKeys("publishable", "secret");
@@ -81,6 +113,7 @@ describe("a user Clerk no longer has", () => {
 
   it("has no verified email", async () => {
     await expect(hasVerifiedEmail("user_1")).resolves.toBe(false);
+    await expect(verifiedEmail("user_1")).resolves.toBeUndefined();
   });
 
   it.each([new Error("network"), apiError(500), apiError(403)])(
@@ -91,6 +124,7 @@ describe("a user Clerk no longer has", () => {
 
       await expect(deleteSignInAccount("user_1")).rejects.toBe(error);
       await expect(hasVerifiedEmail("user_1")).rejects.toBe(error);
+      await expect(verifiedEmail("user_1")).rejects.toBe(error);
     },
   );
 });

@@ -15,7 +15,15 @@ export type Answer = { result: unknown } | { error: string };
 
 type Target = { ownerId: string; purchaseId: string; tag: string };
 
+const payment = {
+  providerReference: "invented",
+  totalInCentimos: 1000,
+  paidInCentimos: 1000,
+  currency: "PEN",
+};
+
 const provider: PaymentProvider = {
+  needsPayerEmail: false,
   startPurchase: async () => ({ checkoutUrl: "", providerReference: "" }),
   confirmNotice: async () => {
     throw new Error("No case confirms a notice");
@@ -36,12 +44,18 @@ const actions = {
     spend(ownerId, `${tag}-${call}`),
   repeatRequest: ({ ownerId }: Target) => spend(ownerId, "same"),
   repeatNotice: ({ purchaseId }: Target) =>
-    applyNotice({ noticeId: purchaseId, purchaseId, status: "paid" }),
+    applyNotice({
+      noticeId: purchaseId,
+      purchaseId,
+      status: "paid",
+      payment,
+    }),
   sendNotice: ({ purchaseId, tag }: Target, call: number) =>
     applyNotice({
       noticeId: `${purchaseId}-${tag}-${call}`,
       purchaseId,
       status: "paid",
+      payment,
     }),
   sendRefundNotice: ({ purchaseId, tag }: Target, call: number) =>
     applyNotice({

@@ -230,23 +230,26 @@ code, not the database, so every migration has to work with the previous version
 
 - Vercel Pro: the Hobby plan is for non-commercial use.
 - The match-quality targets pass: `pnpm eval` shows no broken must-have. Until then, keep sales off.
-- A payment provider and its adapter ([ADR 0007](adr/0007-payments-boundary.md),
-  [ADR 0012](adr/0012-buying-credits.md)).
+- Mercado Pago set up and tried with test cards, as below ([ADR 0023](adr/0023-mercado-pago.md)).
 - A boleta or factura for each sale: the receipt in the app is not one.
 - The final terms (refunds, expiry) and the official complaints sheet. Both pages are drafts today.
 
-Sales are off by default. They need every variable below; without one, nothing can be bought. Redeploy after
-changing them.
+Sales are off by default. They need the variables below; if a required one is missing, nothing can be
+bought. Redeploy after changing them.
 
-| Variable                | Value                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `PAYMENT_PROVIDER`      | Only `fake` exists, for development and tests. Production ignores it.        |
-| `PAYMENT_NOTICE_SECRET` | Signs the fake provider's notices, 16 characters or more. Mark it sensitive. |
-| `CREDITS_PACKS`         | The packs, as below. Remove it to stop sales.                                |
-| `SELLER_NAME`           | Legal name of the seller.                                                    |
-| `SELLER_RUC`            | Its RUC, 11 digits.                                                          |
-| `SELLER_ADDRESS`        | Its address.                                                                 |
-| `SELLER_EMAIL`          | Where complaints arrive.                                                     |
+| Variable                     | Value                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `PAYMENT_PROVIDER`           | `mercadopago`. `fake` is for development and tests; production ignores it.   |
+| `MERCADOPAGO_ACCESS_TOKEN`   | The application's access token. Mark it sensitive.                           |
+| `MERCADOPAGO_WEBHOOK_SECRET` | The secret signature of its webhooks. Mark it sensitive.                     |
+| `MERCADOPAGO_TIMEOUT_MS`     | Optional. How long to wait for an answer, 1000 to 15000. Default 8000.       |
+| `MERCADOPAGO_RETRY_DELAY_MS` | Optional. The pause before creating an order again, 0 to 5000. Default 2000. |
+| `PAYMENT_NOTICE_SECRET`      | Only with `fake`: signs its notices, 16 characters or more.                  |
+| `CREDITS_PACKS`              | The packs, as below. Remove it to stop sales.                                |
+| `SELLER_NAME`                | Legal name of the seller.                                                    |
+| `SELLER_RUC`                 | Its RUC, 11 digits.                                                          |
+| `SELLER_ADDRESS`             | Its address.                                                                 |
+| `SELLER_EMAIL`               | Where complaints arrive.                                                     |
 
 `CREDITS_PACKS` lists 1 to 4 packs as `credits:céntimos`, separated by commas and without spaces, such as
 `10:1500,25:3000` (invented prices). The price is the total, IGV included, and each size appears once. If the
@@ -255,10 +258,37 @@ four `SELLER_` variables are set.
 
 The four `SELLER_` variables alone show `/terminos` and `/reclamos`, linked in the footer.
 
-To try a purchase on your machine, set all of them to invented values in `.env`, with
-`PAYMENT_PROVIDER=fake`, run `pnpm dev` and open `/creditos`. No money moves.
+To try a purchase on your machine, set `PAYMENT_PROVIDER=fake`, `PAYMENT_NOTICE_SECRET`, `CREDITS_PACKS` and
+the `SELLER_` variables to invented values in `.env`, run `pnpm dev` and open `/creditos`. No money moves.
+
+### Set up Mercado Pago
+
+The integration follows Mercado Pago's documentation and has not been tried against its sandbox yet. Do these
+steps before selling:
+
+1. Create an application for Checkout Pro with the Orders API.
+2. Under Webhooks, set `https://<host>/api/payments/notices` with the event "Order (Mercado Pago)". Do it once
+   for Test, with the preview's host, and once for Production. Each has its own secret signature.
+3. In Vercel, put the test token and secret in **Preview** and the production ones in **Production** only.
+   Redeploy.
+4. Deployment Protection blocks notices to a preview. Create a "Protection Bypass for Automation" secret and
+   add it to the Test address as `?x-vercel-protection-bypass=<secret>`. Don't turn protection off.
+5. In a private window, buy a pack on the preview with Mercado Pago's test cards. The cardholder's name
+   decides the result: `APRO` approves, `OTHE` declines and `CONT` stays pending. The credits must arrive once,
+   and only for `APRO`.
+6. Check that the test order's number starts with `ORDTST`. **If it doesn't, don't sell:** production tells test
+   orders apart by it.
+7. Remove the bypass secret from Vercel and from the Test address.
+
+To stop sales, remove `CREDITS_PACKS` and keep the token and the secret, so that orders already open can still
+add their credits.
+
+If the log says "A payment doesn't match its purchase", the buyer may have paid without receiving credits. Fix
+the cause, then send the notice again from Mercado Pago's panel.
 
 ### Refund a purchase
+
+`pnpm refunds` can't return a Mercado Pago payment yet (#106).
 
 A renter gives you the number on their purchase page. Run these with the `TURSO_DATABASE_URL`,
 `TURSO_AUTH_TOKEN` and payment variables of the environment where the purchase was made ([ADR 0013](adr/0013-refunding-credits.md)):

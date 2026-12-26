@@ -35,18 +35,31 @@ function isUserGone(error: unknown): boolean {
   return isClerkAPIResponseError(error) && error.status === 404;
 }
 
-export async function hasVerifiedEmail(id: string): Promise<boolean> {
-  if (!isClerkConfigured()) return true;
+async function verifiedEmails(userId: string): Promise<string[]> {
   const client = await clerkClient();
   try {
-    const { emailAddresses } = await client.users.getUser(id);
-    return emailAddresses.some(
+    const { emailAddresses, primaryEmailAddressId } =
+      await client.users.getUser(userId);
+    const verified = emailAddresses.filter(
       ({ verification }) => verification?.status === "verified",
     );
+    const primary = verified.filter(({ id }) => id === primaryEmailAddressId);
+    return [...primary, ...verified].map(({ emailAddress }) => emailAddress);
   } catch (error) {
-    if (isUserGone(error)) return false;
+    if (isUserGone(error)) return [];
     throw error;
   }
+}
+
+export async function hasVerifiedEmail(id: string): Promise<boolean> {
+  if (!isClerkConfigured()) return true;
+  return (await verifiedEmails(id)).length > 0;
+}
+
+export async function verifiedEmail(id: string): Promise<string | undefined> {
+  if (!isClerkConfigured()) return undefined;
+  const [email] = await verifiedEmails(id);
+  return email;
 }
 
 /** Removes the sign-in account. Without Clerk there is none to remove. */

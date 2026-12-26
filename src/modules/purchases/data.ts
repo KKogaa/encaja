@@ -36,6 +36,7 @@ export async function startPurchase(
   pack: Pack,
   provider: PaymentProvider,
   origin: string,
+  payerEmail?: string,
 ): Promise<string | undefined> {
   const { id } = await inWriteTransaction((db) =>
     db.purchase.create({ data: { ownerId, ...pack } }),
@@ -46,6 +47,7 @@ export async function startPurchase(
       amountInCentimos: pack.priceInCentimos,
       currency: "PEN",
       returnUrl: new URL(`/compras/${id}`, origin).href,
+      payerEmail,
     });
     await inWriteTransaction((db) =>
       db.purchase.update({ where: { id }, data: { providerReference } }),
@@ -78,18 +80,36 @@ async function closePayment(
   if (next === "paid") await addPurchasedCredits(db, purchase);
 }
 
-export async function applyNotice({
-  noticeId,
-  purchaseId,
-  status,
-}: Notice): Promise<void> {
+function mismatches(purchase: FoundPurchase, notice: Notice): string[] {
+  if (notice.status !== "paid") return [];
+  const { payment } = notice;
+  const { providerReference, priceInCentimos } = purchase;
+  const checks = {
+    order: payment.providerReference === providerReference,
+    currency: payment.currency === "PEN",
+    total: payment.totalInCentimos === priceInCentimos,
+    paid: payment.paidInCentimos >= priceInCentimos,
+  };
+  return Object.entries(checks).flatMap(([name, isRight]) =>
+    isRight ? [] : [name],
+  );
+}
+
+export async function applyNotice(notice: Notice): Promise<void> {
+  const { noticeId: id, purchaseId, status } = notice;
   await inWriteTransaction(async (db) => {
     const purchase = await findPurchase(db, purchaseId);
     if (!purchase) {
       console.warn("A payment notice has no purchase", purchaseId);
       return;
     }
-    const id = noticeId;
+    const wrong = mismatches(purchase, notice);
+    if (wrong.length > 0) {
+      console.error("A payment doesn't match its purchase", id, purchaseId, {
+        wrong,
+      });
+      return;
+    }
     if (await db.paymentNotice.findUnique({ where: { id } })) return;
     await db.paymentNotice.create({ data: { id, purchaseId } });
     if (status === "refunded" || status === "refund_failed")
