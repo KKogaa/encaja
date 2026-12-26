@@ -5,6 +5,10 @@ import { listDistricts } from "@/modules/districts/data";
 import { readDescription } from "@/modules/needs/read-description";
 import type { ReadNeeds } from "@/modules/needs/reading";
 import type { Needs } from "@/modules/needs/schema";
+import { adjustConfig } from "@/modules/shortlist/adjust-config";
+import { applyRequest } from "@/modules/shortlist/apply-request";
+import { changedNeeds } from "@/modules/shortlist/compare-shortlists";
+import { readChange } from "@/modules/shortlist/read-change";
 import { selectShared } from "@/modules/shortlist/select-shared";
 import { chatLimits } from "./config";
 import { protocolVersion, type ChatRequest, type ChatState } from "./contract";
@@ -29,19 +33,91 @@ function runError(code: "read_failed" | "search_failed"): ChatEvent {
   };
 }
 
-export async function* visitorRun(
+function interruptFinish(
+  threadId: string,
+  runId: string,
+  message: string,
+): ChatEvent {
+  return {
+    type: EventType.RUN_FINISHED,
+    threadId,
+    runId,
+    outcome: {
+      type: "interrupt",
+      interrupts: [
+        {
+          id: randomUUID(),
+          reason: "input_required",
+          message,
+        },
+      ],
+    },
+  };
+}
+
+function successFinish(threadId: string, runId: string): ChatEvent {
+  return {
+    type: EventType.RUN_FINISHED,
+    threadId,
+    runId,
+    outcome: { type: "success" },
+  };
+}
+
+async function* searchAndFinish({
+  threadId,
+  runId,
+  understood,
+  notes,
+  needs,
+}: {
+  threadId: string;
+  runId: string;
+  understood: NonNullable<ChatState["understood"]>;
+  notes?: string[];
+  needs: Needs;
+}): AsyncGenerator<ChatEvent> {
+  yield { type: EventType.STEP_STARTED, stepName: "search" };
+
+  let selection: Awaited<ReturnType<typeof selectShared>>;
+  try {
+    selection = await selectShared(needs);
+  } catch (error) {
+    console.error(
+      "Chat search failed",
+      error instanceof Error ? error.name : "error",
+    );
+    yield { type: EventType.STEP_FINISHED, stepName: "search" };
+    yield runError("search_failed");
+    return;
+  }
+
+  yield {
+    type: EventType.STATE_SNAPSHOT,
+    snapshot: {
+      understood,
+      ...(notes && { notes }),
+      result: {
+        status: "selection",
+        needs,
+        homes: selection.homes,
+        leftOut: selection.leftOut,
+        extractoUnavailable: selection.extractoUnavailable,
+        rate: selection.rate,
+      },
+    } satisfies ChatState,
+  };
+  yield { type: EventType.STEP_FINISHED, stepName: "search" };
+  yield successFinish(threadId, runId);
+}
+
+async function* describeRun(
   request: ChatRequest,
   text: string,
 ): AsyncGenerator<ChatEvent> {
   const { threadId, runId } = request;
   const followUp = request.resume?.[0]?.payload;
 
-  yield {
-    type: EventType.RUN_STARTED,
-    threadId,
-    runId,
-    protocolVersion,
-  };
   yield { type: EventType.STEP_STARTED, stepName: "read" };
 
   let reading: Awaited<ReturnType<typeof readDescription>>;
@@ -84,28 +160,13 @@ export async function* visitorRun(
       chatLimits.maxQuestionLength,
     );
     if (question) {
-      yield {
-        type: EventType.RUN_FINISHED,
-        threadId,
-        runId,
-        outcome: {
-          type: "interrupt",
-          interrupts: [
-            {
-              id: randomUUID(),
-              reason: "input_required",
-              message: question,
-            },
-          ],
-        },
-      };
+      yield interruptFinish(threadId, runId, question);
       return;
     }
   }
 
-  yield { type: EventType.STEP_STARTED, stepName: "search" };
-
   if (missing.length > 0) {
+    yield { type: EventType.STEP_STARTED, stepName: "search" };
     yield {
       type: EventType.STATE_SNAPSHOT,
       snapshot: {
@@ -114,48 +175,121 @@ export async function* visitorRun(
       } satisfies ChatState,
     };
     yield { type: EventType.STEP_FINISHED, stepName: "search" };
-    yield {
-      type: EventType.RUN_FINISHED,
-      threadId,
-      runId,
-      outcome: { type: "success" },
-    };
+    yield successFinish(threadId, runId);
     return;
   }
 
-  const needs = understood.draft as Needs;
-  let selection: Awaited<ReturnType<typeof selectShared>>;
+  yield* searchAndFinish({
+    threadId,
+    runId,
+    understood,
+    needs: understood.draft as Needs,
+  });
+}
+
+async function* changeRun(
+  request: ChatRequest,
+  text: string,
+  currentNeeds: Needs,
+): AsyncGenerator<ChatEvent> {
+  const { threadId, runId } = request;
+  const followUp = request.resume?.[0]?.payload;
+
+  yield { type: EventType.STEP_STARTED, stepName: "read" };
+
+  let reading: Awaited<ReturnType<typeof readChange>>;
   try {
-    selection = await selectShared(needs);
+    reading = await readChange({ text, followUp });
   } catch (error) {
     console.error(
-      "Chat search failed",
+      "Chat change reading failed",
       error instanceof Error ? error.name : "error",
     );
-    yield { type: EventType.STEP_FINISHED, stepName: "search" };
-    yield runError("search_failed");
+    yield { type: EventType.STEP_FINISHED, stepName: "read" };
+    yield runError("read_failed");
+    return;
+  }
+
+  if (reading.status === "failed") {
+    yield { type: EventType.STEP_FINISHED, stepName: "read" };
+    yield runError("read_failed");
+    return;
+  }
+
+  if (reading.status === "question" && !followUp) {
+    const question = reading.question
+      .trim()
+      .slice(0, chatLimits.maxQuestionLength);
+    if (question) {
+      yield { type: EventType.STEP_FINISHED, stepName: "read" };
+      yield interruptFinish(threadId, runId, question);
+      return;
+    }
+  }
+
+  const changeRequest =
+    reading.status === "read"
+      ? reading.request
+      : { changes: [], near: [], other: [] };
+  const districts = await listDistricts();
+  const applied = applyRequest(
+    currentNeeds,
+    changeRequest,
+    districts,
+    adjustConfig().stepShare,
+  );
+  const understood: NonNullable<ChatState["understood"]> = {
+    draft: applied.needs,
+    uncovered: [],
+    ignored: [],
+  };
+  const changed =
+    changedNeeds(currentNeeds, applied.needs, districts).length > 0;
+
+  if (!changed) {
+    yield {
+      type: EventType.STATE_SNAPSHOT,
+      snapshot: {
+        understood,
+        notes: applied.notes,
+        result: { status: "unchanged" },
+      } satisfies ChatState,
+    };
+    yield { type: EventType.STEP_FINISHED, stepName: "read" };
+    yield successFinish(threadId, runId);
     return;
   }
 
   yield {
     type: EventType.STATE_SNAPSHOT,
-    snapshot: {
-      understood,
-      result: {
-        status: "selection",
-        needs,
-        homes: selection.homes,
-        leftOut: selection.leftOut,
-        extractoUnavailable: selection.extractoUnavailable,
-        rate: selection.rate,
-      },
-    } satisfies ChatState,
+    snapshot: { understood, notes: applied.notes } satisfies ChatState,
   };
-  yield { type: EventType.STEP_FINISHED, stepName: "search" };
-  yield {
-    type: EventType.RUN_FINISHED,
+  yield { type: EventType.STEP_FINISHED, stepName: "read" };
+
+  yield* searchAndFinish({
     threadId,
     runId,
-    outcome: { type: "success" },
+    understood,
+    notes: applied.notes,
+    needs: applied.needs,
+  });
+}
+
+export async function* visitorRun(
+  request: ChatRequest,
+  text: string,
+): AsyncGenerator<ChatEvent> {
+  yield {
+    type: EventType.RUN_STARTED,
+    threadId: request.threadId,
+    runId: request.runId,
+    protocolVersion,
   };
+
+  if (request.forwardedProps.intent === "change" && request.state?.needs) {
+    yield* changeRun(request, text, request.state.needs);
+    return;
+  }
+
+  yield* describeRun(request, text);
 }

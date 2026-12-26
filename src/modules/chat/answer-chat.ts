@@ -173,6 +173,12 @@ export async function answerChat(request: Request): Promise<Response> {
   ).safeParse(parsed);
   if (!validated.success) return jsonError(400, "invalid_request");
 
+  if (
+    validated.data.forwardedProps.intent === "change" &&
+    !validated.data.state?.needs
+  )
+    return jsonError(400, "invalid_request");
+
   const text = lastUserText(validated.data.messages, maxTextLength);
   if (!text) return jsonError(400, "invalid_request");
 

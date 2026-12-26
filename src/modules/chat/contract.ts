@@ -4,8 +4,11 @@ import { needsSchema } from "@/modules/needs/schema";
 import { leftOutSchema, sharedHomeSchema } from "@/modules/shortlist/schema";
 
 export const chatPath = "/api/chat";
-export const chatContract = 1;
+export const chatContract = 2;
 export const protocolVersion = "1.0";
+
+export const chatIntentSchema = z.enum(["describe", "change"]);
+export type ChatIntent = z.infer<typeof chatIntentSchema>;
 
 const messageSchema = z.object({
   role: z.string().min(1),
@@ -39,8 +42,14 @@ export function chatRequestSchema(
     runId: idSchema,
     messages: z.array(messageSchema).min(1).max(maxMessages),
     resume: resumeSchema(maxTextLength, maxIdLength).optional(),
+    state: z
+      .object({
+        needs: needsSchema.optional(),
+      })
+      .optional(),
     forwardedProps: z.object({
       contract: z.literal(chatContract),
+      intent: chatIntentSchema.optional(),
     }),
   });
 }
@@ -82,6 +91,9 @@ const chatResultSchema = z.discriminatedUnion("status", [
     missing: z.array(missingNeedSchema).min(1),
   }),
   z.object({
+    status: z.literal("unchanged"),
+  }),
+  z.object({
     status: z.literal("selection"),
     needs: needsSchema,
     homes: z.array(
@@ -95,6 +107,7 @@ const chatResultSchema = z.discriminatedUnion("status", [
 
 export const chatStateSchema = z.object({
   understood: understoodSchema.optional(),
+  notes: z.array(z.string()).optional(),
   result: chatResultSchema.optional(),
 });
 
