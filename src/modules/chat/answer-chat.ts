@@ -73,6 +73,7 @@ function openStream(
   events: AsyncGenerator<ChatEvent>,
   keepAliveMs: number,
   signal: AbortSignal,
+  onCancel: () => void,
 ): Response {
   const encoder = new TextEncoder();
   let closed = false;
@@ -87,6 +88,7 @@ function openStream(
     cancel() {
       closed = true;
       stopTimer();
+      onCancel();
     },
     async start(controller) {
       const send = (raw: string) => {
@@ -244,8 +246,10 @@ export async function answerChat(request: Request): Promise<Response> {
     });
   }
 
+  const gone = new AbortController();
+  const signal = AbortSignal.any([request.signal, gone.signal]);
   const events = user
-    ? accountRun(user.id, validated.data, text, request.signal)
+    ? accountRun(user.id, validated.data, text, signal)
     : visitorRun(validated.data, text);
-  return openStream(events, config.keepAliveMs, request.signal);
+  return openStream(events, config.keepAliveMs, signal, () => gone.abort());
 }
