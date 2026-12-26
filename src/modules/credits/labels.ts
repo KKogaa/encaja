@@ -56,6 +56,31 @@ export function priced(action: string): string {
   return `${action} (${creditCount(resultPrice)})`;
 }
 
+export function creditPays({
+  refinements,
+  alerts,
+  assistant,
+}: {
+  refinements: number;
+  alerts: boolean;
+  assistant: boolean;
+}): string {
+  const shortlist =
+    refinements > 0
+      ? `una lista de opciones con ${refinementCount(refinements)}`
+      : "una lista de opciones";
+  const items = alerts
+    ? [shortlist, "una comparación", "un envío de alertas"]
+    : [shortlist, "una comparación"];
+  const last = items.pop();
+  const subject =
+    resultPrice === 1 ? "Un crédito paga" : `${creditCount(resultPrice)} pagan`;
+  const base = `${subject} ${items.join(", ")} o ${last}. Si nada encaja, no pagas.`;
+  return assistant
+    ? `${base} Lo que abra tu asistente de IA cuesta lo mismo.`
+    : base;
+}
+
 export const refusals: Record<Refusal, string> = {
   needs_credit: `Esto cuesta ${creditCount(resultPrice)}. Actualiza la página.`,
   no_credits: noCredits,

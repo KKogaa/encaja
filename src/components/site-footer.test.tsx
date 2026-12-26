@@ -29,7 +29,15 @@ describe("SiteFooter", () => {
     expect(sourceLink()).toBe("https://github.com/someone/fork/tree/abc123");
   });
 
-  it("reaches the terms and the complaints book once there is a seller", () => {
+  it("links to prices even without a seller", () => {
+    render(<SiteFooter />);
+    expect(
+      screen.getByRole("link", { name: "Cuánto cuesta" }).getAttribute("href"),
+    ).toBe("/creditos");
+    expect(screen.queryByRole("link", { name: "Términos" })).toBeNull();
+  });
+
+  it("reaches prices, terms and the complaints book once there is a seller", () => {
     const { rerender } = render(<SiteFooter />);
     expect(screen.queryByRole("link", { name: "Términos" })).toBeNull();
 
@@ -39,9 +47,15 @@ describe("SiteFooter", () => {
     vi.stubEnv("SELLER_EMAIL", "ventas@example.com");
     rerender(<SiteFooter />);
 
-    const links = ["Términos", "Libro de reclamaciones"].map((name) =>
-      screen.getByRole("link", { name }).getAttribute("href"),
-    );
-    expect(links).toEqual(["/terminos", "/reclamos"]);
+    const nav = screen.getByRole("navigation");
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => [
+      a.textContent,
+      a.getAttribute("href"),
+    ]);
+    expect(links).toEqual([
+      ["Cuánto cuesta", "/creditos"],
+      ["Términos", "/terminos"],
+      ["Libro de reclamaciones", "/reclamos"],
+    ]);
   });
 });

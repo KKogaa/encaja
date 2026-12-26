@@ -90,6 +90,45 @@ function PackChoices({
   );
 }
 
+export function PackList({ packs }: { packs: Packs }) {
+  if (packs.length === 1) {
+    const pack = packs[0];
+    return (
+      <Card className="flex items-center justify-between gap-4">
+        <p className="font-display text-xl font-bold">
+          {creditCount(pack.credits)}
+        </p>
+        <p className={priceClass}>{formatPrice(pack.priceInCentimos)}</p>
+      </Card>
+    );
+  }
+  return (
+    <Card className="divide-y divide-line py-2 md:py-2">
+      {packs.map((pack) => {
+        const perCredit = Math.round(pack.priceInCentimos / pack.credits);
+        return (
+          <div
+            key={packCode(pack)}
+            className="flex min-h-14 items-center gap-3 py-2"
+          >
+            <span className="grow">
+              <span className="block font-display text-lg font-bold">
+                {creditCount(pack.credits)}
+              </span>{" "}
+              <span className="block text-sm text-muted">
+                {formatPrice(perCredit)} por crédito
+              </span>
+            </span>{" "}
+            <span className={priceClass}>
+              {formatPrice(pack.priceInCentimos)}
+            </span>
+          </div>
+        );
+      })}
+    </Card>
+  );
+}
+
 export function BuyPack({
   packs,
   returnPath,
