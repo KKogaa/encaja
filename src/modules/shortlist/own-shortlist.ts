@@ -27,7 +27,9 @@ export type OwnShortlist = {
 };
 
 export type Opening =
-  Delivery<ShortlistResult> | { status: "homes_unavailable" };
+  | Exclude<Delivery<ShortlistResult>, { status: "no_match" }>
+  | { status: "no_match"; shortlist: ShortlistResult }
+  | { status: "homes_unavailable" };
 
 export function requestFor({ districts, ...needs }: Needs): string {
   const slugs = districts.slugs.toSorted();
@@ -86,18 +88,33 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
   };
 }
 
+export async function openShortlistFor(
+  ownerId: string,
+  needs: Needs,
+  pay: boolean,
+  onlyIfPaid = false,
+): Promise<Opening> {
+  const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
+  if (extractoUnavailable) return { status: "homes_unavailable" };
+  if (shortlist.result.status !== "ranked")
+    return { status: "no_match", shortlist };
+  if (onlyIfPaid) {
+    const { paid } = await getCredits(ownerId, "shortlist");
+    if (!paid.includes(requestFor(needs))) return { status: "needs_credit" };
+  }
+  const delivery = await deliverResult(
+    ownerId,
+    { kind: "shortlist", request: requestFor(needs), pay },
+    async () => shortlist,
+  );
+  return delivery.status === "no_match" ? { ...delivery, shortlist } : delivery;
+}
+
 export async function openOwnShortlist(
   ownerId: string,
   pay: boolean,
-): Promise<Opening> {
+): Promise<Opening | { status: "no_match" }> {
   const stored = await getOwnNeeds(ownerId);
   if (stored.status !== "saved") return { status: "no_match" };
-  const { needs } = stored;
-  const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
-  if (extractoUnavailable) return { status: "homes_unavailable" };
-  return deliverResult(
-    ownerId,
-    { kind: "shortlist", request: requestFor(needs), pay },
-    async () => (shortlist.result.status === "ranked" ? shortlist : null),
-  );
+  return openShortlistFor(ownerId, stored.needs, pay);
 }

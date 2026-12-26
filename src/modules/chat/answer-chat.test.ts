@@ -2,6 +2,7 @@ import { EventType } from "@ag-ui/core";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
+import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import { answerChat } from "./answer-chat";
 import { chatContract, chatPath } from "./contract";
@@ -13,10 +14,21 @@ const mocks = vi.hoisted(() => ({
   readShared: vi.fn(),
   listDistricts: vi.fn(),
   latestExchangeRate: vi.fn(),
+  optionalUser: vi.fn(),
 }));
-const { askModel, readShared, listDistricts, latestExchangeRate } = mocks;
+const {
+  askModel,
+  readShared,
+  listDistricts,
+  latestExchangeRate,
+  optionalUser,
+} = mocks;
 
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
+vi.mock("@/server/auth", () => ({
+  optionalUser: mocks.optionalUser,
+  hasVerifiedEmail: async () => true,
+}));
 vi.mock("@/server/ai/ask-model", () => ({ askModel: mocks.askModel }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: mocks.readShared,
@@ -114,6 +126,7 @@ describe("answerChat", () => {
     fake.reset();
     delete process.env.CHAT_LIMIT_PER_MINUTE;
     askModel.mockReset().mockResolvedValue(baseAnswer);
+    optionalUser.mockReset().mockResolvedValue(null);
     listDistricts.mockReset().mockResolvedValue([lince, miraflores]);
     latestExchangeRate.mockReset().mockResolvedValue(null);
     readShared.mockReset().mockResolvedValue({
@@ -666,5 +679,116 @@ describe("answerChat", () => {
     );
     expect(invalid.status).toBe(400);
     expect(askModel).not.toHaveBeenCalled();
+  });
+
+  describe("with an account", () => {
+    const account = { contract: chatContract, account: accountMark("renter") };
+    const shown = {
+      needs: {
+        budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+      },
+    };
+    const accountTables = ["search", "creditEntry", "creditResult"];
+
+    it("tells an ended session to sign in, without reading account data", async () => {
+      fake.insert("search", { ownerId: "renter", needs: {} });
+
+      const response = await answerChat(
+        makeRequest(validBody({ forwardedProps: account, ownerId: "renter" })),
+      );
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ code: "signed_out" });
+      expect(askModel).not.toHaveBeenCalled();
+      expect(fake.rows("creditEntry")).toEqual([]);
+    });
+
+    it("tells a visitor page to reload once there is a session", async () => {
+      optionalUser.mockResolvedValue({ id: "renter" });
+
+      const response = await answerChat(makeRequest(validBody()));
+
+      expect(response.status).toBe(409);
+      expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
+    });
+
+    it.each(["describe", "restore"])(
+      "tells a page of another account to reload on %s, saving nothing",
+      async (intent) => {
+        optionalUser.mockResolvedValue({ id: "someone-else" });
+
+        const response = await answerChat(
+          makeRequest(
+            validBody({
+              state: shown,
+              forwardedProps: { ...account, intent },
+            }),
+          ),
+        );
+
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ code: "reload" });
+        expect(accountTables.flatMap((table) => fake.rows(table))).toEqual([]);
+      },
+    );
+
+    it.each(["show", "restore"])(
+      "refuses %s from a visitor",
+      async (intent) => {
+        const response = await answerChat(
+          makeRequest(
+            validBody({ forwardedProps: { contract: chatContract, intent } }),
+          ),
+        );
+
+        expect(response.status).toBe(400);
+      },
+    );
+
+    it("charges the session's owner, never one from the request", async () => {
+      optionalUser.mockResolvedValue({ id: "renter" });
+
+      const events = await readAllEvents(
+        await answerChat(
+          makeRequest(
+            validBody({
+              ownerId: "someone-else",
+              forwardedProps: {
+                ...account,
+                pay: true,
+                ownerId: "someone-else",
+              },
+            }),
+          ),
+        ),
+      );
+
+      expect(events.at(-1)).toMatchObject({ type: EventType.RUN_FINISHED });
+      const owners = accountTables
+        .flatMap((table) => fake.rows(table))
+        .map(({ ownerId }) => ownerId);
+      expect(new Set(owners)).toEqual(new Set(["renter"]));
+    });
+
+    it("limits an account by its owner and charges nothing past the limit", async () => {
+      optionalUser.mockResolvedValue({ id: "renter" });
+      process.env.CHAT_LIMIT_PER_MINUTE = "1";
+      const send = (forwardedProps: object, address: string) =>
+        answerChat(
+          makeRequest(validBody({ state: shown, forwardedProps }), {
+            "x-vercel-forwarded-for": address,
+          }),
+        );
+      await (await send(account, "203.0.113.10")).text();
+
+      const limited = await send({ ...account, pay: true }, "203.0.113.11");
+      expect(limited.status).toBe(429);
+      expect(fake.rows("creditResult")).toEqual([]);
+
+      const opened = await send({ ...account, intent: "show" }, "203.0.113.10");
+      expect(opened.status).toBe(200);
+      await opened.text();
+    });
   });
 });

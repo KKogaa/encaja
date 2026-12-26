@@ -39,7 +39,10 @@ function problemWith(status: OpenStatus): string | undefined {
   }
 }
 
-function paidUse({ balance, refinementsPerCredit }: Credits): string {
+export function paidUse({
+  balance,
+  refinementsPerCredit,
+}: Pick<Credits, "balance" | "refinementsPerCredit">): string {
   if (refinementsPerCredit === 0) return balanceText(balance);
   return `Incluye ${refinementCount(refinementsPerCredit)}. ${balanceText(balance)}`;
 }

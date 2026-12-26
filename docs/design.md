@@ -18,11 +18,13 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** signed out, saying what you need in one text box and seeing, in the same place, the
   homes that fit best and why. What we understood shows above them, with a link to correct it in the form.
   Another message adjusts the list. With saved needs, the page shows what you are looking for, "Ver mis
-  opciones", the chat to adjust them, "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, the page
-  stays as before until the account story.
+  opciones", the chat to adjust them, "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, it
+  works the same with the account's needs; those already paid for open their homes at once.
+- **Paying:** signed in, one line by the message box says what the next list will use: a free adjustment or credits,
+  and the balance. The answer says so when a credit was used. If the cost changed, it shows the new one and waits.
 - **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
-- **Leave out:** feature lists, a tour, prices and the balance, avatars, typing dots, greetings and any
+- **Leave out:** feature lists, a tour, pack prices, avatars, typing dots, greetings and any
   sentence written by the model. One quiet link, "Cuánto cuesta", says where the prices are.
 
 ### Needs: built, `/necesidades`
@@ -86,7 +88,7 @@ How everything looks is in the [design system](design-system.md).
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner.
 
-### Credits: built, inside `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`
+### Credits: built, inside `/`, `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`
 
 - **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
   taxes. A pending payment comes first; on `/creditos`, a failed one too.

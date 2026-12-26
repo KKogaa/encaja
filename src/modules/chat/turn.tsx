@@ -1,13 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Button, ButtonLink } from "@/components/button";
-import { Input } from "@/components/field";
+import { Hint, Input } from "@/components/field";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice, waitClass } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
-import { homesNotLoaded } from "@/modules/shared-listings/labels";
+import { notOnSale } from "@/modules/credits/buy-credits";
+import {
+  costText,
+  creditCount,
+  failed,
+  noCredits,
+  refusals,
+} from "@/modules/credits/labels";
+import { resultPrice, type Refusal } from "@/modules/credits/schema";
+import { creditsPath } from "@/modules/purchases/schema";
+import {
+  homesNotLoaded,
+  homesNotLoadedUncharged,
+} from "@/modules/shared-listings/labels";
 import { AdjustmentSummary } from "@/modules/shortlist/adjustment-summary";
+import type { ShortlistComparison } from "@/modules/shortlist/compare-shortlists";
 import { LoadingHomes } from "@/modules/shortlist/loading-homes";
 import { Matches, type Explain } from "@/modules/shortlist/matches";
 import { RateNote } from "@/modules/shortlist/rate-note";
@@ -17,16 +37,25 @@ import {
   storeVisit,
   visitsIn,
 } from "@/modules/visits/storage";
-import type { Visit } from "@/modules/visits/schema";
-import type { ChatIntent } from "./contract";
+import type { Visit, VisitAnswer, Visits } from "@/modules/visits/schema";
+import type { ChatCredits, ChatIntent } from "./contract";
+import { CostHint, lacksCredit, nothingPaid, showOptionsLabel } from "./cost";
 import { incompleteMessage } from "./missing-needs";
 import { NeedGroups, Understood } from "./understood";
 import {
   selectionLine,
+  sessionEnded,
+  someFit,
   type ActiveTurn,
   type SelectionState,
   type TurnSummary,
 } from "./use-chat";
+
+export type AccountTurn = {
+  visits: Visits;
+  saveVisit: (answer: VisitAnswer) => Promise<void>;
+  signIn?: ReactNode;
+};
 
 export function Message({
   text,
@@ -65,7 +94,7 @@ function AnswerLine({ text }: { text: string }) {
 export function CollapsedTurn({ turn }: { turn: TurnSummary }) {
   return (
     <div className="flex flex-col gap-3 md:gap-3.5">
-      <Message text={turn.text} />
+      {turn.text && <Message text={turn.text} />}
       {turn.asked && (
         <>
           <p className="text-muted">{turn.asked.question}</p>
@@ -95,6 +124,7 @@ function QuestionForm({
   intent,
   formHref,
   maxTextLength,
+  credits,
   onAnswer,
   onFillForm,
 }: {
@@ -102,6 +132,7 @@ function QuestionForm({
   intent: ChatIntent;
   formHref: string;
   maxTextLength: number;
+  credits?: ChatCredits;
   onAnswer: (reply: string) => void;
   onFillForm: () => void;
 }) {
@@ -135,13 +166,65 @@ function QuestionForm({
       </div>
       <div className="flex flex-col gap-2 md:items-start">
         <Button type="submit" disabled={!reply.trim()}>
-          {intent === "change" ? "Ajustar" : "Ver mis opciones"}
+          {intent === "change" ? "Ajustar" : showOptionsLabel(credits)}
         </Button>
+        {credits && (
+          <CostHint credits={credits} firstList={intent !== "change"} />
+        )}
         <TextLink href={formHref} layout="centered" onClick={onFillForm}>
           Llenar el formulario
         </TextLink>
       </div>
     </form>
+  );
+}
+
+function Refused({
+  reason,
+  credits,
+  onRetry,
+  onOpenHomes,
+}: {
+  reason: Refusal;
+  credits: ChatCredits;
+  onRetry: () => void;
+  onOpenHomes: () => void;
+}) {
+  if (reason !== "needs_credit" && reason !== "no_credits")
+    return (
+      <>
+        <ErrorNotice>{refusals[reason]}</ErrorNotice>
+        <Button type="button" onClick={onRetry}>
+          Reintentar
+        </Button>
+      </>
+    );
+  const { priceFrom, refinementsPerCredit } = credits;
+  if (lacksCredit(credits))
+    return (
+      <>
+        <AnswerLine text={someFit} />
+        <WaitNotice role="status">
+          {priceFrom === undefined
+            ? `${noCredits} ${notOnSale}`
+            : `Te falta ${creditCount(resultPrice)} para verlos.`}
+        </WaitNotice>
+        {priceFrom !== undefined && (
+          <ButtonLink href={creditsPath()}>Comprar créditos</ButtonLink>
+        )}
+        <Hint>
+          {costText("Una lista cuesta", refinementsPerCredit)} {nothingPaid}
+        </Hint>
+      </>
+    );
+  return (
+    <>
+      <AnswerLine text={someFit} />
+      <Button type="button" onClick={onOpenHomes}>
+        {showOptionsLabel(credits)}
+      </Button>
+      <CostHint credits={credits} firstList />
+    </>
   );
 }
 
@@ -210,6 +293,46 @@ function AllNeedsDetails({
   );
 }
 
+function WhatChanged({
+  understood,
+  comparison,
+  notes,
+  districts,
+  editHref,
+  onUndo,
+}: {
+  understood: ActiveTurn["understood"];
+  comparison?: ShortlistComparison;
+  notes: string[];
+  districts: District[];
+  editHref: string;
+  onUndo: () => Promise<void>;
+}) {
+  if (comparison)
+    return (
+      <AdjustmentSummary
+        changed={comparison.changed}
+        notes={notes}
+        dropped={comparison.dropped}
+        sameOrder={comparison.sameOrder}
+        undo={onUndo}
+        details={
+          understood && (
+            <AllNeedsDetails draft={understood.draft} districts={districts} />
+          )
+        }
+      />
+    );
+  if (!understood) return null;
+  return (
+    <Understood
+      understood={understood}
+      districts={districts}
+      editHref={editHref}
+    />
+  );
+}
+
 export function Turn({
   turn,
   fallbackSelection,
@@ -217,8 +340,11 @@ export function Turn({
   districts,
   explain,
   maxTextLength,
+  account,
+  credits,
   onAnswer,
   onRetry,
+  onOpenHomes,
   onUndo,
   onFillForm,
 }: {
@@ -228,16 +354,25 @@ export function Turn({
   districts: District[];
   explain: Explain;
   maxTextLength: number;
+  account?: AccountTurn;
+  credits?: ChatCredits;
   onAnswer: (reply: string) => void;
   onRetry: () => void;
+  onOpenHomes: () => void;
   onUndo: () => Promise<void>;
   onFillForm: () => void;
 }) {
   const { phase, understood } = turn;
-  const answers = {
-    saved: visitsIn(readStoredVisits() ?? null),
-    save: keepInBrowser,
-  };
+  const answers = account
+    ? {
+        saved: account.visits,
+        save: (listingId: string, visit: Visit) =>
+          account.saveVisit({ listingId, ...visit }),
+      }
+    : {
+        saved: visitsIn(readStoredVisits() ?? null),
+        save: keepInBrowser,
+      };
   const formHref = hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades";
   const editHref =
     phase.status === "selection" || hasSavedNeeds
@@ -250,12 +385,14 @@ export function Turn({
     (phase.status === "question" ||
       phase.status === "unchanged" ||
       phase.status === "failed" ||
+      phase.status === "homes_unavailable" ||
       phase.status === "limited" ||
+      phase.status === "signed_out" ||
       phase.status === "reload");
 
   return (
     <div className="flex flex-col gap-3 md:gap-3.5">
-      <Message text={turn.text} scrollOnMount />
+      {turn.text && <Message text={turn.text} scrollOnMount />}
 
       {turn.asked && (
         <>
@@ -286,7 +423,7 @@ export function Turn({
               </TextLink>
             </WaitNotice>
           )}
-          {turn.intent === "describe" && understood ? (
+          {turn.intent !== "change" && understood ? (
             <Understood
               understood={understood}
               districts={districts}
@@ -306,6 +443,7 @@ export function Turn({
           intent={turn.intent}
           formHref={formHref}
           maxTextLength={maxTextLength}
+          credits={credits}
           onAnswer={onAnswer}
           onFillForm={onFillForm}
         />
@@ -370,37 +508,60 @@ export function Turn({
               {mostExcluding(phase.selection.shortlist.result)}
             </WaitNotice>
           )}
-          {phase.comparison ? (
-            <AdjustmentSummary
-              changed={phase.comparison.changed}
-              notes={phase.notes}
-              dropped={phase.comparison.dropped}
-              sameOrder={phase.comparison.sameOrder}
-              undo={onUndo}
-              details={
-                understood && (
-                  <AllNeedsDetails
-                    draft={understood.draft}
-                    districts={districts}
-                  />
-                )
-              }
-            />
-          ) : (
-            understood && (
-              <Understood
-                understood={understood}
-                districts={districts}
-                editHref={editHref}
-              />
-            )
-          )}
+          <WhatChanged
+            understood={understood}
+            comparison={phase.comparison}
+            notes={phase.notes}
+            districts={districts}
+            editHref={editHref}
+            onUndo={onUndo}
+          />
           <SelectionHomes
             selection={phase.selection}
             previous={phase.comparison?.previous}
             explain={explain}
             answers={answers}
           />
+        </>
+      )}
+
+      {phase.status === "refused" && credits && (
+        <>
+          <Refused
+            reason={phase.reason}
+            credits={credits}
+            onRetry={onRetry}
+            onOpenHomes={onOpenHomes}
+          />
+          <WhatChanged
+            understood={understood}
+            comparison={phase.comparison}
+            notes={phase.notes}
+            districts={districts}
+            editHref={editHref}
+            onUndo={onUndo}
+          />
+        </>
+      )}
+
+      {phase.status === "homes_unavailable" && (
+        <>
+          <ErrorNotice>{homesNotLoadedUncharged}</ErrorNotice>
+          <Button type="button" onClick={onRetry}>
+            Reintentar
+          </Button>
+        </>
+      )}
+
+      {phase.status === "signed_out" && (
+        <>
+          <WaitNotice role="alert">
+            {sessionEnded} Vuelve a ingresar.
+          </WaitNotice>
+          {account?.signIn}
+          <Button type="button" kind="secondary" onClick={onRetry}>
+            Reintentar
+          </Button>
         </>
       )}
 
@@ -411,7 +572,9 @@ export function Turn({
               ? turn.intent === "change"
                 ? "No pudimos leerlo. Inténtalo otra vez."
                 : "No pudimos leerlo."
-              : "No se pudo. Inténtalo otra vez."}
+              : account
+                ? failed
+                : "No se pudo. Inténtalo otra vez."}
           </ErrorNotice>
           <div className="flex flex-col gap-2 md:items-start">
             {phase.stage === "read" && turn.intent === "describe" ? (

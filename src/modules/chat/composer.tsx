@@ -3,6 +3,8 @@
 import type { FormEvent } from "react";
 import { Button } from "@/components/button";
 import { Hint, Input, Label } from "@/components/field";
+import type { ChatCredits } from "./contract";
+import { CostHint } from "./cost";
 
 export function Composer({
   value,
@@ -14,6 +16,7 @@ export function Composer({
   sticky = true,
   kind = "primary",
   showAiNotice = false,
+  credits,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -24,7 +27,15 @@ export function Composer({
   sticky?: boolean;
   kind?: "primary" | "secondary";
   showAiNotice?: boolean;
+  credits?: ChatCredits;
 }) {
+  const hintIds = [
+    showAiNotice && "chat-follow-up-hint",
+    credits && "chat-follow-up-cost",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !value.trim()) return;
@@ -37,7 +48,7 @@ export function Composer({
       <div className="flex gap-2">
         <Input
           id="chat-follow-up"
-          aria-describedby={showAiNotice ? "chat-follow-up-hint" : undefined}
+          aria-describedby={hintIds || undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           readOnly={busy}
@@ -57,6 +68,7 @@ export function Composer({
       {showAiNotice && (
         <Hint id="chat-follow-up-hint">Una IA en EE. UU. leerá tu texto.</Hint>
       )}
+      {credits && <CostHint id="chat-follow-up-cost" credits={credits} />}
     </form>
   );
 

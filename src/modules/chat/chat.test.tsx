@@ -126,11 +126,7 @@ const text = "2 cuartos en Lince hasta 2500, ojalá con balcón";
 
 function renderChat(explain = vi.fn(async () => [])) {
   return render(
-    <StartNeeds
-      districts={districts}
-      explain={explain}
-      reader={{ read: vi.fn(), maxTextLength: 600 }}
-    />,
+    <StartNeeds districts={districts} explain={explain} maxTextLength={600} />,
   );
 }
 

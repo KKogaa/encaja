@@ -124,7 +124,7 @@ function matchesOf(shortlist: ShortlistResult | undefined): Match[] {
   return shortlist?.result.status === "ranked" ? shortlist.result.matches : [];
 }
 
-function adjustingCost(credits: Credits): string {
+export function adjustingCost(credits: Omit<Credits, "paid">): string {
   const { freeRefinements } = credits;
   return freeRefinements > 0
     ? `${freeRefinements === 1 ? "Te queda" : "Te quedan"} ${refinementCount(freeRefinements)} gratis.`

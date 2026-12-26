@@ -5,6 +5,7 @@ import { getCredits } from "@/modules/credits/data";
 import { saveNeedsAction } from "@/modules/needs/actions";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { NeedsForm } from "@/modules/needs/needs-form";
+import { accountMark } from "@/server/account-mark";
 import { optionalUser } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Tus necesidades · encaja" };
@@ -26,6 +27,7 @@ export default async function NeedsPage({
   const [user, params] = await Promise.all([optionalUser(), searchParams]);
   const account = user && {
     ...(await ownData(user.id)),
+    mark: accountMark(user.id),
     save: saveNeedsAction,
   };
 

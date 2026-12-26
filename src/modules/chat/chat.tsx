@@ -9,14 +9,23 @@ import type { District } from "@/modules/districts/schema";
 import type { Needs } from "@/modules/needs/schema";
 import type { Explain } from "@/modules/shortlist/matches";
 import { Composer } from "./composer";
-import { CollapsedTurn, Turn } from "./turn";
+import type { ChatCredits } from "./contract";
+import { CostHint, showOptionsLabel } from "./cost";
+import { CollapsedTurn, Turn, type AccountTurn } from "./turn";
 import { SavedNeedsCard } from "./understood";
 import { useChat } from "./use-chat";
+
+export type ChatAccount = AccountTurn & {
+  mark: string;
+  credits: ChatCredits;
+  paid: boolean;
+};
 
 export function Chat({
   initialText = "",
   initialAdjustment = "",
   savedNeeds,
+  account,
   maxTextLength,
   districts,
   explain,
@@ -25,6 +34,7 @@ export function Chat({
   initialText?: string;
   initialAdjustment?: string;
   savedNeeds?: Needs;
+  account?: ChatAccount;
   maxTextLength: number;
   districts: District[];
   explain: Explain;
@@ -35,9 +45,11 @@ export function Chat({
     initialText,
     initialAdjustment,
     savedNeeds,
+    account,
     districts,
     onIncomplete: (hasSavedNeeds) =>
       router.push(hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades"),
+    onAccountChange: router.refresh,
   });
 
   function submitDescribe(event: FormEvent<HTMLFormElement>) {
@@ -77,11 +89,24 @@ export function Chat({
             districts={districts}
             explain={explain}
             maxTextLength={maxTextLength}
+            account={account}
+            credits={chat.credits}
             onAnswer={chat.answer}
             onRetry={chat.retry}
+            onOpenHomes={chat.openHomes}
             onUndo={chat.undo}
             onFillForm={chat.keepForForm}
           />
+          {chat.current.intent === "show" && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <TextButton type="button" onClick={chat.startOver}>
+                Empezar de nuevo
+              </TextButton>
+              <TextLink href="/creditos" layout="standalone">
+                Cuánto cuesta
+              </TextLink>
+            </div>
+          )}
         </section>
         {showComposer && (
           <Composer
@@ -92,6 +117,7 @@ export function Chat({
             placeholder={
               nothingFits ? "Más presupuesto" : "Menos área, pero más barato"
             }
+            credits={chat.credits}
           />
         )}
       </div>
@@ -111,6 +137,7 @@ export function Chat({
           sticky={false}
           kind="secondary"
           showAiNotice
+          credits={chat.credits}
         />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <TextLink href="/necesidades" layout="standalone">
@@ -144,8 +171,9 @@ export function Chat({
       </div>
       <div className="flex flex-col gap-2 md:items-start">
         <Button type="submit" disabled={!chat.text.trim()}>
-          Ver mis opciones
+          {showOptionsLabel(chat.credits)}
         </Button>
+        {chat.credits && <CostHint credits={chat.credits} firstList />}
         <div className="flex flex-wrap justify-center gap-x-6 md:justify-start">
           <TextLink
             href="/necesidades"

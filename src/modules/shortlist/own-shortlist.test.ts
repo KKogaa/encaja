@@ -4,7 +4,12 @@ import { getBalance } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
 import { fakeDb } from "../../../tests/fake-db";
-import { getOwnShortlist, openOwnShortlist } from "./own-shortlist";
+import {
+  getOwnShortlist,
+  openOwnShortlist,
+  openShortlistFor,
+  requestFor,
+} from "./own-shortlist";
 
 const fake = fakeDb();
 const readShared = vi.hoisted(() => vi.fn());
@@ -109,10 +114,33 @@ describe("openOwnShortlist", () => {
   it("charges nothing when no home fits", async () => {
     share([home("extracto", 9000)]);
 
-    expect(await openOwnShortlist("renter", true)).toEqual({
+    expect(await openOwnShortlist("renter", true)).toMatchObject({
       status: "no_match",
+      shortlist: { result: { status: "nothing_fits", need: "budget" } },
     });
     expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("says that nothing fits instead of asking for a credit", async () => {
+    share([home("extracto", 9000)]);
+
+    expect(await openOwnShortlist("renter", false)).toMatchObject({
+      status: "no_match",
+    });
+  });
+});
+
+describe("openShortlistFor", () => {
+  it("charges for the needs it gets, not for the stored ones", async () => {
+    const asked = { ...needs, budget: { ...needs.budget, maxMonthly: 2500 } };
+
+    expect(await openShortlistFor("renter", asked, true)).toMatchObject({
+      status: "delivered",
+      charge: "credit",
+    });
+    expect(fake.rows("creditResult")).toMatchObject([
+      { request: requestFor(asked) },
+    ]);
   });
 });
 
