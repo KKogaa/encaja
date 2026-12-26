@@ -25,6 +25,8 @@ const factNames: Record<FactKey, string> = {
   parking: "estacionamiento",
   petsAllowed: "mascotas",
   furnished: "amoblado",
+  fridge: "refrigeradora",
+  washingMachine: "lavadora",
   homeKind: "tipo de alquiler",
   bathroom: "baño",
   billsIncluded: "servicios incluidos",

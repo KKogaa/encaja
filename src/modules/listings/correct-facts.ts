@@ -10,6 +10,8 @@ export const nothingStated: Facts = {
   parking: null,
   petsAllowed: null,
   furnished: null,
+  fridge: null,
+  washingMachine: null,
   homeKind: null,
   bathroom: null,
   billsIncluded: null,

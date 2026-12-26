@@ -32,6 +32,8 @@ const row = {
   parking: 0,
   pets_allowed: 1,
   furnished: 0,
+  fridge: 1,
+  washing_machine: 0,
   last_seen_at: "2026-12-24T10:30:00.000Z",
 };
 
@@ -109,6 +111,8 @@ describe("reading extracto's homes", () => {
           parking: false,
           petsAllowed: true,
           furnished: false,
+          fridge: true,
+          washingMachine: false,
         },
       },
     ]);
@@ -128,6 +132,8 @@ describe("reading extracto's homes", () => {
     expect(query).toMatch(
       /^SELECT code, url, [a-z0-9_, ]+ FROM encaja_homes_v1$/,
     );
+    expect(query).toMatch(/\bfridge\b/);
+    expect(query).toMatch(/\bwashing_machine\b/);
   });
 
   it("reads again on every call", async () => {
@@ -170,6 +176,8 @@ describe("reading extracto's homes", () => {
     { rent_amount: 0 },
     { bedrooms: 1.5 },
     { balcony: 2 },
+    { fridge: 2 },
+    { washing_machine: 2 },
     { code: null },
     { code: " " },
     { district: "x".repeat(61) },
@@ -222,6 +230,8 @@ describe("reading extracto's rooms", () => {
           parking: false,
           petsAllowed: true,
           furnished: false,
+          fridge: true,
+          washingMachine: false,
           homeKind: "private_room",
           bathroom: "shared",
           billsIncluded: "some",
@@ -243,7 +253,9 @@ describe("reading extracto's rooms", () => {
     expect(query).toMatch(
       /^SELECT code, url, [a-z0-9_, ]+ FROM encaja_rooms_v1$/,
     );
-    expect(query).not.toMatch(/bedrooms|fridge|washing_machine/);
+    expect(query).not.toMatch(/bedrooms/);
+    expect(query).toMatch(/\bfridge\b/);
+    expect(query).toMatch(/\bwashing_machine\b/);
   });
 
   it("leaves every empty fact unknown, and the kind of an unclear one", async () => {
@@ -289,9 +301,138 @@ describe("reading extracto's rooms", () => {
       "Extracto rooms unavailable: SQLITE_UNKNOWN",
     );
   });
+
+  it.each([
+    [
+      "homes",
+      readExtractoHomes,
+      row,
+      "encaja_homes_v1",
+      "no such column: fridge",
+      "whole_home",
+    ],
+    [
+      "homes",
+      readExtractoHomes,
+      row,
+      "encaja_homes_v1",
+      "SQLITE_ERROR: no such column: encaja_homes_v1.washing_machine",
+      "whole_home",
+    ],
+    [
+      "rooms",
+      readExtractoRooms,
+      roomRow,
+      "encaja_rooms_v1",
+      'no such column: "washing_machine"',
+      "private_room",
+    ],
+  ] as const)(
+    "retries %s once without equipment columns on %s",
+    async (view, reader, fullRow, table, message, homeKind) => {
+      const withoutEquipment = Object.fromEntries(
+        Object.entries(fullRow).filter(
+          ([column]) => column !== "fridge" && column !== "washing_machine",
+        ),
+      );
+      client.execute
+        .mockRejectedValueOnce(new LibsqlError(message, "SQLITE_UNKNOWN"))
+        .mockResolvedValueOnce({ rows: [withoutEquipment] });
+
+      const result = await reader();
+
+      expect(result).toMatchObject({
+        status: "read",
+        homes: [
+          {
+            code: fullRow.code,
+            facts: {
+              homeKind,
+              fridge: null,
+              washingMachine: null,
+              furnished: false,
+            },
+          },
+        ],
+      });
+      expect(client.execute).toHaveBeenCalledTimes(2);
+      const [retryQuery] = client.execute.mock.calls[1] ?? [];
+      expect(retryQuery).toMatch(
+        new RegExp(`^SELECT code, url, [a-z0-9_, ]+ FROM ${table}$`),
+      );
+      expect(retryQuery).not.toMatch(/fridge|washing_machine/);
+      expect(log.warn).toHaveBeenCalledWith(
+        `Extracto ${view} missing columns: fridge, washing_machine`,
+      );
+      expect(logged()).not.toMatch(/invented|home-1|room-1|portal/);
+      expect(client.close).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("when extracto can't be read", () => {
+  it.each(["no such column: balcony", "no such column: fridge_notes"])(
+    "does not retry when another column is missing (%s)",
+    async (message) => {
+      client.execute.mockRejectedValue(
+        new LibsqlError(message, "SQLITE_UNKNOWN"),
+      );
+
+      expect(await readExtractoHomes()).toEqual({ status: "unavailable" });
+      expect(client.execute).toHaveBeenCalledTimes(1);
+      expect(log.warn).not.toHaveBeenCalled();
+      expect(client.close).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("retries only once when the retry also fails", async () => {
+    client.execute
+      .mockRejectedValueOnce(
+        new LibsqlError("no such column: fridge", "SQLITE_UNKNOWN"),
+      )
+      .mockRejectedValueOnce(
+        new LibsqlError("no such column: washing_machine", "SQLITE_UNKNOWN"),
+      );
+
+    expect(await readExtractoHomes()).toEqual({ status: "unavailable" });
+    expect(client.execute).toHaveBeenCalledTimes(2);
+    expect(log.error).toHaveBeenCalledWith(
+      "Extracto homes unavailable: SQLITE_UNKNOWN",
+    );
+    expect(client.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares the 5-second limit across the retry", async () => {
+    vi.useFakeTimers();
+    client.execute
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) =>
+            setTimeout(
+              () =>
+                reject(
+                  new LibsqlError("no such column: fridge", "SQLITE_UNKNOWN"),
+                ),
+              3_000,
+            ),
+          ),
+      )
+      .mockImplementationOnce(() => new Promise(() => {}));
+    let result: unknown;
+    void readExtractoHomes().then((read) => (result = read));
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(client.execute).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(log.error).toHaveBeenCalledWith(
+      "Extracto homes unavailable: TimeoutError",
+    );
+    expect(client.close).toHaveBeenCalledTimes(1);
+  });
   it.each([
     ["refuses the token", new LibsqlError(`401 ${address}`, "SERVER_ERROR")],
     ["has no view", new LibsqlError("no such table", "SQLITE_UNKNOWN")],

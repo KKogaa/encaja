@@ -69,3 +69,48 @@ describe("an account listing saved before features were read", () => {
     expect(await correctOwnListing("other", correction)).toBe("missing");
   });
 });
+
+describe("an account listing saved before equipment facts were read", () => {
+  const withoutEquipment = Object.fromEntries(
+    Object.entries(facts).filter(
+      ([key]) => key !== "fridge" && key !== "washingMachine",
+    ),
+  );
+
+  beforeEach(() => {
+    fake.reset();
+    id = fake.insert("listing", {
+      ownerId: "owner",
+      facts: withoutEquipment,
+      providedByRenter: [],
+      source: "pasted",
+      permission: "none",
+      sourceUrl: null,
+    }).id as string;
+  });
+
+  it("reads equipment facts as not stated", async () => {
+    expect(await getOwnListings("owner")).toMatchObject([{ id, facts }]);
+  });
+
+  it("can be corrected", async () => {
+    const corrected = { ...facts, balcony: true };
+
+    expect(
+      await correctOwnListing("owner", { id, before: facts, facts: corrected }),
+    ).toBe("saved");
+    expect(await getOwnListings("owner")).toMatchObject([
+      { facts: corrected, providedByRenter: ["balcony"] },
+    ]);
+  });
+
+  it("can be merged", async () => {
+    const before = { facts, providedByRenter: [], source };
+    const added = { ...before, facts: { ...facts, parking: true } };
+
+    expect(await mergeOwnListing("owner", { id, before, added })).toBe("saved");
+    expect(await getOwnListings("owner")).toMatchObject([
+      { facts: { ...facts, parking: true } },
+    ]);
+  });
+});
