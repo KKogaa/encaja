@@ -247,6 +247,8 @@ without underline. Footer in `muted` 14, with the source link always visible.
   below in `muted` 14, and the price in Gabarito 700 at 20 at the right.
 - **Buying layout:** on desktop `/creditos` has two columns under the title, 480 for the packs and button and
   the rest for "Antes de pagar", 32 apart. The button fills its column.
+- **Button with an amount:** a primary button may carry the price it charges and the site where it is paid
+  ("Pagar S/ 9.90 en Mercado Pago"), in one line at 390.
 - **Purchase layout:** under the title, a purchase page keeps one column of at most 520. A value may have a
   second line in `muted` 14, as the seller's RUC.
 

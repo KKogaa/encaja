@@ -85,16 +85,17 @@ How everything looks is in the [design system](design-system.md).
   taxes. A pending payment comes first; on `/creditos`, a failed one too.
 - **Buying:** `/creditos` says what one credit pays, each pack's price per credit, and, before paying, who
   sells and when the credits arrive. 1 to 4 packs, smallest first and chosen, and one button that names the
-  amount. A single pack shows without a choice. Packs are on sale only with a seller configured. While
+  amount and the payment site. A single pack shows without a choice. Packs are on sale only with a seller configured. While
   nothing is on sale, one sentence says so.
 - **Running out:** where credits run out, a button to buy says the lowest price; after paying, the purchase
   page leads back to that screen. It never spends by itself.
 - **Purchases:** the purchase page says if it is pending, failed or paid, and is the receipt. A pending
-  purchase updates itself and tells the person not to pay twice.
+  purchase updates itself and tells the person not to pay twice. The receipt says where it was paid, and
+  how when the provider says so.
 - **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount.
 - **Refunds:** the purchase page says if one is in process, done or failed.
 - **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions,
-  badges or savings marks on packs, payment logos or security seals nobody verified.
+  badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   History and receipts open on request.
 
 ### Alerts: built, `/alertas`, only when they are turned on

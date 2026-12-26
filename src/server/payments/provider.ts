@@ -5,7 +5,12 @@ export const noticeStatuses = [...paymentStatuses, ...refundStatuses] as const;
 export type PaymentStatus = (typeof paymentStatuses)[number];
 export type RefundResult = (typeof refundStatuses)[number];
 
+export type PaymentMethod = "yape" | "card";
+
+export type PaymentSite = "Mercado Pago";
+
 export type Payment = {
+  method?: PaymentMethod;
   providerReference: string;
   totalInCentimos: number;
   paidInCentimos: number;
@@ -20,6 +25,7 @@ export type Notice =
 
 export interface PaymentProvider {
   readonly needsPayerEmail: boolean;
+  readonly site?: PaymentSite;
 
   startPurchase(input: {
     purchaseId: string;

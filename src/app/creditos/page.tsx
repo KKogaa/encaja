@@ -7,7 +7,7 @@ import { resultPrice } from "@/modules/credits/schema";
 import { buyPackAction } from "@/modules/purchases/actions";
 import { BuyPack } from "@/modules/purchases/buy-pack";
 import { BeforePaying } from "@/modules/purchases/before-paying";
-import { packsOnSale, seller } from "@/modules/purchases/config";
+import { packsOnSale, paymentSite, seller } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
 import { UnfinishedPurchase } from "@/modules/purchases/own-purchases";
 import {
@@ -17,6 +17,8 @@ import {
   type Seller,
 } from "@/modules/purchases/schema";
 import { optionalUser } from "@/server/auth";
+import { isClerkConfigured } from "@/server/auth/config";
+import { VerifyEmail } from "@/server/auth/email-settings-button";
 import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Comprar créditos · encaja" };
@@ -47,7 +49,13 @@ async function Checkout({
       <UnfinishedPurchase latest={purchases[0]} />
       <p>{lead(balance)}</p>
       <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
-        <BuyPack packs={packs} returnPath={returnPath} buy={buyPackAction} />
+        <BuyPack
+          packs={packs}
+          returnPath={returnPath}
+          site={paymentSite()}
+          verifyEmail={isClerkConfigured() ? <VerifyEmail /> : undefined}
+          buy={buyPackAction}
+        />
         <BeforePaying seller={identity} returnPath={returnPath} />
       </div>
     </>

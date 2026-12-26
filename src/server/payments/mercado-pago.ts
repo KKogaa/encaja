@@ -1,12 +1,13 @@
 import "server-only";
 import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
-import { mercadoPagoConfig } from "./mercado-pago-config";
+import { mercadoPagoConfig, mercadoPagoOrderId } from "./mercado-pago-config";
 import {
   InvalidNoticeError,
   RefundRefusedError,
   type Notice,
   type Payment,
+  type PaymentMethod,
   type PaymentProvider,
 } from "./provider";
 import { isSigned } from "./signature";
@@ -38,7 +39,8 @@ const acceptedRefundCodes = [
 ];
 const usedKeyCode = "idempotency_key_already_used";
 
-const orderId = z.string().regex(/^ORD[A-Z0-9]{10,60}$/);
+const orderId = z.string().regex(mercadoPagoOrderId);
+const cardTypes = ["credit_card", "debit_card"];
 
 const createdSchema = z.object({
   id: orderId,
@@ -66,6 +68,16 @@ const paidSchema = z.object({
   total_amount: amountSchema,
   total_paid_amount: amountSchema,
   currency: z.string().min(1),
+});
+
+const methodSchema = z.object({
+  transactions: z.object({
+    payments: z.tuple([
+      z.object({
+        payment_method: z.object({ id: z.string(), type: z.string() }),
+      }),
+    ]),
+  }),
 });
 
 const refusalSchema = z.object({
@@ -174,6 +186,13 @@ function confirmSignature(request: Request, secret: string): string {
   return dataId;
 }
 
+function toMethod(order: Order): PaymentMethod | undefined {
+  const method =
+    methodSchema.safeParse(order).data?.transactions.payments[0].payment_method;
+  if (method?.id === "yape") return "yape";
+  return method && cardTypes.includes(method.type) ? "card" : undefined;
+}
+
 function toPayment(order: Order): Payment {
   const paid = read(order, paidSchema);
   return {
@@ -181,6 +200,7 @@ function toPayment(order: Order): Payment {
     totalInCentimos: paid.total_amount,
     paidInCentimos: paid.total_paid_amount,
     currency: paid.currency,
+    method: toMethod(order),
   };
 }
 
@@ -205,6 +225,7 @@ export function mercadoPagoProvider(settings: Settings): PaymentProvider {
 
   return {
     needsPayerEmail: true,
+    site: "Mercado Pago",
 
     async startPurchase({
       purchaseId,

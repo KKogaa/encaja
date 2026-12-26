@@ -23,6 +23,7 @@ const noticeSchema = z.discriminatedUnion("status", [
       totalInCentimos: z.int(),
       paidInCentimos: z.int(),
       currency: z.string(),
+      method: z.enum(["yape", "card"]).optional(),
     }),
   }),
   anyNotice.extend({ status: z.enum(["failed", ...refundStatuses]) }),
