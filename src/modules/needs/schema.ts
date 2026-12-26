@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const prioritySchema = z.enum(["must", "nice"]);
 export const currencySchema = z.enum(["PEN", "USD"]);
+export const askedKindSchema = z.enum(["whole_home", "room", "either"]);
 
 const featureSchema = z.strictObject({ priority: prioritySchema });
 
@@ -28,8 +29,10 @@ export const needsSchema = z.strictObject({
   parking: featureSchema.optional(),
   petsAllowed: featureSchema.optional(),
   furnished: featureSchema.optional(),
+  homeKind: askedKindSchema.exclude(["whole_home"]).optional(),
 });
 
 export type Priority = z.infer<typeof prioritySchema>;
 export type Currency = z.infer<typeof currencySchema>;
+export type AskedKind = z.infer<typeof askedKindSchema>;
 export type Needs = z.infer<typeof needsSchema>;

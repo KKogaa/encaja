@@ -98,7 +98,7 @@ export function FactsForm({
 
   function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = parseFormValues(values);
+    const parsed = parseFormValues(values, initial);
     if ("problem" in parsed) return setProblem(parsed);
     const refused = check(parsed.facts);
     if (refused) return setProblem(refused);

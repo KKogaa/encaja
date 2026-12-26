@@ -373,6 +373,111 @@ describe("a home that only misses its maintenance", () => {
   });
 });
 
+describe("what is rented", () => {
+  const room = home({
+    homeKind: "private_room",
+    rent: soles(500),
+    bedrooms: null,
+  });
+  const whole = home({ homeKind: "whole_home", rent: soles(1000) });
+
+  it.each([
+    ["a whole home", undefined, [1000]],
+    ["a room", "room", [500]],
+    ["either", "either", [500, 1000]],
+  ] as const)("ranks only %s when that is asked for", (_, homeKind, order) => {
+    expect(rents([whole, room], { homeKind })).toEqual(order);
+  });
+
+  it.each([
+    ["whole_home", [undefined, "either"]],
+    ["private_room", ["room", "either"]],
+    ["shared_room", ["room", "either"]],
+    ["shared_unclear", ["room", "either"]],
+    [null, [undefined, "either"]],
+  ] as const)("shows %s only in its searches", (homeKind, searches) => {
+    const shown = ([undefined, "room", "either"] as const).filter(
+      (asked) => rents([home({ homeKind })], { homeKind: asked }).length > 0,
+    );
+
+    expect(shown).toEqual(searches);
+  });
+
+  it("counts only the kind asked for when nothing fits", () => {
+    const dear = { rent: soles(9000) };
+    const listings = [
+      home({ ...dear, homeKind: "private_room" }),
+      home({ ...dear, homeKind: "whole_home" }),
+      home(dear),
+    ];
+
+    expect(run(listings).result).toMatchObject({ excluded: 2, total: 2 });
+    expect(run(listings, { homeKind: "room" }).result).toMatchObject({
+      excluded: 1,
+      total: 1,
+    });
+    expect(run([whole], { homeKind: "room" }).result).toEqual({
+      status: "no_listings",
+    });
+  });
+
+  it("checks a room's own area, and never its bedrooms", () => {
+    const wishes = {
+      homeKind: "room",
+      areaM2: { min: 10, priority: "must" },
+      bedrooms: { min: 1, priority: "must" },
+    } as const;
+    const facts = { homeKind: "private_room", bedrooms: null } as const;
+
+    expect(outcomes({ ...facts, areaM2: 12 }, wishes)).toEqual({
+      budget: "met",
+      districts: "met",
+      areaM2: "met",
+    });
+    expect(outcomes({ ...facts, areaM2: null }, wishes)).toMatchObject({
+      areaM2: "unknown",
+    });
+  });
+
+  it.each(["must", "nice"] as const)(
+    "doesn't place a room below an equal home for what it can't state (%s)",
+    (priority) => {
+      const wishes = {
+        homeKind: "either",
+        areaM2: { min: 50, priority },
+        bedrooms: { min: 2, priority },
+      } as const;
+      const bare = home({
+        homeKind: "private_room",
+        rent: soles(2900),
+        maintenance: null,
+        areaM2: null,
+        bedrooms: null,
+      });
+      const equal = home({ homeKind: "whole_home", rent: soles(2950) });
+
+      const ranked = matches([equal, bare], wishes);
+
+      expect(ranked.map(({ listing }) => listing.facts.homeKind)).toEqual([
+        "private_room",
+        "whole_home",
+      ]);
+      expect(ranked[0]?.cost).toEqual({
+        status: "incomplete",
+        ...soles(2900),
+      });
+    },
+  );
+
+  it("still asks a whole home for its bedrooms when either will do", () => {
+    const bedrooms = { min: 3, priority: "must" } as const;
+
+    expect(rents([whole, room], { homeKind: "either", bedrooms })).toEqual([
+      500,
+    ]);
+  });
+});
+
 describe("nothing fits", () => {
   it("names the must-have that excluded the most homes", () => {
     const listings = [

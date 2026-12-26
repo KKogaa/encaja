@@ -1,5 +1,6 @@
 import { LibsqlError } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import { readExtractoHomes } from "./data";
 
 const client = vi.hoisted(() => ({
@@ -84,6 +85,7 @@ describe("reading extracto's homes", () => {
         url: "https://portal.example/aviso/1",
         lastSeenAt: new Date("2026-12-24T10:30:00.000Z"),
         facts: {
+          ...nothingStated,
           rent: { amount: 2500, currency: "PEN" },
           maintenance: { amount: 200, currency: "PEN" },
           areaM2: 65.5,
@@ -128,7 +130,7 @@ describe("reading extracto's homes", () => {
     const [home] = await readHomes();
 
     expect(home?.url).toBeNull();
-    expect(Object.values(home?.facts ?? {})).toEqual(Array(9).fill(null));
+    expect(home?.facts).toEqual(nothingStated);
   });
 
   it("leaves a district of only spaces unknown", async () => {

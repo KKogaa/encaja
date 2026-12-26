@@ -2,13 +2,14 @@ import { z } from "zod";
 import { exchangeRateSchema } from "@/modules/exchange-rate/schema";
 import { needsSchema } from "@/modules/needs/schema";
 import {
+  alternativesSchema,
   leftOutSchema,
   sharedHomeSchema,
   shortlistSchema,
 } from "@/modules/shortlist/schema";
 
 export const chatPath = "/api/chat";
-export const chatContract = 3;
+export const chatContract = 4;
 export const protocolVersion = "1.0";
 
 export const chatIntentSchema = z.enum([
@@ -112,6 +113,7 @@ const chatResultSchema = z.discriminatedUnion("status", [
     leftOut: leftOutSchema,
     extractoUnavailable: z.boolean(),
     rate: exchangeRateSchema.nullable(),
+    alternatives: alternativesSchema.optional(),
   }),
   z.object({
     status: z.literal("shortlist"),

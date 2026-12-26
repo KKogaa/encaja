@@ -111,6 +111,7 @@ async function* searchShared({
         leftOut: selection.leftOut,
         extractoUnavailable: selection.extractoUnavailable,
         rate: selection.rate,
+        ...(selection.alternatives && { alternatives: selection.alternatives }),
       },
     } satisfies ChatState,
   };
