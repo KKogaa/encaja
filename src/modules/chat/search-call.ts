@@ -6,7 +6,6 @@ import type { ChatState } from "./contract";
 import type { ChatEvent } from "./events";
 import type { Found, Search } from "./visitor-run";
 
-/** Runs the search the model called, between the events of that call. */
 export async function* searchCall(
   found: Found,
   search: Search,

@@ -32,7 +32,6 @@ export function searchTools<
       args: ask,
     },
   };
-  /** encaja asks once: after an answer, the model can only search. */
   return (
     answered: boolean,
   ): { tools: typeof onlySearch | typeof searchOrAsk; rule: string } =>

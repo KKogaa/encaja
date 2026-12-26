@@ -16,8 +16,7 @@ export type Tool = {
 
 type Tools = Record<string, Tool>;
 
-/** A call as the model wrote it: neither its name nor its arguments are checked. */
-export type WrittenCall = { name: string; args?: unknown };
+export type UncheckedCall = { name: string; args?: unknown };
 
 export type ToolRequest = {
   apiKey: string;
@@ -42,7 +41,7 @@ async function callClaude({
   instructions,
   message,
   tools,
-}: ToolRequest): Promise<WrittenCall | undefined> {
+}: ToolRequest): Promise<UncheckedCall | undefined> {
   const { model, maxTokens, effort } = settings;
   const response = await withClaude(apiKey, settings, (client) =>
     client.messages.create({
@@ -75,7 +74,6 @@ async function callClaude({
   return call && { name: call.name, args: call.input };
 }
 
-/** Only the model's first call counts, and only with arguments its tool accepts. */
 export async function callTool<Offered extends Tools>({
   settings,
   message,

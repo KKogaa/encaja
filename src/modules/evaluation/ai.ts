@@ -1,5 +1,5 @@
 import { explainConfig } from "@/server/ai/explain-config";
-import type { WrittenCall } from "@/server/ai/call-tool";
+import type { UncheckedCall } from "@/server/ai/call-tool";
 import { geminiReply } from "@/server/ai/gemini";
 import { geminiConfig } from "@/server/ai/gemini-config";
 import { apiKeyVariable } from "@/server/ai/providers";
@@ -55,7 +55,7 @@ function isGeminiRequest(input: Parameters<typeof fetch>[0]): boolean {
 
 type SavedRequest = { question?: string | null } | null;
 
-function toolCall(answer: unknown, turn: number): WrittenCall {
+function toolCall(answer: unknown, turn: number): UncheckedCall {
   const { question = null, ...args } = (answer ??
     {}) as NonNullable<SavedRequest>;
   return question && turn === 0
@@ -63,7 +63,7 @@ function toolCall(answer: unknown, turn: number): WrittenCall {
     : { name: "search_homes", args };
 }
 
-function geminiAnswer(answer: unknown, call?: WrittenCall): Response {
+function geminiAnswer(answer: unknown, call?: UncheckedCall): Response {
   const parts = [
     call ? { functionCall: call } : { text: JSON.stringify(answer) },
   ];
@@ -72,7 +72,7 @@ function geminiAnswer(answer: unknown, call?: WrittenCall): Response {
   });
 }
 
-function claudeAnswer(answer: unknown, call?: WrittenCall): Response {
+function claudeAnswer(answer: unknown, call?: UncheckedCall): Response {
   const block = call
     ? { type: "tool_use", id: "toolu_saved", name: call.name, input: call.args }
     : { type: "text", text: JSON.stringify(answer) };
@@ -119,7 +119,7 @@ function record(into: SavedAnswers, key: AnswerKey, answer: unknown) {
   turns[key.turn] = answer;
 }
 
-type Written = { text?: string; call?: WrittenCall };
+type Written = { text?: string; call?: UncheckedCall };
 
 function writtenByGemini(body: unknown): Written {
   const reply = geminiReply(body);

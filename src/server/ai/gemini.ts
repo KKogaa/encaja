@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { ModelSettings } from "./ask-model";
-import type { ToolRequest, WrittenCall } from "./call-tool";
+import type { ToolRequest, UncheckedCall } from "./call-tool";
 import { geminiConfig } from "./gemini-config";
 
 const retryableStatuses = [408, 409, 429];
@@ -36,7 +36,7 @@ type Posted =
   { ok: true; body: unknown } | { ok: false; retry: boolean; cause: string };
 
 export type GeminiReply =
-  | { finished: true; text: string; call?: WrittenCall }
+  | { finished: true; text: string; call?: UncheckedCall }
   | { finished: false; reason: string };
 
 export function geminiReply(body: unknown): GeminiReply {
@@ -188,7 +188,7 @@ export async function askGemini<Schema extends z.ZodType>({
 export async function callGemini({
   tools,
   ...request
-}: ToolRequest): Promise<WrittenCall | undefined> {
+}: ToolRequest): Promise<UncheckedCall | undefined> {
   const functionDeclarations = Object.entries(tools).map(
     ([name, { description, args }]) => ({
       name,
