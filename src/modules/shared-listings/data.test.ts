@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { inWriteTransaction } from "@/server/write-transaction";
 import { fakeDb } from "../../../tests/fake-db";
 import { nothingStated } from "@/modules/listings/correct-facts";
-import { recordSource, saveSharedListings } from "./data";
+import {
+  getActiveSharedListings,
+  recordSource,
+  saveSharedListings,
+} from "./data";
 
 const fake = fakeDb();
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
@@ -39,6 +43,22 @@ describe("recordSource", () => {
     expect(fake.rows("listingSource")).toMatchObject([
       { id: source.id, allowPaidUse: false },
     ]);
+  });
+});
+
+describe("getActiveSharedListings", () => {
+  it.each([
+    ["shows", "without an end date", {}, 1],
+    ["shows", "that ends later", { expiresOn: new Date("2999-01-01") }, 1],
+    ["hides", "that ended", { expiresOn: new Date("2026-01-01") }, 0],
+    ["hides", "withdrawn", { withdrawnAt: new Date("2026-01-01") }, 0],
+  ])("%s the homes of a permission %s", async (_, __, permission, shown) => {
+    fake.insert("listingSource", { ...source, ...permission });
+    await saveSharedListings(source.id, [
+      { code: "A", facts: nothingStated, url: null },
+    ]);
+
+    expect(await getActiveSharedListings()).toHaveLength(shown);
   });
 });
 
