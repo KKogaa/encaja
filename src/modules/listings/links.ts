@@ -18,6 +18,12 @@ function toSource(match: string): string[] {
   return [url.href];
 }
 
+export function listingLink(written: string): string | null {
+  if (/\s/.test(written) || !sourceUrlSchema.safeParse(written).success)
+    return null;
+  return separateLinks(written).url;
+}
+
 export function separateLinks(pasted: string) {
   const text = pasted.replace(link, " ");
   const links = pasted.match(link) ?? [];

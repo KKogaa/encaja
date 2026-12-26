@@ -164,6 +164,29 @@ nobody pays twice for the same home. It ends with an error if one account failed
 To try it on your machine, set `MATCH_ALERTS=on` in `.env`, turn alerts on at `/alertas`, import an invented CSV
 from a source with paid use ([shared listings](shared-listings.md)) and run `pnpm alerts`.
 
+### 8. Extracto's homes
+
+Not used yet: the app can read them, but no page asks for them ([ADR 0019](adr/0019-reading-extracto-homes.md)).
+extracto must have its `encaja_homes_v1` view in place.
+
+1. Get the address of extracto's database with `turso db show <name> --url` and a **read-only** token for that
+   database with `turso db tokens create <name> --read-only`. The token can read the whole database. Never use a
+   group token.
+2. In Vercel, add both for **Production** only. Previews and local runs leave them empty.
+
+   | Variable                  | Value                                       |
+   | ------------------------- | ------------------------------------------- |
+   | `EXTRACTO_DATABASE_URL`   | extracto's database address, `libsql://…`   |
+   | `EXTRACTO_DATABASE_TOKEN` | The read-only token. Mark it **sensitive**. |
+
+3. Redeploy.
+
+Optional: `EXTRACTO_TIMEOUT_MS` (5000) limits how long one read waits.
+
+With neither variable nothing is read. With only one, reading fails and names the missing one. When the database
+doesn't answer in time, refuses the token or has no view, the log says
+`Extracto homes unavailable` with the kind of failure.
+
 ## Check a deployment
 
 ```bash
