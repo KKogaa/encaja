@@ -2,6 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
+import { askGemini } from "./gemini";
+import { apiKeyVariable, isGemini } from "./providers";
 import { redactContacts } from "./redact";
 
 export type ModelSettings = {
@@ -23,8 +25,17 @@ export async function askModel<Schema extends z.ZodType>({
   message: string;
   schema: Schema;
 }): Promise<z.infer<Schema> | undefined> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env[apiKeyVariable(settings.model)];
   if (!apiKey) return undefined;
+  const content = redactContacts(message);
+  if (isGemini(settings.model))
+    return askGemini({
+      apiKey,
+      settings,
+      instructions,
+      message: content,
+      schema,
+    });
   try {
     const { model, timeoutMs, maxRetries, maxTokens, effort } = settings;
     const client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries });
@@ -32,7 +43,7 @@ export async function askModel<Schema extends z.ZodType>({
       model,
       max_tokens: maxTokens,
       system: instructions,
-      messages: [{ role: "user", content: redactContacts(message) }],
+      messages: [{ role: "user", content }],
       output_config: { format: zodOutputFormat(schema), effort },
     });
     if (response.stop_reason === "end_turn")
