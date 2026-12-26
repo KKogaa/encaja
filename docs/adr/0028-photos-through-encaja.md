@@ -26,20 +26,23 @@ for a stored photo; 60 KB for one sent to a phone; every photo seen once a month
 
 ### Size and cost a month
 
-| Way                   | What we keep               | 60,000 photos      | 120,000 photos     | Free allowance                                         |
-| --------------------- | -------------------------- | ------------------ | ------------------ | ------------------------------------------------------ |
-| 1. Link               | Nothing                    | $0                 | $0                 | No limit                                               |
-| 2a. Vercel's resizing | A cache, 3.6 or 7.2 GB     | $4.92 and transfer | $9.84 and transfer | 5,000 resizings: covers neither                        |
-| **2b. Our own route** | **A cache, 3.6 or 7.2 GB** | **$0; Pro $1.59**  | **Pro $3.17**      | **About 96,000 resizings: covers 60,000, not 120,000** |
-| 3a. Own copy in R2    | 9 or 18 GB                 | $0                 | $0.15              | 10 GB, 1 million writes, 10 million reads              |
-| 3b. Own copy in Blob  | 9 or 18 GB                 | $1.50              | $3.00              | 1 GB and 2,000 uploads: covers neither                 |
+| Way                   | What we keep               | 60,000 photos                  | 120,000 photos          | Free allowance                                                     |
+| --------------------- | -------------------------- | ------------------------------ | ----------------------- | ------------------------------------------------------------------ |
+| 1. Link               | Nothing                    | $0                             | $0                      | No limit                                                           |
+| 2a. Vercel's resizing | A cache, 3.6 or 7.2 GB     | Pro, $5.58 of usage            | Pro, $11.16 of usage    | 5,000 resizings: covers neither                                    |
+| **2b. Our own route** | **A cache, 3.6 or 7.2 GB** | **$0; on Pro, $1.59 of usage** | **Pro, $3.17 of usage** | **About 96,000 resizings; [we stop at 72,000](#vercels-fair-use)** |
+| 3a. Own copy in R2    | 9 or 18 GB                 | $0                             | $0.15                   | 10 GB, 1 million writes, 10 million reads                          |
+| 3b. Own copy in Blob  | 9 or 18 GB                 | Pro, $1.50 of usage            | Pro, $3.00 of usage     | 1 GB and 2,000 uploads: covers neither                             |
 
-- **2a:** $0.05 per 1,000 resizings and $4 per million cache writes of 8 KB, for one width.
+- **Vercel Pro costs $20 a month and includes $20 of usage** (ADR 0004). "Pro" in the table is usage inside that
+  amount, so without Pro already, those cells cost $20 a month.
+- **2a:** $0.05 per 1,000 resizings and $4 per million cache writes of 8 KB, for one width, and the same transfer
+  to phones and requests as 2b.
 - **2b:** 0.15 s of processor, and 1 s with 2 GB of memory, per photo. For 60,000: processor $0.32, memory
   $0.35, calls $0.04, transfer from the function $0.22, transfer to phones $0.54, requests $0.12. The free plan
   has 4 processor hours, shared with the rest of the app. Resizing invented 1600x1200 pictures took 11 to
   73 ms of processor on a development machine; Vercel has not been measured.
-- **2a and 2b** count a photo again each time its cache ends, in each region. Real cost follows visits, not homes.
+- **2a and 2b** count a photo again each time its cache ends, in each region and after each deployment. Real cost follows visits, not homes.
 - **3a:** $0.0185 per GB from 2027-01-01 ($0.015 today). Sending it to phones through 2b adds that row's cost.
 - **3b:** storage $0.023 per GB, uploads $5 per million, transfer $0.05 and $0.06 per GB. It needs Vercel Pro.
 
@@ -75,7 +78,7 @@ no other address: it isn't a way to load any picture from the internet.
 
 ### What code checks, in order
 
-Anything that fails gives an empty 404 and the home's tile.
+Anything that fails gives an empty 404 and the home's tile. Only a database that doesn't answer gives a 503.
 
 1. The width is allowed, the `id` has the right form and there is no query string. Nothing is read before this.
 2. The source `extracto` has a current record with `allowPhotos`, and the allowed hosts are set.
@@ -117,14 +120,15 @@ its hidden data, such as the place where it was taken, is removed.
 
 ### How long it is kept
 
-| Answer                                                              | Vercel's cache | Browser  |
-| ------------------------------------------------------------------- | -------------- | -------- |
-| Photo                                                               | 12 hours       | 1 hour   |
-| Any other 404: not allowed, refused, gone, wrong host, type or size | 1 hour         | Not kept |
-| The site was slow or failed                                         | 1 minute       | Not kept |
-| encaja's or extracto's database didn't answer (503)                 | Not kept       | Not kept |
+| Answer                                                                                | Vercel's cache | Browser  |
+| ------------------------------------------------------------------------------------- | -------------- | -------- |
+| Photo                                                                                 | 12 hours       | 1 hour   |
+| Any other 404: not allowed, wrong host, type or size, or the site answered 3xx or 4xx | 1 hour         | Not kept |
+| 404 because the site was slow, or answered 429 or 5xx                                 | 1 minute       | Not kept |
+| encaja's or extracto's database didn't answer (503)                                   | Not kept       | Not kept |
 
-Use `Vercel-CDN-Cache-Control` for the first column. Never use `stale-while-revalidate` or `stale-if-error`:
+Use `Vercel-CDN-Cache-Control` for the first column and send `Vercel-Cache-Tag: foto-<code>,fotos` with every
+photo, or the purge below finds nothing. Never use `stale-while-revalidate` or `stale-if-error`:
 they would serve a photo after its time.
 
 **Removal within 24 hours:**
@@ -136,7 +140,9 @@ they would serve a photo after its time.
 4. If it is urgent, delete the cache tag `foto-<code>`, or `fotos` for all, in Vercel's dashboard. That works on
    the free plan. Choose "Delete": "Invalidate" serves the old photo once more.
 
-If the Pi is off, a withdrawal written there doesn't reach the view. Then turn off `allowPhotos` in encaja.
+If the Pi is off, a withdrawal written there doesn't reach the view. Then run `pnpm sources photos extracto off`
+against production: homes stay, and the photos are gone within 13 hours, or minutes with a purge. **That command
+doesn't exist yet; #139 adds it.** Today a recorded permission can't be changed, only ended for good with all its homes.
 
 Answers also carry `X-Robots-Tag: noindex`, so search engines don't keep copies, `X-Content-Type-Options: nosniff`
 and `Cross-Origin-Resource-Policy: same-origin`, so other sites can't show our photos.
@@ -149,7 +155,7 @@ host is something Vercel offers. **Vercel hasn't confirmed it**, and it could su
 Vercel before photos are turned on. Building the route doesn't wait for the answer.
 
 Going over the free allowance can also pause the whole app. Turn photos off, or move to Pro, when they use more
-than 2 processor hours or 5 GB of transfer from functions in a month. ADR 0004 already asks for Pro before selling.
+than 3 processor hours (72,000 resizings) or 5 GB of transfer from functions in a month. ADR 0004 already asks for Pro before selling.
 
 ### What changes in ADR 0019
 
@@ -162,7 +168,8 @@ than 2 processor hours or 5 GB of transfer from functions in a month. ADR 0004 a
 
 Ask Andrés for option 3a if, once photos are on, any of these is true:
 
-- in a week, more than 1 in 10 photos fail because the site refuses or the link expired;
+- in a weekly check by hand of 50 homes with photos, more than 5 show the tile because the site refuses or the link
+  expired. The free plan keeps logs for only 1 hour, so they can't count this;
 - Vercel says no, or photos go over the limits above.
 
 Our own copy is not a way around a refusal: the owner has to agree to it. encaja doesn't change, because only
@@ -201,8 +208,10 @@ None of them stops #139 from being built, because photos stay off. The first two
   already installs; `EXTRACTO_PHOTO_HOSTS` to `.env.example` and `docs/deploy.md`; and the photo rule to
   `AGENTS.md`. Everything under `/fotos/` goes to this route and is left out of `src/proxy.ts`, because
   the sign-in code would run for every photo and could set a cookie, which stops Vercel from caching.
+- #139 also adds `pnpm sources photos <id> on|off`. It changes `allowPhotos` on a current permission and nothing
+  else, and `docs/shared-listings.md` explains it. Turning photos on needs it too: `record` refuses an id that exists.
 - The log says only the kind of failure, never an address, a host or a home.
-- After the first real week, measure sizes, failures and processor time, and correct the assumptions here.
+- After the first real week, read processor time and transfer in Vercel's usage page, and correct the assumptions here.
 
 ## Sources
 
