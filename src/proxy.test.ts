@@ -9,4 +9,11 @@ describe("proxy matcher", () => {
       expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
     },
   );
+
+  it.each(["/fotos/home-1/0123456789abcdef/320", "/fotos/missing"])(
+    "leaves out %s, because a session cookie would stop Vercel from caching it",
+    (url) => {
+      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
+    },
+  );
 });

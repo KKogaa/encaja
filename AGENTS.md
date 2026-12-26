@@ -62,6 +62,8 @@ level.
   a source adapter that records the permission status (ADR 0001).
 - **AI reads and explains; code decides.** Ranking, monthly cost, must-haves and the explanation's sentences
   are pure functions (ADR 0008). A field that the text doesn't state is unknown, never guessed (ADR 0005).
+- **Photos** of shared homes reach the browser only through `/fotos/`, never as the site's address, and are never
+  stored, logged or sent to an AI (ADR 0028).
 - **Strip phone numbers and emails** before any AI call. Never log listing text, prompts or AI answers.
 - **Private data:** call `requireUser()` from `@/server/auth` in every private route and action, and filter
   by its id. Tables with user data have an indexed `ownerId`. Someone else's record returns 404. The proxy

@@ -2,7 +2,13 @@ import "server-only";
 import type { ListingSource } from "@/generated/prisma/client";
 import { listDistricts } from "@/modules/districts/data";
 import { officialNamer } from "@/modules/districts/find-district";
+import { photoHosts } from "@/modules/extracto-homes/config";
 import { readExtractoHomes } from "@/modules/extracto-homes/data";
+import {
+  readHomePhotos,
+  type HomePhotos,
+} from "@/modules/extracto-homes/photos";
+import { loggableKind } from "@/modules/extracto-homes/read-view";
 import { factsSchema } from "@/modules/listings/schema";
 import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
@@ -58,16 +64,24 @@ export async function getPermission(
   return (await listingSource.count({ where: { id } })) ? "ended" : "none";
 }
 
-export async function setExpiry(
+async function changeActive(
   id: string,
-  expiresOn: string,
+  data: Partial<ListingSource>,
 ): Promise<"set" | "none" | "ended"> {
   const { count } = await getDb().listingSource.updateMany({
     where: { id, ...activeSource() },
-    data: { expiresOn: new Date(expiresOn) },
+    data,
   });
   if (count) return "set";
   return (await getPermission(id)) === "none" ? "none" : "ended";
+}
+
+export async function setExpiry(id: string, expiresOn: string) {
+  return changeActive(id, { expiresOn: new Date(expiresOn) });
+}
+
+export async function setPhotos(id: string, allowPhotos: boolean) {
+  return changeActive(id, { allowPhotos });
 }
 
 export async function withdrawSource(
@@ -162,6 +176,21 @@ async function extractoListings(use: SharedUse): Promise<SharedListings> {
     source,
   }));
   return { listings, extractoUnavailable: false };
+}
+
+export async function getExtractoPhotos(codes: string[]): Promise<HomePhotos> {
+  const hosts = photoHosts();
+  if (!hosts.length) return { status: "off" };
+  try {
+    const allowed = await getDb().listingSource.count({
+      where: { id: extractoSourceId, allowPhotos: true, ...activeSource() },
+    });
+    if (!allowed) return { status: "off" };
+  } catch (error) {
+    console.error(`Photo permission unavailable: ${loggableKind(error)}`);
+    return { status: "unavailable" };
+  }
+  return readHomePhotos(codes, hosts);
 }
 
 export async function getActiveSharedListings({
