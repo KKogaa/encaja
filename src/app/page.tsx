@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { StartFloor } from "@/components/start-floor";
-import { CoveredDistricts } from "@/modules/districts/covered-districts";
 import { listDistricts } from "@/modules/districts/data";
 import { describeNeedsAction } from "@/modules/needs/actions";
 import { getOwnNeeds } from "@/modules/needs/data";
@@ -42,9 +41,8 @@ export default async function HomePage() {
       </div>
       <section className="space-y-2 px-5 pt-4.5 pb-7 md:flex md:items-baseline md:gap-8 md:space-y-0 md:px-16 md:pt-7 group-has-[[data-conversation]]:hidden">
         <h2 className="font-sans text-sm font-semibold tracking-normal text-muted">
-          Empezamos en estos distritos de Lima
+          Cubrimos los 43 distritos de Lima Metropolitana.
         </h2>
-        <CoveredDistricts />
       </section>
     </main>
   );

@@ -323,4 +323,50 @@ describe("NeedsForm", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("filters a long district list by name or alias and keeps checked districts when saving", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          districts: [
+            { slug: "ate", name: "Ate" },
+            { slug: "barranco", name: "Barranco" },
+            { slug: "brena", name: "Breña" },
+            { slug: "jesus-maria", name: "Jesús María" },
+            { slug: "lima", name: "Lima" },
+            { slug: "lince", name: "Lince" },
+            { slug: "miraflores", name: "Miraflores" },
+            { slug: "san-borja", name: "San Borja" },
+            { slug: "santiago-de-surco", name: "Santiago de Surco" },
+          ],
+        }),
+      ),
+    );
+    await openForm();
+    type("Presupuesto máximo", "2500");
+    type("Buscar distrito", "surco");
+    expect(screen.getByLabelText("Ate").closest("div")?.className).toContain(
+      "hidden",
+    );
+    expect(
+      screen.getByLabelText("Santiago de Surco").closest("div")?.className,
+    ).not.toContain("hidden");
+
+    choose("Santiago de Surco");
+    type("Buscar distrito", "san borja");
+    choose("San Borja");
+
+    expect(screen.getByText(/Elegidos \(2\)/)).toBeDefined();
+    expect(
+      screen.getByLabelText("Santiago de Surco").closest("div")?.className,
+    ).not.toContain("hidden");
+
+    save();
+
+    expect(listed("Obligatorio")).toEqual([
+      "Hasta S/ 2,500 al mes",
+      "San Borja o Santiago de Surco",
+    ]);
+  });
 });
