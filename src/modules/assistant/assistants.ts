@@ -25,8 +25,11 @@ function cleanName(raw: string): string {
       const code = char.codePointAt(0) ?? 0;
       return code >= 0x20 && (code < 0x7f || code > 0x9f);
     })
+    .join("")
+    .trim();
+  return Array.from(printable)
+    .slice(0, assistantConfig().maxNameLength)
     .join("");
-  return printable.trim().slice(0, assistantConfig().maxNameLength);
 }
 
 export async function admitAssistant(

@@ -19,7 +19,12 @@ const assistantUrlSchema = z
     const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
     const validProtocol =
       url.protocol === "https:" || (local && url.protocol === "http:");
-    return validProtocol && url.pathname === mcpPath;
+    return (
+      validProtocol &&
+      url.pathname === mcpPath &&
+      url.username === "" &&
+      url.password === ""
+    );
   });
 
 function validAssistantAddress(): string | undefined {

@@ -9,7 +9,7 @@ export type Access =
   | { status: "invalid" }
   | { status: "disconnected" };
 
-function bearerToken(authorization: string | null): string | undefined {
+export function bearerToken(authorization: string | null): string | undefined {
   return authorization?.match(/^Bearer (\S+)$/i)?.[1];
 }
 

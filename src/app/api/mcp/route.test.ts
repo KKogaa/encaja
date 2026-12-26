@@ -182,6 +182,8 @@ describe("A3: rejected tokens", () => {
     ["other aud", validClaim({ aud: ["https://other.example/api/mcp"] })],
     ["trailing slash aud", validClaim({ aud: `${address}/` })],
     ["non-user subject", validClaim({ subject: "org_1" })],
+    ["bare user_ prefix", validClaim({ subject: "user_" })],
+    ["blank clientId", validClaim({ clientId: "   " })],
   ])("rejects %s token with 401 and touches no table", async (_, result) => {
     verify.mockResolvedValue(result);
 
@@ -373,6 +375,7 @@ describe("A8: closed when off or misconfigured", () => {
     ["trailing slash", "on", "https://example.pe/api/mcp/", validPk],
     ["query string", "on", "https://example.pe/api/mcp?x=1", validPk],
     ["hash", "on", "https://example.pe/api/mcp#top", validPk],
+    ["credentials", "on", "https://user:pass@example.pe/api/mcp", validPk],
   ])(
     "returns 404 for POST, GET and DELETE with %s",
     async (_, flag, url, pk) => {

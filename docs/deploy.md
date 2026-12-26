@@ -77,7 +77,7 @@ Without these keys, private features deny access and public pages work.
 Never delete a user by hand in the Clerk dashboard: only `/cuenta` removes their rows too. Deleted in
 Clerk alone, the rows stay behind and an assistant key of theirs keeps working.
 
-For AI assistants signing in with OAuth ([ADR 0030](adr/0030-assistants-sign-in-with-clerk.md)):
+For AI assistants signing in with OAuth ([ADR 0031](adr/0031-assistants-sign-in-with-clerk.md)):
 
 1. Start with the development instance and a public test address for `/api/mcp`.
 2. Run `clerk agents mcp configure https://<test-address>/api/mcp --instance dev`, then `clerk agents mcp check`
@@ -170,7 +170,7 @@ with their defaults: `BCRP_RATE_URL` (series `PD04640PD`), `BCRP_TIMEOUT_MS` (50
 
 Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSISTANT_ACCESS=on` opens `/api/mcp`,
 `/.well-known/oauth-protected-resource/api/mcp`, and the assistant section on `/cuenta`
-([ADR 0014](adr/0014-assistant-access.md), [ADR 0030](adr/0030-assistants-sign-in-with-clerk.md)). It also
+([ADR 0014](adr/0014-assistant-access.md), [ADR 0031](adr/0031-assistants-sign-in-with-clerk.md)). It also
 requires Clerk keys and `ASSISTANT_URL` (the exact public URL of `/api/mcp`, using `https://` or `http://` on
 localhost, with no query or hash). Any other value closes all of them at once, including for keys already made.
 Redeploy after changing it. Add a rate limit too, for example a Vercel Firewall rule on `POST /api/mcp`.

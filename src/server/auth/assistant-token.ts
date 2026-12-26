@@ -11,8 +11,8 @@ const tokenShapePattern =
   /^(?:oat_[A-Za-z0-9_-]+|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/;
 
 const verifiedTokenSchema = z.object({
-  subject: z.string().startsWith("user_"),
-  clientId: z.string().min(1),
+  subject: z.string().startsWith("user_").min(6),
+  clientId: z.string().trim().min(1),
   revoked: z.literal(false),
   expired: z.literal(false),
   aud: z.union([z.string(), z.array(z.string())]),

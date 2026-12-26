@@ -1,4 +1,4 @@
-# 0030. Assistants sign in with Clerk
+# 0031. Assistants sign in with Clerk
 
 - **Status:** accepted (replaces the access part of [ADR 0014](0014-assistant-access.md))
 - **Date:** 2026-12-26

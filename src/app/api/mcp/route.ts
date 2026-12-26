@@ -1,4 +1,8 @@
-import { findAccess, type Access } from "@/modules/assistant/access";
+import {
+  bearerToken,
+  findAccess,
+  type Access,
+} from "@/modules/assistant/access";
 import { answerAssistant } from "@/modules/assistant/answer-assistant";
 import { assistantConfig } from "@/modules/assistant/config";
 
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
     });
   }
   if (access.status === "invalid") {
-    const sentToken = /^Bearer \S+$/i.test(authorization ?? "");
+    const sentToken = bearerToken(authorization) !== undefined;
     return new Response(null, {
       status: 401,
       headers: {
