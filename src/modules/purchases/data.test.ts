@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/payments/notices/route";
 import { getBalance } from "@/modules/credits/data";
 import { fakeNotice, fakeProvider } from "@/server/payments/fake";
-import type { Notice } from "@/server/payments/provider";
+import type { Notice, Payment } from "@/server/payments/provider";
+import { sign } from "@/server/payments/signature";
 import { fakeDb } from "../../../tests/fake-db";
 import { findOwnPurchase, listOwnPurchases, startPurchase } from "./data";
 
@@ -15,17 +16,30 @@ const secret = "only-for-these-tests";
 const provider = fakeProvider(secret);
 const pack = { credits: 10, priceInCentimos: 1000 };
 
-function buy() {
-  return fake.insert("purchase", { ownerId: "renter", ...pack }).id as string;
+const payment: Payment = {
+  providerReference: "order",
+  totalInCentimos: 1000,
+  paidInCentimos: 1000,
+  currency: "PEN",
+};
+
+function buy(providerReference = payment.providerReference) {
+  const purchase = { ownerId: "renter", ...pack, providerReference };
+  return fake.insert("purchase", purchase).id as string;
 }
 
 async function notify(
   purchaseId: string,
-  status: Notice["status"],
+  status: "paid" | "failed",
   noticeId: string = crypto.randomUUID(),
   signedWith = secret,
+  paid: Partial<Payment> = {},
 ) {
-  const notice = { noticeId, purchaseId, status };
+  const base = { noticeId, purchaseId };
+  const notice: Notice =
+    status === "paid"
+      ? { ...base, status, payment: { ...payment, ...paid } }
+      : { ...base, status };
   return (await POST(fakeNotice(signedWith, notice))).status;
 }
 
@@ -61,6 +75,23 @@ describe("starting a purchase", () => {
     ]);
   });
 
+  it("passes the buyer's email on without storing it", async () => {
+    const emails: (string | undefined)[] = [];
+    const watched: typeof provider = {
+      ...provider,
+      startPurchase: async (input) => {
+        emails.push(input.payerEmail);
+        return provider.startPurchase(input);
+      },
+    };
+    const email = "renter@example.com";
+
+    await startPurchase("renter", pack, watched, "http://a.test", email);
+
+    expect(emails).toEqual([email]);
+    expect(JSON.stringify(fake.rows("purchase"))).not.toContain(email);
+  });
+
   it("marks the purchase failed when the provider can't start it", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const broken = {
@@ -94,8 +125,8 @@ describe("payment notices", () => {
     const first = buy();
     const second = buy();
 
-    expect(await notify(first, "paid", "one")).toBe(204);
-    expect(await notify(second, "paid", "one")).toBe(204);
+    expect(await notify(first, "paid", "one")).toBe(200);
+    expect(await notify(second, "paid", "one")).toBe(200);
 
     expect(await getBalance("renter")).toBe(13);
     expect(await findOwnPurchase("renter", second)).toMatchObject({
@@ -130,8 +161,101 @@ describe("payment notices", () => {
   it("add nothing for an unknown purchase", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    expect(await notify("gone", "paid")).toBe(204);
+    expect(await notify("gone", "paid")).toBe(200);
     expect(fake.rows("creditEntry")).toEqual([]);
+  });
+});
+
+describe("a payment that doesn't match its purchase", () => {
+  it.each<[string, Partial<Payment>]>([
+    ["order", { providerReference: "another" }],
+    ["currency", { currency: "USD" }],
+    ["total", { totalInCentimos: 2000 }],
+    ["paid", { paidInCentimos: 999 }],
+  ])(
+    "adds nothing when the %s is wrong, until it is right",
+    async (check, wrong) => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      const id = buy();
+
+      expect(await notify(id, "paid", "one", secret, wrong)).toBe(200);
+
+      expect(await getBalance("renter")).toBe(3);
+      expect(fake.rows("paymentNotice")).toEqual([]);
+      expect(logged).toHaveBeenCalledWith(expect.any(String), "one", id, {
+        wrong: [check],
+      });
+
+      await notify(id, "paid", "one");
+
+      expect(await getBalance("renter")).toBe(13);
+    },
+  );
+});
+
+describe("notices from Mercado Pago", () => {
+  const orderId = "ORDTST01ABCDEFGHJKMNPQRSTVWXYZ";
+  const webhookSecret = "invented-webhook-secret";
+  const answer = vi.fn<typeof fetch>();
+
+  function send() {
+    const text = `id:${orderId.toLowerCase()};request-id:request-1;ts:1;`;
+    const v1 = sign(webhookSecret, text).toString("hex");
+    const url = `http://a.test/api/payments/notices?data.id=${orderId}&type=order`;
+    const headers = {
+      "x-request-id": "request-1",
+      "x-signature": `ts=1,v1=${v1}`,
+    };
+    return POST(new Request(url, { method: "POST", headers }));
+  }
+
+  function order(purchaseId: string, status: string, detail: string) {
+    return Response.json({
+      id: orderId,
+      external_reference: purchaseId,
+      status,
+      status_detail: detail,
+      total_amount: "10.00",
+      total_paid_amount: status === "processed" ? "10.00" : "0.00",
+      currency: "PEN",
+    });
+  }
+
+  beforeEach(() => {
+    answer.mockReset();
+    vi.stubGlobal("fetch", answer);
+    vi.stubEnv("PAYMENT_PROVIDER", "mercadopago");
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "invented-token");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", webhookSecret);
+  });
+
+  it("add the credits once when the order is paid", async () => {
+    const id = buy(orderId);
+    answer.mockImplementation(async () => order(id, "processed", "accredited"));
+
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(200);
+
+    expect(await getBalance("renter")).toBe(13);
+  });
+
+  it("change nothing while the order is open", async () => {
+    const id = buy(orderId);
+    answer.mockResolvedValue(order(id, "processing", "in_review"));
+
+    expect((await send()).status).toBe(200);
+
+    expect(await getBalance("renter")).toBe(3);
+    expect(await findOwnPurchase("renter", id)).toMatchObject({
+      status: "pending",
+    });
+  });
+
+  it("fail when the order can't be read, so that they are sent again", async () => {
+    buy(orderId);
+    answer.mockRejectedValue(new TypeError("fetch failed"));
+
+    await expect(send()).rejects.toThrow("didn't answer");
   });
 });
 

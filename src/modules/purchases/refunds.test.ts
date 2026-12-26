@@ -4,7 +4,6 @@ import { deliverResult, getBalance } from "@/modules/credits/data";
 import { fakeProvider } from "@/server/payments/fake";
 import {
   RefundRefusedError,
-  type PaymentStatus,
   type RefundResult,
 } from "@/server/payments/provider";
 import { fakeDb } from "../../../tests/fake-db";
@@ -17,7 +16,7 @@ vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 
 const provider = fakeProvider("only-for-these-tests");
 
-function notify(purchaseId: string, status: PaymentStatus | RefundResult) {
+function notify(purchaseId: string, status: RefundResult) {
   return applyNotice({ noticeId: crypto.randomUUID(), purchaseId, status });
 }
 
@@ -28,8 +27,19 @@ async function buy(): Promise<string> {
     priceInCentimos: 1000,
     providerReference: "ref",
   });
-  await notify(id as string, "paid");
-  return id as string;
+  const purchaseId = id as string;
+  await applyNotice({
+    noticeId: crypto.randomUUID(),
+    purchaseId,
+    status: "paid",
+    payment: {
+      providerReference: "ref",
+      totalInCentimos: 1000,
+      paidInCentimos: 1000,
+      currency: "PEN",
+    },
+  });
+  return purchaseId;
 }
 
 function spend(request: string) {

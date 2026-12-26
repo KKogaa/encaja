@@ -26,4 +26,5 @@ export type Purchase = Pack & {
   paidAt: Date | null;
 };
 
-export type BuyProblem = "not_for_sale" | "price_changed" | "not_started";
+export type BuyProblem =
+  "not_for_sale" | "price_changed" | "no_email" | "not_started";

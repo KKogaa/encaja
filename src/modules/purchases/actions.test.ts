@@ -6,7 +6,11 @@ import { buyPackAction } from "./actions";
 const fake = fakeDb();
 const user = vi.fn(async () => ({ id: "renter" }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
-vi.mock("@/server/auth", () => ({ requireUser: () => user() }));
+const email = vi.fn(async (): Promise<string | undefined> => undefined);
+vi.mock("@/server/auth", () => ({
+  requireUser: () => user(),
+  verifiedEmail: () => email(),
+}));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ origin: "http://a.test" }),
 }));
@@ -65,6 +69,52 @@ describe("buying a pack", () => {
 
     expect(await buy()).toBe("not_for_sale");
     expect(fake.rows("purchase")).toEqual([]);
+  });
+
+  describe("with Mercado Pago", () => {
+    const answer = vi.fn<typeof fetch>();
+
+    beforeEach(() => {
+      answer.mockReset();
+      vi.stubGlobal("fetch", answer);
+      vi.stubEnv("PAYMENT_PROVIDER", "mercadopago");
+      vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "invented-token");
+      vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "invented-secret");
+    });
+
+    it("sends the buyer to its checkout with their verified email", async () => {
+      email.mockResolvedValueOnce("renter@example.com");
+      const checkout = "https://www.mercadopago.com.pe/checkout/invented";
+      answer.mockResolvedValueOnce(
+        Response.json({ id: "ORDTST0123456789", checkout_url: checkout }),
+      );
+
+      await expect(buy("25:2000")).rejects.toThrow(`redirect ${checkout}`);
+
+      const [purchase] = fake.rows("purchase");
+      const sent = JSON.parse(String(answer.mock.calls[0]?.[1]?.body));
+      expect(sent).toMatchObject({
+        total_amount: "20.00",
+        external_reference: purchase?.id,
+        payer: { email: "renter@example.com" },
+      });
+    });
+
+    it("starts nothing without a verified email", async () => {
+      expect(await buy()).toBe("no_email");
+      expect(fake.rows("purchase")).toEqual([]);
+      expect(answer).not.toHaveBeenCalled();
+    });
+
+    it.each(["MERCADOPAGO_ACCESS_TOKEN", "MERCADOPAGO_WEBHOOK_SECRET"])(
+      "sells nothing without %s",
+      async (name) => {
+        vi.stubEnv(name, "");
+
+        expect(await buy()).toBe("not_for_sale");
+        expect(fake.rows("purchase")).toEqual([]);
+      },
+    );
   });
 
   it("denies a signed-out request", async () => {
