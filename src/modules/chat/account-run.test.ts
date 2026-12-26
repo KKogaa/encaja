@@ -436,6 +436,25 @@ describe("accountRun", () => {
     },
   );
 
+  it("logs a real failure even when the page has closed", async () => {
+    const page = new AbortController();
+    const asked = Promise.withResolvers<void>();
+    const homes = Promise.withResolvers<never>();
+    readShared.mockImplementation(() => {
+      asked.resolve();
+      return homes.promise;
+    });
+
+    const running = run({ pay: true }, { signal: page.signal });
+    await asked.promise;
+    page.abort();
+    homes.reject(new Error("down"));
+    await running;
+
+    expect(console.error).toHaveBeenCalledWith("Chat opening failed", "Error");
+    expect(await ledger()).toEqual(untouched);
+  });
+
   it.each([
     ["the page had none", undefined],
     ["the page had others", needsUpTo(2500)],

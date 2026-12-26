@@ -82,7 +82,7 @@ async function* openHomes(
       } satisfies ChatState,
     };
   } catch (error) {
-    if (signal.aborted) return;
+    if (error === signal.reason) return;
     console.error(
       "Chat opening failed",
       error instanceof Error ? error.name : "error",
