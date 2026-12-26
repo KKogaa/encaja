@@ -104,6 +104,11 @@ async function load(args: string[]): Promise<Outcome> {
   const text = await readText(path);
   if (text === undefined) return failed("Guarda el archivo como CSV UTF-8.");
   const result = await importFile(sourceId, text);
+  if (result.status === "read_from_turso")
+    return failed(
+      `Los avisos de "${sourceId}" se leen de Turso.`,
+      "No se importó nada.",
+    );
   if (result.status === "no_permission")
     return failed(noPermission(sourceId), "No se importó nada.");
   if (result.status === "permission_ended")
