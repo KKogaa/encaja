@@ -1,0 +1,225 @@
+import { LibsqlError } from "@libsql/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readExtractoHomes } from "./data";
+
+const client = vi.hoisted(() => ({
+  create: vi.fn(),
+  execute: vi.fn(),
+  close: vi.fn(),
+}));
+
+vi.mock("@libsql/client", async (original) => ({
+  ...(await original<typeof import("@libsql/client")>()),
+  createClient: client.create,
+}));
+
+const address = "libsql://invented-homes.example";
+const token = "invented-token";
+
+const row = {
+  code: "home-1",
+  url: "https://portal.example/aviso/1",
+  rent_amount: 2500,
+  rent_currency: "PEN",
+  maintenance_included: 0,
+  maintenance_amount: 200,
+  maintenance_currency: "PEN",
+  area_m2: 65.5,
+  bedrooms: 2,
+  district: "Lince",
+  balcony: 1,
+  parking: 0,
+  pets_allowed: 1,
+  furnished: 0,
+  last_seen_at: "2026-12-24T10:30:00.000Z",
+};
+
+const emptyRow = {
+  ...Object.fromEntries(Object.keys(row).map((column) => [column, null])),
+  code: "home-2",
+  last_seen_at: row.last_seen_at,
+};
+
+const log = { warn: vi.fn(), error: vi.fn() };
+
+function answers(...rows: unknown[]) {
+  client.execute.mockResolvedValue({ rows });
+}
+
+async function readHomes() {
+  const result = await readExtractoHomes();
+  if (result.status !== "read") throw new Error(result.status);
+  return result.homes;
+}
+
+function logged() {
+  return JSON.stringify([log.warn.mock.calls, log.error.mock.calls]);
+}
+
+beforeEach(() => {
+  vi.stubEnv("EXTRACTO_DATABASE_URL", address);
+  vi.stubEnv("EXTRACTO_DATABASE_TOKEN", token);
+  client.create.mockReturnValue({
+    execute: client.execute,
+    close: client.close,
+  });
+  vi.spyOn(console, "warn").mockImplementation(log.warn);
+  vi.spyOn(console, "error").mockImplementation(log.error);
+});
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+describe("reading extracto's homes", () => {
+  it("returns each home with its code, facts, link and date last seen", async () => {
+    answers(row);
+
+    expect(await readHomes()).toEqual([
+      {
+        code: "home-1",
+        url: "https://portal.example/aviso/1",
+        lastSeenAt: new Date("2026-12-24T10:30:00.000Z"),
+        facts: {
+          rent: { amount: 2500, currency: "PEN" },
+          maintenance: { amount: 200, currency: "PEN" },
+          areaM2: 65.5,
+          bedrooms: 2,
+          district: "Lince",
+          balcony: true,
+          parking: false,
+          petsAllowed: true,
+          furnished: false,
+        },
+      },
+    ]);
+    expect(client.create).toHaveBeenCalledWith({
+      url: address,
+      authToken: token,
+    });
+    expect(client.close).toHaveBeenCalled();
+  });
+
+  it("asks only the view, by column name", async () => {
+    answers();
+
+    await readHomes();
+
+    const [query] = client.execute.mock.calls[0] ?? [];
+    expect(query).toMatch(
+      /^SELECT code, url, [a-z0-9_, ]+ FROM encaja_homes_v1$/,
+    );
+  });
+
+  it("reads again on every call", async () => {
+    answers(row);
+    await readHomes();
+    answers();
+
+    expect(await readHomes()).toEqual([]);
+  });
+
+  it("leaves every empty fact unknown", async () => {
+    answers(emptyRow);
+
+    const [home] = await readHomes();
+
+    expect(home?.url).toBeNull();
+    expect(Object.values(home?.facts ?? {})).toEqual(Array(9).fill(null));
+  });
+
+  it("reads maintenance that the rent includes", async () => {
+    answers({ ...row, maintenance_included: 1, maintenance_amount: null });
+
+    const [home] = await readHomes();
+
+    expect(home?.facts.maintenance).toBe("included");
+  });
+
+  it.each([
+    { rent_currency: "EUR" },
+    { maintenance_currency: "EUR" },
+    { area_m2: -1 },
+    { rent_amount: 0 },
+    { bedrooms: 1.5 },
+    { balcony: 2 },
+    { code: null },
+    { code: " " },
+    { district: "x".repeat(61) },
+    { last_seen_at: "yesterday" },
+  ])("leaves out only the row with %o", async (bad) => {
+    answers(row, { ...row, code: "home-2", district: "Breña", ...bad });
+
+    expect((await readHomes()).map(({ code }) => code)).toEqual(["home-1"]);
+    expect(log.warn).toHaveBeenCalledWith("Extracto rows left out: 1");
+    expect(logged()).not.toMatch(/home-|Breña|portal/);
+  });
+
+  it.each([
+    "ftp://portal.example/aviso/1",
+    "javascript:alert(1)",
+    "portal.example/aviso/1",
+    "https://someone@portal.example/aviso/1",
+    "https://portal.example/aviso?phone=999",
+    "https://wa.me/51999999999",
+    "https://portal.example/a viso",
+  ])("keeps the home without the link %s", async (url) => {
+    answers({ ...row, url });
+
+    expect(await readHomes()).toMatchObject([{ code: "home-1", url: null }]);
+  });
+});
+
+describe("when extracto can't be read", () => {
+  it.each([
+    ["refuses the token", new LibsqlError(`401 ${address}`, "SERVER_ERROR")],
+    ["has no view", new LibsqlError("no such table", "SQLITE_UNKNOWN")],
+    ["can't be reached", new TypeError(`fetch failed: ${address} ${token}`)],
+  ])("says unavailable when the database %s", async (_, error) => {
+    client.execute.mockRejectedValue(error);
+
+    expect(await readExtractoHomes()).toEqual({ status: "unavailable" });
+    expect(log.error).toHaveBeenCalledOnce();
+    expect(logged()).not.toMatch(/invented/);
+    expect(client.close).toHaveBeenCalled();
+  });
+
+  it("says unavailable after 5 seconds without an answer", async () => {
+    vi.useFakeTimers();
+    client.execute.mockReturnValue(new Promise(() => {}));
+    let result: unknown;
+    void readExtractoHomes().then((read) => (result = read));
+
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(result).toEqual({ status: "unavailable" });
+    expect(log.error).toHaveBeenCalledWith(
+      "Extracto homes unavailable: TimeoutError",
+    );
+  });
+});
+
+describe("settings", () => {
+  it("is not connected without both, and makes no call", async () => {
+    vi.stubEnv("EXTRACTO_DATABASE_URL", "");
+    vi.stubEnv("EXTRACTO_DATABASE_TOKEN", "");
+
+    expect(await readExtractoHomes()).toEqual({ status: "not-connected" });
+    expect(client.create).not.toHaveBeenCalled();
+  });
+
+  it.each(["EXTRACTO_DATABASE_URL", "EXTRACTO_DATABASE_TOKEN"])(
+    "names %s when it is the only one missing",
+    async (name) => {
+      vi.stubEnv(name, "");
+
+      await expect(readExtractoHomes()).rejects.toThrow(`${name} is not set`);
+      expect(client.create).not.toHaveBeenCalled();
+    },
+  );
+});

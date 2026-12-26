@@ -1,10 +1,6 @@
 import { z } from "zod";
-import { separateLinks } from "@/modules/listings/links";
-import {
-  factsSchema,
-  sourceUrlSchema,
-  type Facts,
-} from "@/modules/listings/schema";
+import { listingLink } from "@/modules/listings/links";
+import { factsSchema, type Facts } from "@/modules/listings/schema";
 import { currencySchema } from "@/modules/needs/schema";
 import { redactContacts } from "@/server/ai/redact";
 import { parseCsv } from "./csv";
@@ -62,14 +58,6 @@ function withoutContacts(text: string): boolean {
   return redactContacts(text) === text;
 }
 
-function isListingLink(link: string): boolean {
-  return (
-    !/\s/.test(link) &&
-    sourceUrlSchema.safeParse(link).success &&
-    separateLinks(link).url !== null
-  );
-}
-
 const rowSchema = z.object({
   codigo: z
     .string({ error: "codigo: falta." })
@@ -81,10 +69,10 @@ const rowSchema = z.object({
   enlace: optional(
     z
       .string()
-      .refine(isListingLink, {
+      .refine((link) => listingLink(link) !== null, {
         error: "enlace: usa un enlace http o https al aviso, sin contactos.",
       })
-      .transform((link) => separateLinks(link).url),
+      .transform(listingLink),
   ),
   alquiler: optional(decimal("alquiler")),
   moneda: optional(currency("moneda")),
