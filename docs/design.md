@@ -157,6 +157,17 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** who sells, what a credit pays for, and one button to send a complaint. What a credit pays for uses the same sentence as `/creditos`.
 - **Leave out:** legal text nobody reviewed, a form that stores identity documents.
 
+### Connect an assistant: built, `/conectar`, only when assistant access is on
+
+- **Matters most:** adding encaja to Claude or ChatGPT, with what it costs said first. Claude takes one button.
+  ChatGPT takes the address, one button and steps that open on request.
+- **Public:** signed out, it says the limit a new connection starts with and that an account is needed. Signed
+  in, it shows the person's daily limit and a link to change it.
+- **On a phone:** one line says to set up ChatGPT from a computer.
+- **Getting there:** from 800 wide, "Agregar a Claude o ChatGPT" is an outlined button first in the top bar,
+  signed in or out. Below that the bar doesn't change; a phone button is not decided.
+- **Leave out:** other assistants, a key to copy, what was asked from the assistant.
+
 ### Account: built, `/cuenta`
 
 - **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
@@ -166,7 +177,7 @@ How everything looks is in the [design system](design-system.md).
   once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
   replaces nothing. Before connecting and beside the daily limit, what a credit pays in assistant lists and that seeing paid ones is
   free. Its answers say the cost and the balance before spending.
-- **Leave out:** setup guides for each assistant, a list of what it asked for, a profile, statistics, settings nobody asked for.
+- **Leave out:** setup guides for each assistant (they are on `/conectar`), a list of what it asked for, a profile, statistics, settings nobody asked for.
 
 ## Rules
 
