@@ -7,10 +7,12 @@ import { formatMoney, type FactRow } from "@/modules/listings/fact-rows";
 import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
 import type { Currency } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
+import { matchConfig } from "./match-config";
 import { matchRows, otherRows } from "./match-rows";
 import type { Claim, Match, MonthlyCost } from "./schema";
 
-const unconfirmedAfterMs = 2 * 24 * 60 * 60 * 1000;
+const unconfirmedAfterMs =
+  matchConfig.unconfirmedAfterDays * 24 * 60 * 60 * 1000;
 const hiddenWhenOpen = "group-has-[details[data-why][open]]:hidden";
 const diamond =
   "relative pl-5.5 before:absolute before:top-[0.42em] before:left-0.75 before:size-2.25 before:rotate-45";

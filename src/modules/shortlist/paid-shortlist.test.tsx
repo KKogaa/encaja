@@ -175,6 +175,40 @@ describe("Shortlist paid with credits", () => {
     },
   );
 
+  it("drops the nothing-charged notice once the needs are adjusted", async () => {
+    open.mockResolvedValue("homes_unavailable");
+    read.mockResolvedValue({
+      status: "read",
+      request: {
+        changes: [
+          {
+            need: "budget",
+            action: "higher",
+            value: null,
+            currency: null,
+            priority: null,
+            districts: [],
+          },
+        ],
+        near: [],
+        other: [],
+      },
+    });
+    const { rerender } = render(page({ balance: 1 }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    );
+    await screen.findByText(/No se cobró nada/);
+    rerender(page({ balance: 1 }, ranked(9000)));
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "puedo pagar más" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    await screen.findByRole("status", { name: "Qué cambió" });
+
+    expect(screen.queryByText(/No se cobró nada/)).toBeNull();
+  });
+
   it("shows what changed and the cost when the free adjustments are used", async () => {
     read.mockResolvedValue({
       status: "read",

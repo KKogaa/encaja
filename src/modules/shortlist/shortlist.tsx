@@ -289,6 +289,7 @@ function Ranked({
     const next = applyRequest(before, request, districts, adjuster.stepShare);
     if (changedNeeds(before, next.needs, districts).length > 0)
       await saveNeeds(next.needs);
+    setUncharged(false);
     latest.current = next.needs;
     setNeeds(next.needs);
     setLast({ before, matches, notes: next.notes });
@@ -296,6 +297,7 @@ function Ranked({
 
   async function undo(before: Needs) {
     await saveNeeds(before);
+    setUncharged(false);
     latest.current = before;
     setNeeds(before);
     setLast(undefined);
