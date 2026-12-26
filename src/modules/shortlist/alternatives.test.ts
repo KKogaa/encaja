@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
-import { roomAlternatives } from "./alternatives";
+import { findAlternatives } from "./alternatives";
 import type { RankedListing } from "./schema";
 
 const districts = [
@@ -50,7 +50,7 @@ const listings = [
 ];
 
 function alternatives(changes: Partial<Needs> = {}, homes = listings) {
-  return roomAlternatives({
+  return findAlternatives({
     needs: { ...needs, ...changes },
     listings: homes,
     districts,
@@ -58,7 +58,7 @@ function alternatives(changes: Partial<Needs> = {}, homes = listings) {
   });
 }
 
-describe("roomAlternatives", () => {
+describe("findAlternatives", () => {
   it("counts whole homes here and rooms in the other districts", () => {
     expect(alternatives()).toEqual({
       wholeHomes: 2,
@@ -108,7 +108,10 @@ describe("roomAlternatives", () => {
     expect(alternatives({}, [own])).toMatchObject({ wholeHomes: 0 });
   });
 
-  it("is absent from a whole-home search", () => {
-    expect(alternatives({ homeKind: undefined })).toBeUndefined();
+  it("names other districts with homes for a whole-home search", () => {
+    expect(alternatives({ homeKind: undefined })).toEqual({
+      wholeHomes: 0,
+      districts: [{ slug: "lince", homes: 1 }],
+    });
   });
 });

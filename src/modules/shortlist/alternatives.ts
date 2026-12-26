@@ -32,9 +32,8 @@ function possibleIn(
     .toSorted((a, b) => b.homes - a.homes);
 }
 
-export function roomAlternatives(search: Search): Alternatives | undefined {
+export function findAlternatives(search: Search): Alternatives {
   const { needs, districts } = search;
-  if (!needs.homeKind) return undefined;
   const { slugs, priority } = needs.districts;
   const chosen = districts.filter(({ slug }) => slugs.includes(slug));
   const others = districts.filter(({ slug }) => !slugs.includes(slug));
