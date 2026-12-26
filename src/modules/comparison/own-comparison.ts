@@ -14,7 +14,7 @@ import { getOwnNeeds } from "@/modules/needs/data";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { photosFor } from "@/modules/shortlist/home-photos";
 import { homesFor, requestFor } from "@/modules/shortlist/own-shortlist";
-import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
+import type { RankedListing } from "@/modules/shortlist/schema";
 import { isExtractoHome, isSharedHome } from "@/modules/shortlist/shared-home";
 import {
   compareHomes,
@@ -91,21 +91,24 @@ function pickerHomes(
   comparedIds: string[],
   search: Omit<Parameters<typeof sharedInOptions>[0], "listings">,
 ): RankedListing[] {
-  const own: RankedListing[] = [];
-  const shared = new Map<string, SharedHome>();
-  for (const home of homes) {
-    if (home.sharedBy === undefined) own.push(home);
-    else shared.set(home.id, home);
-  }
+  const own = homes.filter((home) => home.sharedBy === undefined);
+  const shared = new Map(
+    homes.flatMap((home) =>
+      home.sharedBy === undefined ? [] : [[home.id, home] as const],
+    ),
+  );
   const options = paidOptions
     ? sharedInOptions({ ...search, listings: homes })
     : [];
   const chosen = new Map(options.map((home) => [home.id, home]));
-  for (const id of comparedIds) {
+  const previouslyCompared = comparedIds.flatMap((id) => {
     const home = shared.get(id);
-    if (home && !chosen.has(id)) chosen.set(id, home);
-  }
-  return [...own.toReversed(), ...chosen.values()];
+    return home && !chosen.has(id) ? [[id, home] as const] : [];
+  });
+  return [
+    ...own.toReversed(),
+    ...new Map([...chosen, ...previouslyCompared]).values(),
+  ];
 }
 
 export async function getOwnComparison(

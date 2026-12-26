@@ -201,6 +201,7 @@ function Compared({
       {homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>}
       {homes.length === 0 ? (
         <>
+          {problem && <ErrorNotice>{problem}</ErrorNotice>}
           <p>Aún no tienes avisos.</p>
           <NextStep href="/avisos" label="Agregar un aviso" />
         </>
@@ -353,7 +354,8 @@ function FreeWithShared({
       ({ homes, extractoUnavailable }) => {
         if (active) setLoaded({ homes, missing: extractoUnavailable });
       },
-      () => {
+      (cause) => {
+        console.warn("Shared homes cannot be loaded", cause);
         if (active) setLoaded({ homes: [], missing: true });
       },
     );

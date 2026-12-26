@@ -373,6 +373,31 @@ describe("Comparison", () => {
       expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     });
 
+    it("keeps the gone-home notice visible when no homes remain", async () => {
+      const otherShared: SharedHome = {
+        ...sharedHomeItem,
+        id: "extracto/E2",
+        facts: home({
+          district: "Lince",
+          rent: { amount: 1900, currency: "PEN" },
+        }).facts,
+      };
+      request.mockResolvedValue({
+        status: "homes_gone",
+        ids: ["extracto/E1", "extracto/E2"],
+      });
+      openAccount({ balance: 2 }, { homes: [sharedHomeItem, otherShared] });
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Ya no se pueden comparar: Jesús María · S/ 2,100, Lince · S/ 1,900. No se cobró nada.",
+      );
+      expect(screen.getByText("Aún no tienes avisos.")).toBeTruthy();
+    });
+
     it("shows homes_unavailable and lets the renter try again", async () => {
       const homes = [listings[1]!, sharedHomeItem];
       request.mockResolvedValueOnce({ status: "homes_unavailable" });
@@ -435,6 +460,7 @@ describe("Comparison", () => {
     });
 
     it("still offers own listings when loading shared homes fails", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
       window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
       window.localStorage.setItem(
         "encaja:listings:v1",
