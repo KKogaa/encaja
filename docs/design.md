@@ -42,7 +42,9 @@ How everything looks is in the [design system](design-system.md).
 
 - **Matters most:** which home to visit first. Up to 5 homes in order, each with its monthly cost, district,
   main reason and anything "por confirmar". Shared
-  listings are ranked with the renter's own and say "Compartido por" and the source. A cost without maintenance says it is incomplete; a converted one
+  listings are ranked with the renter's own and say "Compartido por" and the source, with "Visto por última vez
+  el" and the date on the same line when the home wasn't seen in the last 2 days. When some shared homes couldn't
+  be read, one error notice above the list says so, and "No se cobró nada." if a paid result wasn't delivered. A cost without maintenance says it is incomplete; a converted one
   shows the original price. If nothing fits, the must-have that excluded the most homes and a
   way to change it. After an adjustment, what changed comes first.
 - **Adjusting:** one short text box above the list. The AI only reads the request; code changes the needs,
@@ -90,6 +92,7 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
   alerts on, what one costs and the most they can spend in a month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
+- **Homes that couldn't be read:** one error notice for the page, however many alerts include them.
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
 - **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
   count of unread alerts. Earlier alerts and homes after the fifth open on request.

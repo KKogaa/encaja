@@ -48,6 +48,7 @@ function page(
   credits: Partial<Credits>,
   shortlist?: ShortlistResult,
   saved = needs,
+  extractoUnavailable = false,
 ) {
   return (
     <Shortlist
@@ -56,6 +57,7 @@ function page(
         saveNeeds: async () => {},
         hasOwnListings: true,
         shortlist,
+        extractoUnavailable,
         credits: {
           balance: 0,
           onSale: false,
@@ -141,11 +143,6 @@ describe("Shortlist paid with credits", () => {
 
   it.each([
     ["busy", async () => "busy" as const, /Tienes otro pedido en curso/],
-    [
-      "not loaded",
-      async () => "homes_unavailable" as const,
-      /no pagarás dos veces/,
-    ],
     ["failed", () => Promise.reject(new Error("offline")), /no pagarás dos/],
   ])("explains a %s request", async (_, answer, message) => {
     open.mockImplementation(answer);
@@ -160,6 +157,23 @@ describe("Shortlist paid with credits", () => {
       screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
     ).toHaveProperty("disabled", false);
   });
+
+  it.each([false, true])(
+    "says in one notice that nothing was charged when homes couldn't be loaded, already warned: %s",
+    async (extractoUnavailable) => {
+      open.mockResolvedValue("homes_unavailable");
+      render(page({ balance: 1 }, undefined, needs, extractoUnavailable));
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+      );
+
+      expect(await screen.findByText(/No se cobró nada/)).toBeTruthy();
+      expect(screen.getByRole("alert").textContent).toBe(
+        "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos. No se cobró nada.",
+      );
+    },
+  );
 
   it("shows what changed and the cost when the free adjustments are used", async () => {
     read.mockResolvedValue({

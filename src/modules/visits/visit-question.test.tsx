@@ -28,6 +28,7 @@ const home: Listing = {
 const explain = async () => [];
 const paid = {
   hasOwnListings: true,
+  extractoUnavailable: false,
   shortlist: rankListings({
     needs,
     listings: [{ id: "one", ...home }],

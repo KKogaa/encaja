@@ -29,9 +29,8 @@ function problemWith(status: OpenStatus): string | undefined {
   switch (status) {
     case "delivered":
     case "no_match":
-      return undefined;
     case "homes_unavailable":
-      return failed;
+      return undefined;
     default:
       return refusals[status];
   }
@@ -40,9 +39,11 @@ function problemWith(status: OpenStatus): string | undefined {
 export function Offer({
   credits: { balance, onSale, freeRefinements, refinementsPerCredit },
   open,
+  onHomesMissing,
 }: {
   credits: Credits;
   open: OpenShortlist;
+  onHomesMissing: (missing: boolean) => void;
 }) {
   const [opening, setOpening] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -52,8 +53,11 @@ export function Offer({
   async function show() {
     setOpening(true);
     setProblem(undefined);
+    onHomesMissing(false);
     try {
-      setProblem(problemWith(await open({ pay: !free })));
+      const status = await open({ pay: !free });
+      onHomesMissing(status === "homes_unavailable");
+      setProblem(problemWith(status));
     } catch (cause) {
       console.warn("The shortlist cannot be opened", cause);
       setProblem(failed);

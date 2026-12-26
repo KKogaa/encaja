@@ -136,9 +136,13 @@ describe("OwnAlertsView", () => {
     expect(screen.queryByText(/No pudimos cargar/)).toBeNull();
   });
 
-  it("says that sent homes couldn't be loaded, not that they are gone", () => {
+  it("says once that sent homes couldn't be loaded, not that they are gone", () => {
+    const outage = { notLoaded: 2 };
     show({
-      alerts: { ...on, digests: [digest("outage", 1, { notLoaded: 2 })] },
+      alerts: {
+        ...on,
+        digests: [digest("outage", 1, outage), digest("old", 0, outage)],
+      },
     });
 
     expect(

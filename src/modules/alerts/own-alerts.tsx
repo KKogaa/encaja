@@ -1,10 +1,11 @@
 import { Card } from "@/components/card";
 import { TextLink } from "@/components/link";
-import { WaitNotice } from "@/components/notice";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { BuyCredits } from "@/modules/credits/buy-credits";
 import { creditCount, refusals } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
+import { homesNotLoaded } from "@/modules/shared-listings/labels";
 import { NeedsMissing } from "@/modules/shortlist/needs-gate";
 import { AlertSettings } from "./alert-settings";
 import { Digests } from "./digests";
@@ -65,6 +66,9 @@ export function OwnAlertsView({
       {needs.status !== "saved" && <NeedsMissing status={needs.status} />}
       {gap && <NeedsGap gap={gap} />}
       {pause && <Paused pause={pause} onSale={onSale} />}
+      {digests.some(({ notLoaded }) => notLoaded > 0) && (
+        <ErrorNotice>{homesNotLoaded}</ErrorNotice>
+      )}
       {sections}
     </>
   );

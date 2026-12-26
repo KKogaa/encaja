@@ -134,6 +134,7 @@ describe("Shortlist", () => {
           needs: { status: "saved", needs },
           saveNeeds: vi.fn(),
           hasOwnListings: true,
+          extractoUnavailable: false,
           shortlist: rankListings({
             needs,
             listings: [{ id: "one", ...home({ rent }) }],
