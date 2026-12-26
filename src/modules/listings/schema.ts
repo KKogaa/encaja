@@ -39,6 +39,8 @@ export const factsSchema = z.object({
   parking: yesNoOrNotStated,
   petsAllowed: yesNoOrNotStated,
   furnished: yesNoOrNotStated,
+  fridge: yesNoOrNotStated,
+  washingMachine: yesNoOrNotStated,
   homeKind: orNotStated(
     z.enum(["whole_home", "private_room", "shared_room", "shared_unclear"]),
   ),
