@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { liveAi } from "./ai";
+import { geminiReply } from "@/server/ai/gemini";
+import { liveAi, replayAi } from "./ai";
 import type { SavedAnswers } from "./saved-answers";
 
 function emptyAnswers(): SavedAnswers {
@@ -52,5 +53,20 @@ describe("a live run", () => {
     );
 
     expect(recorded.listings).toEqual({ A: { rent: 2000 } });
+  });
+});
+
+describe("a replay", () => {
+  it("answers a Gemini request with the saved answer", async () => {
+    const saved = { ...emptyAnswers(), listings: { A: { rent: 2000 } } };
+
+    const response = await replayAi(saved)({ kind: "listings", id: "A" }, () =>
+      fetch("https://generativelanguage.googleapis.com/v1beta/models/x"),
+    );
+
+    expect(geminiReply(await response.json())).toEqual({
+      finished: true,
+      text: '{"rent":2000}',
+    });
   });
 });

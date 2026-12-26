@@ -1,5 +1,6 @@
 import { explainConfig } from "@/server/ai/explain-config";
 import { geminiReply } from "@/server/ai/gemini";
+import { geminiConfig } from "@/server/ai/gemini-config";
 import { apiKeyVariable } from "@/server/ai/providers";
 import { readingConfig } from "@/server/ai/reading-config";
 import type { SavedAnswers } from "./saved-answers";
@@ -48,7 +49,7 @@ function savedAnswer(saved: SavedAnswers, key: AnswerKey): unknown {
 
 function isGeminiRequest(input: Parameters<typeof fetch>[0]): boolean {
   const url = input instanceof Request ? input.url : String(input);
-  return url.startsWith("https://generativelanguage.googleapis.com/");
+  return url.startsWith(geminiConfig.url);
 }
 
 function geminiAnswer(answer: unknown): Response {

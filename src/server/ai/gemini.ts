@@ -1,12 +1,9 @@
 import "server-only";
 import { z } from "zod";
 import type { ModelSettings } from "./ask-model";
+import { geminiConfig } from "./gemini-config";
 
-const endpoint = "https://generativelanguage.googleapis.com/v1beta/models";
-const firstRetryDelayMs = 500;
 const retryableStatuses = [408, 409, 429];
-// Gemini 2.5 takes a number of thinking tokens, which count against maxTokens, not a level.
-const thinkingBudgets = { low: 1024, medium: 2048, high: 3072 };
 
 const replySchema = z.object({
   candidates: z
@@ -67,7 +64,7 @@ function jsonSchema(schema: z.ZodType) {
 function thinkingConfig({ model, effort }: ModelSettings) {
   if (!effort) return undefined;
   return model.startsWith("gemini-2.")
-    ? { thinkingBudget: thinkingBudgets[effort] }
+    ? { thinkingBudget: geminiConfig.thinkingBudgets[effort] }
     : { thinkingLevel: effort };
 }
 
@@ -102,7 +99,7 @@ async function postWithRetries(
   const { timeoutMs, maxRetries } = limits;
   const posted = await post(url, init, timeoutMs);
   if (posted.ok || !posted.retry || attempt >= maxRetries) return posted;
-  const delayMs = firstRetryDelayMs * 2 ** attempt;
+  const delayMs = geminiConfig.firstRetryDelayMs * 2 ** attempt;
   await new Promise((resolve) => setTimeout(resolve, delayMs));
   return postWithRetries(url, init, limits, attempt + 1);
 }
@@ -136,7 +133,7 @@ export async function askGemini<Schema extends z.ZodType>({
   message: string;
   schema: Schema;
 }): Promise<z.infer<Schema> | undefined> {
-  const url = `${endpoint}/${encodeURIComponent(settings.model)}:generateContent`;
+  const url = `${geminiConfig.url}/${encodeURIComponent(settings.model)}:generateContent`;
   const body = {
     systemInstruction: { parts: [{ text: instructions }] },
     contents: [{ role: "user", parts: [{ text: message }] }],
