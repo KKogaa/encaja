@@ -12,6 +12,7 @@ import {
   costText,
   creditCount,
   failed,
+  includedChange,
   noCredits,
   priced,
   refinementCount,
@@ -36,12 +37,6 @@ function problemWith(status: OpenStatus): string | undefined {
     default:
       return refusals[status];
   }
-}
-
-function includedUse(left: number): string {
-  return left === 1
-    ? "Gratis: usa tu último ajuste."
-    : `Gratis: usa 1 de tus ${refinementCount(left)}.`;
 }
 
 function paidUse({ balance, refinementsPerCredit }: Credits): string {
@@ -112,7 +107,11 @@ export function Offer({
       <Button type="button" onClick={show} disabled={opening}>
         {opening ? "Abriendo…" : label}
       </Button>
-      <Hint>{free ? includedUse(freeRefinements) : paidUse(credits)}</Hint>
+      <Hint>
+        {free
+          ? `Gratis: usa ${includedChange(freeRefinements)}.`
+          : paidUse(credits)}
+      </Hint>
     </div>
   );
 }

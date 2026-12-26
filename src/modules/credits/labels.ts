@@ -20,6 +20,10 @@ export function balanceText(balance: number): string {
   return `${balance === 1 ? "Te queda" : "Te quedan"} ${creditCount(balance)}.`;
 }
 
+export function includedChange(left: number): string {
+  return left === 1 ? "tu último ajuste" : `1 de tus ${refinementCount(left)}`;
+}
+
 export function costText(subject: string, refinements: number): string {
   const included =
     refinements > 0 ? ` e incluye ${refinementCount(refinements)}` : "";

@@ -6,7 +6,7 @@ import { Hint } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { nextListCost, refinementCount } from "@/modules/credits/labels";
+import { includedChange, nextListCost } from "@/modules/credits/labels";
 import type { Credits } from "@/modules/credits/schema";
 import { useDistricts } from "@/modules/districts/use-districts";
 import { DescribedNotes } from "./described-notes";
@@ -41,11 +41,7 @@ function savingCost(credits: Credits): string {
   const { freeRefinements } = credits;
   if (freeRefinements === 0)
     return `Guardar es gratis. ${nextListCost(credits)}`;
-  const used =
-    freeRefinements === 1
-      ? "tu último ajuste"
-      : `1 de tus ${refinementCount(freeRefinements)}`;
-  return `Guardar es gratis. Ver la lista nueva usará ${used} gratis.`;
+  return `Guardar es gratis. Ver la lista nueva usará ${includedChange(freeRefinements)} gratis.`;
 }
 
 function savedNeeds(stored: StoredNeeds): Needs | undefined {

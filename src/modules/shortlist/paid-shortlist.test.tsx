@@ -152,6 +152,11 @@ describe("Shortlist paid with credits", () => {
     );
     expect(screen.queryByRole("button")).toBeNull();
     expect(
+      screen.getByText(
+        "Una lista cuesta 1 crédito e incluye 3 ajustes. Si nada encaja, no pagas.",
+      ),
+    ).toBeTruthy();
+    expect(
       screen
         .getByRole("link", { name: "Cambiar mis necesidades" })
         .getAttribute("href"),
