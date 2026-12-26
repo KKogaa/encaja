@@ -126,6 +126,17 @@ describe("openOwnShortlist", () => {
     expect(await getBalance("renter")).toBe(3);
   });
 
+  it("charges nothing when the only home states no district", async () => {
+    const unplaced = home("extracto");
+    share([{ ...unplaced, facts: { ...unplaced.facts, district: null } }]);
+
+    expect(await openOwnShortlist("renter", true)).toMatchObject({
+      status: "no_match",
+      shortlist: { result: { status: "nothing_fits", need: "districts" } },
+    });
+    expect(await getBalance("renter")).toBe(3);
+  });
+
   it("says that nothing fits instead of asking for a credit", async () => {
     share([home("extracto", 9000)]);
 
