@@ -9,9 +9,32 @@ import {
   features,
   priorityLabels,
 } from "./labels";
-import { prioritySchema, type Needs, type Priority } from "./schema";
+import {
+  prioritySchema,
+  type AskedKind,
+  type Needs,
+  type Priority,
+} from "./schema";
 
 export type Row = { label: string; priority: Priority };
+
+const searchedKindPhrases: Record<AskedKind, string> = {
+  whole_home: "un depa entero",
+  room: "una habitación",
+  either: "un depa entero o una habitación",
+};
+
+export function SearchedKindLine({
+  homeKind,
+}: {
+  homeKind?: Needs["homeKind"];
+}) {
+  return (
+    <p>
+      Buscas <strong>{searchedKindPhrases[homeKind ?? "whole_home"]}</strong>.
+    </p>
+  );
+}
 
 export function rows(needs: Partial<Needs>, districts: District[]): Row[] {
   const { budget, bedrooms, areaM2 } = needs;
@@ -94,6 +117,7 @@ export function NeedsSummary({
     .filter(({ items }) => items.length > 0);
   return (
     <section aria-label="Tus necesidades guardadas" className="space-y-6">
+      <SearchedKindLine homeKind={needs.homeKind} />
       <div
         className={`grid gap-2.5 md:gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
       >

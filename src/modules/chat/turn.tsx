@@ -84,6 +84,7 @@ function owesCredit(reason: Refusal): boolean {
 
 function answerLine(
   phase: RunPhase,
+  districts: District[],
 ): { text: string | undefined; asks?: boolean } | undefined {
   switch (phase.status) {
     case "working":
@@ -95,7 +96,7 @@ function answerLine(
     case "unchanged":
       return { text: nothingChanged };
     case "selection":
-      return { text: selectionLine(phase.selection) };
+      return { text: selectionLine(phase.selection, districts) };
     case "refused":
       return { text: owesCredit(phase.reason) ? someFit : undefined };
     default:
@@ -405,6 +406,7 @@ export function Turn({
   onOpenHomes,
   onUndo,
   onFillForm,
+  onSuggest,
 }: {
   turn: ActiveTurn;
   fallbackSelection?: SelectionState;
@@ -417,10 +419,11 @@ export function Turn({
   onOpenHomes: () => void;
   onUndo: () => Promise<void>;
   onFillForm: () => void;
+  onSuggest?: (text: string) => void;
 }) {
   const { phase, understood, asked } = turn;
   const answers = visitAnswers(account);
-  const line = answerLine(phase);
+  const line = answerLine(phase, districts);
   const formHref = hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades";
   const formWay = { formHref, onFillForm };
   const settled =
@@ -522,17 +525,21 @@ export function Turn({
             <SelectionNotices selection={phase.selection} />
             <HomesAnswer
               selection={phase.selection}
+              districts={districts}
               previous={phase.comparison?.previous}
               explain={explain}
               answers={answers}
+              onSuggest={onSuggest}
             />
           </>
         )}
         {showsEarlierHomes && fallbackSelection && (
           <HomesAnswer
             selection={fallbackSelection}
+            districts={districts}
             explain={explain}
             answers={answers}
+            onSuggest={onSuggest}
           />
         )}
       </EncajaMessage>

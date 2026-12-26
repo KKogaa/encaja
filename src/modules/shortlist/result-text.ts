@@ -18,13 +18,21 @@ export function rateText(rate: ShortlistResult["rate"]): string | undefined {
 }
 
 export function noMatchText(
-  { budget, districts }: Needs,
+  { budget, districts, homeKind }: Needs,
   { districts: elsewhere }: Pick<Alternatives, "districts">,
   covered: District[],
 ): string {
   const named = (slugs: string[]) =>
     formatDistricts(covered.filter(({ slug }) => slugs.includes(slug)));
   const asked = districts.priority === "must" ? named(districts.slugs) : "";
+  if (homeKind === "room")
+    return asked
+      ? `No encontramos habitaciones en ${asked}.`
+      : "No encontramos habitaciones con lo que pediste.";
+  if (homeKind === "either")
+    return asked
+      ? `No encontramos depas enteros ni habitaciones en ${asked}.`
+      : "No encontramos depas enteros ni habitaciones con lo que pediste.";
   const price = formatMoney({
     amount: budget.maxMonthly,
     currency: budget.currency,
@@ -40,6 +48,30 @@ export function noMatchText(
   return others
     ? `${line}. En ${others} sí hay avisos que encajan.`
     : `${line}.`;
+}
+
+export function fewMatchesText(
+  count: number,
+  { districts, homeKind }: Needs,
+  covered: District[],
+): string {
+  const asked =
+    districts.priority === "must"
+      ? formatDistricts(
+          covered.filter(({ slug }) => districts.slugs.includes(slug)),
+        )
+      : "";
+  const noun =
+    homeKind === "room"
+      ? count === 1
+        ? "habitación"
+        : "habitaciones"
+      : count === 1
+        ? "opción"
+        : "opciones";
+  return asked
+    ? `Solo encontramos ${count} ${noun} en ${asked}.`
+    : `Solo encontramos ${count} ${noun}.`;
 }
 
 export function mostExcluding({

@@ -12,8 +12,8 @@ export const currencyLabels: Record<Currency, string> = {
 
 export const askedKindLabels: Record<AskedKind, string> = {
   whole_home: "depa entero",
-  room: "cuarto o depa compartido",
-  either: "depa entero o cuarto",
+  room: "habitación",
+  either: "depa entero o habitación",
 };
 
 export const featureLabels = {

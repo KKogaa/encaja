@@ -41,6 +41,7 @@ const needs: Needs = {
   districts: { slugs: ["lince"], priority: "must" },
 };
 const stated = {
+  homeKind: null,
   budget: needs.budget,
   districts: { names: ["Lince"], priority: "must" },
   bedrooms: null,
@@ -263,7 +264,7 @@ describe("a search that the model calls", () => {
       priority: null,
       districts: [],
     };
-    const args = { changes: [change], near: [], other: [] };
+    const args = { homeKind: null, changes: [change], near: [], other: [] };
     modelReplies([{ functionCall: { name: "search_homes", args } }]);
 
     const events = await signedOut({ intent: "change", state: { needs } });

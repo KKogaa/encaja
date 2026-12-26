@@ -238,7 +238,7 @@ export async function* changeRun(
   const changeRequest =
     reading.status === "read"
       ? reading.request
-      : { changes: [], near: [], other: [] };
+      : { homeKind: null, changes: [], near: [], other: [] };
   const districts = await listDistricts();
   const applied = applyRequest(
     currentNeeds,

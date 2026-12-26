@@ -14,6 +14,7 @@ vi.mock("@/modules/districts/data", () => ({
 
 const baseAnswer = {
   question: null,
+  homeKind: null,
   budget: null,
   districts: null,
   bedrooms: { min: 2, priority: "must" as const },
@@ -108,5 +109,57 @@ describe("readDescription", () => {
     expect(await readDescription({ text: "2 cuartos" })).toEqual({
       status: "failed",
     });
+  });
+
+  it("reads a roommate request as a room search and drops bedrooms", async () => {
+    mocks.listDistricts.mockResolvedValue([
+      { slug: "san-isidro", name: "San Isidro" },
+    ]);
+    modelSays({
+      ...baseAnswer,
+      homeKind: "room",
+      budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+      districts: { names: ["San Isidro"], priority: "must" },
+      bedrooms: { min: 1, priority: "must" },
+      otherRequirements: [],
+    });
+
+    expect(
+      await readDescription({
+        text: "quiero encontrar un depa de roomates en san isidro",
+      }),
+    ).toEqual({
+      status: "read",
+      draft: {
+        homeKind: "room",
+        budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+        districts: { slugs: ["san-isidro"], priority: "must" },
+      },
+      uncovered: [],
+      ignored: [],
+    });
+  });
+
+  it("keeps either, treats 2 cuartos as bedrooms, and whole_home has no key", async () => {
+    modelSays({ ...baseAnswer, homeKind: "either", bedrooms: null });
+    expect((await readDescription({ text: "depa o cuarto" })).status).toBe(
+      "read",
+    );
+    expect(await readDescription({ text: "depa o cuarto" })).toMatchObject({
+      draft: { homeKind: "either" },
+    });
+
+    modelSays({ ...baseAnswer, homeKind: null });
+    const twoRooms = await readDescription({ text: "depa de 2 cuartos" });
+    expect(twoRooms).toMatchObject({
+      draft: { bedrooms: { min: 2, priority: "must" } },
+    });
+    expect("homeKind" in (twoRooms as { draft: object }).draft).toBe(false);
+
+    modelSays({ ...baseAnswer, homeKind: "whole_home" });
+    const groupWhole = await readDescription({
+      text: "somos 3 roommates, depa entero",
+    });
+    expect("homeKind" in (groupWhole as { draft: object }).draft).toBe(false);
   });
 });

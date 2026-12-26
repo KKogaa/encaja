@@ -4,6 +4,7 @@ import {
   notStated,
   type FactRow,
 } from "@/modules/listings/fact-rows";
+import { isRoom } from "@/modules/listings/home-kind";
 import { featureLabels, features } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "@/modules/shortlist/labels";
@@ -40,6 +41,12 @@ function detail({ listing }: Match, label: string): Omit<FactRow, "label"> {
   return found ?? verdicts.unknown;
 }
 
+function bedroomsDetail(home: Match): Omit<FactRow, "label"> {
+  if (isRoom(home.listing.facts.homeKind))
+    return { value: "no aplica", missing: true };
+  return detail(home, "Dormitorios");
+}
+
 function subjects(needs: Needs, homes: Match[]): Subject[] {
   const converted = (money: (home: Match) => string | null | undefined) =>
     homes.some((home) => {
@@ -72,7 +79,7 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
     {
       label: needLabels.bedrooms,
       need: "bedrooms",
-      fact: (home) => detail(home, "Dormitorios"),
+      fact: bedroomsDetail,
     },
     {
       label: needLabels.areaM2,

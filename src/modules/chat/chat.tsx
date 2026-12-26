@@ -114,6 +114,7 @@ export function Chat({
             onOpenHomes={chat.openHomes}
             onUndo={chat.undo}
             onFillForm={chat.keepForForm}
+            onSuggest={chat.sendSuggestion}
           />
         )}
         <div className="flex flex-wrap items-center gap-x-5">

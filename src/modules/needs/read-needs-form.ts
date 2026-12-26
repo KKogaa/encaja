@@ -1,5 +1,6 @@
+import { withKind } from "./home-kind";
 import { features } from "./labels";
-import { needsSchema, type Needs } from "./schema";
+import { askedKindSchema, needsSchema, type Needs } from "./schema";
 
 export type NeedsFormResult =
   { ok: true; needs: Needs } | { ok: false; errors: FieldErrors };
@@ -49,8 +50,10 @@ function errorFor(form: FormData, field: CheckedField): string {
 }
 
 export function readNeedsForm(form: FormData): NeedsFormResult {
-  const bedrooms = minimum(form, "bedrooms");
-  const areaM2 = minimum(form, "areaM2");
+  const kindParsed = askedKindSchema.safeParse(form.get("homeKind"));
+  const homeKind = kindParsed.success ? kindParsed.data : "whole_home";
+  const bedrooms = homeKind === "room" ? undefined : minimum(form, "bedrooms");
+  const areaM2 = homeKind === "room" ? undefined : minimum(form, "areaM2");
   const parsed = needsSchema.safeParse({
     budget: {
       maxMonthly: wholeNumber(text(form, "budget")),
@@ -65,7 +68,8 @@ export function readNeedsForm(form: FormData): NeedsFormResult {
     ...(areaM2 && { areaM2 }),
     ...statedFeatures(form),
   });
-  if (parsed.success) return { ok: true, needs: parsed.data };
+  if (parsed.success)
+    return { ok: true, needs: withKind(parsed.data, homeKind) };
 
   const fields = new Set(
     parsed.error.issues.map((issue) => issue.path[0] as CheckedField),

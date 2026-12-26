@@ -243,7 +243,9 @@ describe("Chat on / (signed out)", () => {
     expect(field().value).toBe("");
     const costs = screen
       .getAllByRole("heading", { level: 2 })
-      .filter((heading) => heading.textContent === "Lince")
+      .filter(
+        (heading) => heading.textContent === "Tipo por confirmar en Lince",
+      )
       .map(
         (heading) => heading.closest("li")?.querySelector("dd")?.textContent,
       );
@@ -448,7 +450,7 @@ describe("Chat on / (signed out)", () => {
     sendFirst();
 
     expect(
-      await screen.findByText("Ningún aviso encaja en Lince hasta S/ 2,500."),
+      await screen.findByText("No encontramos habitaciones en Lince."),
     ).toBeDefined();
     expect(screen.queryByText("Aún no tienes avisos.")).toBeNull();
   });
@@ -619,7 +621,9 @@ describe("Chat on / (signed out)", () => {
     );
     const linceHeadings = screen
       .getAllByRole("heading", { level: 2 })
-      .filter((heading) => heading.textContent === "Lince");
+      .filter(
+        (heading) => heading.textContent === "Tipo por confirmar en Lince",
+      );
     expect(linceHeadings).toHaveLength(2);
     expect(
       screen.getAllByText(/S\/ (1,900|2,300)/).length,
@@ -1594,5 +1598,100 @@ describe("Chat on / (signed out)", () => {
       "nearest",
       "start",
     ]);
+  });
+
+  it("shows few-rooms alternatives and sends the suggestion through the change path", async () => {
+    const roomNeeds = {
+      budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+      districts: { slugs: ["san-isidro"], priority: "must" },
+      homeKind: "room",
+    };
+    const oneRoom = {
+      ...sharedHome("R1", 950),
+      facts: {
+        ...sharedHome("R1", 950).facts,
+        homeKind: "private_room",
+        district: "San Isidro",
+        bedrooms: null,
+      },
+    };
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      sseResponse(
+        selectionEvents({
+          needs: roomNeeds,
+          homes: [oneRoom],
+          alternatives: {
+            wholeHomes: 0,
+            wholeHomesFrom: 1900,
+            districts: [{ slug: "lince", homes: 4 }],
+          },
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <StartNeeds
+        districts={[...districts, { slug: "san-isidro", name: "San Isidro" }]}
+        explain={vi.fn(async () => [])}
+        maxTextLength={600}
+      />,
+    );
+    say("quiero encontrar un depa de roomates en san isidro");
+
+    expect(
+      await screen.findByText("Solo encontramos 1 habitación en San Isidro."),
+    ).toBeDefined();
+    expect(screen.getByText("Para ver más")).toBeDefined();
+    expect(screen.getByText("4 avisos hasta S/ 1,200")).toBeDefined();
+    expect(screen.getByText("Desde S/ 1,900: pasan tu máximo")).toBeDefined();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Habitaciones en Lince" }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const sent = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(sent.forwardedProps.intent).toBe("change");
+    expect(sent.messages[0].content).toBe("Busca también en Lince");
+  });
+
+  it("shows no-rooms alternatives with También puedes ver", async () => {
+    const roomNeeds = {
+      budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+      districts: { slugs: ["san-isidro"], priority: "must" },
+      homeKind: "room",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sseResponse(
+          selectionEvents({
+            needs: roomNeeds,
+            homes: [],
+            alternatives: {
+              wholeHomes: 2,
+              districts: [{ slug: "lince", homes: 4 }],
+            },
+          }),
+        ),
+      ),
+    );
+
+    render(
+      <StartNeeds
+        districts={[...districts, { slug: "san-isidro", name: "San Isidro" }]}
+        explain={vi.fn(async () => [])}
+        maxTextLength={600}
+      />,
+    );
+    say("quiero encontrar un depa de roomates en san isidro");
+
+    expect(
+      await screen.findByText("No encontramos habitaciones en San Isidro."),
+    ).toBeDefined();
+    expect(screen.getByText("También puedes ver")).toBeDefined();
+    expect(screen.getByText("Habitaciones en Lince")).toBeDefined();
+    expect(screen.getByText("Depas enteros en San Isidro")).toBeDefined();
+    expect(screen.getByText("2 avisos hasta S/ 1,200")).toBeDefined();
   });
 });

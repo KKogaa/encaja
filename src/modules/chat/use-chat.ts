@@ -32,8 +32,9 @@ import {
   compareShortlists,
   type ShortlistComparison,
 } from "@/modules/shortlist/compare-shortlists";
+import { matchConfig } from "@/modules/shortlist/match-config";
 import { rankListings } from "@/modules/shortlist/rank-listings";
-import { noMatchText } from "@/modules/shortlist/result-text";
+import { fewMatchesText, noMatchText } from "@/modules/shortlist/result-text";
 import type { Match, ShortlistResult } from "@/modules/shortlist/schema";
 import { chatTimers } from "./client-config";
 import {
@@ -172,27 +173,30 @@ function matchesOf(shortlist: ShortlistResult | undefined): Match[] {
   return shortlist?.result.status === "ranked" ? shortlist.result.matches : [];
 }
 
-export function selectionLine({
-  shortlist,
-  charged,
-  noMatch,
-}: SelectionState): string | undefined {
+export function selectionLine(
+  { needs, shortlist, charged, noMatch }: SelectionState,
+  districts: District[] = [],
+): string | undefined {
   const result = shortlist?.result;
   if (!result) return undefined;
   if (noMatch) return noMatch;
   if (result.status === "no_listings") return "Aún no tienes avisos.";
   if (result.status === "nothing_fits") return "Ningún aviso encaja.";
-  const line =
-    result.matches.length === 1
+  const isFew =
+    needs.homeKind !== undefined &&
+    result.matches.length < matchConfig.fewMatches;
+  const line = isFew
+    ? fewMatchesText(result.matches.length, needs, districts)
+    : result.matches.length === 1
       ? "Solo este aviso encaja."
       : `Estos ${result.matches.length} avisos encajan mejor.`;
   return charged ? `${line} Usaste ${creditCount(resultPrice)}.` : line;
 }
 
-function turnSummaryLine(turn: ActiveTurn): string {
+function turnSummaryLine(turn: ActiveTurn, districts: District[]): string {
   switch (turn.phase.status) {
     case "selection":
-      return selectionLine(turn.phase.selection) ?? "";
+      return selectionLine(turn.phase.selection, districts) ?? "";
     case "unchanged":
       return nothingChanged;
     case "incomplete":
@@ -505,7 +509,7 @@ export function useChat({
 
       if (archivePrevious && currentRef.current) {
         const previous = currentRef.current;
-        const line = turnSummaryLine(previous);
+        const line = turnSummaryLine(previous, districtsRef.current);
         if (line) {
           const nextHistory = [
             ...historyRef.current,
@@ -811,6 +815,25 @@ export function useChat({
     });
   }, [run]);
 
+  const sendSuggestion = useCallback(
+    (message: string) => {
+      const baseNeeds = savedNeedsRef.current;
+      if (!baseNeeds || currentRef.current?.phase.status === "working") return;
+      void run({
+        intent: "change",
+        message,
+        archivePrevious: true,
+        undoPoint: {
+          needs: baseNeeds,
+          selection: lastSelectionRef.current,
+          history: historyRef.current,
+          turn: currentRef.current,
+        },
+      });
+    },
+    [run],
+  );
+
   const submit = useCallback(() => {
     const written = draft.trim();
     const active = currentRef.current;
@@ -1009,6 +1032,7 @@ export function useChat({
     submit,
     retry,
     openHomes,
+    sendSuggestion,
     undo,
     startOver,
     keepForForm,

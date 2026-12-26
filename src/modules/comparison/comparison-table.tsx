@@ -4,6 +4,7 @@ import { TextButton } from "@/components/link";
 import { Tile } from "@/components/tile";
 
 import { useState } from "react";
+import { homeKindLabel } from "@/modules/listings/home-kind";
 import { SourceLink } from "@/modules/listings/listing-facts";
 import type { Needs } from "@/modules/needs/schema";
 import { HomePhoto } from "@/modules/shortlist/home-photo";
@@ -197,6 +198,11 @@ export function ComparisonTable({
                     </div>
                     <span
                       className={`block break-words font-display font-bold leading-[1.1] hyphens-auto ${size.head} ${size.name}`}
+                    >
+                      {homeKindLabel(listing.facts.homeKind)}
+                    </span>
+                    <span
+                      className={`block font-sans font-normal text-muted ${size.head} ${size.aside}`}
                     >
                       {district}
                     </span>

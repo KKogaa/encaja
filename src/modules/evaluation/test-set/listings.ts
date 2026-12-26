@@ -22,7 +22,7 @@ function listing(
     Facts["bedrooms"],
     Facts["district"],
   ],
-  features: Partial<Pick<Facts, Feature>> = {},
+  features: Partial<Pick<Facts, Feature | "homeKind">> = {},
 ): TestListing {
   return {
     id,
@@ -328,5 +328,53 @@ export const listings: TestListing[] = [
     "L57",
     "San Isidro, 2 dormitorios, 74 m2, S/ 3,600 incluye mantenimiento. Cochera opcional por S/ 200.",
     [pen(3600), "included", 74, 2, "San Isidro"],
+  ),
+  listing(
+    "L58",
+    "Alquilo habitación privada en San Isidro, S/ 950 con mantenimiento incluido.",
+    [pen(950), "included", null, null, "San Isidro"],
+    { homeKind: "private_room" },
+  ),
+  listing(
+    "L59",
+    "Habitación privada en San Isidro, S/ 1,100 al mes.",
+    [pen(1100), null, null, null, "San Isidro"],
+    { homeKind: "private_room" },
+  ),
+  listing(
+    "L60",
+    "Habitación compartida en San Isidro, S/ 650 con mantenimiento incluido.",
+    [pen(650), "included", null, null, "San Isidro"],
+    { homeKind: "shared_room" },
+  ),
+  listing(
+    "L61",
+    "Comparto depa en San Isidro, busco roomie. S/ 850 con mantenimiento incluido.",
+    [pen(850), "included", null, null, "San Isidro"],
+    { homeKind: "shared_unclear" },
+  ),
+  listing(
+    "L62",
+    "Habitación privada en San Isidro, S/ 1,500 con mantenimiento incluido.",
+    [pen(1500), "included", null, null, "San Isidro"],
+    { homeKind: "private_room" },
+  ),
+  listing(
+    "L63",
+    "Alquilo departamento entero de 1 dormitorio en San Isidro, S/ 800 incluye mantenimiento.",
+    [pen(800), "included", 40, 1, "San Isidro"],
+    { homeKind: "whole_home" },
+  ),
+  listing(
+    "L64",
+    "Habitación privada en Lince, S/ 1,000 con mantenimiento incluido.",
+    [pen(1000), "included", null, null, "Lince"],
+    { homeKind: "private_room" },
+  ),
+  listing(
+    "L65",
+    "Departamento entero en Lince, 2 dormitorios, 62 m2, S/ 1,900 incluye mantenimiento.",
+    [pen(1900), "included", 62, 2, "Lince"],
+    { homeKind: "whole_home" },
   ),
 ];

@@ -3,9 +3,14 @@ import { disclosureClass } from "@/components/link";
 import { waitClass } from "@/components/notice";
 import { Tile } from "@/components/tile";
 import type { ReactNode } from "react";
-import { formatMoney, type FactRow } from "@/modules/listings/fact-rows";
+import {
+  formatMoney,
+  tenantConditionText,
+  type FactRow,
+} from "@/modules/listings/fact-rows";
+import { homeTitle, isRoom } from "@/modules/listings/home-kind";
 import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
-import type { Currency } from "@/modules/needs/schema";
+import type { Currency, Needs } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import { matchConfig } from "./match-config";
 import { matchRows, otherRows } from "./match-rows";
@@ -28,6 +33,8 @@ const claimLooks = {
   reason: { box: "", mark: "before:bg-primary" },
 };
 
+type DisplayedClaim = { key: string; text: string };
+
 function Claims({
   kind,
   title,
@@ -35,7 +42,7 @@ function Claims({
 }: {
   kind: keyof typeof claimLooks;
   title: string;
-  claims: Claim[];
+  claims: (Claim | DisplayedClaim)[];
 }) {
   if (claims.length === 0) return null;
   const { box, mark } = claimLooks[kind];
@@ -43,22 +50,46 @@ function Claims({
     <section className={box}>
       <h3 className="mb-0.5">{title}</h3>
       <ul>
-        {claims.map(({ need, text }) => (
-          <li key={need} className={`${diamond} ${mark}`}>
-            {text}
-          </li>
-        ))}
+        {claims.map((claim) => {
+          const key = "need" in claim ? claim.need : claim.key;
+          return (
+            <li key={key} className={`${diamond} ${mark}`}>
+              {claim.text}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-function OpenReasons({ match, place }: { match: Match; place?: string }) {
+function unconfirmedKindClaim(
+  match: Match,
+  askedKind?: Needs["homeKind"],
+): DisplayedClaim[] {
+  if (askedKind !== undefined || match.listing.facts.homeKind !== null)
+    return [];
+  return [{ key: "homeKind", text: "Depa entero (obligatorio): no indicado" }];
+}
+
+function OpenReasons({
+  match,
+  place,
+  askedKind,
+}: {
+  match: Match;
+  place?: string;
+  askedKind?: Needs["homeKind"];
+}) {
   const { unknowns, tradeoffs, reasons } = match.explanation;
   return (
     <div className="mt-1 flex flex-col gap-2">
       {place && <p className="font-bold">{place}</p>}
-      <Claims kind="unknown" title="Por confirmar" claims={unknowns} />
+      <Claims
+        kind="unknown"
+        title="Por confirmar"
+        claims={[...unconfirmedKindClaim(match, askedKind), ...unknowns]}
+      />
       <Claims
         kind="reason"
         title="Por qué encaja"
@@ -69,11 +100,21 @@ function OpenReasons({ match, place }: { match: Match; place?: string }) {
   );
 }
 
-function AllReasons({ match }: { match: Match }) {
+function AllReasons({
+  match,
+  askedKind,
+}: {
+  match: Match;
+  askedKind?: Needs["homeKind"];
+}) {
   const { unknowns, tradeoffs, reasons } = match.explanation;
   return (
     <div className="grid gap-2.5 @min-[46rem]:grid-cols-[1fr_1.15fr_1.7fr] @min-[46rem]:gap-4.5">
-      <Claims kind="unknown" title="Por confirmar" claims={unknowns} />
+      <Claims
+        kind="unknown"
+        title="Por confirmar"
+        claims={[...unconfirmedKindClaim(match, askedKind), ...unknowns]}
+      />
       <Claims kind="tradeoff" title="Lo que cedes" claims={tradeoffs} />
       <Claims kind="reason" title="Por qué encaja" claims={reasons} />
     </div>
@@ -101,17 +142,22 @@ function Details({
   match,
   gallery,
   currency,
+  askedKind,
   question,
   children,
 }: {
   match: Match;
   gallery?: Gallery;
   currency: Currency;
+  askedKind?: Needs["homeKind"];
   question: ReactNode;
   children: ReactNode;
 }) {
   const { url } = match.listing.source;
-  const others = otherRows(match, currency);
+  const others = otherRows(match, currency, askedKind);
+  const condition = isRoom(match.listing.facts.homeKind)
+    ? tenantConditionText(match.listing.facts.tenantPreference)
+    : undefined;
   return (
     <details data-why>
       <summary className={disclosureClass}>
@@ -120,6 +166,11 @@ function Details({
       <div className="space-y-2.5 @min-[46rem]:space-y-3.5 @min-[46rem]:pb-2">
         {gallery && <PhotoGrid gallery={gallery} />}
         {children}
+        {condition && (
+          <p>
+            El aviso pide: <strong>{condition}</strong>.
+          </p>
+        )}
         {url && (
           <div>
             <SourceLink url={url} tight />
@@ -252,13 +303,18 @@ function MainReason({
 function ReasonsSummary({
   explanation: { unknowns, reasons },
   explaining,
+  unclearKind,
 }: {
   explanation: Match["explanation"];
   explaining: boolean;
+  unclearKind: boolean;
 }) {
-  const toConfirm = unknowns
-    .filter(({ priority }) => priority === "must")
-    .map(({ need }) => needLabels[need]);
+  const toConfirm = [
+    ...(unclearKind ? ["si es un depa entero"] : []),
+    ...unknowns
+      .filter(({ priority }) => priority === "must")
+      .map(({ need }) => needLabels[need]),
+  ];
   const [mainReason] = reasons;
   return (
     <>
@@ -285,6 +341,7 @@ export function MatchItem({
   number,
   openReasons = false,
   place,
+  askedKind,
 }: {
   match: Match;
   currency: Currency;
@@ -294,10 +351,14 @@ export function MatchItem({
   number?: number;
   openReasons?: boolean;
   place?: string;
+  askedKind?: Needs["homeKind"];
 }) {
   const { listing, cost, explanation } = match;
   const [, ...prices] = matchRows(match, currency);
   const district = listing.facts.district ?? "Distrito no indicado";
+  const title = homeTitle(listing.facts.homeKind, listing.facts.district);
+  const unclearKind =
+    askedKind === undefined && listing.facts.homeKind === null;
   const photos = listing.sharedBy === undefined ? undefined : listing.photos;
   const home = number === undefined ? "aviso" : `aviso ${number}`;
   const gallery = photos && {
@@ -315,7 +376,7 @@ export function MatchItem({
         <div className="min-h-22 pt-2 pr-4 pl-25.5 @min-[46rem]:grid @min-[46rem]:min-h-0 @min-[46rem]:grid-cols-[minmax(0,1fr)_16.25rem] @min-[46rem]:gap-x-4 @min-[46rem]:pt-4 @min-[46rem]:pr-5.5 @min-[46rem]:pl-5.5">
           <div>
             <h2 className="text-[1.3125rem] leading-[1.1] @min-[46rem]:text-[1.625rem]">
-              {district}
+              {title}
             </h2>
             {listing.sharedBy !== undefined && (
               <SharedBy
@@ -329,20 +390,25 @@ export function MatchItem({
         </div>
         <div className="px-4 @min-[46rem]:pr-4 @min-[46rem]:pl-5.5">
           {openReasons ? (
-            <OpenReasons match={match} place={place} />
+            <OpenReasons match={match} place={place} askedKind={askedKind} />
           ) : (
-            <ReasonsSummary explanation={explanation} explaining={explaining} />
+            <ReasonsSummary
+              explanation={explanation}
+              explaining={explaining}
+              unclearKind={unclearKind}
+            />
           )}
           <Details
             match={match}
             gallery={gallery}
             currency={currency}
+            askedKind={askedKind}
             question={question}
           >
             {openReasons ? (
               <MoreReasons match={match} />
             ) : (
-              <AllReasons match={match} />
+              <AllReasons match={match} askedKind={askedKind} />
             )}
           </Details>
         </div>

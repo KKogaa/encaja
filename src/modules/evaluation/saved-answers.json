@@ -3,6 +3,7 @@
   "listings": {
     "L01": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2000,
         "currency": "PEN"
@@ -21,6 +22,7 @@
     },
     "L02": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2600,
         "currency": "PEN"
@@ -36,6 +38,7 @@
     },
     "L03": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2100,
         "currency": "PEN"
@@ -51,6 +54,7 @@
     },
     "L04": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1400,
         "currency": "PEN"
@@ -66,6 +70,7 @@
     },
     "L05": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2400,
         "currency": "PEN"
@@ -84,6 +89,7 @@
     },
     "L06": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1100,
         "currency": "PEN"
@@ -99,6 +105,7 @@
     },
     "L07": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2300,
         "currency": "PEN"
@@ -114,6 +121,7 @@
     },
     "L08": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2900,
         "currency": "PEN"
@@ -132,6 +140,7 @@
     },
     "L09": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 600,
         "currency": "USD"
@@ -150,6 +159,7 @@
     },
     "L10": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1500,
         "currency": "PEN"
@@ -165,6 +175,7 @@
     },
     "L11": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2200,
         "currency": "PEN"
@@ -183,6 +194,7 @@
     },
     "L12": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2000,
         "currency": "PEN"
@@ -201,6 +213,7 @@
     },
     "L13": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 900,
         "currency": "USD"
@@ -219,6 +232,7 @@
     },
     "L14": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3000,
         "currency": "PEN"
@@ -237,6 +251,7 @@
     },
     "L15": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 700,
         "currency": "USD"
@@ -252,6 +267,7 @@
     },
     "L16": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2200,
         "currency": "PEN"
@@ -270,6 +286,7 @@
     },
     "L17": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1600,
         "currency": "USD"
@@ -288,6 +305,7 @@
     },
     "L18": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2800,
         "currency": "PEN"
@@ -303,6 +321,7 @@
     },
     "L19": {
       "offer": "rental",
+      "homeKind": null,
       "rent": null,
       "maintenance": null,
       "areaM2": 75,
@@ -315,6 +334,7 @@
     },
     "L20": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 950,
         "currency": "USD"
@@ -333,6 +353,7 @@
     },
     "L21": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1400,
         "currency": "USD"
@@ -348,6 +369,7 @@
     },
     "L22": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2700,
         "currency": "PEN"
@@ -366,6 +388,7 @@
     },
     "L23": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2000,
         "currency": "PEN"
@@ -381,6 +404,7 @@
     },
     "L24": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1600,
         "currency": "PEN"
@@ -399,6 +423,7 @@
     },
     "L25": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3200,
         "currency": "PEN"
@@ -417,6 +442,7 @@
     },
     "L26": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1900,
         "currency": "PEN"
@@ -435,6 +461,7 @@
     },
     "L27": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2000,
         "currency": null
@@ -450,6 +477,7 @@
     },
     "L28": {
       "offer": "rental",
+      "homeKind": null,
       "rent": null,
       "maintenance": null,
       "areaM2": 62,
@@ -462,6 +490,7 @@
     },
     "L29": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 450,
         "currency": "USD"
@@ -477,6 +506,7 @@
     },
     "L30": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 450,
         "currency": "USD"
@@ -495,6 +525,7 @@
     },
     "L31": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2120,
         "currency": "PEN"
@@ -510,6 +541,7 @@
     },
     "L32": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2140,
         "currency": "PEN"
@@ -525,6 +557,7 @@
     },
     "L34": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3050,
         "currency": "PEN"
@@ -540,6 +573,7 @@
     },
     "L35": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3250,
         "currency": "PEN"
@@ -555,6 +589,7 @@
     },
     "L36": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2200,
         "currency": "PEN"
@@ -570,6 +605,7 @@
     },
     "L37": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2250,
         "currency": "PEN"
@@ -585,6 +621,7 @@
     },
     "L38": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1590,
         "currency": "PEN"
@@ -600,6 +637,7 @@
     },
     "L40": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3700,
         "currency": "PEN"
@@ -615,6 +653,7 @@
     },
     "L41": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2500,
         "currency": "PEN"
@@ -630,6 +669,7 @@
     },
     "L42": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2300,
         "currency": "PEN"
@@ -645,6 +685,7 @@
     },
     "L43": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2550,
         "currency": "PEN"
@@ -660,6 +701,7 @@
     },
     "L44": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1790,
         "currency": "PEN"
@@ -675,6 +717,7 @@
     },
     "L45": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1600,
         "currency": "PEN"
@@ -690,6 +733,7 @@
     },
     "L46": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3300,
         "currency": "PEN"
@@ -705,6 +749,7 @@
     },
     "L47": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2550,
         "currency": "PEN"
@@ -720,6 +765,7 @@
     },
     "L48": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3900,
         "currency": "PEN"
@@ -735,6 +781,7 @@
     },
     "L49": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3500,
         "currency": "PEN"
@@ -750,6 +797,7 @@
     },
     "L50": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3950,
         "currency": "PEN"
@@ -765,6 +813,7 @@
     },
     "L51": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 5200,
         "currency": "PEN"
@@ -780,6 +829,7 @@
     },
     "L52": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 5100,
         "currency": "PEN"
@@ -795,6 +845,7 @@
     },
     "L53": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 4800,
         "currency": "PEN"
@@ -810,6 +861,7 @@
     },
     "L54": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1580,
         "currency": "PEN"
@@ -825,6 +877,7 @@
     },
     "L55": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 2350,
         "currency": "PEN"
@@ -840,6 +893,7 @@
     },
     "L56": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 1650,
         "currency": "PEN"
@@ -855,6 +909,7 @@
     },
     "L57": {
       "offer": "rental",
+      "homeKind": null,
       "rent": {
         "amount": 3600,
         "currency": "PEN"
@@ -867,12 +922,141 @@
       "parking": null,
       "petsAllowed": null,
       "furnished": null
+    },
+    "L58": {
+      "offer": "rental",
+      "areaM2": null,
+      "bedrooms": null,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "private_room",
+      "rent": {
+        "amount": 950,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "San Isidro"
+    },
+    "L59": {
+      "offer": "rental",
+      "areaM2": null,
+      "bedrooms": null,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "private_room",
+      "rent": {
+        "amount": 1100,
+        "currency": "PEN"
+      },
+      "maintenance": null,
+      "district": "San Isidro"
+    },
+    "L60": {
+      "offer": "rental",
+      "areaM2": null,
+      "bedrooms": null,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "shared_room",
+      "rent": {
+        "amount": 650,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "San Isidro"
+    },
+    "L61": {
+      "offer": "rental",
+      "areaM2": null,
+      "bedrooms": null,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "shared_unclear",
+      "rent": {
+        "amount": 850,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "San Isidro"
+    },
+    "L62": {
+      "offer": "rental",
+      "areaM2": null,
+      "bedrooms": null,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "private_room",
+      "rent": {
+        "amount": 1500,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "San Isidro"
+    },
+    "L63": {
+      "offer": "rental",
+      "areaM2": 40,
+      "bedrooms": 1,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "whole_home",
+      "rent": {
+        "amount": 800,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "San Isidro"
+    },
+    "L64": {
+      "offer": "rental",
+      "areaM2": null,
+      "bedrooms": null,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "private_room",
+      "rent": {
+        "amount": 1000,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "Lince"
+    },
+    "L65": {
+      "offer": "rental",
+      "areaM2": 62,
+      "bedrooms": 2,
+      "balcony": null,
+      "parking": null,
+      "petsAllowed": null,
+      "furnished": null,
+      "homeKind": "whole_home",
+      "rent": {
+        "amount": 1900,
+        "currency": "PEN"
+      },
+      "maintenance": "included",
+      "district": "Lince"
     }
   },
   "requests": {
     "C01": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
@@ -897,6 +1081,7 @@
     "C02": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2300,
           "currency": "PEN",
@@ -924,6 +1109,7 @@
     "C03": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3300,
           "currency": "PEN",
@@ -948,6 +1134,7 @@
     "C04": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2400,
           "currency": "PEN",
@@ -972,6 +1159,7 @@
     "C05": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 650,
           "currency": "USD",
@@ -996,6 +1184,7 @@
     "C06": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3600,
           "currency": "PEN",
@@ -1020,6 +1209,7 @@
     "C07": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 1100,
           "currency": "USD",
@@ -1047,6 +1237,7 @@
     "C08": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2600,
           "currency": "PEN",
@@ -1073,6 +1264,7 @@
     "C09": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
@@ -1099,6 +1291,7 @@
     "C10": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 4000,
           "currency": "PEN",
@@ -1125,6 +1318,7 @@
     "C11": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2200,
           "currency": "PEN",
@@ -1151,6 +1345,7 @@
     "C12": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 1500,
           "currency": "USD",
@@ -1175,6 +1370,7 @@
     "C13": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2150,
           "currency": "PEN",
@@ -1199,6 +1395,7 @@
     "C14": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 1600,
           "currency": "PEN",
@@ -1223,6 +1420,7 @@
     "C15": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 500,
           "currency": "USD",
@@ -1247,6 +1445,7 @@
     "C16": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 1800,
           "currency": "PEN",
@@ -1271,6 +1470,7 @@
     "C17": [
       {
         "question": "¿Cuál es tu presupuesto máximo: S/ 2,000 o S/ 2,500?",
+        "homeKind": null,
         "budget": null,
         "districts": {
           "names": ["Lince"],
@@ -1289,6 +1489,7 @@
       },
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
@@ -1313,6 +1514,7 @@
     "C18": [
       {
         "question": "¿Cuántos dormitorios necesitas como mínimo?",
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3500,
           "currency": "PEN",
@@ -1332,6 +1534,7 @@
       },
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3500,
           "currency": "PEN",
@@ -1356,6 +1559,7 @@
     "C19": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
@@ -1380,6 +1584,7 @@
     "C20": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2400,
           "currency": "PEN",
@@ -1404,6 +1609,7 @@
     "C21": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3000,
           "currency": "PEN",
@@ -1428,6 +1634,7 @@
     "C22": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2000,
           "currency": "PEN",
@@ -1452,6 +1659,7 @@
     "C23": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3000,
           "currency": "PEN",
@@ -1476,6 +1684,7 @@
     "C24": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 700,
           "currency": "USD",
@@ -1500,6 +1709,7 @@
     "C25": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2100,
           "currency": "PEN",
@@ -1526,6 +1736,7 @@
     "C26": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 4000,
           "currency": "PEN",
@@ -1553,6 +1764,7 @@
     "C27": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 3000,
           "currency": "PEN",
@@ -1577,6 +1789,7 @@
     "C28": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
@@ -1604,6 +1817,7 @@
     "C29": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2600,
           "currency": "PEN",
@@ -1631,6 +1845,7 @@
     "C30": [
       {
         "question": null,
+        "homeKind": null,
         "budget": {
           "maxMonthly": 2300,
           "currency": "PEN",
@@ -1650,6 +1865,119 @@
         "petsAllowed": null,
         "furnished": null,
         "otherRequirements": []
+      }
+    ],
+    "C31": [
+      {
+        "question": null,
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": [],
+        "homeKind": "room",
+        "budget": {
+          "maxMonthly": 1200,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro"],
+          "priority": "must"
+        }
+      }
+    ],
+    "C32": [
+      {
+        "question": null,
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": [],
+        "homeKind": "room",
+        "budget": {
+          "maxMonthly": 1200,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro"],
+          "priority": "must"
+        }
+      }
+    ],
+    "C33": [
+      {
+        "question": null,
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": [],
+        "homeKind": "either",
+        "budget": {
+          "maxMonthly": 2000,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro", "Lince"],
+          "priority": "must"
+        }
+      }
+    ],
+    "C34": [
+      {
+        "question": null,
+        "bedrooms": {
+          "min": 2,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": [],
+        "homeKind": null,
+        "budget": {
+          "maxMonthly": 2500,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        }
+      }
+    ],
+    "C35": [
+      {
+        "question": null,
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "otherRequirements": [],
+        "homeKind": "room",
+        "budget": {
+          "maxMonthly": 1200,
+          "currency": "PEN",
+          "priority": "must"
+        },
+        "districts": {
+          "names": ["San Isidro"],
+          "priority": "must"
+        }
       }
     ]
   },
@@ -1921,6 +2249,131 @@
           "rank": 1,
           "reasons": [],
           "tradeoffs": []
+        }
+      ]
+    },
+    "C31": {
+      "homes": [
+        {
+          "rank": 1,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 2,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 3,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 4,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        }
+      ]
+    },
+    "C32": {
+      "homes": [
+        {
+          "rank": 1,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 2,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 3,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 4,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        }
+      ]
+    },
+    "C33": {
+      "homes": [
+        {
+          "rank": 1,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 2,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 3,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 4,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 5,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        }
+      ]
+    },
+    "C34": {
+      "homes": [
+        {
+          "rank": 1,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 2,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 3,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 4,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        }
+      ]
+    },
+    "C35": {
+      "homes": [
+        {
+          "rank": 1,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 2,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 3,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
+        },
+        {
+          "rank": 4,
+          "tradeoffs": [],
+          "reasons": ["budget", "districts"]
         }
       ]
     }

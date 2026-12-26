@@ -48,7 +48,7 @@ function lower(...fields: ("areaM2" | "budget")[]): AdjustRequest["changes"] {
 function understands(request: Partial<AdjustRequest>) {
   read.mockResolvedValue({
     status: "read",
-    request: { changes: [], near: [], other: [], ...request },
+    request: { homeKind: null, changes: [], near: [], other: [], ...request },
   });
 }
 
@@ -191,7 +191,12 @@ describe("adjusting the shortlist", () => {
     await vi.waitFor(() => expect(storedNeeds()).toEqual(needs));
     answer({
       status: "read",
-      request: { changes: lower("areaM2"), near: [], other: [] },
+      request: {
+        homeKind: null,
+        changes: lower("areaM2"),
+        near: [],
+        other: [],
+      },
     });
 
     await vi.waitFor(() => expect(storedNeeds().areaM2.min).toBe(63));

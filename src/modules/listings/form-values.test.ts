@@ -49,4 +49,18 @@ describe("parseFormValues", () => {
       },
     });
   });
+
+  it("keeps shared_unclear untouched when the user leaves No sé selected", () => {
+    const unclear = {
+      ...nothingStated,
+      homeKind: "shared_unclear" as const,
+      rent: { amount: 850, currency: "PEN" as const },
+      district: "Lince",
+    };
+    const values = formValues(unclear);
+    expect(values.homeKind).toBe("");
+    expect(parseFormValues(values, unclear)).toMatchObject({
+      facts: { homeKind: "shared_unclear", bedrooms: null },
+    });
+  });
 });

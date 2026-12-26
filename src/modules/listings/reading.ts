@@ -5,10 +5,12 @@ export function pastedTextSchema(maxLength: number) {
   return z.string().trim().min(1).max(maxLength);
 }
 
-const { balcony, parking, petsAllowed, furnished } = factsSchema.shape;
+const { balcony, parking, petsAllowed, furnished, homeKind } =
+  factsSchema.shape;
 
 export const answerSchema = z.object({
   offer: z.enum(["rental", "sale", "other"]),
+  homeKind: homeKind.unwrap(),
   ...factsSchema.pick({
     rent: true,
     maintenance: true,

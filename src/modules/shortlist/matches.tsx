@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Currency } from "@/modules/needs/schema";
+import type { Currency, Needs } from "@/modules/needs/schema";
 import type { Visit, Visits } from "@/modules/visits/schema";
 import { VisitQuestion } from "@/modules/visits/visit-question";
 import { movement } from "./compare-shortlists";
@@ -64,6 +64,7 @@ export function Matches({
   explain,
   answers,
   openReasons = false,
+  askedKind,
 }: {
   matches: Match[];
   previous?: Match[] | undefined;
@@ -71,6 +72,7 @@ export function Matches({
   explain: Explain;
   answers?: Answers;
   openReasons?: boolean;
+  askedKind?: Needs["homeKind"];
 }) {
   const importance = useImportance(matches, explain);
   const places = openReasons && matches.length > 1 ? rankReasons(matches) : [];
@@ -93,6 +95,7 @@ export function Matches({
           moved={previous && movement(previous, match, position)}
           openReasons={openReasons}
           place={places[position]}
+          askedKind={askedKind}
         />
       ))}
     </ol>

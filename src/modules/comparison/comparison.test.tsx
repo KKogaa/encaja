@@ -269,7 +269,10 @@ describe("Comparison", () => {
       );
 
       const headers = await screen.findAllByRole("columnheader");
-      expect(headers.map((cell) => cell.textContent)).toEqual(["Ate", "Lince"]);
+      expect(headers.map((cell) => cell.textContent)).toEqual([
+        "Tipo por confirmarAte",
+        "Tipo por confirmarLince",
+      ]);
       expect(request).toHaveBeenCalledExactlyOnceWith({
         ids: ["b", "a"],
         pay: true,
@@ -483,5 +486,62 @@ describe("Comparison", () => {
       );
       expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     });
+  });
+
+  it("shows kind over district and no aplica for room bedrooms", async () => {
+    const room = {
+      id: "r1",
+      facts: {
+        ...nothingStated,
+        homeKind: "private_room" as const,
+        rent: { amount: 950, currency: "PEN" as const },
+        maintenance: "included" as const,
+        district: "San Isidro",
+      },
+      providedByRenter: [],
+      source: {
+        kind: "pasted" as const,
+        permission: "none" as const,
+        url: null,
+      },
+    };
+    const whole = {
+      id: "w1",
+      facts: {
+        ...nothingStated,
+        homeKind: "whole_home" as const,
+        rent: { amount: 2350, currency: "PEN" as const },
+        maintenance: "included" as const,
+        bedrooms: 1,
+        district: "Jesús María",
+      },
+      providedByRenter: [],
+      source: {
+        kind: "pasted" as const,
+        permission: "none" as const,
+        url: null,
+      },
+    };
+    window.localStorage.setItem(
+      "encaja:needs:v1",
+      JSON.stringify({ ...needs, homeKind: "either" }),
+    );
+    window.localStorage.setItem(
+      "encaja:listings:v1",
+      JSON.stringify([room, whole]),
+    );
+
+    render(<Comparison districts={districts} rate={rate} />);
+    const boxes = await screen.findAllByRole("checkbox");
+    fireEvent.click(boxes[0]!);
+    fireEvent.click(boxes[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+    const headers = await screen.findAllByRole("columnheader");
+    expect(headers.map((h) => h.textContent)).toEqual([
+      "Depa enteroJesús María",
+      "Habitación privadaSan Isidro",
+    ]);
+    expect(screen.getByText("no aplica")).toBeDefined();
   });
 });

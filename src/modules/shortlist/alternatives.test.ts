@@ -114,4 +114,24 @@ describe("findAlternatives", () => {
       districts: [{ slug: "lince", homes: 1 }],
     });
   });
+
+  it("reports the lowest whole-home cost over budget when none fit in the district", () => {
+    expect(
+      alternatives(
+        {
+          budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+        },
+        [
+          home("private_room", "San Isidro", 950),
+          home("whole_home", "San Isidro", 2400),
+          home("whole_home", "San Isidro", 1900),
+          home("whole_home", "Lince", 1500),
+        ],
+      ),
+    ).toEqual({
+      wholeHomes: 0,
+      wholeHomesFrom: 1900,
+      districts: [],
+    });
+  });
 });

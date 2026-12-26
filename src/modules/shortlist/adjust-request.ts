@@ -1,8 +1,13 @@
 import { z } from "zod";
-import { currencySchema, prioritySchema } from "@/modules/needs/schema";
+import {
+  askedKindSchema,
+  currencySchema,
+  prioritySchema,
+} from "@/modules/needs/schema";
 import { needKeySchema } from "./schema";
 
 export const adjustRequestSchema = z.object({
+  homeKind: askedKindSchema.nullable(),
   changes: z.array(
     z.object({
       need: needKeySchema,

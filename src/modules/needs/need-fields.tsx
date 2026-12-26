@@ -1,6 +1,7 @@
 import {
   CheckRow,
   FieldError,
+  Hint,
   Input,
   Select,
   invalid,
@@ -14,7 +15,45 @@ import {
   features,
   priorityLabels,
 } from "./labels";
-import type { Needs, Priority } from "./schema";
+import type { AskedKind, Needs, Priority } from "./schema";
+
+const kindChoices: { value: AskedKind; label: string }[] = [
+  { value: "whole_home", label: "Depa entero" },
+  { value: "room", label: "Habitación" },
+  { value: "either", label: "Cualquiera" },
+];
+
+export function HomeKindField({
+  value,
+  onChange,
+}: {
+  value: AskedKind;
+  onChange: (kind: AskedKind) => void;
+}) {
+  return (
+    <fieldset className="py-3">
+      <legend className="font-bold">Qué buscas</legend>
+      <div className="flex flex-wrap gap-x-5">
+        {kindChoices.map((choice) => (
+          <label
+            key={choice.value}
+            className="flex min-h-12 cursor-pointer items-center gap-2"
+          >
+            <input
+              type="radio"
+              name="homeKind"
+              value={choice.value}
+              checked={value === choice.value}
+              onChange={() => onChange(choice.value)}
+              className="size-5 shrink-0"
+            />
+            <span>{choice.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 const columns =
   "grid grid-cols-[minmax(0,1fr)_repeat(3,4.25rem)] items-center gap-y-2";
@@ -189,11 +228,13 @@ export function MinimumField({
   name,
   label,
   need,
+  hint,
   error,
 }: {
   name: "bedrooms" | "areaM2";
   label: string;
   need?: Needs["bedrooms"];
+  hint?: string;
   error?: string;
 }) {
   return (
@@ -212,6 +253,7 @@ export function MinimumField({
         className="w-28"
         {...invalid(`${name}-error`, error)}
       />
+      {hint && <Hint>{hint}</Hint>}
       <FieldError id={`${name}-error`} error={error} />
     </NeedRow>
   );
