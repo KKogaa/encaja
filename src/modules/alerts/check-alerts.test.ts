@@ -5,7 +5,7 @@ import { fakeDb } from "../../../tests/fake-db";
 import { checkAlerts } from "./check-alerts";
 
 const fake = fakeDb();
-const listings = vi.fn();
+const listings = vi.hoisted(() => vi.fn());
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/districts/data", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/modules/exchange-rate/data", () => ({
   latestExchangeRate: async () => undefined,
 }));
 vi.mock("@/modules/shared-listings/data", () => ({
-  getActiveSharedListings: () => listings(),
+  getActiveSharedListings: listings,
 }));
 
 const needs = {
@@ -23,7 +23,7 @@ const needs = {
   districts: { slugs: ["lince"], priority: "must" },
 };
 
-function home(code: string, paidUse = true) {
+function home(code: string) {
   return {
     sourceId: "partner",
     code,
@@ -35,24 +35,34 @@ function home(code: string, paidUse = true) {
       bedrooms: 2,
       district: "Lince",
     },
-    source: { name: "Partner", allows: { paidUse } },
-    importedAt: new Date(),
+    source: { name: "Partner" },
+    lastSeenAt: null,
   };
 }
+
+function share(codes: string[], extractoUnavailable = false) {
+  listings.mockResolvedValue({
+    listings: codes.map(home),
+    extractoUnavailable,
+  });
+}
+
+const checked = (...outcomes: string[]) => ({ status: "checked", outcomes });
 
 beforeEach(() => {
   fake.reset();
   fake.insert("alertSetting", { ownerId: "renter", monthlyCredits: 1 });
   fake.insert("search", { ownerId: "renter", needs });
-  listings.mockResolvedValue([home("a")]);
+  listings.mockReset();
+  share(["a"]);
 });
 
 describe("match alerts", () => {
   it("send a home once, for 1 credit", async () => {
     fake.rows("alertSetting")[0]!.monthlyCredits = 5;
 
-    expect(await checkAlerts()).toEqual(["sent"]);
-    expect(await checkAlerts()).toEqual(["no_match"]);
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    expect(await checkAlerts()).toEqual(checked("no_match"));
 
     expect(fake.rows("alertDigest")).toHaveLength(1);
     expect(await getBalance("renter")).toBe(2);
@@ -60,18 +70,30 @@ describe("match alerts", () => {
 
   it("stop at the month's limit", async () => {
     await checkAlerts();
-    listings.mockResolvedValue([home("a"), home("b")]);
+    share(["a", "b"]);
 
-    expect(await checkAlerts()).toEqual(["alert_limit"]);
+    expect(await checkAlerts()).toEqual(checked("alert_limit"));
     expect(await getBalance("renter")).toBe(2);
   });
 
-  it("charge nothing for a source that doesn't allow paid use", async () => {
-    listings.mockResolvedValue([home("a", false)]);
+  it("send nothing during an outage and the homes on the next run", async () => {
+    share(["a"], true);
 
-    await checkAlerts();
-
+    expect(await checkAlerts()).toEqual({ status: "homes_unavailable" });
     expect(fake.rows("alertDigest")).toEqual([]);
     expect(await getBalance("renter")).toBe(3);
+
+    share(["a", "b"]);
+
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    expect(fake.rows("alertedHome")).toHaveLength(2);
+  });
+
+  it("read the homes that allow paid use once for every account", async () => {
+    fake.insert("alertSetting", { ownerId: "other", monthlyCredits: 1 });
+    fake.insert("search", { ownerId: "other", needs });
+
+    expect(await checkAlerts()).toEqual(checked("sent", "sent"));
+    expect(listings).toHaveBeenCalledExactlyOnceWith({ use: "paid" });
   });
 });

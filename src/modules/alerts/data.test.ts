@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
+import { fakeDb } from "../../../tests/fake-db";
+import { getOwnAlerts } from "./data";
+
+const fake = fakeDb();
+const listings = vi.hoisted(() => vi.fn());
+vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
+vi.mock("@/modules/districts/data", () => ({
+  listDistricts: async () => [{ slug: "lince", name: "Lince" }],
+}));
+vi.mock("@/modules/exchange-rate/data", () => ({
+  latestExchangeRate: async () => null,
+}));
+vi.mock("@/modules/shared-listings/data", () => ({
+  getActiveSharedListings: listings,
+}));
+
+const needs = {
+  budget: { maxMonthly: 2000, currency: "PEN", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+
+const partnerHome = {
+  sourceId: "partner",
+  code: "a",
+  url: null,
+  facts: {
+    ...nothingStated,
+    rent: { amount: 1500, currency: "PEN" },
+    maintenance: "included",
+    district: "Lince",
+  },
+  source: { name: "Partner" },
+  lastSeenAt: null,
+};
+
+beforeEach(() => {
+  fake.reset();
+  fake.insert("alertDigest", {
+    ownerId: "renter",
+    needs,
+    homes: {
+      create: ["partner/a", "partner/gone", "extracto/x"].map((homeId) => ({
+        ownerId: "renter",
+        homeId,
+      })),
+    },
+  });
+});
+
+describe("getOwnAlerts", () => {
+  it.each([
+    ["not loaded during an outage", true, { hidden: 1, notLoaded: 1 }],
+    ["gone once the read works", false, { hidden: 2, notLoaded: 0 }],
+  ])(
+    "counts extracto's missing homes as %s",
+    async (_, extractoUnavailable, counts) => {
+      listings.mockResolvedValue({
+        listings: [partnerHome],
+        extractoUnavailable,
+      });
+
+      const { digests } = await getOwnAlerts("renter");
+
+      expect(digests).toMatchObject([
+        { matches: [{ listing: { id: "partner/a" } }], ...counts },
+      ]);
+    },
+  );
+});

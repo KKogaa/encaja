@@ -9,6 +9,7 @@ import {
   assessListings,
   possibleMatches,
 } from "@/modules/shortlist/rank-listings";
+import type { SharedHome } from "@/modules/shortlist/schema";
 import {
   alertableHomes,
   alertRefusal,
@@ -19,24 +20,25 @@ import {
   type NewDigest,
 } from "./data";
 import { meetsEveryMust } from "./met-musts";
-import type { AlertOutcome } from "./schema";
+import type { AlertOutcome, AlertRun } from "./schema";
 
-type Market = { districts: District[]; rate: ExchangeRate | null };
+type Market = {
+  homes: SharedHome[];
+  districts: District[];
+  rate: ExchangeRate | null;
+};
 
 async function findNewHomes(
   ownerId: string,
   id: string,
-  market: Market,
+  { homes, districts, rate }: Market,
 ): Promise<NewDigest | null> {
   const stored = await getOwnNeeds(ownerId);
   if (stored.status !== "saved") return null;
   const { needs } = stored;
-  const [homes, sent] = await Promise.all([
-    alertableHomes(),
-    sentHomeIds(ownerId),
-  ]);
+  const sent = await sentHomeIds(ownerId);
   const listings = homes.filter((home) => !sent.has(home.id));
-  const assessed = assessListings({ needs, listings, ...market });
+  const assessed = assessListings({ needs, listings, districts, rate });
   const homeIds = possibleMatches(assessed.homes)
     .filter(meetsEveryMust)
     .flatMap(({ listing }) => listing.id ?? []);
@@ -82,14 +84,17 @@ async function checkAccount(
   }
 }
 
-export async function checkAlerts(): Promise<AlertOutcome[]> {
-  const [owners, districts, rate] = await Promise.all([
+export async function checkAlerts(): Promise<AlertRun> {
+  const [owners, shared, districts, rate] = await Promise.all([
     listAlertOwners(),
+    alertableHomes(),
     listDistricts(),
     latestExchangeRate(),
   ]);
+  if (shared.extractoUnavailable) return { status: "homes_unavailable" };
+  const market = { homes: shared.homes, districts, rate };
   const outcomes: AlertOutcome[] = [];
   for (const ownerId of owners)
-    outcomes.push(await checkAccount(ownerId, { districts, rate }));
-  return outcomes;
+    outcomes.push(await checkAccount(ownerId, market));
+  return { status: "checked", outcomes };
 }

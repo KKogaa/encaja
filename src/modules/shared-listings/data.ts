@@ -1,11 +1,18 @@
 import "server-only";
+import type { ListingSource } from "@/generated/prisma/client";
+import { listDistricts } from "@/modules/districts/data";
+import { officialNamer } from "@/modules/districts/find-district";
+import { readExtractoHomes } from "@/modules/extracto-homes/data";
 import { factsSchema } from "@/modules/listings/schema";
 import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
 import {
+  extractoSourceId,
   todayInLima,
   type ImportedListing,
   type SharedListing,
+  type SharedListings,
+  type SharedUse,
   type SourceRecord,
 } from "./schema";
 
@@ -15,6 +22,12 @@ function activeSource() {
     OR: [{ expiresOn: null }, { expiresOn: { gte: new Date(todayInLima()) } }],
   };
 }
+
+const allowedFor = {
+  free: {},
+  paid: { allowPaidUse: true },
+  assistant: { allowPaidUse: true, allowAssistant: true },
+} satisfies Record<SharedUse, Partial<ListingSource>>;
 
 export async function recordSource({
   id,
@@ -89,11 +102,26 @@ export async function saveSharedListings(
   });
 }
 
-export async function getActiveSharedListings(
-  sourceId?: string,
+function describeSource(source: ListingSource): SharedListing["source"] {
+  return {
+    name: source.name,
+    allows: {
+      photos: source.allowPhotos,
+      paidUse: source.allowPaidUse,
+      assistant: source.allowAssistant,
+    },
+  };
+}
+
+async function storedListings(
+  use: SharedUse,
+  sourceId: string | undefined,
 ): Promise<SharedListing[]> {
   const rows = await getDb().sharedListing.findMany({
-    where: { sourceId, source: activeSource() },
+    where: {
+      sourceId: sourceId ?? { not: extractoSourceId },
+      source: { ...activeSource(), ...allowedFor[use] },
+    },
     include: { source: true },
     orderBy: [{ sourceId: "asc" }, { code: "asc" }],
   });
@@ -104,14 +132,53 @@ export async function getActiveSharedListings(
       facts: factsSchema.parse(facts),
       url: sourceUrl,
       importedAt,
-      source: {
-        name: source.name,
-        allows: {
-          photos: source.allowPhotos,
-          paidUse: source.allowPaidUse,
-          assistant: source.allowAssistant,
-        },
-      },
+      lastSeenAt: null,
+      source: describeSource(source),
     }),
   );
+}
+
+async function extractoListings(use: SharedUse): Promise<SharedListings> {
+  const permission = await getDb().listingSource.findFirst({
+    where: { id: extractoSourceId, ...activeSource(), ...allowedFor[use] },
+  });
+  if (!permission) return { listings: [], extractoUnavailable: false };
+  const read = await readExtractoHomes();
+  if (read.status !== "read")
+    return {
+      listings: [],
+      extractoUnavailable: read.status === "unavailable",
+    };
+  const officialName = officialNamer(await listDistricts());
+  const source = describeSource(permission);
+  const listings = read.homes.map(({ facts, ...home }) => ({
+    ...home,
+    sourceId: extractoSourceId,
+    facts: {
+      ...facts,
+      district: facts.district && officialName(facts.district),
+    },
+    importedAt: null,
+    source,
+  }));
+  return { listings, extractoUnavailable: false };
+}
+
+export async function getActiveSharedListings({
+  use,
+  sourceId,
+}: {
+  use: SharedUse;
+  sourceId?: string;
+}): Promise<SharedListings> {
+  if (sourceId)
+    return {
+      listings: await storedListings(use, sourceId),
+      extractoUnavailable: false,
+    };
+  const [stored, extracto] = await Promise.all([
+    storedListings(use, undefined),
+    extractoListings(use),
+  ]);
+  return { ...extracto, listings: [...stored, ...extracto.listings] };
 }

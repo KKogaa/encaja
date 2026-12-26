@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { Delivery } from "@/modules/credits/data";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { saveSearch } from "@/modules/needs/data";
@@ -11,7 +10,7 @@ import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { requireUser } from "@/server/auth";
 import type { AdjustReading } from "./adjust-request";
 import { explainShortlist } from "./explain-shortlist";
-import { openOwnShortlist } from "./own-shortlist";
+import { openOwnShortlist, type Opening } from "./own-shortlist";
 import { selectSharedHomes, type SharedSelection } from "./rank-listings";
 import { readRequest } from "./read-request";
 import type { Importance } from "./schema";
@@ -32,18 +31,18 @@ export async function explainShortlistAction(
 /** Public: a signed-out visitor's needs are used to rank and then dropped. */
 export async function selectSharedAction(
   input: unknown,
-): Promise<SharedSelection> {
+): Promise<SharedSelection & { extractoUnavailable: boolean }> {
   const needs = needsSchema.safeParse(input);
   // A thrown ZodError is logged and can quote what was sent.
   if (!needs.success) throw new Error("The needs are not valid");
   const [shared, districts, rate] = await Promise.all([
-    getActiveSharedListings(),
+    getActiveSharedListings({ use: "free" }),
     listDistricts(),
     latestExchangeRate(),
   ]);
   const chosen = new Set(needs.data.districts.slugs);
   const covered = districts.filter(({ slug }) => chosen.has(slug));
-  return selectSharedHomes({
+  const selection = selectSharedHomes({
     // Each home is checked against this list, so its length can't be the caller's.
     needs: {
       ...needs.data,
@@ -52,17 +51,18 @@ export async function selectSharedAction(
         slugs: covered.map(({ slug }) => slug),
       },
     },
-    listings: shared.map(sharedHome),
+    listings: shared.listings.map(sharedHome),
     districts,
     rate,
   });
+  return { ...selection, extractoUnavailable: shared.extractoUnavailable };
 }
 
 const openSchema = z.strictObject({ pay: z.boolean() });
 
 export async function openShortlistAction(
   input: unknown,
-): Promise<Delivery<unknown>["status"]> {
+): Promise<Opening["status"]> {
   const user = await requireUser();
   const { status } = await openOwnShortlist(
     user.id,

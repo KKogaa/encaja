@@ -11,7 +11,15 @@ export async function runAlertsCommand(): Promise<Report> {
       ok: false,
       lines: ["Las alertas están apagadas. Actívalas con MATCH_ALERTS=on."],
     };
-  const checked = await checkAlerts();
+  const run = await checkAlerts();
+  if (run.status === "homes_unavailable")
+    return {
+      ok: false,
+      lines: [
+        "No se pudieron leer todos los avisos compartidos. No se envió ni se cobró ninguna alerta. La próxima revisión lo intentará otra vez.",
+      ],
+    };
+  const checked = run.outcomes;
   const counts = outcomes
     .map((outcome) => ({
       outcome,

@@ -12,6 +12,7 @@ export type Digest = {
   currency: Currency;
   matches: Match[];
   hidden: number;
+  notLoaded: number;
   rate: ShortlistResult["rate"];
 };
 
@@ -25,3 +26,7 @@ export type OwnAlerts = {
 
 export type AlertOutcome =
   "sent" | "already_sent" | "no_match" | AlertPause | "busy" | "failed";
+
+export type AlertRun =
+  | { status: "checked"; outcomes: AlertOutcome[] }
+  | { status: "homes_unavailable" };

@@ -47,6 +47,7 @@ function shared(code: string, rent: number, other?: Partial<Facts>) {
     facts: facts(rent, other),
     url: null,
     importedAt: new Date("2026-12-20"),
+    lastSeenAt: null,
     source: {
       name: "Inmobiliaria de Prueba",
       allows: { photos: false, paidUse: false, assistant: false },

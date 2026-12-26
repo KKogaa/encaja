@@ -2,6 +2,7 @@ import "server-only";
 import {
   assistantRefusal,
   deliverResult,
+  getCredits,
   type LimitedCall,
 } from "@/modules/credits/data";
 import { getOwnNeeds } from "@/modules/needs/data";
@@ -10,15 +11,17 @@ import type { ShortlistResult } from "@/modules/shortlist/schema";
 import { getDb } from "@/server/db";
 import {
   needsMissingText,
+  notLoadedText,
+  partialText,
   refusalText,
   savedHidden,
   savedText,
   shortlistText,
 } from "./shortlist-text";
 import {
-  canStillShow,
   findSavedResult,
   getDailyLimit,
+  savedResultStatus,
   saveResult,
   type SavedResult,
 } from "./spending";
@@ -45,6 +48,25 @@ function paidCall(
   };
 }
 
+async function savedAnswer(
+  ownerId: string,
+  saved: SavedResult,
+): Promise<string> {
+  switch (await savedResultStatus(ownerId, saved)) {
+    case "available":
+      return savedText(saved);
+    case "not_loaded":
+      return notLoadedText;
+    case "gone":
+      return savedHidden;
+  }
+}
+
+async function hasPaid(ownerId: string, request: string): Promise<boolean> {
+  const { paid } = await getCredits(ownerId, "shortlist");
+  return paid.includes(request);
+}
+
 export async function shortlistAnswer(
   ownerId: string,
   siteUrl: string,
@@ -56,15 +78,21 @@ export async function shortlistAnswer(
   const saved =
     payment &&
     (await findSavedResult(getDb(), { ownerId, request, ...payment }));
-  if (saved)
-    return (await canStillShow(ownerId, saved))
-      ? savedText(saved)
-      : savedHidden;
+  if (saved) return savedAnswer(ownerId, saved);
   if (!needs || !request) return needsMissingText(siteUrl);
 
-  const shortlist = await rankOwn(ownerId, needs, "assistant");
+  const { shortlist, extractoUnavailable } = await rankOwn(
+    ownerId,
+    needs,
+    "assistant",
+  );
   const answer = shortlistText(shortlist, needs.budget.currency, siteUrl);
-  if (shortlist.result.status !== "ranked") return answer;
+  const ranked = shortlist.result.status === "ranked";
+  if (extractoUnavailable)
+    return !ranked || (await hasPaid(ownerId, request))
+      ? partialText(answer)
+      : notLoadedText;
+  if (!ranked) return answer;
   const fresh = {
     answer,
     homeIds: shownHomeIds(shortlist),

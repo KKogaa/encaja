@@ -81,15 +81,14 @@ function describeListing({
   source,
   importedAt,
 }: SharedListing) {
-  const date = importedAt.toLocaleDateString("es-PE", {
+  const date = importedAt?.toLocaleDateString("es-PE", {
     timeZone: "America/Lima",
   });
   const stated = factRows(facts).map(
     ({ label, value }) => `${label}: ${value}`,
   );
-  return [code, ...stated, url ?? "sin enlace", `${source.name}, ${date}`].join(
-    " · ",
-  );
+  const origin = [source.name, date].filter(Boolean).join(", ");
+  return [code, ...stated, url ?? "sin enlace", origin].join(" · ");
 }
 
 async function readText(path: string): Promise<string | undefined> {
@@ -117,7 +116,7 @@ async function load(args: string[]): Promise<Outcome> {
     return failed(result.message, "No se importó nada.");
 
   const { listings, errors, ignoredColumns } = result;
-  const shared = await getActiveSharedListings(sourceId);
+  const shared = await getActiveSharedListings({ use: "free", sourceId });
   return {
     ok: errors.length === 0,
     lines: [
@@ -127,7 +126,7 @@ async function load(args: string[]): Promise<Outcome> {
         ? [`Columnas ignoradas: ${ignoredColumns.join(", ")}.`]
         : []),
       "Avisos de esta fuente:",
-      ...shared.map(describeListing),
+      ...shared.listings.map(describeListing),
     ],
   };
 }

@@ -19,7 +19,11 @@ const off: OwnAlerts = {
 };
 const on: OwnAlerts = { ...off, limit: 3 };
 
-function digest(id: string, homes: number, hidden = 0): Digest {
+function digest(
+  id: string,
+  homes: number,
+  { hidden = 0, notLoaded = 0 } = {},
+): Digest {
   const listings = Array.from({ length: homes }, (_, index): SharedHome => ({
     id: `${id}/${index}`,
     facts: {
@@ -40,6 +44,7 @@ function digest(id: string, homes: number, hidden = 0): Digest {
     currency: "PEN",
     matches: assessListings({ needs, listings, districts, rate: null }).homes,
     hidden,
+    notLoaded,
     rate: "not_needed",
   };
 }
@@ -125,9 +130,23 @@ describe("OwnAlertsView", () => {
   });
 
   it("says that a sent home is no longer available", () => {
-    show({ alerts: { ...on, digests: [digest("gone", 0, 1)] } });
+    show({ alerts: { ...on, digests: [digest("gone", 0, { hidden: 1 })] } });
 
     expect(screen.getByText(/1 aviso ya no está disponible/)).toBeDefined();
+    expect(screen.queryByText(/No pudimos cargar/)).toBeNull();
+  });
+
+  it("says that sent homes couldn't be loaded, not that they are gone", () => {
+    show({
+      alerts: { ...on, digests: [digest("outage", 1, { notLoaded: 2 })] },
+    });
+
+    expect(
+      screen.getByText(
+        "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos.",
+      ),
+    ).toBeDefined();
+    expect(screen.queryByText(/ya no está/)).toBeNull();
   });
 
   it.each([

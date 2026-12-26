@@ -8,8 +8,13 @@ import {
   recordSource,
   saveSharedListings,
 } from "./data";
+import type { SharedUse } from "./schema";
 
 const fake = fakeDb();
+const extracto = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/extracto-homes/data", () => ({
+  readExtractoHomes: extracto,
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/write-transaction", { spy: true });
 
@@ -23,7 +28,32 @@ const source = {
   allowAssistant: false,
 };
 
-beforeEach(() => fake.reset());
+const seen = new Date("2026-12-20T15:00:00Z");
+
+function permit(id: string, permission: object = {}) {
+  fake.insert("listingSource", { ...source, id, ...permission });
+}
+
+async function shownIds(use: SharedUse) {
+  const { listings } = await getActiveSharedListings({ use });
+  return listings.map(({ sourceId, code }) => `${sourceId}/${code}`);
+}
+
+beforeEach(() => {
+  fake.reset();
+  fake.insert("district", { slug: "jesus-maria", name: "Jesús María" });
+  extracto.mockReset().mockResolvedValue({
+    status: "read",
+    homes: [
+      {
+        code: "X-1",
+        facts: { ...nothingStated, district: "jesus maria" },
+        url: "https://example.com/x-1",
+        lastSeenAt: seen,
+      },
+    ],
+  });
+});
 
 describe("recordSource", () => {
   it("looks for the source and creates it behind the write lock", async () => {
@@ -58,8 +88,111 @@ describe("getActiveSharedListings", () => {
       { code: "A", facts: nothingStated, url: null },
     ]);
 
-    expect(await getActiveSharedListings()).toHaveLength(shown);
+    expect(await shownIds("free")).toHaveLength(shown);
   });
+
+  it("shows extracto's homes with the imported ones", async () => {
+    permit(source.id);
+    permit("extracto", { name: "Extracto de Prueba", allowPhotos: true });
+    await saveSharedListings(source.id, [
+      { code: "A", facts: nothingStated, url: null },
+    ]);
+
+    const { listings, extractoUnavailable } = await getActiveSharedListings({
+      use: "free",
+    });
+
+    expect(extractoUnavailable).toBe(false);
+    expect(listings).toEqual([
+      expect.objectContaining({ code: "A", lastSeenAt: null }),
+      {
+        sourceId: "extracto",
+        code: "X-1",
+        facts: { ...nothingStated, district: "Jesús María" },
+        url: "https://example.com/x-1",
+        importedAt: null,
+        lastSeenAt: seen,
+        source: {
+          name: "Extracto de Prueba",
+          allows: { photos: true, paidUse: false, assistant: false },
+        },
+      },
+    ]);
+  });
+
+  it("doesn't take an empty read for a failed one", async () => {
+    permit("extracto");
+    extracto.mockResolvedValue({ status: "read", homes: [] });
+
+    expect(await getActiveSharedListings({ use: "free" })).toEqual({
+      listings: [],
+      extractoUnavailable: false,
+    });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["ended", { expiresOn: new Date("2026-01-01") }],
+    ["withdrawn", { withdrawnAt: new Date("2026-01-01") }],
+  ])("doesn't read extracto when its permission is %s", async (_, ended) => {
+    if (ended) permit("extracto", ended);
+
+    expect(await getActiveSharedListings({ use: "free" })).toEqual({
+      listings: [],
+      extractoUnavailable: false,
+    });
+    expect(extracto).not.toHaveBeenCalled();
+  });
+
+  const everyUse = ["free", "paid", "assistant"] as const;
+  it.each([
+    [false, false, ["free"]],
+    [true, false, ["free", "paid"]],
+    [false, true, ["free"]],
+    [true, true, ["free", "paid", "assistant"]],
+  ])(
+    "keeps both kinds of home to the allowed uses (paid %s, assistant %s)",
+    async (allowPaidUse, allowAssistant, allowed) => {
+      permit(source.id, { allowPaidUse, allowAssistant });
+      permit("extracto", { allowPaidUse, allowAssistant });
+      await saveSharedListings(source.id, [
+        { code: "A", facts: nothingStated, url: null },
+      ]);
+
+      const shown = await Promise.all(everyUse.map(shownIds));
+
+      expect(shown).toEqual(
+        everyUse.map((use) =>
+          allowed.includes(use) ? ["invented-homes/A", "extracto/X-1"] : [],
+        ),
+      );
+      expect(extracto).toHaveBeenCalledTimes(allowed.length);
+    },
+  );
+
+  it.each([
+    ["read", ["invented-homes/A", "extracto/X-1"], false],
+    ["unavailable", ["invented-homes/A"], true],
+    ["not-connected", ["invented-homes/A"], false],
+  ])(
+    "leaves out stored extracto homes when the read is %s",
+    async (status, shown, extractoUnavailable) => {
+      permit(source.id);
+      permit("extracto");
+      await saveSharedListings(source.id, [
+        { code: "A", facts: nothingStated, url: null },
+      ]);
+      await saveSharedListings("extracto", [
+        { code: "OLD", facts: nothingStated, url: null },
+      ]);
+      if (status !== "read") extracto.mockResolvedValue({ status });
+
+      const result = await getActiveSharedListings({ use: "free" });
+
+      expect(result.extractoUnavailable).toBe(extractoUnavailable);
+      expect(await shownIds("free")).toEqual(shown);
+    },
+  );
 });
 
 describe("saveSharedListings", () => {

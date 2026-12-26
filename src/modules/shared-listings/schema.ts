@@ -45,7 +45,15 @@ export type SharedListing = ImportedListing & {
     name: string;
     allows: { photos: boolean; paidUse: boolean; assistant: boolean };
   };
-  importedAt: Date;
+  importedAt: Date | null;
+  lastSeenAt: Date | null;
+};
+
+export type SharedUse = "free" | "paid" | "assistant";
+
+export type SharedListings = {
+  listings: SharedListing[];
+  extractoUnavailable: boolean;
 };
 
 export type RowError = { row: number; message: string };
