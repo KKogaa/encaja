@@ -15,10 +15,17 @@ type Seed = {
   refund?: true;
   chargeback?: true;
 };
-type Outcome = { balance: number; delivered: number; refunds: number };
+type Outcome = {
+  balance: number;
+  delivered: number;
+  refunds: number;
+  charges: number;
+  results: number;
+};
 type Case = {
   name: string;
   action: Action;
+  callsPerProcess?: number;
   seed: Seed;
   isRight: (outcome: Outcome) => boolean;
 };
@@ -45,6 +52,30 @@ const cases: Case[] = [
     action: "repeatRequest",
     seed: { starting: 3 },
     isRight: ({ balance }) => balance === 2,
+  },
+  {
+    name: "two tabs that open the same list",
+    action: "openSameList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, charges, results }) =>
+      balance === 2 && delivered === 2 && charges === 1 && results === 1,
+  },
+  {
+    name: "two tabs that open different lists",
+    action: "openOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, charges, results }) =>
+      balance === 2 && delivered === 2 && charges === 1 && results === 2,
+  },
+  {
+    name: "two tabs that open different lists with one credit",
+    action: "openOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 1 },
+    isRight: ({ balance, delivered, charges, results }) =>
+      balance === 0 && delivered === 2 && charges === 1 && results === 2,
   },
   {
     name: "starting credits",
@@ -136,14 +167,21 @@ const isDelivered = (answer: Answer) =>
 
 type Workers = ReturnType<typeof startWorkers>;
 
-async function runRound(workers: Workers, { action, seed, isRight }: Case) {
+async function runRound(
+  workers: Workers,
+  { action, callsPerProcess, seed, isRight }: Case,
+) {
   const target = await seedOwner(seed);
-  const answers = await workers.runTogether(action, target);
-  const { purchaseId } = target;
+  const answers = await workers.runTogether(action, target, callsPerProcess);
+  const { ownerId, purchaseId } = target;
   const outcome = {
-    balance: await getBalance(target.ownerId),
+    balance: await getBalance(ownerId),
     delivered: answers.filter(isDelivered).length,
     refunds: await getDb().refund.count({ where: { purchaseId } }),
+    charges: await getDb().creditEntry.count({
+      where: { ownerId, amount: { lt: 0 } },
+    }),
+    results: await getDb().creditResult.count({ where: { ownerId } }),
   };
   return {
     isRight: isRight(outcome),
@@ -154,15 +192,15 @@ async function runRound(workers: Workers, { action, seed, isRight }: Case) {
 }
 
 async function runCase(workers: Workers, tested: Case) {
-  const tally = { wrongBalances: 0, failedCalls: 0, errors: new Set<string>() };
+  const tally = { wrongRounds: 0, failedCalls: 0, errors: new Set<string>() };
   for (let round = 0; round < rounds; round++) {
     const { isRight, errors } = await runRound(workers, tested);
-    tally.wrongBalances += isRight ? 0 : 1;
+    tally.wrongRounds += isRight ? 0 : 1;
     tally.failedCalls += errors.length;
     errors.forEach((error) => tally.errors.add(error));
   }
   console.log(
-    `${tested.name}: ${tally.wrongBalances} wrong balances in ${rounds} rounds, ${tally.failedCalls} failed calls`,
+    `${tested.name}: ${tally.wrongRounds} wrong rounds of ${rounds}, ${tally.failedCalls} failed calls`,
   );
   return tally;
 }
@@ -195,7 +233,7 @@ describe("two processes that write money at once", () => {
 
   it.each(cases)("keep the balance right: $name", async (tested) => {
     expect(await run(tested)).toEqual({
-      wrongBalances: 0,
+      wrongRounds: 0,
       failedCalls: 0,
       errors: new Set(),
     });
@@ -206,7 +244,7 @@ describe("control without a transaction", () => {
   const run = withWorkers("no-transaction");
 
   it("sees a wrong balance", async () => {
-    expect((await run(lastCredit)).wrongBalances).toBeGreaterThan(0);
+    expect((await run(lastCredit)).wrongRounds).toBeGreaterThan(0);
   });
 });
 
