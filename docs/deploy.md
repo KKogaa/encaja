@@ -228,7 +228,7 @@ wrong entry also logs `EXTRACTO_PHOTO_HOSTS is not valid`. Photos also need the
 [permission](shared-listings.md#extractos-homes) and extracto's `encaja_home_photos_v1` view.
 
 When a site's owner asks to be named, add the name after its host, as in
-`fotos.example.com=Portal Ejemplo,img.example.org` ([ADR 0029](adr/0029-name-a-photo-site.md)). Its homes then say
+`fotos.example.com=Portal Ejemplo,img.example.org` ([ADR 0030](adr/0030-name-a-photo-site.md)). Its homes then say
 "Fotos: Portal Ejemplo" with their photos. A name has at most 60 characters and no comma or `=`.
 
 With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
