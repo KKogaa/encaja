@@ -7,6 +7,7 @@ import type { Notice, Payment } from "@/server/payments/provider";
 import { sign } from "@/server/payments/signature";
 import { fakeDb } from "../../../tests/fake-db";
 import { findOwnPurchase, listOwnPurchases, startPurchase } from "./data";
+import { approveRefund } from "./refunds";
 
 const fake = fakeDb();
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
@@ -237,6 +238,22 @@ describe("notices from Mercado Pago", () => {
     expect((await send()).status).toBe(200);
 
     expect(await getBalance("renter")).toBe(13);
+  });
+
+  it("remove the credits once when an approved refund is done", async () => {
+    const id = buy(orderId);
+    answer.mockImplementation(async () => order(id, "processed", "accredited"));
+    await send();
+    await approveRefund(id, provider);
+    answer.mockImplementation(async () => order(id, "refunded", "refunded"));
+
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(200);
+
+    expect(await getBalance("renter")).toBe(3);
+    expect(await findOwnPurchase("renter", id)).toMatchObject({
+      status: "refund_completed",
+    });
   });
 
   it("change nothing while the order is open", async () => {

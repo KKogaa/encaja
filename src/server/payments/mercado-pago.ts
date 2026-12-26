@@ -22,6 +22,8 @@ type Settings = {
 type Answer = {
   ok: boolean;
   mayRetry: boolean;
+  isRefusal: boolean;
+  code?: string;
   outcome: string;
   body: unknown;
 };
@@ -29,6 +31,12 @@ type Answer = {
 const { ordersUrl, orderLifetime } = mercadoPagoConfig;
 const failedStatuses = ["failed", "canceled", "expired"];
 const openStatuses = ["created", "processing", "action_required"];
+const undecidedHttpStatuses = [401, 403, 408, 423, 425, 429];
+const acceptedRefundCodes = [
+  "order_refund_already_in_process",
+  "order_already_refunded",
+];
+const usedKeyCode = "idempotency_key_already_used";
 
 const orderId = z.string().regex(/^ORD[A-Z0-9]{10,60}$/);
 
@@ -87,9 +95,10 @@ function parseJson(body: string): unknown {
   }
 }
 
-function describeOutcome(status: number, body: unknown): string {
-  const code = refusalSchema.safeParse(body).data?.errors[0].code;
-  return code ? `HTTP ${status} ${code}` : `HTTP ${status}`;
+function isRefusal(status: number): boolean {
+  return (
+    status >= 400 && status < 500 && !undecidedHttpStatuses.includes(status)
+  );
 }
 
 async function send(
@@ -106,11 +115,24 @@ async function send(
     });
     const { ok, status } = response;
     const body = parseJson(await response.text());
-    const mayRetry = status === 423 || status >= 500;
-    return { ok, mayRetry, outcome: describeOutcome(status, body), body };
+    const code = refusalSchema.safeParse(body).data?.errors[0].code;
+    return {
+      ok,
+      mayRetry: status === 423 || status >= 500,
+      isRefusal: isRefusal(status),
+      code,
+      outcome: code ? `HTTP ${status} ${code}` : `HTTP ${status}`,
+      body,
+    };
   } catch (error) {
     if (error instanceof TypeError || error instanceof DOMException)
-      return { ok: false, mayRetry: true, outcome: error.name, body: null };
+      return {
+        ok: false,
+        mayRetry: true,
+        isRefusal: false,
+        outcome: error.name,
+        body: null,
+      };
     throw error;
   }
 }
@@ -128,6 +150,11 @@ function read<Schema extends z.ZodType>(
 function acceptedBody({ ok, outcome, body }: Answer): unknown {
   if (ok) return body;
   throw new Error(`Mercado Pago refused or didn't answer: ${outcome}`);
+}
+
+async function readOrder(id: string, settings: Settings): Promise<Order> {
+  const answer = await send(`${ordersUrl}/${id}`, {}, settings);
+  return read(acceptedBody(answer), orderSchema);
 }
 
 function confirmSignature(request: Request, secret: string): string {
@@ -166,6 +193,7 @@ function toNotice(order: Order): Notice | undefined {
   if (status === "processed" && detail === "accredited")
     return { ...notice, status: "paid", payment: toPayment(order) };
   if (failedStatuses.includes(status)) return { ...notice, status: "failed" };
+  if (status === "refunded") return { ...notice, status: "refunded" };
   if (!openStatuses.includes(status))
     console.warn("A Mercado Pago order changed nothing", id, status, detail);
   return undefined;
@@ -239,12 +267,25 @@ export function mercadoPagoProvider(settings: Settings): PaymentProvider {
         console.warn("A Mercado Pago test order was ignored", id);
         return undefined;
       }
-      const answer = await send(`${ordersUrl}/${id}`, {}, settings);
-      return toNotice(read(acceptedBody(answer), orderSchema));
+      return toNotice(await readOrder(id, settings));
     },
 
-    async refund() {
-      throw new RefundRefusedError("Mercado Pago refunds aren't built yet");
+    async refund({ purchaseId, providerReference, attempt }) {
+      const init = {
+        method: "POST",
+        headers: { "x-idempotency-key": `refund:${purchaseId}:${attempt}` },
+      };
+      const url = `${ordersUrl}/${providerReference}/refund`;
+      const answer = await send(url, init, settings);
+      const { ok, code, outcome } = answer;
+      if (ok || (code && acceptedRefundCodes.includes(code))) return;
+      if (!answer.isRefusal)
+        throw new Error(`Mercado Pago didn't decide the refund: ${outcome}`);
+      const { status } = await readOrder(providerReference, settings);
+      if (status === "refunded") return;
+      if (code === usedKeyCode)
+        throw new Error(`An earlier refund request has no result: ${outcome}`);
+      throw new RefundRefusedError(`Mercado Pago refused: ${outcome}`);
     },
   };
 }

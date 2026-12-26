@@ -111,9 +111,11 @@ export async function applyNotice(notice: Notice): Promise<void> {
       return;
     }
     if (await db.paymentNotice.findUnique({ where: { id } })) return;
-    await db.paymentNotice.create({ data: { id, purchaseId } });
-    if (status === "refunded" || status === "refund_failed")
-      await closeRefund(db, purchase, status);
+    const isRefund = status === "refunded" || status === "refund_failed";
+    const canBeSentAgain = isRefund && !purchase.refund;
+    if (!canBeSentAgain)
+      await db.paymentNotice.create({ data: { id, purchaseId } });
+    if (isRefund) await closeRefund(db, purchase, status);
     else await closePayment(db, purchase, status);
   });
 }

@@ -34,6 +34,7 @@ export interface PaymentProvider {
   refund(input: {
     purchaseId: string;
     providerReference: string;
+    attempt: number;
   }): Promise<void>;
 }
 

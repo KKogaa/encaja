@@ -278,7 +278,10 @@ steps before selling:
    and only for `APRO`.
 6. Check that the test order's number starts with `ORDTST`. **If it doesn't, don't sell:** production tells test
    orders apart by it.
-7. Remove the bypass secret from Vercel and from the Test address.
+7. Refund that purchase with `pnpm refunds approve`, as below, with the preview's variables. The purchase must
+   read "Compra devuelta" and its credits must go once. Approve it again: nothing more is returned. **If the log
+   says that the order changed nothing with `processed refunded`, don't sell:** the code expects `refunded`.
+8. Remove the bypass secret from Vercel and from the Test address.
 
 To stop sales, remove `CREDITS_PACKS` and keep the token and the secret, so that orders already open can still
 add their credits.
@@ -288,8 +291,6 @@ the cause, then send the notice again from Mercado Pago's panel.
 
 ### Refund a purchase
 
-`pnpm refunds` can't return a Mercado Pago payment yet (#106).
-
 A renter gives you the number on their purchase page. Run these with the `TURSO_DATABASE_URL`,
 `TURSO_AUTH_TOKEN` and payment variables of the environment where the purchase was made ([ADR 0013](adr/0013-refunding-credits.md)):
 
@@ -298,8 +299,18 @@ pnpm refunds approve <purchase number>
 pnpm refunds list   # in process or failed
 ```
 
-If the command says that the provider's answer is unknown, approve the refund again. A failed
-refund stays in the list. Solve it with the provider, then approve it again.
+If the command says that the provider's answer is unknown, approve the refund again: the money is returned only
+once. If the log keeps saying `idempotency_key_already_used` and the panel shows the order as not refunded, refund
+it in the panel: its notice completes the refund here. A failed refund stays in the list. Solve it with the
+provider, then approve it again, which sends a new request.
+
+Mercado Pago returns a payment only within 180 days of its approval, and only if your account has enough
+available balance. If it refuses, the credits are released and the log shows its error code. An accepted refund
+stays "Devolución en curso" until Mercado Pago's notice arrives. If it doesn't, look at the order in its panel
+and send the notice again from there.
+
+Otherwise, refund with the command, not in the panel. If you did it in the panel first, approve the refund here too, then send
+the order's notice again.
 
 To try it on your machine, buy a pack, run `NODE_ENV=development pnpm refunds approve <purchase number>` and
 open `/pago-de-prueba?compra=<purchase number>` to complete or refuse it.

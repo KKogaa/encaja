@@ -21,7 +21,8 @@ export type RefundOutcome =
   "requested" | "unconfirmed" | "failed" | RefundRefusal;
 
 type Opened =
-  { status: "open"; providerReference: string } | { status: RefundRefusal };
+  | { status: "open"; providerReference: string; attempt: number }
+  | { status: RefundRefusal };
 
 const afterRefund: Record<RefundState, Record<RefundResult, RefundState>> = {
   pending: { refunded: "completed", refund_failed: "failed" },
@@ -37,14 +38,15 @@ async function openRefund(purchaseId: string): Promise<Opened> {
     if (status !== "paid" || !providerReference) return { status: "not_paid" };
     if (refund?.status === "completed") return { status: "already_refunded" };
     if (refund?.status === "pending")
-      return { status: "open", providerReference };
+      return { status: "open", providerReference, attempt: refund.attempt };
     if (!(await hasUnspentCredits(db, purchase))) return { status: "spent" };
+    const attempt = (refund?.attempt ?? 0) + 1;
     await db.refund.upsert({
       where: { purchaseId },
-      create: { purchaseId },
-      update: { status: "pending" },
+      create: { purchaseId, attempt },
+      update: { status: "pending", attempt },
     });
-    return { status: "open", providerReference };
+    return { status: "open", providerReference, attempt };
   });
 }
 
@@ -54,16 +56,16 @@ export async function approveRefund(
 ): Promise<RefundOutcome> {
   const opened = await openRefund(purchaseId);
   if (opened.status !== "open") return opened.status;
-  const { providerReference } = opened;
+  const { providerReference, attempt } = opened;
   try {
-    await provider.refund({ purchaseId, providerReference });
+    await provider.refund({ purchaseId, providerReference, attempt });
     return "requested";
   } catch (error) {
     console.error("The refund cannot be requested", purchaseId, error);
     if (!(error instanceof RefundRefusedError)) return "unconfirmed";
     await inWriteTransaction((db) =>
       db.refund.updateMany({
-        where: { purchaseId, status: "pending" },
+        where: { purchaseId, attempt, status: "pending" },
         data: { status: "failed" },
       }),
     );

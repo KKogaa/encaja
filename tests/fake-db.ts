@@ -36,7 +36,7 @@ const defaults: Record<string, Row> = {
   creditEntry: { byAssistant: false },
   creditReservation: { byAssistant: false },
   purchase: { status: "pending", providerReference: null, paidAt: null },
-  refund: { status: "pending" },
+  refund: { status: "pending", attempt: 1 },
   listingSource: { expiresOn: null, withdrawnAt: null },
 };
 
