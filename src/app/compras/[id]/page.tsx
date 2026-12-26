@@ -15,11 +15,15 @@ export const metadata: Metadata = { title: "Tu compra · encaja" };
 async function OwnPurchase({ ownerId, id }: { ownerId: string; id: string }) {
   const purchase = await findOwnPurchase(ownerId, id);
   if (!purchase) notFound();
+  const [balance, refundable] = await Promise.all([
+    getBalance(ownerId),
+    canBeRefunded(ownerId, purchase),
+  ]);
   return (
     <PurchaseDetails
       purchase={purchase}
-      balance={await getBalance(ownerId)}
-      refundable={await canBeRefunded(ownerId, purchase)}
+      balance={balance}
+      refundable={refundable}
       seller={seller()}
       readStatus={purchaseStatusAction}
     />

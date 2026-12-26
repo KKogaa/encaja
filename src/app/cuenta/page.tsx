@@ -40,7 +40,9 @@ async function Credits({ ownerId }: { ownerId: string }) {
   const onSale = packsOnSale() !== undefined;
   return (
     <>
-      <UnfinishedPurchase latest={purchases[0]} />
+      {purchases[0]?.status === "pending" && (
+        <UnfinishedPurchase latest={purchases[0]} />
+      )}
       <div className="space-y-1">
         <p>
           {balanceText(balance)}{" "}
