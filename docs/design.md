@@ -26,6 +26,8 @@ How everything looks is in the [design system](design-system.md).
   new one and waits.
 - **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
+- **Picked, not built (#90):** what we understood starts with what is looked for: a whole home, a room or either. In a
+  search that accepts rooms, with few or no results, one card offers the same kind in other districts, or whole homes in the same one. It appears only then.
 - **Leave out:** feature lists, a tour, pack prices, example messages to tap, avatars of people, typing dots and any
   sentence written by the model; code writes the greeting too. One quiet link, "Cuánto cuesta", says where the
   prices are.
@@ -36,6 +38,10 @@ How everything looks is in the [design system](design-system.md).
   here with the form filled from what was read. Without one, the form links to `/`. Both end in the same saved list.
 - **Paying:** saving is free. In an account, one line under the button says what seeing the new list will use: a free
   adjustment or credits.
+- **Picked, not built (#150):** furnished, fridge and washing machine are one group, "Equipamiento", at the end. It
+  replaces the furnished row.
+- **Picked, not built (#90):** the first question is what is looked for: a whole home, a room or either. A room hides
+  bedrooms and area.
 - **Leave out:** the text box, a chat history, the form and the saved list together.
 
 ### Add a listing: built, `/avisos`
@@ -48,6 +54,10 @@ How everything looks is in the [design system](design-system.md).
 - **Likely duplicate:** same district and bedrooms, area and rent each within 5%. Before saving, ask "merge or
   keep both", with the saved one in one line. Merging keeps one listing and fills what it lacked. With any of
   those facts missing, nothing is asked.
+- **Picked, not built (#150):** in the form, furnished, fridge and washing machine go together under "Equipamiento",
+  in place of the furnished field.
+- **Picked, not built (#90):** the form asks what is rented: a whole home, a private room, a shared room or not known. For
+  a room it doesn't ask for bedrooms, and the area is the room's.
 - **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
   not a second form on the page.
 
@@ -72,6 +82,8 @@ How everything looks is in the [design system](design-system.md).
 - **Paying:** in an account, one button with its cost shows the homes, with what it includes and the balance below. It stays
   paid for those needs, with the free adjustments set in the config. The adjust box says how many are left or, with none,
   what a new list costs. Signed out, it is free and shows no cost.
+- **Picked, not built (#90):** each home's title says its kind before the district, in place of the district alone. A
+  kind the listing doesn't state reads "Tipo por confirmar".
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
 ### Why a home fits: built, inside `/opciones` and `/`
@@ -85,6 +97,10 @@ How everything looks is in the [design system](design-system.md).
   The photo in the tile opens full screen too.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.
+- **Picked, not built (#150):** one reason covers furnished, fridge and washing machine, and one row in "Ver más datos",
+  in place of the furnished reason and row.
+- **Picked, not built (#90):** for a room, "Ver más datos" has the facts of a room and none about the whole home's bedrooms
+  or area. Who it is for shows as the advertiser's condition, never as a question to the person.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
   introduction that repeats the shortlist.
 
@@ -95,6 +111,8 @@ How everything looks is in the [design system](design-system.md).
   when every home is the same.
 - **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
 - **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
+- **Picked, not built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
+- **Picked, not built (#90):** each column is named by its kind, with the district below, in place of the district alone.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner, "Compartido por" inside the table.
 
