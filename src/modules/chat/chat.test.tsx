@@ -1298,6 +1298,51 @@ describe("Chat on / (signed out)", () => {
     expect(before.disabled).toBe(false);
   });
 
+  it("gives focus back once the answer arrives, unless the visitor moved it", async () => {
+    let respond: (response: Response) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((resolve) => (respond = resolve))),
+    );
+
+    renderChat();
+    field().focus();
+    sendFirst();
+    field().blur();
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => respond(sseResponse(selectionEvents())));
+    await screen.findByText("Estos 2 avisos encajan mejor.");
+    expect(document.activeElement).toBe(field());
+
+    say("más barato");
+    const price = screen.getByRole("link", { name: "Cuánto cuesta" });
+    price.focus();
+    await act(async () => respond(sseResponse(failedRun())));
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(price);
+  });
+
+  it.each([
+    { from: "an empty chat", saved: undefined, link: "Cuánto cuesta" },
+    { from: "saved needs", saved: needs, link: "Cuánto cuesta" },
+    { from: "saved needs", saved: needs, link: "Cambiar lo que necesito" },
+  ])(
+    "keeps an unsent message when leaving $from by $link",
+    async ({ saved, link }) => {
+      if (saved)
+        window.localStorage.setItem("encaja:needs:v1", JSON.stringify(saved));
+      vi.stubGlobal("fetch", vi.fn());
+
+      const { unmount } = renderChat();
+      fireEvent.change(field(), { target: { value: "con balcón" } });
+      fireEvent.click(screen.getByRole("link", { name: link }));
+      unmount();
+
+      renderChat();
+      expect(field().value).toBe("con balcón");
+    },
+  );
+
   it("returns a failed message to the field, and sending it again is a retry", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

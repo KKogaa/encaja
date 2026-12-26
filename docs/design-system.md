@@ -340,7 +340,8 @@ In the chat:
 ### Sticky action bar
 
 In the comparison picker, and in the chat, where it holds the field, its button and the hints. In the chat it is
-always there: while an answer is on its way, the field and the button are disabled. It uses `position: sticky`, never
+always there: while an answer is on its way, the field and the button are disabled, the example text in the field is
+`foreground`, and focus comes back when the answer arrives, unless the person moved it. It uses `position: sticky`, never
 `fixed`, so it doesn't cover the footer. `card` with a `line` on top, across the full width, and room for the phone's
 bottom edge (`env(safe-area-inset-bottom)`).
 

@@ -933,6 +933,10 @@ export function useChat({
     );
   }, [draft, mark]);
 
+  const keepDraft = useCallback(() => {
+    if (draft.trim()) keepMessage(draft, mark);
+  }, [draft, mark]);
+
   return {
     credits,
     savedNeeds: startingOver ? undefined : savedNeeds,
@@ -949,5 +953,6 @@ export function useChat({
     undo,
     startOver,
     keepForForm,
+    keepDraft,
   };
 }

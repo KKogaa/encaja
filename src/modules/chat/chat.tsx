@@ -117,7 +117,11 @@ export function Chat({
         )}
         <div className="flex flex-wrap items-center gap-x-5">
           {!current && openingNeeds && (
-            <TextLink href="/necesidades" layout="standalone">
+            <TextLink
+              href="/necesidades"
+              layout="standalone"
+              onClick={chat.keepDraft}
+            >
               Cambiar lo que necesito
             </TextLink>
           )}
@@ -136,7 +140,15 @@ export function Chat({
               Llenar el formulario
             </TextLink>
           )}
-          <TextLink href="/creditos" layout="standalone">
+          <TextLink
+            href="/creditos"
+            layout="standalone"
+            onClick={
+              current || openingNeeds || chat.hasSavedNeeds
+                ? chat.keepDraft
+                : chat.keepForForm
+            }
+          >
             Cuánto cuesta
           </TextLink>
         </div>

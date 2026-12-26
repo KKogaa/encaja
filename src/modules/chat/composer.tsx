@@ -29,10 +29,19 @@ export function Composer({
   question?: { id: string; textId: string };
 }) {
   const fieldRef = useRef<HTMLInputElement>(null);
+  const focusedOnSubmitRef = useRef<HTMLElement | null>(null);
   const questionId = question?.id;
   const describedBy = [question?.textId, credits && costId, noticeId]
     .filter(Boolean)
     .join(" ");
+
+  useEffect(() => {
+    if (busy) return;
+    const focused = focusedOnSubmitRef.current;
+    focusedOnSubmitRef.current = null;
+    if (document.activeElement === document.body)
+      focused?.focus({ preventScroll: true });
+  }, [busy]);
 
   useEffect(() => {
     if (questionId) fieldRef.current?.focus();
@@ -41,6 +50,11 @@ export function Composer({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !value.trim()) return;
+    const focused = document.activeElement;
+    focusedOnSubmitRef.current =
+      focused instanceof HTMLElement && event.currentTarget.contains(focused)
+        ? focused
+        : null;
     onSubmit();
   }
 
@@ -65,7 +79,7 @@ export function Composer({
             placeholder={placeholder}
             autoComplete="off"
             enterKeyHint="send"
-            className="min-h-13 min-w-0 flex-1 disabled:bg-line"
+            className="min-h-13 min-w-0 flex-1 disabled:bg-line disabled:placeholder:text-foreground"
           />
           <button
             type="submit"
