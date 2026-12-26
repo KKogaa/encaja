@@ -147,15 +147,15 @@ export function HomesAnswer({
         onSuggest={onSuggest}
       />
     );
-  if (result?.status === "no_listings") {
-    if (suggestions.length > 0)
-      return (
-        <AlternativesCard
-          title="También puedes ver"
-          suggestions={suggestions}
-          onSuggest={onSuggest}
-        />
-      );
+  if (result?.status === "no_listings" && suggestions.length > 0)
+    return (
+      <AlternativesCard
+        title="También puedes ver"
+        suggestions={suggestions}
+        onSuggest={onSuggest}
+      />
+    );
+  if (result?.status === "no_listings")
     return (
       <ButtonLink
         href="/avisos"
@@ -166,7 +166,6 @@ export function HomesAnswer({
         Agregar un aviso
       </ButtonLink>
     );
-  }
   if (result?.status !== "ranked") return null;
 
   const { matches } = result;

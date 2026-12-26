@@ -120,6 +120,7 @@ describe("findAlternatives", () => {
       alternatives(
         {
           budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+          districts: { slugs: ["san-isidro"], priority: "nice" },
         },
         [
           home("private_room", "San Isidro", 950),
@@ -131,6 +132,21 @@ describe("findAlternatives", () => {
     ).toEqual({
       wholeHomes: 0,
       wholeHomesFrom: 1900,
+      districts: [],
+    });
+  });
+
+  it("ignores whole homes in other districts when districts are only a wish", () => {
+    expect(
+      alternatives(
+        {
+          budget: { maxMonthly: 1200, currency: "PEN", priority: "must" },
+          districts: { slugs: ["san-isidro"], priority: "nice" },
+        },
+        [home("whole_home", "Lince", 1000), home("whole_home", "Lince", 1500)],
+      ),
+    ).toEqual({
+      wholeHomes: 0,
       districts: [],
     });
   });

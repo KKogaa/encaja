@@ -13,7 +13,7 @@ function possibleIn(
   const slugs = among.map(({ slug }) => slug);
   const needs = {
     ...search.needs,
-    districts: { ...search.needs.districts, slugs },
+    districts: { ...search.needs.districts, slugs, priority: "must" as const },
   };
   const listings = ofAskedKind(needs, search.listings).filter(
     ({ sharedBy }) => sharedBy,
@@ -39,7 +39,11 @@ function cheapestOverBudget(
   const { needs } = search;
   const relaxed = {
     ...withKind(needs, "whole_home"),
-    districts: { ...needs.districts, slugs: chosen.map(({ slug }) => slug) },
+    districts: {
+      ...needs.districts,
+      slugs: chosen.map(({ slug }) => slug),
+      priority: "must" as const,
+    },
     budget: { ...needs.budget, priority: "nice" as const },
   };
   const listings = ofAskedKind(relaxed, search.listings).filter(

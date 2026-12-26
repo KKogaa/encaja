@@ -404,7 +404,8 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
 
 - **Needs form:** "Qué buscas" is the first row of the card, above the column headings, with three radios: "Depa
   entero", "Habitación", "Cualquiera". They wrap on a phone and share a line on desktop. "Habitación" hides
-  "Dormitorios" and "Área". "Cualquiera" keeps them, each with the hint "Solo cuenta para depas enteros."
+  "Dormitorios" and "Área". "Cualquiera" keeps them, with "Solo cuenta para depas enteros." on "Dormitorios" and
+  "No se usa si buscas cualquiera." on "Área" (ADR 0033).
 - **Understood:** a sentence above the needs, with the kind in bold: "Buscas **un depa entero**.", "Buscas **una
   habitación**." or "Buscas **un depa entero o una habitación**."
 - **Title of a home:** the kind and the district, in place of the district alone: "Habitación privada en San Isidro".

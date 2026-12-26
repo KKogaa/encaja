@@ -167,7 +167,11 @@ function Editor({
             name="areaM2"
             label="Área (m²)"
             need={entries?.areaM2}
-            hint={eitherHint}
+            hint={
+              homeKind === "either"
+                ? "No se usa si buscas cualquiera."
+                : undefined
+            }
             error={errors.areaM2}
           />
         )}

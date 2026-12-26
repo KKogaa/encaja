@@ -439,9 +439,8 @@ describe("NeedsForm", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Cualquiera" }));
     expect(screen.getByLabelText("Dormitorios, mínimo")).toBeDefined();
-    expect(screen.getAllByText("Solo cuenta para depas enteros.")).toHaveLength(
-      2,
-    );
+    expect(screen.getByText("Solo cuenta para depas enteros.")).toBeDefined();
+    expect(screen.getByText("No se usa si buscas cualquiera.")).toBeDefined();
 
     fireEvent.click(screen.getByRole("radio", { name: "Habitación" }));
     type("Presupuesto máximo", "1200");

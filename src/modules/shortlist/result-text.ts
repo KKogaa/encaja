@@ -50,6 +50,11 @@ export function noMatchText(
     : `${line}.`;
 }
 
+function countNoun(homeKind: Needs["homeKind"], count: number): string {
+  if (homeKind === "room") return count === 1 ? "habitación" : "habitaciones";
+  return count === 1 ? "opción" : "opciones";
+}
+
 export function fewMatchesText(
   count: number,
   { districts, homeKind }: Needs,
@@ -61,14 +66,7 @@ export function fewMatchesText(
           covered.filter(({ slug }) => districts.slugs.includes(slug)),
         )
       : "";
-  const noun =
-    homeKind === "room"
-      ? count === 1
-        ? "habitación"
-        : "habitaciones"
-      : count === 1
-        ? "opción"
-        : "opciones";
+  const noun = countNoun(homeKind, count);
   return asked
     ? `Solo encontramos ${count} ${noun} en ${asked}.`
     : `Solo encontramos ${count} ${noun}.`;
