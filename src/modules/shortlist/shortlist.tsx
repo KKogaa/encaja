@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/button";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
@@ -41,7 +42,11 @@ import { MatchItem } from "./match-item";
 import { NeedsMissing, NextStep } from "./needs-gate";
 import { Offer, type OpenShortlist } from "./offer";
 import { RateNote } from "./rate-note";
-import { rankListings } from "./rank-listings";
+import {
+  nothingLeftOut,
+  rankListings,
+  type SharedSelection,
+} from "./rank-listings";
 import { mostExcluding } from "./result-text";
 import {
   maxMatches,
@@ -49,7 +54,6 @@ import {
   type Importance,
   type Match,
   type RankedListing,
-  type SharedHome,
   type ShortlistResult,
 } from "./schema";
 
@@ -63,6 +67,7 @@ type Setup = {
   adjuster: Adjuster;
 };
 type SaveNeeds = (needs: Needs) => Promise<void>;
+type SelectShared = (needs: Needs) => Promise<SharedSelection>;
 type Answers = {
   saved: Visits;
   save: (listingId: string, visit: Visit) => Promise<void>;
@@ -343,16 +348,109 @@ function Ranked({
   );
 }
 
+const noShared: SharedSelection = { homes: [], leftOut: nothingLeftOut };
+
+function useSharedSelections(first: Needs, select: SelectShared | undefined) {
+  // A new function on refresh must not ask the server again.
+  const [ask] = useState(() => select);
+  const [initial] = useState(first);
+  const [selections, setSelections] = useState<Record<string, SharedSelection>>(
+    {},
+  );
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  function keep(needs: Needs, selection: SharedSelection) {
+    setSelections((known) => ({
+      ...known,
+      [JSON.stringify(needs)]: selection,
+    }));
+  }
+
+  useEffect(() => {
+    ask?.(initial).then(
+      (selection) => keep(initial, selection),
+      () => setFailed(true),
+    );
+  }, [ask, initial, attempt]);
+
+  return {
+    load: async (needs: Needs) => {
+      if (ask) keep(needs, await ask(needs));
+    },
+    failed,
+    retry: () => {
+      setFailed(false);
+      setAttempt((tried) => tried + 1);
+    },
+    selectionFor: (needs: Needs) =>
+      ask ? selections[JSON.stringify(needs)] : noShared,
+  };
+}
+
+/** Ranks in the browser, so the visitor's own listings never leave it. */
+function RankedHere({
+  needs,
+  saveNeeds,
+  own,
+  selectShared,
+  ...setup
+}: Setup & {
+  needs: Needs;
+  saveNeeds: SaveNeeds;
+  own: SavedListing[];
+  selectShared: SelectShared | undefined;
+  answers: Answers;
+}) {
+  const shared = useSharedSelections(needs, selectShared);
+  if (shared.failed)
+    return (
+      <div className="space-y-2.5">
+        <ErrorNotice>No pudimos cargar tus opciones.</ErrorNotice>
+        <Button type="button" onClick={shared.retry}>
+          Reintentar
+        </Button>
+      </div>
+    );
+  if (!shared.selectionFor(needs)) return <LoadingHomes />;
+  const { districts, rate } = setup;
+  return (
+    <Ranked
+      {...setup}
+      needs={needs}
+      saveNeeds={async (next) => {
+        await shared.load(next);
+        await saveNeeds(next);
+      }}
+      shortlistFor={(needs) => {
+        const selection = shared.selectionFor(needs);
+        return (
+          selection &&
+          rankListings(
+            {
+              needs,
+              listings: [...own, ...selection.homes],
+              districts,
+              rate,
+            },
+            selection.leftOut,
+          )
+        );
+      }}
+      hasOwnListings={own.length > 0}
+    />
+  );
+}
+
 function FromStored({
   needs,
   listings: stored,
-  shared,
   ...setup
 }: Setup & {
   needs: StoredNeeds;
   saveNeeds: SaveNeeds;
   listings: Stored<SavedListing[]>;
-  shared: SharedHome[];
+  selectShared: SelectShared | undefined;
   answers: Answers;
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
@@ -360,22 +458,13 @@ function FromStored({
     return (
       <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
     );
-  const { districts, rate } = setup;
   const own = stored.status === "saved" ? stored.value : [];
-  const listings = [...own, ...shared];
-  return (
-    <Ranked
-      {...setup}
-      needs={needs.needs}
-      shortlistFor={(needs) =>
-        rankListings({ needs, listings, districts, rate })
-      }
-      hasOwnListings={own.length > 0}
-    />
-  );
+  return <RankedHere {...setup} needs={needs.needs} own={own} />;
 }
 
-function FromBrowser(setup: Setup & { shared: SharedHome[] }) {
+function FromBrowser(
+  setup: Setup & { selectShared: SelectShared | undefined },
+) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
     readStoredText,
@@ -416,10 +505,10 @@ type Account = Payment & {
 
 export function Shortlist({
   account,
-  shared = [],
+  selectShared,
   ...setup
-}: Setup & { account?: Account; shared?: SharedHome[] }) {
-  if (!account) return <FromBrowser {...setup} shared={shared} />;
+}: Setup & { account?: Account; selectShared?: SelectShared }) {
+  if (!account) return <FromBrowser {...setup} selectShared={selectShared} />;
   const { needs, credits, open } = account;
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   return (

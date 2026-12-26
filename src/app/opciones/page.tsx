@@ -4,16 +4,15 @@ import { connection } from "next/server";
 import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
   adjustShortlistAction,
   explainShortlistAction,
   openShortlistAction,
   readAdjustmentAction,
+  selectSharedAction,
 } from "@/modules/shortlist/actions";
 import { getOwnShortlist } from "@/modules/shortlist/own-shortlist";
-import { sharedHome } from "@/modules/shortlist/shared-home";
 import { Shortlist } from "@/modules/shortlist/shortlist";
 import { saveVisitAction } from "@/modules/visits/actions";
 import { getOwnVisits } from "@/modules/visits/data";
@@ -39,9 +38,8 @@ async function ownData(ownerId: string) {
 export default async function ShortlistPage() {
   await connection();
   const user = await optionalUser();
-  const [account, shared, districts, rate] = await Promise.all([
+  const [account, districts, rate] = await Promise.all([
     user ? ownData(user.id) : undefined,
-    user ? [] : getActiveSharedListings(),
     listDistricts(),
     latestExchangeRate(),
   ]);
@@ -52,7 +50,7 @@ export default async function ShortlistPage() {
       {user && <AlertsLink ownerId={user.id} />}
       <Shortlist
         account={account}
-        shared={shared.map(sharedHome)}
+        selectShared={selectSharedAction}
         districts={districts}
         rate={rate}
         explain={explainShortlistAction}
