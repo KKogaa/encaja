@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import { fakeDb } from "../../../tests/fake-db";
 import { getOwnAlerts } from "./data";
@@ -51,6 +51,10 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("getOwnAlerts", () => {
   it("counts this month's alerts, in Lima, and reads the balance", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -65,7 +69,6 @@ describe("getOwnAlerts", () => {
       });
 
     expect(await getOwnAlerts("other")).toMatchObject({ spent: 1, balance: 3 });
-    vi.useRealTimers();
   });
 
   it.each([

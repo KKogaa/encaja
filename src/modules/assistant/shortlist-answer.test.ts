@@ -202,6 +202,17 @@ describe("shortlistAnswer", () => {
       /^Gratis: usó 1 ajuste\. Te quedan 2 ajustes gratis\./,
     );
     expect(await getBalance("renter")).toBe(2);
+
+    const prices = async (maxMonthly: number) => {
+      fake.rows("search")[0]!.needs = {
+        ...needs,
+        budget: { ...needs.budget, maxMonthly },
+      };
+      return ask();
+    };
+    await prices(2600);
+
+    expect(await prices(2700)).toMatch(/^Gratis: usó tu último ajuste\./);
   });
 
   it("says nothing was charged when nothing fits", async () => {
