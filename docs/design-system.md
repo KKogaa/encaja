@@ -411,7 +411,7 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
   The size stays the same and it may take two lines.
 - **Kind not stated:** the title says "Tipo por confirmar en Miraflores". When a whole home is wanted, the `wait` notice
   says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado". In a search for either,
-  the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0031). Homes from
+  the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0033). Homes from
   `encaja_homes_v1` are whole homes, because that view leaves rooms out: they say "Depa entero".
 - **Facts of a room:** "Servicios incluidos", "Baño" ("Privado" or "Compartido"), "Amoblado", "Mascotas", "Estadía
   mínima" and "Personas en el depa", one fact row each in "Ver más datos". What isn't stated joins the shared
