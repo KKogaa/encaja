@@ -1,6 +1,8 @@
+import { balanceText, creditCount } from "@/modules/credits/labels";
+import { resultPrice } from "@/modules/credits/schema";
 import { formatDay } from "@/modules/purchases/labels";
 import type { LatestDigest } from "./data";
-import type { AlertOutcome } from "./schema";
+import type { AlertOutcome, OwnAlerts } from "./schema";
 
 export const outcomeLabels: Record<AlertOutcome, string> = {
   sent: "Alertas enviadas",
@@ -13,6 +15,22 @@ export const outcomeLabels: Record<AlertOutcome, string> = {
 };
 
 export const outcomes = Object.keys(outcomeLabels) as AlertOutcome[];
+
+export const alertCost = `Cada alerta aparece aquí y cuesta ${creditCount(resultPrice)}, sin importar cuántos avisos traiga. Si nada nuevo cumple lo obligatorio, no pagas.`;
+
+export function alertSpending({
+  limit,
+  pause,
+  balance,
+  spent,
+}: Omit<OwnAlerts, "digests">): string {
+  if (!limit) return balanceText(balance);
+  const month =
+    spent > limit
+      ? `Este mes gastaron ${creditCount(spent)}.`
+      : `Este mes: ${spent} de ${creditCount(limit)}.`;
+  return pause === "no_credits" ? month : `${month} ${balanceText(balance)}`;
+}
 
 export function newHomes(count: number): string {
   return count === 1 ? "1 aviso nuevo" : `${count} avisos nuevos`;

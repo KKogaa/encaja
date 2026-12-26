@@ -21,6 +21,8 @@ export type AlertPause = "alert_limit" | "no_credits";
 export type OwnAlerts = {
   limit: AlertLimit | undefined;
   pause: AlertPause | undefined;
+  balance: number;
+  spent: number;
   digests: Digest[];
 };
 

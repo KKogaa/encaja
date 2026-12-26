@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
-import { Label, Select } from "@/components/field";
+import { Hint, Label, Select } from "@/components/field";
 import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
@@ -42,10 +42,12 @@ const looks = {
 
 export function AlertSettings({
   limit,
+  spending,
   save,
   turnOff,
 }: {
   limit: AlertLimit | undefined;
+  spending: string;
   save: (limit: AlertLimit) => Promise<void>;
   turnOff: () => Promise<void>;
 }) {
@@ -106,6 +108,7 @@ export function AlertSettings({
           {busy === look.action ? busyLabels[look.action] : look.label}
         </Button>
       </div>
+      <Hint>{spending}</Hint>
       {limit && (
         <>
           {failed === "turnOff" && <ErrorNotice>{failure}</ErrorNotice>}
