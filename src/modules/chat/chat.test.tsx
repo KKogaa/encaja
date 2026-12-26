@@ -506,4 +506,107 @@ describe("Chat on / (signed out)", () => {
     ).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("No pudimos ordenar")).toBeNull();
   });
+
+  it("shows the unreadable own listings error once, and warns when saving fails", async () => {
+    window.localStorage.setItem("encaja:listings:v1", "{broken");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => sseResponse(selectionEvents())),
+    );
+    const first = renderChat();
+    sendFirst();
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((node) => node.textContent)).toEqual([
+      "No pudimos leer los avisos de este navegador.",
+    ]);
+    expect(
+      screen.getAllByText("No pudimos leer los avisos de este navegador."),
+    ).toHaveLength(1);
+    first.unmount();
+
+    window.localStorage.clear();
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    renderChat();
+    sendFirst();
+
+    expect(
+      await screen.findByText("Tu navegador no permite guardar."),
+    ).toBeDefined();
+    expect(
+      await screen.findByText("Estos 2 avisos encajan mejor."),
+    ).toBeDefined();
+    warnSpy.mockRestore();
+  });
+
+  it("saves the partial reading when correcting in the form while searching", async () => {
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            encodeEvent({
+              type: EventType.RUN_STARTED,
+              threadId: "t1",
+              runId: "r1",
+              protocolVersion: "1.0",
+            }),
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            encodeEvent({ type: EventType.STEP_STARTED, stepName: "read" }),
+          ),
+        );
+        controller.enqueue(
+          encoder.encode(
+            encodeEvent({
+              type: EventType.STATE_SNAPSHOT,
+              snapshot: {
+                understood: {
+                  draft: needs,
+                  uncovered: ["Barranco"],
+                  ignored: [],
+                },
+              },
+            }),
+          ),
+        );
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(body, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream; charset=utf-8" },
+          }),
+      ),
+    );
+
+    renderChat();
+    sendFirst();
+
+    const editLink = await screen.findByRole("link", {
+      name: "Corregir en el formulario",
+    });
+    expect(editLink.getAttribute("href")).toBe("/necesidades");
+    fireEvent.click(editLink);
+
+    expect(
+      JSON.parse(window.sessionStorage.getItem("encaja:described:v1") ?? ""),
+    ).toMatchObject({
+      text,
+      reading: {
+        status: "read",
+        draft: needs,
+        uncovered: ["Barranco"],
+        ignored: [],
+      },
+    });
+  });
 });

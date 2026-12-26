@@ -292,6 +292,11 @@ describe("answerChat", () => {
     const badJson = await answerChat(makeRequest("{broken"));
     expect(badJson.status).toBe(400);
 
+    for (const nonObject of ["null", "[]", '"hello"', "123"]) {
+      const response = await answerChat(makeRequest(nonObject));
+      expect(response.status).toBe(400);
+    }
+
     const staleContract = await answerChat(
       makeRequest({
         forwardedProps: { contract: 99 },
@@ -334,6 +339,31 @@ describe("answerChat", () => {
     expect(askModel).not.toHaveBeenCalled();
     failing.mockRestore();
     warn.mockRestore();
+  });
+
+  it("streams search_failed when selecting shared homes throws", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    readShared.mockRejectedValueOnce(new Error("shared db down"));
+
+    const events = await readAllEvents(
+      await answerChat(makeRequest(validBody())),
+    );
+
+    expect(events.map((event) => event.type)).toEqual([
+      EventType.RUN_STARTED,
+      EventType.STEP_STARTED,
+      EventType.STATE_SNAPSHOT,
+      EventType.STEP_FINISHED,
+      EventType.STEP_STARTED,
+      EventType.STEP_FINISHED,
+      EventType.RUN_ERROR,
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      type: EventType.RUN_ERROR,
+      message: "The run failed",
+      code: "search_failed",
+    });
+    errorSpy.mockRestore();
   });
 
   it("never logs the user's message text even when errors happen", async () => {

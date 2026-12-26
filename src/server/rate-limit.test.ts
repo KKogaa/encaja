@@ -64,6 +64,25 @@ describe("visitorKey", () => {
     expect(a).not.toBe(c);
   });
 
+  it("unwraps IPv4-mapped IPv6 addresses to their IPv4 bucket", () => {
+    const plain = visitorKey(
+      new Headers({ "x-vercel-forwarded-for": "203.0.113.10" }),
+    );
+    const mappedDotted = visitorKey(
+      new Headers({ "x-vercel-forwarded-for": "::ffff:203.0.113.10" }),
+    );
+    const mappedHex = visitorKey(
+      new Headers({ "x-vercel-forwarded-for": "0:0:0:0:0:ffff:cb00:710a" }),
+    );
+    const other = visitorKey(
+      new Headers({ "x-vercel-forwarded-for": "::ffff:198.51.100.20" }),
+    );
+
+    expect(mappedDotted).toBe(plain);
+    expect(mappedHex).toBe(plain);
+    expect(other).not.toBe(plain);
+  });
+
   it("falls back to one shared key when no header is present", () => {
     const a = visitorKey(new Headers());
     const b = visitorKey(new Headers({ "x-forwarded-for": "   " }));

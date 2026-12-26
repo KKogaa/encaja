@@ -29,6 +29,24 @@ function expandIpv6(address: string): string[] {
   return [...left, ...Array<string>(missing).fill("0"), ...right];
 }
 
+function mappedIpv4(address: string): string | undefined {
+  const withoutZone = address.split("%")[0] ?? address;
+  const tail = withoutZone.split(":").at(-1) ?? "";
+  const isDotted = isIP(tail) === 4;
+  const groups = expandIpv6(
+    isDotted ? `${withoutZone.slice(0, -tail.length)}0:0` : withoutZone,
+  );
+  if (groups.length !== 8) return undefined;
+  const padded = groups.map((part) => part.padStart(4, "0"));
+  const isMapped =
+    padded.slice(0, 5).every((part) => part === "0000") && padded[5] === "ffff";
+  if (!isMapped) return undefined;
+  if (isDotted) return tail;
+  const high = parseInt(padded[6]!, 16);
+  const low = parseInt(padded[7]!, 16);
+  return `${high >> 8}.${high & 0xff}.${low >> 8}.${low & 0xff}`;
+}
+
 function normalizeAddress(raw: string): string {
   const trimmed = raw.trim().toLowerCase();
   if (!trimmed) return "unknown";
@@ -39,6 +57,8 @@ function normalizeAddress(raw: string): string {
   const kind = isIP(withoutBrackets.split("%")[0] ?? withoutBrackets);
   if (kind === 4) return withoutBrackets;
   if (kind === 6) {
+    const ipv4 = mappedIpv4(withoutBrackets);
+    if (ipv4) return ipv4;
     const groups = expandIpv6(withoutBrackets).slice(0, 4);
     return `${groups.map((part) => part.padStart(4, "0")).join(":")}/64`;
   }

@@ -108,9 +108,11 @@ async function keepInBrowser(listingId: string, visit: Visit) {
     throw new Error("The browser does not allow saving");
 }
 
-function resultLine(phase: Extract<RunPhase, { status: "selection" }>): string {
+function resultLine(
+  phase: Extract<RunPhase, { status: "selection" }>,
+): string | undefined {
   const result = phase.shortlist?.result;
-  if (!result) return "No pudimos leer los avisos de este navegador.";
+  if (!result) return undefined;
   if (result.status === "no_listings") return "Aún no tienes avisos.";
   if (result.status === "nothing_fits") return "Ningún aviso encaja.";
   return result.matches.length === 1
@@ -186,6 +188,7 @@ export function Turn({
               understood={understood}
               districts={districts}
               editHref={editHref}
+              onEdit={onFillForm}
             />
           ) : (
             <UnderstoodSkeleton />
@@ -213,6 +216,7 @@ export function Turn({
               understood={understood}
               districts={districts}
               editHref="/necesidades"
+              onEdit={onFillForm}
             />
           )}
           <ButtonLink href="/necesidades" onClick={onFillForm}>
@@ -223,7 +227,7 @@ export function Turn({
 
       {phase.status === "selection" && (
         <>
-          <AnswerLine text={resultLine(phase)} />
+          {resultLine(phase) && <AnswerLine text={resultLine(phase)!} />}
           {phase.extractoUnavailable && (
             <ErrorNotice>{homesNotLoaded}</ErrorNotice>
           )}

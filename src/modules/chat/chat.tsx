@@ -6,7 +6,6 @@ import { Button } from "@/components/button";
 import { Hint, Label, Textarea } from "@/components/field";
 import { TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
-import { storeDescribed } from "@/modules/needs/described-storage";
 import type { Explain } from "@/modules/shortlist/matches";
 import { Turn } from "./turn";
 import { useChat } from "./use-chat";
@@ -36,15 +35,6 @@ export function Chat({
     if (!chat.text.trim()) return;
     onTalking?.();
     chat.send();
-  }
-
-  function fillForm() {
-    storeDescribed({
-      text: chat.text,
-      ...(chat.understood && {
-        reading: { status: "read", ...chat.understood },
-      }),
-    });
   }
 
   if (chat.talking) {
@@ -90,7 +80,11 @@ export function Chat({
         <Button type="submit" disabled={!chat.text.trim()}>
           Ver mis opciones
         </Button>
-        <TextLink href="/necesidades" layout="centered" onClick={fillForm}>
+        <TextLink
+          href="/necesidades"
+          layout="centered"
+          onClick={chat.keepForForm}
+        >
           Llenar el formulario
         </TextLink>
       </div>

@@ -88,8 +88,17 @@ function openStream(
     },
     async start(controller) {
       const send = (raw: string) => {
-        if (closed || signal.aborted) return;
-        controller.enqueue(encoder.encode(raw));
+        if (closed || signal.aborted || controller.desiredSize === null) return;
+        try {
+          controller.enqueue(encoder.encode(raw));
+        } catch (error) {
+          if (error instanceof TypeError) {
+            closed = true;
+            stopTimer();
+            return;
+          }
+          throw error;
+        }
       };
       timer = setInterval(() => send(keepAliveComment), keepAliveMs);
       let sawError = false;
@@ -151,12 +160,16 @@ export async function answerChat(request: Request): Promise<Response> {
     return jsonError(400, "invalid_request");
   }
 
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    return jsonError(400, "invalid_request");
+
   if (!hasMatchingContract(parsed)) return jsonError(409, "reload");
 
   const { maxTextLength } = readingConfig();
   const validated = chatRequestSchema(
     maxTextLength,
     config.maxMessages,
+    config.maxIdLength,
   ).safeParse(parsed);
   if (!validated.success) return jsonError(400, "invalid_request");
 

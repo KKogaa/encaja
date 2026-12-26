@@ -56,13 +56,7 @@ const markerFills: Record<Priority, string> = {
   nice: "",
 };
 
-export function Group({
-  priority,
-  items,
-}: {
-  priority: Priority;
-  items: Row[];
-}) {
+function Group({ priority, items }: { priority: Priority; items: Row[] }) {
   return (
     <Card as="section">
       <h2 className="mb-2">{priorityLabels[priority]}</h2>

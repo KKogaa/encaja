@@ -37,10 +37,12 @@ export function Understood({
   understood,
   districts,
   editHref,
+  onEdit,
 }: {
   understood: UnderstoodState;
   districts: District[];
   editHref: string;
+  onEdit?: () => void;
 }) {
   const all = rows(understood.draft, districts);
   const groups = prioritySchema.options
@@ -60,7 +62,7 @@ export function Understood({
         <h2 className="font-sans text-base font-bold tracking-normal">
           Entendimos
         </h2>
-        <TextLink href={editHref} layout="standalone">
+        <TextLink href={editHref} layout="standalone" onClick={onEdit}>
           Corregir en el formulario
         </TextLink>
       </div>

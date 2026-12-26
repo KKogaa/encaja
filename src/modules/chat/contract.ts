@@ -7,14 +7,13 @@ export const chatPath = "/api/chat";
 export const chatContract = 1;
 export const protocolVersion = "1.0";
 
-const idSchema = z.string().min(1).max(64);
-
 const messageSchema = z.object({
   role: z.string().min(1),
   content: z.unknown(),
 });
 
-function resumeSchema(maxTextLength: number) {
+function resumeSchema(maxTextLength: number, maxIdLength: number) {
+  const idSchema = z.string().min(1).max(maxIdLength);
   return z
     .array(
       z.object({
@@ -29,12 +28,17 @@ function resumeSchema(maxTextLength: number) {
     .length(1);
 }
 
-export function chatRequestSchema(maxTextLength: number, maxMessages: number) {
+export function chatRequestSchema(
+  maxTextLength: number,
+  maxMessages: number,
+  maxIdLength: number,
+) {
+  const idSchema = z.string().min(1).max(maxIdLength);
   return z.object({
     threadId: idSchema,
     runId: idSchema,
     messages: z.array(messageSchema).min(1).max(maxMessages),
-    resume: resumeSchema(maxTextLength).optional(),
+    resume: resumeSchema(maxTextLength, maxIdLength).optional(),
     forwardedProps: z.object({
       contract: z.literal(chatContract),
     }),
