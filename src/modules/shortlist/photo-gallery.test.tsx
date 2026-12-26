@@ -146,6 +146,44 @@ describe("the photos in the details", () => {
   });
 });
 
+describe("how the viewer moves and loads", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollTo");
+  });
+
+  it.each([
+    [false, "smooth"],
+    [true, "instant"],
+  ])("with the media queries at %s", (matches, behavior) => {
+    const scrollTo = vi.fn();
+    HTMLElement.prototype.scrollTo = scrollTo;
+    vi.stubGlobal("matchMedia", () => ({ matches }));
+    openDetails(gallery(3));
+    open("Ver la foto 1 de 3 del aviso 1, Lince");
+
+    press("ArrowRight");
+
+    expect(scrollTo).toHaveBeenLastCalledWith(
+      expect.objectContaining({ behavior }),
+    );
+    const photo = screen.getByRole("dialog").querySelector("img[alt^='Foto']")!;
+    expect(photo.getAttribute("src")!.endsWith("/960")).toBe(matches);
+  });
+
+  it("leaves the browser's back shortcut alone", () => {
+    openDetails(gallery(3));
+    open("Ver la foto 2 de 3 del aviso 1, Lince");
+
+    fireEvent.keyDown(screen.getByRole("dialog"), {
+      key: "ArrowLeft",
+      altKey: true,
+    });
+
+    expect(position()).toBe("Foto 2 de 3");
+  });
+});
+
 describe("the photo in the tile", () => {
   it.each([
     [1, "Ver la foto del aviso 1, Lince"],

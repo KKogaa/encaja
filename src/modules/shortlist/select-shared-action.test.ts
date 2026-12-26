@@ -134,6 +134,26 @@ describe("selectSharedAction", () => {
     expect(readPhotos).toHaveBeenCalledExactlyOnceWith(["A", "B"]);
   });
 
+  it("shows a repeated photo once, and at most 50", async () => {
+    const photos = Array.from({ length: 51 }, (_, index) =>
+      photo("A", index + 1),
+    );
+    readShared.mockResolvedValue({
+      listings: extractos,
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({
+      status: "read",
+      photos: [photos[0]!, ...photos],
+    });
+
+    const { homes } = await selectSharedAction(needs);
+
+    const shown = homes[0]!.photos!;
+    expect(shown.total).toBe(50);
+    expect(new Set([shown.first, ...shown.rest!]).size).toBe(50);
+  });
+
   it("adds the name of a site that asked for it", async () => {
     vi.stubEnv(
       "EXTRACTO_PHOTO_HOSTS",

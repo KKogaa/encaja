@@ -39,8 +39,8 @@ function shownPhotos(
 
 export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
   const codes = new Set(homes.flatMap(({ id }) => extractoCode(id) ?? []));
-  const credits = photoCredits();
   if (codes.size === 0) return addNothing;
+  const credits = photoCredits();
   const read = await getExtractoPhotos(
     [...codes].slice(0, matchConfig.homesPerPhotoRead),
   );

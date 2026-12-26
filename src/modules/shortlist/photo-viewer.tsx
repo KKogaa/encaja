@@ -14,6 +14,13 @@ import {
   type ReactNode,
 } from "react";
 import { addressFor } from "./home-photo";
+import { matchConfig } from "./match-config";
+
+function sharpAddressFor(photo: { src: string; width: number }) {
+  const { screen, width } = matchConfig.widePhoto;
+  const isWide = window.matchMedia?.(screen).matches;
+  return addressFor(isWide ? { src: photo.src, width } : photo);
+}
 
 export type Gallery = {
   id: string;
@@ -23,8 +30,6 @@ export type Gallery = {
   site?: string;
   url: string | null;
 };
-
-const scrollSettleMs = 80;
 
 export const openerClass =
   "block cursor-pointer focus-visible:z-[3] focus-visible:-outline-offset-[3px]";
@@ -43,19 +48,21 @@ export function Shot({
   sizes,
   className,
   spare,
+  loader = addressFor,
 }: {
   address: string;
   alt: string;
   sizes: string;
   className: string;
   spare: ReactNode;
+  loader?: typeof addressFor;
 }) {
   const [hasFailed, setHasFailed] = useState(false);
   if (hasFailed) return spare;
   return (
     <Image
       src={address}
-      loader={addressFor}
+      loader={loader}
       alt={alt}
       fill
       sizes={sizes}
@@ -73,6 +80,7 @@ function Slide({ address, alt }: { address: string; alt: string }) {
       address={address}
       alt={alt}
       sizes="100vw"
+      loader={sharpAddressFor}
       className="object-contain"
       spare={
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card p-5 text-center">
@@ -209,7 +217,7 @@ function PhotoViewer({
     settling.current = window.setTimeout(() => {
       const { scrollLeft, clientWidth } = track.current!;
       if (clientWidth) setAt(Math.round(scrollLeft / clientWidth));
-    }, scrollSettleMs);
+    }, matchConfig.photoScrollSettleMs);
   }
 
   function steer(event: KeyboardEvent) {
@@ -219,7 +227,7 @@ function PhotoViewer({
       ["Home", 0],
       ["End", last],
     ]).get(event.key);
-    if (to === undefined) return;
+    if (to === undefined || event.altKey || event.metaKey) return;
     event.preventDefault();
     go(to);
   }
