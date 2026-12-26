@@ -133,6 +133,7 @@ model Purchase {
   createdAt           DateTime        @default(now())
   paidAt              DateTime?
   returnPath          String?
+  paymentMethod       String?
   partiallyRefundedAt DateTime?
   notices             PaymentNotice[]
   refund              Refund?

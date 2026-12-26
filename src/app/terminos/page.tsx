@@ -33,8 +33,8 @@ export default async function TermsPage() {
       <section className="space-y-2">
         <h2>Cuándo los recibes</h2>
         <p>
-          Cuando se confirma el pago. El pago se hace en Mercado Pago, que
-          recibe tu correo.
+          Cuando se confirma el pago. El pago se hace en Mercado Pago. Le
+          enviamos tu correo para procesar el pago.
         </p>
       </section>
       <section className="space-y-2">

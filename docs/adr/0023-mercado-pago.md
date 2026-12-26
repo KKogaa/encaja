@@ -1,7 +1,7 @@
 # 0023. Credits are paid in Mercado Pago's checkout
 
 - **Status:** accepted; extends [ADR 0007](0007-payments-boundary.md) and [ADR 0012](0012-buying-credits.md);
-  extended by [ADR 0025](0025-chargebacks-and-partial-refunds.md)
+  extended by [ADR 0026](0026-chargebacks-and-partial-refunds.md)
 - **Date:** 2026-12-26
 - **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 
@@ -51,4 +51,4 @@ Option 1, as one adapter in `src/server/payments` with `fetch` and Zod.
 ## Consequences
 
 - Built from the documentation. Nobody has tried it against the sandbox yet: `docs/deploy.md` has the steps.
-- Chargebacks and partial refunds are in [ADR 0025](0025-chargebacks-and-partial-refunds.md).
+- Chargebacks and partial refunds are in [ADR 0026](0026-chargebacks-and-partial-refunds.md).

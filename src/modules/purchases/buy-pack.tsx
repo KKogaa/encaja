@@ -6,8 +6,16 @@ import { Hint } from "@/components/field";
 import { TextLink } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
-import { useActionState, useCallback, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import type { PaymentSite } from "@/server/payments/provider";
 import { creditCount } from "@/modules/credits/labels";
+import { buyPackConfig } from "./buy-pack.config";
 import { buyProblems, formatPrice } from "./labels";
 import {
   packCode,
@@ -85,10 +93,14 @@ function PackChoices({
 export function BuyPack({
   packs,
   returnPath,
+  site,
+  verifyEmail,
   buy,
 }: {
   packs: Packs;
   returnPath?: ReturnPath;
+  site?: PaymentSite;
+  verifyEmail?: ReactNode;
   buy: (
     previous: BuyProblem | undefined,
     form: FormData,
@@ -103,29 +115,58 @@ export function BuyPack({
   }, []);
   const pack =
     packs.find((offered) => packCode(offered) === chosen) ?? packs[0];
+  const [attempt, setAttempt] = useState(0);
+  const [stalledAttempt, setStalledAttempt] = useState<number>();
+  const stalled = paying && stalledAttempt === attempt;
+  const opening = paying && !stalled;
+  const price = formatPrice(pack.priceInCentimos);
+
+  useEffect(() => {
+    if (!site || !paying) return;
+    const timer = setTimeout(
+      () => setStalledAttempt(attempt),
+      buyPackConfig.redirectLimitMs,
+    );
+    return () => clearTimeout(timer);
+  }, [site, paying, attempt]);
+
   return (
     <form
       ref={read}
       action={submit}
       onChange={(event) => read(event.currentTarget)}
-      onSubmit={(event) => read(event.currentTarget)}
+      onSubmit={(event) => {
+        read(event.currentTarget);
+        setAttempt((previous) => previous + 1);
+      }}
       className="space-y-4"
     >
       {returnPath && <input type="hidden" name="volver" value={returnPath} />}
       {packs.length > 1 ? (
-        <PackChoices packs={packs} chosen={chosen} disabled={paying} />
+        <PackChoices packs={packs} chosen={chosen} disabled={opening} />
       ) : (
         <OnlyPack pack={pack} />
+      )}
+      {stalled && (
+        <ErrorNotice ref={focus} tabIndex={-1}>
+          No pudimos abrir {site}. Intenta de nuevo.
+        </ErrorNotice>
       )}
       {problem && !paying && (
         <ErrorNotice ref={focus} tabIndex={-1}>
           {buyProblems[problem]}
+          {problem === "no_email" && verifyEmail && (
+            <span className="block"> {verifyEmail}</span>
+          )}
         </ErrorNotice>
       )}
-      <Button type="submit" disabled={paying} stretch>
-        {paying ? "Abriendo…" : `Pagar ${formatPrice(pack.priceInCentimos)}`}
+      <Button type="submit" disabled={opening} stretch>
+        {opening
+          ? `Abriendo${site ? ` ${site}` : ""}…`
+          : `Pagar ${price}${site ? ` en ${site}` : ""}`}
       </Button>
       <Hint>
+        {site && `Paga con Yape, o con tarjeta sin crear cuenta en ${site}. `}
         Precio total, con IGV. Al pagar, aceptas los{" "}
         <TextLink href="/terminos">términos</TextLink>.
       </Hint>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PaymentMethod, PaymentSite } from "@/server/payments/provider";
 
 const returnPathSchema = z.enum([
   "/opciones",
@@ -15,6 +16,12 @@ export function readReturnPath(value: unknown): ReturnPath | undefined {
 
 export function creditsPath(from?: ReturnPath): string {
   return from ? `/creditos?volver=${from}` : "/creditos";
+}
+
+const paymentMethodSchema = z.enum(["yape", "card"]);
+
+export function readPaymentMethod(value: unknown): PaymentMethod | undefined {
+  return paymentMethodSchema.safeParse(value).data;
 }
 
 export type Pack = { credits: number; priceInCentimos: number };
@@ -47,6 +54,8 @@ export type Purchase = Pack & {
   createdAt: Date;
   paidAt: Date | null;
   returnPath?: ReturnPath;
+  site?: PaymentSite;
+  method?: PaymentMethod;
 };
 
 export type BuyProblem =

@@ -7,7 +7,7 @@ import { creditCount } from "@/modules/credits/labels";
 import type { FactRow } from "@/modules/listings/fact-rows";
 import { ListingFacts } from "@/modules/listings/listing-facts";
 import { NextStep } from "@/modules/shortlist/needs-gate";
-import { formatDay, formatPrice, returnLabels } from "./labels";
+import { formatDay, formatPrice, methodLabels, returnLabels } from "./labels";
 import {
   PendingUpdates,
   PurchaseTitle,
@@ -102,11 +102,16 @@ function mailDraft(address: string, subject: string): string {
 }
 
 function factRows(purchase: Purchase, seller: Seller | undefined): FactRow[] {
-  const { id, credits, priceInCentimos, createdAt, paidAt } = purchase;
+  const { id, credits, priceInCentimos, createdAt, paidAt, site, method } =
+    purchase;
   const rows = [
     { label: "Créditos", value: String(credits) },
     { label: "Total, con IGV", value: formatPrice(priceInCentimos) },
     { label: "Fecha", value: formatDay(paidAt ?? createdAt) },
+    ...(paidAt && site ? [{ label: "Pagado en", value: site }] : []),
+    ...(paidAt && method
+      ? [{ label: "Medio de pago", value: methodLabels[method] }]
+      : []),
     ...(paidAt && seller
       ? [
           {

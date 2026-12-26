@@ -2,6 +2,10 @@ import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { addPurchasedCredits } from "@/modules/credits/data";
 import { getDb } from "@/server/db";
+import {
+  mercadoPagoConfig,
+  mercadoPagoOrderId,
+} from "@/server/payments/mercado-pago-config";
 import type {
   Notice,
   NoticeStatus,
@@ -13,6 +17,7 @@ import { openChargeback, reimburseChargeback } from "./chargebacks";
 import { findPurchase, type FoundPurchase } from "./find-purchase";
 import { closeRefund } from "./refunds";
 import {
+  readPaymentMethod,
   readReturnPath,
   type ChargebackState,
   type Pack,
@@ -31,6 +36,8 @@ const shown = {
   createdAt: true,
   paidAt: true,
   returnPath: true,
+  providerReference: true,
+  paymentMethod: true,
   refund: { select: { status: true } },
   chargeback: { select: { status: true } },
 } as const;
@@ -84,6 +91,7 @@ export async function startPurchase(
 async function closePayment(
   db: Prisma.TransactionClient,
   purchase: FoundPurchase,
+  notice: Notice,
   status: PaymentStatus,
 ): Promise<void> {
   const next = afterPayment[purchase.status][status];
@@ -95,7 +103,12 @@ async function closePayment(
   const paidAt = next === "paid" ? new Date() : null;
   await db.purchase.update({
     where: { id: purchase.id },
-    data: { status: next, paidAt },
+    data: {
+      status: next,
+      paidAt,
+      paymentMethod:
+        notice.status === "paid" ? notice.payment.method : undefined,
+    },
   });
   if (next === "paid") await addPurchasedCredits(db, purchase);
 }
@@ -114,10 +127,15 @@ async function recordPartialRefund(
 
 const changes: Record<
   NoticeStatus,
-  (db: Prisma.TransactionClient, purchase: FoundPurchase) => Promise<void>
+  (
+    db: Prisma.TransactionClient,
+    purchase: FoundPurchase,
+    notice: Notice,
+  ) => Promise<void>
 > = {
-  paid: (db, purchase) => closePayment(db, purchase, "paid"),
-  failed: (db, purchase) => closePayment(db, purchase, "failed"),
+  paid: (db, purchase, notice) => closePayment(db, purchase, notice, "paid"),
+  failed: (db, purchase, notice) =>
+    closePayment(db, purchase, notice, "failed"),
   refunded: (db, purchase) => closeRefund(db, purchase, "refunded"),
   refund_failed: (db, purchase) => closeRefund(db, purchase, "refund_failed"),
   partially_refunded: recordPartialRefund,
@@ -160,35 +178,49 @@ export async function applyNotice(notice: Notice): Promise<void> {
     const canBeSentAgain = isRefund && !purchase.refund;
     if (!canBeSentAgain)
       await db.paymentNotice.create({ data: { id, purchaseId } });
-    await changes[status](db, purchase);
+    await changes[status](db, purchase, notice);
   });
 }
 
-function shownStatus(
-  status: PaymentState,
-  refund: { status: RefundState } | null,
-  chargeback: { status: ChargebackState } | null,
-): PurchaseStatus {
-  if (chargeback?.status === "charged_back") return "charged_back";
-  return refund ? `refund_${refund.status}` : status;
-}
-
-function toPurchase({
-  refund,
-  chargeback,
-  status,
-  returnPath,
-  ...purchase
-}: Omit<Purchase, "status" | "returnPath"> & {
+type Stored = Pick<
+  Purchase,
+  "id" | "credits" | "priceInCentimos" | "createdAt" | "paidAt"
+> & {
   status: PaymentState;
   returnPath: string | null;
+  providerReference: string | null;
+  paymentMethod: string | null;
   refund: { status: RefundState } | null;
   chargeback: { status: ChargebackState } | null;
-}): Purchase {
+};
+
+function hasLapsed({ status, createdAt }: Stored): boolean {
+  const age = Date.now() - createdAt.getTime();
+  return status === "pending" && age > mercadoPagoConfig.orderLifetimeMs;
+}
+
+function shownStatus(
+  payment: PaymentState,
+  { refund, chargeback }: Stored,
+): PurchaseStatus {
+  if (chargeback?.status === "charged_back") return "charged_back";
+  return refund ? `refund_${refund.status}` : payment;
+}
+
+function toPurchase(stored: Stored): Purchase {
+  const { id, credits, priceInCentimos, createdAt, paidAt } = stored;
+  const isMercadoPago = mercadoPagoOrderId.test(stored.providerReference ?? "");
+  const payment = isMercadoPago && hasLapsed(stored) ? "failed" : stored.status;
   return {
-    ...purchase,
-    returnPath: readReturnPath(returnPath),
-    status: shownStatus(status, refund, chargeback),
+    id,
+    credits,
+    priceInCentimos,
+    createdAt,
+    paidAt,
+    returnPath: readReturnPath(stored.returnPath),
+    site: isMercadoPago ? "Mercado Pago" : undefined,
+    method: readPaymentMethod(stored.paymentMethod),
+    status: shownStatus(payment, stored),
   };
 }
 

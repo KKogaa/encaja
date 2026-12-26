@@ -1,4 +1,4 @@
-# 0025. A chargeback removes the credits when it opens
+# 0026. A chargeback removes the credits when it opens
 
 - **Status:** accepted; extends [ADR 0013](0013-refunding-credits.md) and [ADR 0023](0023-mercado-pago.md)
 - **Date:** 2026-12-26

@@ -233,6 +233,33 @@ describe("confirming a notice", () => {
     );
   });
 
+  it.each<[string, { id: string; type: string }[], string | undefined]>([
+    ["Yape", [{ id: "yape", type: "debit_card" }], "yape"],
+    ["a credit card", [{ id: "visa", type: "credit_card" }], "card"],
+    ["a debit card", [{ id: "debmaster", type: "debit_card" }], "card"],
+    [
+      "anything else",
+      [{ id: "account_money", type: "account_money" }],
+      undefined,
+    ],
+    [
+      "two payments",
+      [
+        { id: "visa", type: "credit_card" },
+        { id: "yape", type: "debit_card" },
+      ],
+      undefined,
+    ],
+  ])("states the method paid with %s", async (_paid, methods, method) => {
+    const payments = methods.map((payment_method) => ({ payment_method }));
+    answer.mockResolvedValueOnce(order({ transactions: { payments } }));
+
+    expect(await provider.confirmNotice(notice())).toMatchObject({
+      status: "paid",
+      payment: { method },
+    });
+  });
+
   it("reads amounts without decimals", async () => {
     answer.mockResolvedValueOnce(
       order({ total_amount: "15", total_paid_amount: "19.90" }),

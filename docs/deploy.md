@@ -276,7 +276,8 @@ steps before selling:
    add it to the Test address as `?x-vercel-protection-bypass=<secret>`. Don't turn protection off.
 5. In a private window, buy a pack on the preview with Mercado Pago's test cards. The cardholder's name
    decides the result: `APRO` approves, `OTHE` declines and `CONT` stays pending. The credits must arrive once,
-   and only for `APRO`.
+   and only for `APRO`. Check that the payment page offers Yape, and a card without a Mercado Pago account:
+   `/creditos` says so. The receipt must name the method ("Medio de pago").
 6. Check that the test order's number starts with `ORDTST`. **If it doesn't, don't sell:** production tells test
    orders apart by it.
 7. Refund that purchase with `pnpm refunds approve`, as below, with the preview's variables. The purchase must
@@ -323,7 +324,7 @@ open `/pago-de-prueba?compra=<purchase number>` to complete or refuse it.
 ### Answer a chargeback
 
 A buyer can dispute a payment with their bank. When Mercado Pago tells us, the purchase reads "Pago revertido" and
-its credits are removed ([ADR 0025](adr/0025-chargebacks-and-partial-refunds.md)). To answer:
+its credits are removed ([ADR 0026](adr/0026-chargebacks-and-partial-refunds.md)). To answer:
 
 1. Open the chargeback in your Mercado Pago account and look at its reason and the deadline for documents.
 2. Upload proof of the sale before the deadline: PNG, JPEG or PDF, 10 files and 10 MB at most. The purchase page and
