@@ -229,3 +229,12 @@ model ExchangeRate {
 
   @@map("exchange_rates")
 }
+
+model RateLimitCount {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("rate_limit_counts")
+}
