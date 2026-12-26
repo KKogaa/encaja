@@ -64,7 +64,7 @@ function show({
     <OwnAlertsView
       needs={stored}
       alerts={alerts}
-      onSale
+      priceFrom={990}
       save={save}
       turnOff={turnOff}
     />,
@@ -160,6 +160,16 @@ describe("OwnAlertsView", () => {
     show({ alerts: { ...on, pause } });
 
     expect(screen.getByText(new RegExp(text))).toBeDefined();
+  });
+
+  it("offers to buy credits when they ran out", () => {
+    show({ alerts: { ...on, pause: "no_credits" } });
+
+    expect(
+      screen
+        .getByRole("link", { name: "Comprar créditos, desde S/ 9.90" })
+        .getAttribute("href"),
+    ).toBe("/creditos?volver=/alertas");
   });
 
   it.each(["balcony", "parking", "petsAllowed", "furnished"])(

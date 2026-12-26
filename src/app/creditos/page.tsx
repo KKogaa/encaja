@@ -2,19 +2,36 @@ import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getBalance } from "@/modules/credits/data";
-import { balanceText } from "@/modules/credits/labels";
+import { creditsConfig } from "@/modules/credits/config";
+import { balanceText, refinementCount } from "@/modules/credits/labels";
+import { resultPrice } from "@/modules/credits/schema";
 import { buyPackAction } from "@/modules/purchases/actions";
 import { BuyPack } from "@/modules/purchases/buy-pack";
-import { packsOnSale } from "@/modules/purchases/config";
+import { BeforePaying } from "@/modules/purchases/before-paying";
+import { packsOnSale, seller } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
 import { UnfinishedPurchase } from "@/modules/purchases/own-purchases";
-import type { Packs } from "@/modules/purchases/schema";
+import type { Packs, Seller } from "@/modules/purchases/schema";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Comprar créditos · encaja" };
 
-async function Checkout({ ownerId, packs }: { ownerId: string; packs: Packs }) {
+function lead(balance: number) {
+  const { shortlist } = creditsConfig().refinements;
+  const pays = `Un crédito paga una lista de opciones con ${refinementCount(shortlist)}, una comparación o un envío de alertas. Si nada encaja, no pagas.`;
+  return balance < resultPrice ? pays : `${balanceText(balance)} ${pays}`;
+}
+
+async function Checkout({
+  ownerId,
+  packs,
+  identity,
+}: {
+  ownerId: string;
+  packs: Packs;
+  identity: Seller;
+}) {
   const [balance, purchases] = await Promise.all([
     getBalance(ownerId),
     listOwnPurchases(ownerId),
@@ -22,8 +39,11 @@ async function Checkout({ ownerId, packs }: { ownerId: string; packs: Packs }) {
   return (
     <>
       <UnfinishedPurchase latest={purchases[0]} />
-      <p>{balanceText(balance)}</p>
-      <BuyPack packs={packs} buy={buyPackAction} />
+      <p>{lead(balance)}</p>
+      <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
+        <BuyPack packs={packs} buy={buyPackAction} />
+        <BeforePaying seller={identity} />
+      </div>
     </>
   );
 }
@@ -32,6 +52,7 @@ export default async function CreditsPage() {
   await connection();
   const user = await optionalUser();
   const packs = packsOnSale();
+  const identity = seller();
 
   return (
     <Page>
@@ -40,7 +61,9 @@ export default async function CreditsPage() {
       {packs && !user && (
         <SignedOut invitation="Ingresa para comprar créditos." />
       )}
-      {packs && user && <Checkout ownerId={user.id} packs={packs} />}
+      {packs && identity && user && (
+        <Checkout ownerId={user.id} packs={packs} identity={identity} />
+      )}
     </Page>
   );
 }

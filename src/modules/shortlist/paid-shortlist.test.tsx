@@ -60,7 +60,6 @@ function page(
         extractoUnavailable,
         credits: {
           balance: 0,
-          onSale: false,
           freeRefinements: 0,
           refinementsPerCredit: 3,
           paid: [],
@@ -123,14 +122,22 @@ describe("Shortlist paid with credits", () => {
     ).toBe("/necesidades");
   });
 
-  it("links to the pack once credits are on sale", () => {
-    render(page({ onSale: true }));
+  it("offers to buy, with the lowest price, once packs are on sale", () => {
+    render(page({ priceFrom: 990 }));
 
+    expect(screen.getByRole("status").textContent).toBe(
+      "Te falta 1 crédito para verlos.",
+    );
     expect(
       screen
-        .getByRole("link", { name: "Comprar créditos" })
+        .getByRole("link", { name: "Comprar créditos, desde S/ 9.90" })
         .getAttribute("href"),
-    ).toBe("/creditos");
+    ).toBe("/creditos?volver=/opciones");
+    expect(
+      screen.getByText(
+        "Un crédito paga esta lista y 3 ajustes. Si nada encaja, no pagas.",
+      ),
+    ).toBeTruthy();
   });
 
   it("says that nothing is paid when nothing fits", () => {

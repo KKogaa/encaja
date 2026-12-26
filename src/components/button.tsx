@@ -24,20 +24,26 @@ type Look = {
 function buttonClass({
   kind = "primary",
   compact = false,
+  stretch = false,
   className = "",
-}: Look): string {
-  const width = compact ? "shrink-0" : "w-full md:w-fit md:min-w-65";
+}: Look & { stretch?: boolean }): string {
+  const fitted = stretch ? "w-full" : "w-full md:w-fit md:min-w-65";
+  const width = compact ? "shrink-0" : fitted;
   return `${base} ${kinds[kind]} ${width} ${className}`;
 }
 
 export function Button({
   kind,
   compact,
+  stretch,
   className,
   ...props
-}: Look & ComponentProps<"button">) {
+}: Look & { stretch?: boolean } & ComponentProps<"button">) {
   return (
-    <button {...props} className={buttonClass({ kind, compact, className })} />
+    <button
+      {...props}
+      className={buttonClass({ kind, compact, stretch, className })}
+    />
   );
 }
 

@@ -5,9 +5,11 @@ import { Hint } from "@/components/field";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState } from "react";
-import { BuyCredits } from "@/modules/credits/buy-credits";
+import { TextLink } from "@/components/link";
+import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
 import {
   balanceText,
+  creditCount,
   failed,
   noCredits,
   priced,
@@ -19,7 +21,6 @@ import {
   type Credits,
   type Refusal,
 } from "@/modules/credits/schema";
-import { NextStep } from "./needs-gate";
 
 type OpenStatus = "delivered" | "no_match" | "homes_unavailable" | Refusal;
 
@@ -37,7 +38,7 @@ function problemWith(status: OpenStatus): string | undefined {
 }
 
 export function Offer({
-  credits: { balance, onSale, freeRefinements, refinementsPerCredit },
+  credits: { balance, priceFrom, freeRefinements, refinementsPerCredit },
   open,
   onHomesMissing,
 }: {
@@ -69,13 +70,28 @@ export function Offer({
   if (!free && balance < resultPrice)
     return (
       <div className="space-y-4">
+        <p className="font-semibold">Hay avisos que encajan.</p>
         <WaitNotice role="status">
-          <p>Hay avisos que encajan.</p>
-          <p>
-            {noCredits} <BuyCredits onSale={onSale} />
-          </p>
+          {priceFrom === undefined
+            ? `${noCredits} ${notOnSale}`
+            : `Te falta ${creditCount(resultPrice)} para verlos.`}
         </WaitNotice>
-        <NextStep href="/necesidades" label="Cambiar mis necesidades" />
+        {priceFrom !== undefined && (
+          <>
+            <BuyCredits
+              priceFrom={priceFrom}
+              from="/opciones"
+              variant="primary"
+            />
+            <Hint>
+              Un crédito paga esta lista y{" "}
+              {refinementCount(refinementsPerCredit)}. Si nada encaja, no pagas.
+            </Hint>
+          </>
+        )}
+        <TextLink href="/necesidades" layout="standalone">
+          Cambiar mis necesidades
+        </TextLink>
       </div>
     );
   return (

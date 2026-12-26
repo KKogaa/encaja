@@ -1,7 +1,7 @@
 import { Card } from "@/components/card";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
-import { BuyCredits } from "@/modules/credits/buy-credits";
+import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
 import { creditCount, refusals } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
@@ -12,12 +12,24 @@ import { Digests } from "./digests";
 import { needsGap } from "./needs-gap";
 import type { AlertLimit, AlertPause, OwnAlerts } from "./schema";
 
-function Paused({ pause, onSale }: { pause: AlertPause; onSale: boolean }) {
+function Paused({
+  pause,
+  priceFrom,
+}: {
+  pause: AlertPause;
+  priceFrom?: number;
+}) {
+  const buyable = pause === "no_credits" && priceFrom !== undefined;
   return (
-    <WaitNotice role="status">
-      {refusals[pause]}{" "}
-      {pause === "no_credits" && <BuyCredits onSale={onSale} />}
-    </WaitNotice>
+    <>
+      <WaitNotice role="status">
+        {refusals[pause]}{" "}
+        {pause === "no_credits" && priceFrom === undefined && notOnSale}
+      </WaitNotice>
+      {buyable && (
+        <BuyCredits priceFrom={priceFrom} from="/alertas" variant="secondary" />
+      )}
+    </>
   );
 }
 
@@ -32,13 +44,13 @@ function NeedsGap({ gap }: { gap: string }) {
 export function OwnAlertsView({
   needs,
   alerts: { limit, pause, digests },
-  onSale,
+  priceFrom,
   save,
   turnOff,
 }: {
   needs: StoredNeeds;
   alerts: OwnAlerts;
-  onSale: boolean;
+  priceFrom?: number;
   save: (limit: AlertLimit) => Promise<void>;
   turnOff: () => Promise<void>;
 }) {
@@ -65,7 +77,7 @@ export function OwnAlertsView({
     <>
       {needs.status !== "saved" && <NeedsMissing status={needs.status} />}
       {gap && <NeedsGap gap={gap} />}
-      {pause && <Paused pause={pause} onSale={onSale} />}
+      {pause && <Paused pause={pause} priceFrom={priceFrom} />}
       {digests.some(({ notLoaded }) => notLoaded > 0) && (
         <ErrorNotice>{homesNotLoaded}</ErrorNotice>
       )}

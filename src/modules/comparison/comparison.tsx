@@ -13,7 +13,7 @@ import {
 } from "react";
 import type { Stored } from "@/lib/browser-storage";
 import type { Delivery } from "@/modules/credits/data";
-import { BuyCredits } from "@/modules/credits/buy-credits";
+import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
 import {
   balanceText,
   failed,
@@ -58,7 +58,12 @@ export type Account = {
     pay: boolean;
   }) => Promise<Delivery<ComparedHomes>>;
 };
-type Action = { label: string; note?: ReactNode; disabled?: boolean };
+type Action = {
+  label: string;
+  note?: ReactNode;
+  disabled?: boolean;
+  offer?: ReactNode;
+};
 
 function Picker({
   listings,
@@ -76,7 +81,7 @@ function Picker({
   const [chosen, setChosen] = useState(picked);
   const [refused, setRefused] = useState(false);
   const { min, max } = compareLimits;
-  const { label, note, disabled } = actionFor(chosen);
+  const { label, note, disabled, offer } = actionFor(chosen);
 
   function toggle(id: string) {
     setRefused(false);
@@ -125,6 +130,7 @@ function Picker({
         </Button>
         {note &&
           (disabled ? <WaitNotice>{note}</WaitNotice> : <Hint>{note}</Hint>)}
+        {offer}
       </div>
     </form>
   );
@@ -196,7 +202,7 @@ function FreeComparison(search: Parameters<typeof compareHomes>[0]) {
 
 function PaidComparison({
   listings,
-  credits: { balance, onSale, paid },
+  credits: { balance, priceFrom, paid },
   compare,
 }: Omit<Account, "needs">) {
   const [shown, setShown] = useState<ComparedHomes>();
@@ -214,10 +220,18 @@ function PaidComparison({
     if (balance < resultPrice)
       return {
         label: priced("Comparar"),
-        note: (
-          <>
-            {problem !== noCredits && noCredits} <BuyCredits onSale={onSale} />
-          </>
+        note: [
+          problem !== noCredits && noCredits,
+          priceFrom === undefined && notOnSale,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        offer: priceFrom !== undefined && (
+          <BuyCredits
+            priceFrom={priceFrom}
+            from="/comparar"
+            variant="secondary"
+          />
         ),
         disabled: true,
       };

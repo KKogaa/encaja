@@ -25,7 +25,7 @@ export type Refusal =
 
 export type Credits = {
   balance: number;
-  onSale: boolean;
+  priceFrom?: number;
   freeRefinements: number;
   refinementsPerCredit: number;
   paid: string[];

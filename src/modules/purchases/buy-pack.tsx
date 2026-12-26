@@ -6,26 +6,23 @@ import { Hint } from "@/components/field";
 import { TextLink } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useState } from "react";
 import { creditCount } from "@/modules/credits/labels";
 import { buyProblems, formatPrice } from "./labels";
 import { packCode, type BuyProblem, type Pack, type Packs } from "./schema";
 
-const totalPrice = "Precio total, con IGV";
+const priceClass = "font-display text-xl font-bold whitespace-nowrap";
+
+const focus = (element: HTMLElement | null) => element?.focus();
 
 function OnlyPack({ pack }: { pack: Pack }) {
   return (
-    <Card className="flex items-start justify-between gap-4">
+    <Card className="flex items-center justify-between gap-4">
       <input type="hidden" name="pack" value={packCode(pack)} />
       <p className="font-display text-xl font-bold">
         {creditCount(pack.credits)}
       </p>
-      <p className="text-right">
-        <span className="block font-display text-xl font-bold whitespace-nowrap">
-          {formatPrice(pack.priceInCentimos)}
-        </span>
-        <span className="text-sm text-muted">{totalPrice}</span>
-      </p>
+      <p className={priceClass}>{formatPrice(pack.priceInCentimos)}</p>
     </Card>
   );
 }
@@ -33,34 +30,48 @@ function OnlyPack({ pack }: { pack: Pack }) {
 function PackChoices({
   packs,
   chosen,
+  disabled,
 }: {
   packs: Packs;
   chosen: FormDataEntryValue | null;
+  disabled: boolean;
 }) {
   return (
-    <Card role="radiogroup" aria-label="Créditos">
+    <Card
+      role="radiogroup"
+      aria-label="Créditos"
+      className="divide-y divide-line py-2 md:py-2"
+    >
       {packs.map((pack) => {
         const code = packCode(pack);
+        const perCredit = Math.round(pack.priceInCentimos / pack.credits);
         return (
           <label
             key={code}
-            className="flex min-h-12 cursor-pointer items-center gap-3 font-display text-xl font-bold"
+            className="flex min-h-14 cursor-pointer items-center gap-3 py-2"
           >
             <input
               type="radio"
               name="pack"
               value={code}
               defaultChecked={code === chosen}
+              disabled={disabled}
               className="size-5 shrink-0"
             />
-            <span className="grow">{creditCount(pack.credits)}</span>{" "}
-            <span className="whitespace-nowrap">
+            <span className="grow">
+              <span className="block font-display text-lg font-bold">
+                {creditCount(pack.credits)}
+              </span>{" "}
+              <span className="block text-sm text-muted">
+                {formatPrice(perCredit)} por crédito
+              </span>
+            </span>{" "}
+            <span className={priceClass}>
               {formatPrice(pack.priceInCentimos)}
             </span>
           </label>
         );
       })}
-      <p className="text-right text-sm text-muted">{totalPrice}</p>
     </Card>
   );
 }
@@ -79,25 +90,35 @@ export function BuyPack({
   const [chosen, choose] = useState<FormDataEntryValue | null>(
     packCode(packs[0]),
   );
+  const read = useCallback((form: HTMLFormElement | null) => {
+    if (form) choose(new FormData(form).get("pack"));
+  }, []);
+  const pack =
+    packs.find((offered) => packCode(offered) === chosen) ?? packs[0];
   return (
     <form
+      ref={read}
       action={submit}
-      onSubmit={(event) =>
-        choose(new FormData(event.currentTarget).get("pack"))
-      }
+      onChange={(event) => read(event.currentTarget)}
+      onSubmit={(event) => read(event.currentTarget)}
       className="space-y-4"
     >
       {packs.length > 1 ? (
-        <PackChoices packs={packs} chosen={chosen} />
+        <PackChoices packs={packs} chosen={chosen} disabled={paying} />
       ) : (
-        <OnlyPack pack={packs[0]} />
+        <OnlyPack pack={pack} />
       )}
-      {problem && <ErrorNotice>{buyProblems[problem]}</ErrorNotice>}
-      <Button type="submit" disabled={paying}>
-        {paying ? "Abriendo…" : "Pagar con Yape o tarjeta"}
+      {problem && !paying && (
+        <ErrorNotice ref={focus} tabIndex={-1}>
+          {buyProblems[problem]}
+        </ErrorNotice>
+      )}
+      <Button type="submit" disabled={paying} stretch>
+        {paying ? "Abriendo…" : `Pagar ${formatPrice(pack.priceInCentimos)}`}
       </Button>
       <Hint>
-        Al pagar, aceptas los <TextLink href="/terminos">términos</TextLink>.
+        Precio total, con IGV. Al pagar, aceptas los{" "}
+        <TextLink href="/terminos">términos</TextLink>.
       </Hint>
     </form>
   );
