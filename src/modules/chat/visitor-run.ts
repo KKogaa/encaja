@@ -14,6 +14,7 @@ import { chatLimits } from "./config";
 import { protocolVersion, type ChatRequest, type ChatState } from "./contract";
 import type { ChatEvent } from "./events";
 import { missingNeeds, questionFor } from "./missing-needs";
+import { searchCall } from "./search-call";
 
 function understoodFrom(
   reading: ReadNeeds,
@@ -186,12 +187,10 @@ export async function* describeRun(
     return;
   }
 
-  yield* search({
-    threadId,
-    runId,
-    understood,
-    needs: understood.draft as Needs,
-  });
+  yield* searchCall(
+    { threadId, runId, understood, needs: understood.draft as Needs },
+    search,
+  );
 }
 
 export async function* changeRun(
@@ -274,13 +273,16 @@ export async function* changeRun(
   };
   yield { type: EventType.STEP_FINISHED, stepName: "read" };
 
-  yield* search({
-    threadId,
-    runId,
-    understood,
-    notes: applied.notes,
-    needs: applied.needs,
-  });
+  yield* searchCall(
+    {
+      threadId,
+      runId,
+      understood,
+      notes: applied.notes,
+      needs: applied.needs,
+    },
+    search,
+  );
 }
 
 export async function* visitorRun(

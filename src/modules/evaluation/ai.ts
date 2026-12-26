@@ -1,4 +1,5 @@
 import { explainConfig } from "@/server/ai/explain-config";
+import type { WrittenCall } from "@/server/ai/call-tool";
 import { geminiReply } from "@/server/ai/gemini";
 import { geminiConfig } from "@/server/ai/gemini-config";
 import { apiKeyVariable } from "@/server/ai/providers";
@@ -52,21 +53,36 @@ function isGeminiRequest(input: Parameters<typeof fetch>[0]): boolean {
   return url.startsWith(geminiConfig.url);
 }
 
-function geminiAnswer(answer: unknown): Response {
-  const parts = [{ text: JSON.stringify(answer) }];
+type SavedRequest = { question?: string | null } | null;
+
+function toolCall(answer: unknown, turn: number): WrittenCall {
+  const { question = null, ...args } = (answer ??
+    {}) as NonNullable<SavedRequest>;
+  return question && turn === 0
+    ? { name: "ask_renter", args: { question, ...args } }
+    : { name: "search_homes", args };
+}
+
+function geminiAnswer(answer: unknown, call?: WrittenCall): Response {
+  const parts = [
+    call ? { functionCall: call } : { text: JSON.stringify(answer) },
+  ];
   return Response.json({
     candidates: [{ content: { parts }, finishReason: "STOP" }],
   });
 }
 
-function claudeAnswer(answer: unknown): Response {
+function claudeAnswer(answer: unknown, call?: WrittenCall): Response {
+  const block = call
+    ? { type: "tool_use", id: "toolu_saved", name: call.name, input: call.args }
+    : { type: "text", text: JSON.stringify(answer) };
   return Response.json({
     id: "msg_saved",
     type: "message",
     role: "assistant",
     model: "saved",
-    content: [{ type: "text", text: JSON.stringify(answer) }],
-    stop_reason: "end_turn",
+    content: [block],
+    stop_reason: call ? "tool_use" : "end_turn",
     stop_sequence: null,
     usage: { input_tokens: 0, output_tokens: 0 },
   });
@@ -79,7 +95,10 @@ export function replayAi(saved: SavedAnswers): Ai {
     const replay: typeof fetch = async (input) => {
       missing = answer === undefined;
       const reply = isGeminiRequest(input) ? geminiAnswer : claudeAnswer;
-      return reply(answer ?? null);
+      return reply(
+        answer ?? null,
+        key.kind === "requests" ? toolCall(answer, key.turn) : undefined,
+      );
     };
     const keys = {
       ANTHROPIC_API_KEY: "replay-no-key",
@@ -100,17 +119,25 @@ function record(into: SavedAnswers, key: AnswerKey, answer: unknown) {
   turns[key.turn] = answer;
 }
 
-function claudeText(body: {
-  content?: { type: string; text?: string }[];
-}): string | undefined {
-  return body.content?.find((block) => block.type === "text")?.text;
+type Written = { text?: string; call?: WrittenCall };
+
+function writtenByGemini(body: unknown): Written {
+  const reply = geminiReply(body);
+  return reply.finished ? reply : {};
+}
+
+function writtenByClaude(body: {
+  content?: { type: string; text?: string; name?: string; input?: unknown }[];
+}): Written {
+  const text = body.content?.find((block) => block.type === "text")?.text;
+  const used = body.content?.find((block) => block.type === "tool_use");
+  return { text, call: used && { name: used.name ?? "", args: used.input } };
 }
 
 async function answerOf(response: Response, gemini: boolean): Promise<unknown> {
   const body = await response.clone().json();
-  const reply = gemini ? geminiReply(body) : undefined;
-  const geminiText = reply?.finished ? reply.text : undefined;
-  const text = gemini ? geminiText : claudeText(body);
+  const { text, call } = gemini ? writtenByGemini(body) : writtenByClaude(body);
+  if (call) return { question: null, ...(call.args as object) };
   return text === undefined ? undefined : JSON.parse(text);
 }
 

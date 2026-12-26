@@ -8,6 +8,7 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
 import { getOwnShortlist, requestFor } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
+import { callsWith } from "../../../tests/tool-call";
 import { accountRun } from "./account-run";
 import {
   chatContract,
@@ -17,14 +18,14 @@ import {
 } from "./contract";
 
 const fake = fakeDb();
-const { askModel, readShared } = vi.hoisted(() => ({
-  askModel: vi.fn(),
+const { callTool, readShared } = vi.hoisted(() => ({
+  callTool: vi.fn(),
   readShared: vi.fn(),
 }));
 
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
-vi.mock("@/server/ai/ask-model", () => ({ askModel }));
+vi.mock("@/server/ai/call-tool", () => ({ callTool }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
 }));
@@ -39,12 +40,12 @@ const owner = "renter";
 const starting = creditsConfig().starting;
 const includedChanges = creditsConfig().refinements.shortlist;
 
-function modelSays(answer: unknown) {
-  askModel.mockResolvedValue(answer);
+function modelSays(answer: object | null) {
+  callTool.mockImplementation(callsWith(answer));
 }
 
 function modelFails() {
-  askModel.mockRejectedValue(new Error("down"));
+  callTool.mockRejectedValue(new Error("down"));
 }
 
 function needsUpTo(maxMonthly: number): Needs {
@@ -216,7 +217,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   fake.reset();
-  askModel.mockReset();
+  callTool.mockReset();
   modelSays(reading(2500));
   readShared.mockReset();
   share(2000);
@@ -372,7 +373,7 @@ describe("accountRun", () => {
     );
     expect(shown?.result).toMatchObject({ charge: "credit" });
     expect(await ledger()).toEqual(ledgerWith([firstList]));
-    expect(askModel).toHaveBeenCalledTimes(1);
+    expect(callTool).toHaveBeenCalledTimes(1);
   });
 
   it("sends no homes and never takes the balance below zero", async () => {
@@ -468,7 +469,7 @@ describe("accountRun", () => {
         { needs },
       );
 
-      expect(askModel).not.toHaveBeenCalled();
+      expect(callTool).not.toHaveBeenCalled();
       expect(state).toMatchObject({
         understood: { draft: needsUpTo(2250) },
         result: {
@@ -492,7 +493,7 @@ describe("accountRun", () => {
       { needs: firstList.needs },
     );
 
-    expect(askModel).toHaveBeenCalledTimes(1);
+    expect(callTool).toHaveBeenCalledTimes(1);
     expect(lost?.result).toMatchObject({ charge: "credit" });
     expect(retried?.result).toEqual(homes);
     expect(shown?.result).toEqual(homes);

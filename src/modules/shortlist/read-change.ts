@@ -4,19 +4,16 @@ import {
   describeRequestSchema,
   type DescribeRequest,
 } from "@/modules/needs/reading";
-import { askModel } from "@/server/ai/ask-model";
+import { questionSchema, searchTools } from "@/modules/needs/search-tools";
+import { callTool } from "@/server/ai/call-tool";
 import { readingConfig } from "@/server/ai/reading-config";
 import { adjustRequestSchema, type AdjustRequest } from "./adjust-request";
 import { adjustInstructions } from "./read-request";
 
-const changeSchema = adjustRequestSchema.extend({
-  question: z.string().nullable(),
-});
-
-const questionRule =
-  "- If the text is ambiguous or contradicts itself, set the unclear fields to null and put one short question in Spanish (Peru) in question. Otherwise question is null. A missing field alone is not a reason to ask.";
-
-const instructions = `${adjustInstructions}\n${questionRule}`;
+const changeTools = searchTools(
+  adjustRequestSchema,
+  z.object({ question: questionSchema }),
+);
 
 export type ChangeReading =
   | { status: "read"; request: AdjustRequest }
@@ -31,16 +28,15 @@ function userMessage({ text, followUp }: DescribeRequest): string {
 export async function readChange(input: unknown): Promise<ChangeReading> {
   const { maxTextLength, ...settings } = readingConfig();
   const request = describeRequestSchema(maxTextLength).parse(input);
-  const answer = await askModel({
+  const { tools, rule } = changeTools(Boolean(request.followUp));
+  const call = await callTool({
     settings,
-    instructions,
+    instructions: `${adjustInstructions}\n${rule}`,
     message: userMessage(request),
-    schema: changeSchema,
+    tools,
   });
-  if (!answer) return { status: "failed" };
-  const { question, ...change } = answer;
-  const cleanQuestion = question?.trim();
-  if (cleanQuestion && !request.followUp)
-    return { status: "question", question: cleanQuestion };
-  return { status: "read", request: change };
+  if (!call) return { status: "failed" };
+  if (call.name === "ask_renter")
+    return { status: "question", question: call.args.question.trim() };
+  return { status: "read", request: call.args };
 }
