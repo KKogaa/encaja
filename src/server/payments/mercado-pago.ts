@@ -1,6 +1,7 @@
 import "server-only";
 import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
+import { mercadoPagoConfig } from "./mercado-pago-config";
 import {
   InvalidNoticeError,
   RefundRefusedError,
@@ -25,7 +26,7 @@ type Answer = {
   body: unknown;
 };
 
-const ordersUrl = "https://api.mercadopago.com/v1/orders";
+const { ordersUrl, orderLifetime } = mercadoPagoConfig;
 const failedStatuses = ["failed", "canceled", "expired"];
 const openStatuses = ["created", "processing", "action_required"];
 
@@ -189,7 +190,7 @@ export function mercadoPagoProvider(settings: Settings): PaymentProvider {
         processing_mode: "manual",
         total_amount: total,
         external_reference: purchaseId,
-        expiration_time: "P1D",
+        expiration_time: orderLifetime,
         payer: { email: payerEmail },
         items: [
           { title: "Créditos de encaja", quantity: 1, unit_price: total },
@@ -228,8 +229,10 @@ export function mercadoPagoProvider(settings: Settings): PaymentProvider {
 
     async confirmNotice(request) {
       const dataId = confirmSignature(request, settings.webhookSecret);
-      if (new URL(request.url).searchParams.get("type") !== "order")
+      if (new URL(request.url).searchParams.get("type") !== "order") {
+        console.warn("A Mercado Pago notice isn't about an order", dataId);
         return undefined;
+      }
       const id = orderId.safeParse(dataId).data;
       if (!id) throw new InvalidNoticeError("Not an order id");
       if (isRefusedTest(id)) {

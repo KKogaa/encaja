@@ -258,10 +258,13 @@ describe("confirming a notice", () => {
     expect(answer).not.toHaveBeenCalled();
   });
 
-  it("ignores other topics", async () => {
+  it("ignores other topics and logs them", async () => {
+    const warn = vi.spyOn(console, "warn").mockReset();
+    warn.mockImplementation(() => {});
     const other = notice({ type: "payment", id: "123" });
 
     expect(await provider.confirmNotice(other)).toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(expect.any(String), "123");
     expect(answer).not.toHaveBeenCalled();
   });
 
