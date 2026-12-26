@@ -93,6 +93,7 @@ function openInAccount(saveNeeds: (next: Needs) => Promise<void>) {
         needs: { status: "saved", needs },
         saveNeeds,
         hasOwnListings: true,
+        extractoUnavailable: false,
         shortlist: rankListings({
           needs,
           listings: listings.map((listing, position) => ({

@@ -2,7 +2,10 @@ import { creditCount, refusals } from "@/modules/credits/labels";
 import { resultPrice, type Refusal } from "@/modules/credits/schema";
 import type { FactRow } from "@/modules/listings/fact-rows";
 import type { Currency } from "@/modules/needs/schema";
-import { homesNotLoaded } from "@/modules/shared-listings/labels";
+import {
+  homesNotLoaded,
+  homesNotLoadedUncharged,
+} from "@/modules/shared-listings/labels";
 import { matchRows, otherRows } from "@/modules/shortlist/match-rows";
 import { mostExcluding, rateText } from "@/modules/shortlist/result-text";
 import type { Claim, Match, ShortlistResult } from "@/modules/shortlist/schema";
@@ -103,7 +106,7 @@ export function savedText({ answer, createdAt }: SavedResult): string {
   return `Resultado guardado el ${time}, sin otro cobro. No incluye cambios posteriores en tus necesidades o avisos.\n\n${answer}`;
 }
 
-export const notLoadedText = `${homesNotLoaded} No se cobró nada.`;
+export const notLoadedText = homesNotLoadedUncharged;
 
 export function partialText(answer: string): string {
   return `${homesNotLoaded}\n\n${answer}`;

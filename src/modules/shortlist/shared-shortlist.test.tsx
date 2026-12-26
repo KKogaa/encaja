@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
@@ -56,14 +56,15 @@ function shared(code: string, rent: number, other?: Partial<Facts>) {
 }
 
 function server(homes: ReturnType<typeof shared>[]) {
-  return vi.fn(async (asked: Needs) =>
-    selectSharedHomes({
+  return vi.fn(async (asked: Needs) => ({
+    ...selectSharedHomes({
       needs: asked,
       listings: homes,
       districts,
       rate: null,
     }),
-  );
+    extractoUnavailable: false,
+  }));
 }
 
 async function open(
@@ -132,8 +133,45 @@ function ranked() {
 
 const label = "Compartido por Inmobiliaria de Prueba";
 
+const notLoaded =
+  "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos.";
+
+function seen(at: string) {
+  return { ...shared("A-1", 2000), lastSeenAt: new Date(at) };
+}
+
 describe("Shortlist with shared listings", () => {
   beforeEach(() => window.localStorage.clear());
+  afterEach(() => vi.useRealTimers());
+
+  it("says once that some homes couldn't be loaded and shows the rest", async () => {
+    const answer = server([shared("A-1", 2000)]);
+    const selectShared = vi.fn(async (asked: Needs) => ({
+      ...(await answer(asked)),
+      extractoUnavailable: true,
+    }));
+
+    await open([], [], { selectShared });
+
+    expect(screen.getByRole("alert").textContent).toBe(notLoaded);
+    expect(ranked()).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "more than 2 days ago, by its date in Lima",
+      "2026-12-21T03:00:00Z",
+      `${label}\u00a0· Visto por última vez el 20 dic`,
+    ],
+    ["in the last 2 days", "2026-12-24T12:00:00Z", label],
+  ])("shows a home last seen %s", async (_, at, line) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T12:00:00Z"));
+
+    await open([], [seen(at)]);
+
+    expect(ranked()[0]?.sharedBy).toBe(line);
+  });
 
   it("ranks shared homes with mine by the same rules and labels them", async () => {
     await open(

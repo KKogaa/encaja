@@ -12,6 +12,10 @@ import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { SavedListing } from "@/modules/listings/schema";
 import {
+  homesNotLoaded,
+  homesNotLoadedUncharged,
+} from "@/modules/shared-listings/labels";
+import {
   numberedListings,
   parseStoredListings,
   readStoredListings,
@@ -67,7 +71,9 @@ type Setup = {
   adjuster: Adjuster;
 };
 type SaveNeeds = (needs: Needs) => Promise<void>;
-type SelectShared = (needs: Needs) => Promise<SharedSelection>;
+type SelectShared = (
+  needs: Needs,
+) => Promise<SharedSelection & { extractoUnavailable: boolean }>;
 type Answers = {
   saved: Visits;
   save: (listingId: string, visit: Visit) => Promise<void>;
@@ -231,6 +237,7 @@ function Ranked({
   saveNeeds,
   shortlistFor,
   hasOwnListings,
+  homesMissingFor,
   payment,
   districts,
   rate,
@@ -242,6 +249,7 @@ function Ranked({
   saveNeeds: SaveNeeds;
   shortlistFor: (needs: Needs) => ShortlistResult | undefined;
   hasOwnListings: boolean;
+  homesMissingFor: (needs: Needs) => boolean | undefined;
   payment?: Payment;
   answers: Answers;
 }) {
@@ -251,6 +259,7 @@ function Ranked({
     matches: Match[];
     notes: string[];
   }>();
+  const [uncharged, setUncharged] = useState(false);
   const latest = useRef(needs);
   const shortlist = shortlistFor(needs);
   const matches = matchesOf(shortlist);
@@ -280,6 +289,7 @@ function Ranked({
     const next = applyRequest(before, request, districts, adjuster.stepShare);
     if (changedNeeds(before, next.needs, districts).length > 0)
       await saveNeeds(next.needs);
+    setUncharged(false);
     latest.current = next.needs;
     setNeeds(next.needs);
     setLast({ before, matches, notes: next.notes });
@@ -287,6 +297,7 @@ function Ranked({
 
   async function undo(before: Needs) {
     await saveNeeds(before);
+    setUncharged(false);
     latest.current = before;
     setNeeds(before);
     setLast(undefined);
@@ -294,6 +305,11 @@ function Ranked({
 
   return (
     <div className="space-y-3.5">
+      {(uncharged || homesMissingFor(needs)) && (
+        <ErrorNotice>
+          {uncharged ? homesNotLoadedUncharged : homesNotLoaded}
+        </ErrorNotice>
+      )}
       {hasHomes && (
         <AdjustForm
           adjuster={adjuster}
@@ -312,7 +328,9 @@ function Ranked({
           undo={() => undo(last.before)}
         />
       )}
-      {payment && !shortlist && <Offer {...payment} />}
+      {payment && !shortlist && (
+        <Offer {...payment} onHomesMissing={setUncharged} />
+      )}
       {shortlist && (
         <>
           {shortlist.rate === "unavailable" && (
@@ -348,19 +366,25 @@ function Ranked({
   );
 }
 
-const noShared: SharedSelection = { homes: [], leftOut: nothingLeftOut };
+type ServerSelection = Awaited<ReturnType<SelectShared>>;
+
+const noShared: ServerSelection = {
+  homes: [],
+  leftOut: nothingLeftOut,
+  extractoUnavailable: false,
+};
 
 function useSharedSelections(first: Needs, select: SelectShared | undefined) {
   // A new function on refresh must not ask the server again.
   const [ask] = useState(() => select);
   const [initial] = useState(first);
-  const [selections, setSelections] = useState<Record<string, SharedSelection>>(
+  const [selections, setSelections] = useState<Record<string, ServerSelection>>(
     {},
   );
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  function keep(needs: Needs, selection: SharedSelection) {
+  function keep(needs: Needs, selection: ServerSelection) {
     setSelections((known) => ({
       ...known,
       [JSON.stringify(needs)]: selection,
@@ -438,6 +462,9 @@ function RankedHere({
         );
       }}
       hasOwnListings={own.length > 0}
+      homesMissingFor={(needs) =>
+        shared.selectionFor(needs)?.extractoUnavailable
+      }
     />
   );
 }
@@ -499,6 +526,7 @@ type Account = Payment & {
   saveNeeds: SaveNeeds;
   hasOwnListings: boolean;
   shortlist: ShortlistResult | undefined;
+  extractoUnavailable: boolean;
   visits: Visits;
   saveVisit: (answer: VisitAnswer) => Promise<void>;
 };
@@ -518,6 +546,7 @@ export function Shortlist({
       saveNeeds={account.saveNeeds}
       shortlistFor={() => account.shortlist}
       hasOwnListings={account.hasOwnListings}
+      homesMissingFor={() => account.extractoUnavailable}
       payment={{ credits, open }}
       answers={{
         saved: account.visits,

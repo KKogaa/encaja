@@ -7,9 +7,12 @@ import { formatMoney, type FactRow } from "@/modules/listings/fact-rows";
 import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
 import type { Currency } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
+import { matchConfig } from "./match-config";
 import { matchRows, otherRows } from "./match-rows";
 import type { Claim, Match, MonthlyCost } from "./schema";
 
+const unconfirmedAfterMs =
+  matchConfig.unconfirmedAfterDays * 24 * 60 * 60 * 1000;
 const hiddenWhenOpen = "group-has-[details[data-why][open]]:hidden";
 const diamond =
   "relative pl-5.5 before:absolute before:top-[0.42em] before:left-0.75 before:size-2.25 before:rotate-45";
@@ -131,6 +134,36 @@ function Money({ cost, prices }: { cost: MonthlyCost; prices: FactRow[] }) {
   );
 }
 
+function unconfirmedSince(seen: Date | undefined): string | undefined {
+  if (!seen || Date.now() - seen.getTime() <= unconfirmedAfterMs) return;
+  const day = seen.toLocaleDateString("es-PE", {
+    day: "numeric",
+    month: "short",
+    timeZone: "America/Lima",
+  });
+  return day.replace(/\.$/, "");
+}
+
+function SharedBy({ name, lastSeenAt }: { name: string; lastSeenAt?: Date }) {
+  const day = unconfirmedSince(lastSeenAt);
+  const clip = day
+    ? ""
+    : "truncate group-has-[details[data-why][open]]:whitespace-normal md:whitespace-normal";
+  return (
+    <Hint className={clip}>
+      Compartido por {name}
+      {day && (
+        <>
+          {"\u00a0· "}
+          <span className="whitespace-nowrap">
+            Visto por última vez el {day}
+          </span>
+        </>
+      )}
+    </Hint>
+  );
+}
+
 function HomeTile({ id, number }: { id: string; number?: number }) {
   return (
     <div className="absolute top-0 left-0 size-22 overflow-hidden rounded-br-card md:h-full md:w-38 md:rounded-br-none md:group-has-[details[data-why][open]]:h-38 md:group-has-[details[data-why][open]]:rounded-br-card">
@@ -189,10 +222,11 @@ export function MatchItem({
             <h2 className="text-[1.3125rem] leading-[1.1] md:text-[1.625rem]">
               {listing.facts.district ?? "Distrito no indicado"}
             </h2>
-            {listing.sharedBy && (
-              <Hint className="truncate group-has-[details[data-why][open]]:whitespace-normal md:whitespace-normal">
-                Compartido por {listing.sharedBy}
-              </Hint>
+            {listing.sharedBy !== undefined && (
+              <SharedBy
+                name={listing.sharedBy}
+                lastSeenAt={listing.lastSeenAt}
+              />
             )}
             {moved && <p className="text-sm font-semibold">{moved}</p>}
           </div>

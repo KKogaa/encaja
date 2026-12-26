@@ -48,6 +48,7 @@ function page(
   credits: Partial<Credits>,
   shortlist?: ShortlistResult,
   saved = needs,
+  extractoUnavailable = false,
 ) {
   return (
     <Shortlist
@@ -56,6 +57,7 @@ function page(
         saveNeeds: async () => {},
         hasOwnListings: true,
         shortlist,
+        extractoUnavailable,
         credits: {
           balance: 0,
           onSale: false,
@@ -141,11 +143,6 @@ describe("Shortlist paid with credits", () => {
 
   it.each([
     ["busy", async () => "busy" as const, /Tienes otro pedido en curso/],
-    [
-      "not loaded",
-      async () => "homes_unavailable" as const,
-      /no pagarás dos veces/,
-    ],
     ["failed", () => Promise.reject(new Error("offline")), /no pagarás dos/],
   ])("explains a %s request", async (_, answer, message) => {
     open.mockImplementation(answer);
@@ -159,6 +156,57 @@ describe("Shortlist paid with credits", () => {
     expect(
       screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
     ).toHaveProperty("disabled", false);
+  });
+
+  it.each([false, true])(
+    "says in one notice that nothing was charged when homes couldn't be loaded, already warned: %s",
+    async (extractoUnavailable) => {
+      open.mockResolvedValue("homes_unavailable");
+      render(page({ balance: 1 }, undefined, needs, extractoUnavailable));
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+      );
+
+      expect(await screen.findByText(/No se cobró nada/)).toBeTruthy();
+      expect(screen.getByRole("alert").textContent).toBe(
+        "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos. No se cobró nada.",
+      );
+    },
+  );
+
+  it("drops the nothing-charged notice once the needs are adjusted", async () => {
+    open.mockResolvedValue("homes_unavailable");
+    read.mockResolvedValue({
+      status: "read",
+      request: {
+        changes: [
+          {
+            need: "budget",
+            action: "higher",
+            value: null,
+            currency: null,
+            priority: null,
+            districts: [],
+          },
+        ],
+        near: [],
+        other: [],
+      },
+    });
+    const { rerender } = render(page({ balance: 1 }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
+    );
+    await screen.findByText(/No se cobró nada/);
+    rerender(page({ balance: 1 }, ranked(9000)));
+    fireEvent.change(screen.getByLabelText("¿Qué quieres ajustar?"), {
+      target: { value: "puedo pagar más" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ajustar" }));
+    await screen.findByRole("status", { name: "Qué cambió" });
+
+    expect(screen.queryByText(/No se cobró nada/)).toBeNull();
   });
 
   it("shows what changed and the cost when the free adjustments are used", async () => {
