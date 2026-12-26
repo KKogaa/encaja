@@ -25,7 +25,7 @@ function understoodFrom(
   };
 }
 
-function runError(code: "read_failed" | "search_failed"): ChatEvent {
+export function runError(code: "read_failed" | "search_failed"): ChatEvent {
   return {
     type: EventType.RUN_ERROR,
     message: "The run failed",
@@ -55,7 +55,7 @@ function interruptFinish(
   };
 }
 
-function successFinish(threadId: string, runId: string): ChatEvent {
+export function successFinish(threadId: string, runId: string): ChatEvent {
   return {
     type: EventType.RUN_FINISHED,
     threadId,
@@ -64,19 +64,23 @@ function successFinish(threadId: string, runId: string): ChatEvent {
   };
 }
 
-async function* searchAndFinish({
-  threadId,
-  runId,
-  understood,
-  notes,
-  needs,
-}: {
+export type Found = {
   threadId: string;
   runId: string;
   understood: NonNullable<ChatState["understood"]>;
   notes?: string[];
   needs: Needs;
-}): AsyncGenerator<ChatEvent> {
+};
+
+export type Search = (found: Found) => AsyncGenerator<ChatEvent>;
+
+async function* searchShared({
+  threadId,
+  runId,
+  understood,
+  notes,
+  needs,
+}: Found): AsyncGenerator<ChatEvent> {
   yield { type: EventType.STEP_STARTED, stepName: "search" };
 
   let selection: Awaited<ReturnType<typeof selectShared>>;
@@ -111,9 +115,10 @@ async function* searchAndFinish({
   yield successFinish(threadId, runId);
 }
 
-async function* describeRun(
+export async function* describeRun(
   request: ChatRequest,
   text: string,
+  search: Search,
 ): AsyncGenerator<ChatEvent> {
   const { threadId, runId } = request;
   const followUp = request.resume?.[0]?.payload;
@@ -179,7 +184,7 @@ async function* describeRun(
     return;
   }
 
-  yield* searchAndFinish({
+  yield* search({
     threadId,
     runId,
     understood,
@@ -187,10 +192,11 @@ async function* describeRun(
   });
 }
 
-async function* changeRun(
+export async function* changeRun(
   request: ChatRequest,
   text: string,
   currentNeeds: Needs,
+  search: Search,
 ): AsyncGenerator<ChatEvent> {
   const { threadId, runId } = request;
   const followUp = request.resume?.[0]?.payload;
@@ -266,7 +272,7 @@ async function* changeRun(
   };
   yield { type: EventType.STEP_FINISHED, stepName: "read" };
 
-  yield* searchAndFinish({
+  yield* search({
     threadId,
     runId,
     understood,
@@ -287,9 +293,9 @@ export async function* visitorRun(
   };
 
   if (request.forwardedProps.intent === "change" && request.state?.needs) {
-    yield* changeRun(request, text, request.state.needs);
+    yield* changeRun(request, text, request.state.needs, searchShared);
     return;
   }
 
-  yield* describeRun(request, text);
+  yield* describeRun(request, text, searchShared);
 }

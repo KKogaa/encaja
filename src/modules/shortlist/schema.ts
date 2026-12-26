@@ -63,7 +63,7 @@ export const sharedHomeSchema = z.object({
   facts: factsSchema,
   source: z.object({ url: sourceUrlSchema.nullable() }),
   sharedBy: z.string(),
-  lastSeenAt: z.date().optional(),
+  lastSeenAt: z.coerce.date().optional(),
 });
 
 export const leftOutSchema = z.object({
