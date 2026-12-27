@@ -1,5 +1,5 @@
 import { Hint } from "@/components/field";
-import { TextLink } from "@/components/link";
+import { ButtonLink } from "@/components/button";
 import { balanceText, costText, priced } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import { creditsPath } from "@/modules/purchases/schema";
@@ -50,9 +50,15 @@ export function CostHint({
     <div className="flex flex-wrap items-center gap-x-3">
       <Hint id={id}>{costLine(credits, firstList)}</Hint>
       {lacksCredit(credits) && credits.priceFrom !== undefined && (
-        <TextLink href={creditsPath()} layout="standalone" className="text-sm">
+        <ButtonLink
+          href={creditsPath()}
+          kind="quiet"
+          size="small"
+          compact
+          className="-ml-3"
+        >
           Comprar créditos
-        </TextLink>
+        </ButtonLink>
       )}
     </div>
   );

@@ -706,8 +706,8 @@ to the h1 when it changes. No turning diamond.
 | State             | What it looks like                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Focus             | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Never removed                                                                                   |
-| Busy              | The button says it ("Comparando…"), `line` fill, `foreground` text, disabled. No spinner                                                                           |
-| Disabled          | Same look as busy. Prefer leaving it enabled and explaining what is missing                                                                                        |
+| Busy              | The turning diamond, then the text ("Comparando…"). Keeps its colour, loses the bottom edge, disabled, `aria-busy`                                                 |
+| Disabled          | No fill, `muted` text, `line` outline (none on quiet buttons). Prefer leaving it enabled and explaining what is missing                                            |
 | Loading           | A sentence with the turning diamond on a card, then home cards with `line` shapes for tile, title and price. In the chat, only the answer line says it. No shimmer |
 | Reason on its way | "…" in its place, with `aria-busy`. The card doesn't change height                                                                                                 |
 | Empty             | One sentence and the main action. No drawing                                                                                                                       |

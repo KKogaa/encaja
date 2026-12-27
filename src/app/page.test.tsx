@@ -79,9 +79,6 @@ describe("HomePage", () => {
         .getByRole("link", { name: "Llenar el formulario" })
         .getAttribute("href"),
     ).toBe("/necesidades");
-    expect(
-      screen.getByRole("link", { name: "Cuánto cuesta" }).getAttribute("href"),
-    ).toBe("/creditos");
   });
 
   it("says what the first list costs to a signed-in renter without saved needs", async () => {
@@ -96,9 +93,6 @@ describe("HomePage", () => {
       ),
     ).toBeDefined();
     expect(mocks.getCredits).toHaveBeenCalledWith("user_1", "shortlist");
-    expect(
-      screen.getByRole("link", { name: "Cuánto cuesta" }).getAttribute("href"),
-    ).toBe("/creditos");
   });
 
   it("opens needs that were already paid for without paying", async () => {

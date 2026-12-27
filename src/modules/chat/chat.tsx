@@ -151,9 +151,6 @@ export function Chat({
               Llenar el formulario
             </TextLink>
           )}
-          <TextLink href="/creditos" layout="standalone">
-            Cuánto cuesta
-          </TextLink>
         </div>
       </section>
       <Composer
