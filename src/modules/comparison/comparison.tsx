@@ -84,6 +84,7 @@ type Action = {
   label: string;
   note?: ReactNode;
   disabled?: boolean;
+  busy?: boolean;
   offer?: ReactNode;
 };
 
@@ -157,7 +158,7 @@ function Picker({
     groupsFor([]).flatMap(({ homes }) => homes.map(({ id }) => id)),
   );
   const selected = chosen.filter((id) => available.has(id));
-  const { label, note, disabled, offer } = actionFor(selected);
+  const { label, note, disabled, busy, offer } = actionFor(selected);
 
   function toggle(id: string) {
     setRefused(false);
@@ -197,7 +198,7 @@ function Picker({
           </ErrorNotice>
         )}
         {problem && <ErrorNotice>{problem}</ErrorNotice>}
-        <Button type="submit" disabled={disabled}>
+        <Button type="submit" disabled={disabled} busy={busy}>
           {label}
         </Button>
         {note &&
@@ -328,7 +329,7 @@ function PaidComparison({
   }
 
   function actionFor(ids: string[]): Action {
-    if (comparing) return { label: "Comparando…", disabled: true };
+    if (comparing) return { label: "Comparando…", disabled: true, busy: true };
     if (isPaid(ids))
       return { label: "Comparar", note: "Ya pagaste esta comparación." };
     if (balance < resultPrice)

@@ -14,7 +14,11 @@ export function BuyCredits({
   variant: ButtonKind;
 }) {
   return (
-    <ButtonLink href={creditsPath(from)} kind={variant}>
+    <ButtonLink
+      href={creditsPath(from)}
+      kind={variant}
+      icon={variant === "primary" ? "arrow-right" : undefined}
+    >
       Comprar créditos, desde {formatPrice(priceFrom)}
     </ButtonLink>
   );

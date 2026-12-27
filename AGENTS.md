@@ -30,6 +30,7 @@ names another one. To start again, delete the file with its `-wal` and `-shm` fi
 `pnpm smoke` uses port 3199; `SMOKE_PORT=<port> pnpm smoke` changes it.
 
 `pnpm shots` reads the app at `SHOTS_URL` (`http://localhost:3000`) and saves to `SHOTS_DIR` (the temp folder).
+It takes each route in light and dark (file suffix `-dark`); `SHOTS_FULL=1` captures the whole page.
 `CHROME` names the browser, `SHOTS_TIMEOUT_MS` limits how long it may run and `SHOTS_CLEANUP_RETRIES`
 (5) how often it retries removing its browser profile.
 

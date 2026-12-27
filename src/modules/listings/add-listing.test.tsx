@@ -646,6 +646,25 @@ describe("AddListing with a likely duplicate", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Unir en uno solo", "Guardar los dos"],
+    ["Guardar los dos", "Unir en uno solo"],
+  ])("shows busy only on %s while it runs", async (pressed, other) => {
+    const pending = () => new Promise<never>(() => {});
+    open({
+      listings: [{ ...first, id: "a1" }],
+      save: pending,
+      merge: pending,
+    });
+    await addSecond();
+    click(pressed);
+
+    const busy = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-busy");
+    expect(busy(pressed)).toBe("true");
+    expect(busy(other)).toBeNull();
+  });
+
   it("keeps the question when the account listing changed", async () => {
     const save = vi.fn(async () => {});
     const merge = async () => false;

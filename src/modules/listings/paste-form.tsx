@@ -82,7 +82,7 @@ export function PasteForm({
         </Hint>
       </div>
       {problem && !textError && <ErrorNotice>{problems[problem]}</ErrorNotice>}
-      <Button type="submit" disabled={reading || !text.trim()}>
+      <Button type="submit" disabled={!text.trim()} busy={reading}>
         {reading ? "Leyendo…" : "Continuar"}
       </Button>
     </form>

@@ -104,6 +104,7 @@ export function AlertSettings({
           kind={look.kind}
           compact={look.compact}
           disabled={busy !== undefined}
+          busy={busy === look.action}
         >
           {busy === look.action ? busyLabels[look.action] : look.label}
         </Button>

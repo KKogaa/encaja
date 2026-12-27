@@ -11,12 +11,14 @@ const outDir = resolve(
   process.env.SHOTS_DIR ??
     join(tmpdir(), "encaja-shots", basename(resolve("."))),
 );
-const timeoutMs = Number(process.env.SHOTS_TIMEOUT_MS ?? 55_000);
+const timeoutMs = Number(process.env.SHOTS_TIMEOUT_MS ?? 110_000);
+const wholePage = process.env.SHOTS_FULL === "1";
 const cleanupRetries = Number(process.env.SHOTS_CLEANUP_RETRIES ?? 5);
 const viewports = [
   { name: "phone", width: 390, height: 844, mobile: true },
   { name: "desktop", width: 1280, height: 800, mobile: false },
 ];
+const schemes = ["light", "dark"];
 
 function findChrome() {
   const names = [
@@ -138,8 +140,19 @@ async function load(browser, page, url) {
   });
 }
 
-async function capture(browser, page, url, viewport) {
+async function fullPageClip(page, width) {
+  const { cssContentSize } = await page("Page.getLayoutMetrics");
+  return {
+    captureBeyondViewport: true,
+    clip: { x: 0, y: 0, width, height: cssContentSize.height, scale: 1 },
+  };
+}
+
+async function capture(browser, page, url, viewport, scheme) {
   const { name, ...metrics } = viewport;
+  await page("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: scheme }],
+  });
   await page("Emulation.setDeviceMetricsOverride", {
     ...metrics,
     deviceScaleFactor: 1,
@@ -149,14 +162,18 @@ async function capture(browser, page, url, viewport) {
     expression: `(${auditPage})()`,
     returnByValue: true,
   });
-  const { data } = await page("Page.captureScreenshot", { format: "png" });
+  const area = wholePage ? await fullPageClip(page, metrics.width) : {};
+  const { data } = await page("Page.captureScreenshot", {
+    format: "png",
+    ...area,
+  });
   const route = `${url.pathname}${url.search}${url.hash}`.replace(
     /[^a-z0-9]+/gi,
     "-",
   );
   const file = join(
     outDir,
-    `${route.replace(/^-|-$/g, "") || "home"}-${name}.png`,
+    `${route.replace(/^-|-$/g, "") || "home"}-${name}${scheme === "dark" ? "-dark" : ""}.png`,
   );
   await writeFile(file, Buffer.from(data, "base64"));
   console.log(file);
@@ -168,8 +185,11 @@ async function capture(browser, page, url, viewport) {
 }
 
 async function captureRoute(browser, page, url) {
-  for (const viewport of viewports) {
-    await capture(browser, page, url, viewport);
+  const variants = viewports.flatMap((viewport) =>
+    schemes.map((scheme) => ({ viewport, scheme })),
+  );
+  for (const { viewport, scheme } of variants) {
+    await capture(browser, page, url, viewport, scheme);
   }
 }
 
