@@ -16,10 +16,9 @@ export function formatDistricts(covered: District[]): string {
   const names = covered.map(({ name }) => name);
   return listFormat.format(names);
 }
-
 export function questionFor(
   missing: MissingNeed[],
-  covered: District[],
+  _covered: District[],
   asked: string | null | undefined,
   maxQuestionLength: number,
 ): string | undefined {
@@ -38,7 +37,7 @@ export function questionFor(
       : "¿Cuánto puedes pagar al mes, como máximo?";
   }
   if (hasDistricts) {
-    return `¿En qué distrito? Cubrimos ${formatDistricts(covered)}.`;
+    return "¿En qué distrito? Cubrimos los distritos de Lima Metropolitana.";
   }
   return cleanAsked;
 }

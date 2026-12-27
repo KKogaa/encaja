@@ -67,7 +67,7 @@ describe("HomePage", () => {
     ).toBeDefined();
     expect(
       screen.getByText(
-        "Te mostramos los avisos que mejor encajan y por qué. Empezamos en Lince.",
+        "Te mostramos los avisos que mejor encajan y por qué. Cubrimos los distritos de Lima Metropolitana.",
       ),
     ).toBeDefined();
     expect(screen.queryByText(/crédito/)).toBeNull();

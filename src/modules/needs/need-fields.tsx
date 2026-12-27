@@ -1,3 +1,6 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
 import {
   CheckRow,
   FieldError,
@@ -7,7 +10,7 @@ import {
   invalid,
 } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
-import type { ReactNode } from "react";
+import { matchesDistrict } from "@/modules/districts/find-district";
 import type { DistrictsState } from "@/modules/districts/use-districts";
 import {
   currencyLabels,
@@ -164,6 +167,8 @@ export function BudgetField({
   );
 }
 
+const searchableThreshold = 8;
+
 function DistrictChoices({
   state,
   selected,
@@ -173,27 +178,90 @@ function DistrictChoices({
   selected: string[];
   error?: string;
 }) {
+  const [query, setQuery] = useState("");
+  const [chosen, setChosen] = useState(() => new Set(selected));
+
   if (state.status === "loading")
     return <p role="status">Cargando distritos…</p>;
   if (state.status === "error")
     return (
       <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
     );
+
+  const searchable = state.districts.length > searchableThreshold;
+  const visible = state.districts.filter(
+    (district) =>
+      !searchable ||
+      chosen.has(district.slug) ||
+      matchesDistrict(district, query),
+  );
+  const chosenNames = state.districts
+    .filter(({ slug }) => chosen.has(slug))
+    .map(({ name }) => name);
+  const toggle = (slug: string, checked: boolean) => {
+    setChosen((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(slug);
+      else next.delete(slug);
+      return next;
+    });
+  };
+
   return (
-    <div
-      className={`flex flex-wrap gap-x-4 ${error ? "rounded-control border-2 border-danger px-3" : ""}`}
-    >
-      {state.districts.map(({ slug, name }) => (
-        <CheckRow
-          key={slug}
-          name="districts"
-          value={slug}
-          defaultChecked={selected.includes(slug)}
-          {...invalid("districts-error", error)}
-        >
-          {name}
-        </CheckRow>
-      ))}
+    <div className="space-y-2">
+      {searchable && (
+        <>
+          <Input
+            type="search"
+            aria-label="Buscar distrito"
+            placeholder="Buscar distrito (ej. San Borja)"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="w-full"
+          />
+          {chosenNames.length > 0 && (
+            <Hint>
+              Elegidos ({chosenNames.length}):{" "}
+              <strong className="text-foreground">
+                {chosenNames.join(", ")}
+              </strong>
+            </Hint>
+          )}
+        </>
+      )}
+      <div
+        className={`${
+          searchable
+            ? "grid max-h-60 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-4 overflow-y-auto border-t border-line"
+            : "flex flex-wrap gap-x-4"
+        } ${error ? "rounded-control border-2 border-danger px-3" : ""}`}
+      >
+        {state.districts.map((district) => {
+          const { slug, name } = district;
+          const hidden =
+            searchable &&
+            !chosen.has(slug) &&
+            !matchesDistrict(district, query);
+          return (
+            <div key={slug} className={hidden ? "hidden" : undefined}>
+              <CheckRow
+                name="districts"
+                value={slug}
+                checked={chosen.has(slug)}
+                onChange={(event) => toggle(slug, event.target.checked)}
+                {...invalid("districts-error", error)}
+              >
+                {name}
+              </CheckRow>
+            </div>
+          );
+        })}
+        {searchable && visible.length === 0 && (
+          <Hint className="col-span-full py-3">
+            Ningún distrito coincide con «{query.trim()}».
+          </Hint>
+        )}
+      </div>
     </div>
   );
 }

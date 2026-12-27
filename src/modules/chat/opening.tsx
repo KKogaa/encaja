@@ -5,7 +5,6 @@ import { creditsPath } from "@/modules/purchases/schema";
 import { Bubble, EncajaMessage } from "./bubble";
 import type { ChatCredits } from "./contract";
 import { firstListCost, lacksCredit, showOptionsLabel } from "./cost";
-import { formatDistricts } from "./missing-needs";
 import { SavedNeedsCard } from "./understood";
 
 export function Greeting({ again }: { again: boolean }) {
@@ -32,7 +31,8 @@ export function EmptyOpening({
       <Greeting again={false} />
       <Bubble>
         Te mostramos los avisos que mejor encajan y por qué.
-        {districts.length > 0 && ` Empezamos en ${formatDistricts(districts)}.`}
+        {districts.length > 0 &&
+          " Cubrimos los distritos de Lima Metropolitana."}
       </Bubble>
       {credits && <Bubble>{firstListCost(credits)}</Bubble>}
       {credits && lacksCredit(credits) && credits.priceFrom !== undefined && (
