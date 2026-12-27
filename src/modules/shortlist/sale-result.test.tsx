@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { SaleFacts } from "@/modules/listings/sale-facts";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
@@ -69,6 +69,15 @@ describe("homes for sale", () => {
     expect(text).toContain("85 m² totales · 3 dormitorios");
     expect(text).toContain("Depa en Lince");
     expect(text).not.toMatch(/Costo al mes|Alquiler/);
+  });
+
+  it("offers a mortgage estimate only when the total price is known", () => {
+    show([{ salePrice: null }]);
+    expect(screen.queryByText("Cuota mensual referencial")).toBeNull();
+    cleanup();
+
+    show([{}]);
+    expect(screen.getByText("Cuota mensual referencial")).toBeTruthy();
   });
 
   it("says that the list is not the whole market", () => {
