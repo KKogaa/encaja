@@ -24,8 +24,8 @@ How everything looks is in the [design system](design-system.md).
   over. A monthly amount to buy, or a total price to rent, gets one question and no search.
 - **Buying hides** rooms and the rental equipment (furnished, fridge, washing machine); pets stay. The homes are on
   `/opciones` (see "Homes for sale") and cost the same credits as rentals.
-- **Rentals only, for now:** alerts and pasted adverts say so to a buying search, show no rental and charge
-  nothing. Comparing works for sales (#179), see "Compare".
+- **Rentals only, for now:** pasted adverts say so to a buying search, show no rental and charge nothing.
+  Comparing (#179, see "Compare") and alerts work for sales.
 - **Connected assistant (#181):** it sends rentals unless it asks for `compra`. Homes for sale say "Precio total",
   come only from a source that allows assistants and cost the same list as rentals.
 
@@ -180,7 +180,11 @@ How everything looks is in the [design system](design-system.md).
   photo. Only the first 50 homes on the page can have one; the rest show their tile. Before turning
   alerts on, what one costs, the most they can spend in a month and the balance. Once on, what they spent this month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
-- **Homes that couldn't be read:** one error notice for the page, however many alerts include them.
+- **Homes that couldn't be read:** one error notice for the page, however many alerts include them. Homes for
+  sale have their own, which also says nothing was charged.
+- **Built (#180):** a search to buy gets alerts for homes for sale, on the sale cards with "Precio total". Before
+  turning them on it says only homes for sale will arrive, with a link to change the search. Switching to
+  buying stops rental alerts; earlier ones stay.
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
 - **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
   count of unread alerts. Earlier alerts and homes after the fifth open on request.

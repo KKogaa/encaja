@@ -1,6 +1,6 @@
 # 0016. Alerts for new matches
 
-- **Status:** accepted; amended by [ADR 0035](0035-rooms-and-shared-homes.md)
+- **Status:** accepted; amended by [ADR 0035](0035-rooms-and-shared-homes.md) and by #180 (below)
 - **Date:** 2026-12-23
 - **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 
@@ -56,3 +56,10 @@ A monthly limit, and ids only.
   asked for before assessing, so whole-home needs never get a room alert and room needs never get a whole-home
   alert. If either view fails while alerts read both, extracto is unavailable and no alert is sent until the
   next run. A room that only lacks maintenance still gets no alert while budget is a must-have.
+- Homes for sale (#180): a search to buy gets alerts for homes for sale only, read from `encaja_sales_v1` under
+  the `extracto-sales` permission with paid use ([ADR 0036](0036-reading-extracto-sales.md)). A sale digest saves
+  the purchase needs and the ids, shows the total price and follows the same cost, limit and once-only rules.
+- A check reads rentals and sales before any account. If either can't be read, nothing is sent or charged until
+  the next run, so an unreadable sales view also delays rental alerts.
+- No migration. A version from before #180 can't read a sale digest, so rolling back after one is sent breaks
+  that account's `/alertas`.

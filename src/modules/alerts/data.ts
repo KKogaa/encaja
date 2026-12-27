@@ -4,10 +4,16 @@ import type { Db } from "@/modules/credits/ledger";
 import { resultPrice } from "@/modules/credits/schema";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { needsSchema, type Needs } from "@/modules/needs/schema";
+import { getOwnNeeds } from "@/modules/needs/data";
+import {
+  isPurchase,
+  searchNeedsSchema,
+  type SearchNeeds,
+} from "@/modules/needs/schema";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { startOfMonthInLima } from "@/modules/shared-listings/schema";
 import { matchesWithPhotos } from "@/modules/shortlist/home-photos";
+import { activeSaleHomes, isSaleHomeId } from "@/modules/shortlist/own-sales";
 import {
   assessListings,
   ofAskedKind,
@@ -16,14 +22,21 @@ import {
 import type { SharedHome } from "@/modules/shortlist/schema";
 import { isExtractoHome, sharedHome } from "@/modules/shortlist/shared-home";
 import { getDb } from "@/server/db";
+import { saleMatches } from "./sale-matches";
 import {
   alertLimitSchema,
   type AlertLimit,
   type AlertPause,
+  type Digest,
   type OwnAlerts,
+  type RentDigest,
 } from "./schema";
 
-export type NewDigest = { id: string; needs: Needs; homeIds: string[] };
+export type NewDigest = {
+  id: string;
+  needs: SearchNeeds;
+  homeIds: string[];
+};
 
 export type LatestDigest = { createdAt: Date; homes: number };
 
@@ -108,7 +121,7 @@ export async function findDigestWithAny(
   if (!digest) return undefined;
   return {
     id: digest.id,
-    needs: needsSchema.parse(digest.needs),
+    needs: searchNeedsSchema.parse(digest.needs),
     homeIds: digest.homes.map(({ homeId }) => homeId),
   };
 }
@@ -151,11 +164,12 @@ async function pauseOf(
 }
 
 export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
-  const [limit, balance, spent, rows, available, districts, rate] =
+  const [limit, balance, spent, stored, saved, available, districts, rate] =
     await Promise.all([
       getAlertLimit(ownerId),
       getBalance(ownerId),
       alertCreditsThisMonth(getDb(), ownerId),
+      getOwnNeeds(ownerId),
       getDb().alertDigest.findMany({
         where: { ownerId },
         orderBy: { createdAt: "desc" },
@@ -165,19 +179,39 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       listDistricts(),
       latestExchangeRate(),
     ]);
-  const digests = rows.map(({ id, createdAt, homes, ...row }) => {
-    const needs = needsSchema.parse(row.needs);
+  const rows = saved.map((row) => ({
+    ...row,
+    needs: searchNeedsSchema.parse(row.needs),
+  }));
+  const buys = stored.status === "saved" && isPurchase(stored.needs);
+  const sales =
+    buys || rows.some(({ needs }) => isPurchase(needs))
+      ? await activeSaleHomes("paid")
+      : { homes: [], salesUnavailable: false };
+  const digests = rows.map(({ id, createdAt, homes, needs }): Digest => {
     const ids = new Set(homes.map(({ homeId }) => homeId));
-    const listings = ofAskedKind(
-      needs,
-      available.homes.filter((home) => ids.has(home.id)),
-    );
+    const listed = (home: { id?: string }) => ids.has(home.id ?? "");
+    const unread = (unavailable: boolean, from: (id: string) => boolean) =>
+      unavailable ? [...ids].filter(from).length : 0;
+    if (isPurchase(needs)) {
+      const listings = sales.homes.filter(listed);
+      const found = saleMatches({ needs, listings, districts, rate });
+      const notLoaded = unread(sales.salesUnavailable, isSaleHomeId);
+      return {
+        operation: "buy",
+        id,
+        createdAt,
+        ...found,
+        hidden: homes.length - found.matches.length - notLoaded,
+        notLoaded,
+      };
+    }
+    const listings = ofAskedKind(needs, available.homes.filter(listed));
     const assessed = assessListings({ needs, listings, districts, rate });
     const matches = possibleMatches(assessed.homes);
-    const notLoaded = available.extractoUnavailable
-      ? [...ids].filter(isExtractoHome).length
-      : 0;
+    const notLoaded = unread(available.extractoUnavailable, isExtractoHome);
     return {
+      operation: "rent",
       id,
       createdAt,
       currency: needs.budget.currency,
@@ -187,12 +221,18 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       rate: assessed.rate,
     };
   });
-  const pause = limit && (await pauseOf(ownerId, balance));
+  const rentals = await matchesWithPhotos(
+    digests.filter(
+      (digest): digest is RentDigest => digest.operation === "rent",
+    ),
+  );
+  const pictured = new Map(rentals.map((digest) => [digest.id, digest]));
   return {
     limit,
-    pause,
+    pause: limit && (await pauseOf(ownerId, balance)),
     balance,
     spent,
-    digests: await matchesWithPhotos(digests),
+    salesUnavailable: sales.salesUnavailable,
+    digests: digests.map((digest) => pictured.get(digest.id) ?? digest),
   };
 }
