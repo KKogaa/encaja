@@ -74,6 +74,13 @@ describe("matchProjects", () => {
     expect(found.questions.map(({ key }) => key)).toEqual(["parking"]);
   });
 
+  it("calls a studio a monoambiente", () => {
+    const [found] = match([project("a", { bedrooms: { min: 0, max: 2 } })]);
+    expect(found?.known).toContain(
+      "Tiene unidades de monoambiente a 2 dormitorios. Buscas 2 o más.",
+    );
+  });
+
   it("leaves out a project that is known to break a must-have", () => {
     expect(
       match([
