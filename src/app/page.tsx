@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { StartFloor } from "@/components/start-floor";
+import { alertsConfig } from "@/modules/alerts/config";
 import { getCredits } from "@/modules/credits/data";
 import { listDistricts } from "@/modules/districts/data";
 import { getOwnNeeds } from "@/modules/needs/data";
@@ -42,26 +43,23 @@ export default async function HomePage() {
   if (account?.needs.status === "unreadable") redirect("/necesidades");
 
   return (
-    <main className="group flex min-h-[calc(100dvh-4rem)] flex-1 flex-col md:grid md:grid-cols-2">
-      <div className="relative h-40 shrink-0 max-md:group-has-[[data-conversation]]:h-0 max-md:group-has-[[data-conversation]]:overflow-hidden md:order-2 md:h-auto">
-        <div className="absolute inset-0">
-          <div className="h-full md:sticky md:top-0 md:h-dvh md:max-h-full">
-            <StartFloor className="block size-full" />
-          </div>
+    <main className="group flex min-h-[calc(100dvh-4rem)] flex-1 flex-col">
+      <div className="relative h-[11.875rem] shrink-0 overflow-hidden max-md:group-has-[[data-conversation]]:h-0 md:h-60 md:group-has-[[data-conversation]]:h-25">
+        <StartFloor className="block size-full" />
+        <div className="pointer-events-none absolute inset-x-0 -bottom-px mx-auto w-full max-w-[57.75rem] group-has-[[data-conversation]]:sr-only">
+          <h1 className="pointer-events-auto w-fit max-w-[18.75rem] rounded-tr-card bg-background pt-3 pr-4.5 pb-[calc(0.375rem+1px)] pl-5 text-2xl leading-[1.05] md:max-w-none md:rounded-t-card md:pt-4 md:pr-7 md:pb-[calc(0.5rem+1px)] md:pl-8 md:text-4xl">
+            Encuentra el depa que encaja contigo.
+          </h1>
         </div>
       </div>
-      <div className="flex flex-1 flex-col">
-        <h1 className="mx-auto w-full max-w-[860px] -mb-3 px-5 pt-3 text-xl group-has-[[data-conversation]]:sr-only md:mb-0 md:px-8 md:pt-8 md:text-3xl">
-          Encuentra el depa que encaja contigo.
-        </h1>
-        <StartNeeds
-          key={user?.id}
-          account={account}
-          districts={districts}
-          explain={explainShortlistAction}
-          maxTextLength={readingConfig().maxTextLength}
-        />
-      </div>
+      <StartNeeds
+        key={user?.id}
+        account={account}
+        alerts={alertsConfig().enabled}
+        districts={districts}
+        explain={explainShortlistAction}
+        maxTextLength={readingConfig().maxTextLength}
+      />
     </main>
   );
 }

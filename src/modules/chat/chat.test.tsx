@@ -23,7 +23,11 @@ import { nothingLeftOut } from "@/modules/shortlist/rank-listings";
 import { orderExplanation } from "@/modules/shortlist/rank-reason";
 import { encodeEvent, type ChatEvent } from "./events";
 
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const districts = [
@@ -1713,10 +1717,107 @@ describe("the operation toggle on /", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     renderChat();
-    const buy = screen.getByRole("button", { name: "Comprar" });
+    const buy = screen.getByRole<HTMLInputElement>("radio", {
+      name: "Comprar",
+    });
 
-    expect(buy.getAttribute("aria-pressed")).toBe("false");
+    expect(buy.checked).toBe(false);
     fireEvent.click(buy);
-    expect(buy.getAttribute("aria-pressed")).toBe("true");
+    expect(buy.checked).toBe(true);
+  });
+});
+
+describe("phone shortcuts on /", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => {})),
+    );
+  });
+
+  const account = {
+    mark: "account-mark",
+    needs: { status: "empty" as const },
+    credits: {
+      balance: 3,
+      priceFrom: 9,
+      freeRefinements: 0,
+      refinementsPerCredit: 3,
+    },
+    paid: false,
+    visits: {},
+    saveVisit: async () => {},
+  };
+
+  it("hides shortcuts when signed out", () => {
+    render(
+      <StartNeeds
+        alerts
+        districts={districts}
+        explain={async () => []}
+        maxTextLength={600}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("navigation", { name: "Accesos rápidos" }),
+    ).toBeNull();
+  });
+
+  it("shows shortcuts when signed in before the first message, with Alertas only when alerts are on", () => {
+    const view = render(
+      <StartNeeds
+        account={account}
+        alerts={false}
+        districts={districts}
+        explain={async () => []}
+        maxTextLength={600}
+      />,
+    );
+
+    expect(
+      screen.getByRole("navigation", { name: "Accesos rápidos" }),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Opciones" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Avisos" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Comparar" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Alertas" })).toBeNull();
+    view.unmount();
+
+    render(
+      <StartNeeds
+        account={account}
+        alerts
+        districts={districts}
+        explain={async () => []}
+        maxTextLength={600}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Alertas" })).toBeDefined();
+  });
+
+  it("hides shortcuts after the first message", async () => {
+    render(
+      <StartNeeds
+        account={account}
+        alerts
+        districts={districts}
+        explain={async () => []}
+        maxTextLength={600}
+      />,
+    );
+
+    expect(
+      screen.getByRole("navigation", { name: "Accesos rápidos" }),
+    ).toBeDefined();
+    sendFirst();
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("navigation", { name: "Accesos rápidos" }),
+      ).toBeNull(),
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { useId, type ComponentProps } from "react";
 import { ButtonLink } from "@/components/button";
-import { linkClass, TextLink } from "@/components/link";
+import { Icon } from "@/components/icon";
 import type { District } from "@/modules/districts/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
 import type { Needs } from "@/modules/needs/schema";
@@ -14,18 +14,20 @@ import type { RentalSelection } from "./use-chat";
 
 function OrderBlock({ homeKind }: { homeKind?: Needs["homeKind"] }) {
   return (
-    <section
-      aria-labelledby="chat-order"
-      className="max-w-[640px] border-l-4 border-primary py-0.5 pl-3"
-    >
-      <h2
-        id="chat-order"
-        className="font-sans text-base font-bold tracking-normal"
-      >
-        Cómo los ordenamos
-      </h2>
-      <p>{orderExplanationFor(homeKind)}</p>
-    </section>
+    <details className="group/order rounded-card bg-card px-4 py-0.5 md:px-5.5">
+      <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-1 font-semibold [&::-webkit-details-marker]:hidden group-open/order:text-primary group-open/order:[&_svg]:rotate-180">
+        <h2
+          id="chat-order"
+          className="font-sans text-base font-semibold tracking-normal"
+        >
+          Cómo los ordenamos
+        </h2>
+        <Icon name="chevron-down" />
+      </summary>
+      <p className="max-w-160 border-t border-line py-3">
+        {orderExplanationFor(homeKind)}
+      </p>
+    </details>
   );
 }
 
@@ -103,9 +105,7 @@ function AlternativesCard({
       aria-label={title}
       className="w-full max-w-[520px] rounded-card bg-card px-4 py-2 md:px-5.5"
     >
-      <h2 className="py-2 font-sans text-base font-bold tracking-normal">
-        {title}
-      </h2>
+      <h2 className="py-2 text-[1.0625rem]">{title}</h2>
       <ul className="divide-y divide-line border-t border-line">
         {suggestions.map(({ label, detail, prompt }, index) => (
           <li key={label}>
@@ -114,23 +114,31 @@ function AlternativesCard({
                 type="button"
                 aria-labelledby={`${id}${index}`}
                 aria-describedby={`${id}${index}-detail`}
-                className="block min-h-14 w-full cursor-pointer py-2.5 text-left"
+                className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 py-2.5 text-left text-primary hover:[&>span>span:first-child]:underline"
                 onClick={() => onSuggest(prompt)}
               >
-                <span id={`${id}${index}`} className={linkClass}>
-                  {label}
+                <span className="min-w-0">
+                  <span
+                    id={`${id}${index}`}
+                    className="block font-semibold text-foreground"
+                  >
+                    {label}
+                  </span>
+                  <span
+                    id={`${id}${index}-detail`}
+                    className="mt-0.5 block text-sm text-muted"
+                  >
+                    {detail}
+                  </span>
                 </span>
-                <span
-                  id={`${id}${index}-detail`}
-                  className="mt-1 block text-sm text-muted"
-                >
-                  {detail}
-                </span>
+                <Icon name="arrow-right" />
               </button>
             ) : (
               <p className="min-h-14 py-2.5">
-                <span className="font-semibold text-primary">{label}</span>
-                <span className="mt-1 block text-sm text-muted">{detail}</span>
+                <span className="font-semibold text-foreground">{label}</span>
+                <span className="mt-0.5 block text-sm text-muted">
+                  {detail}
+                </span>
               </p>
             )}
           </li>
@@ -213,9 +221,16 @@ export function HomesAnswer({
       {shortlist?.rate !== "unavailable" && shortlist && (
         <RateNote rate={shortlist.rate} />
       )}
-      <TextLink href="/opciones" layout="standalone" className="self-start">
+      <ButtonLink
+        href="/opciones"
+        kind="secondary"
+        size="small"
+        compact
+        icon="compare"
+        className="self-start"
+      >
         Comparar o agregar avisos
-      </TextLink>
+      </ButtonLink>
     </>
   );
 }

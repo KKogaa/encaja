@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type FormEvent } from "react";
 import { Hint, Input } from "@/components/field";
+import { Icon } from "@/components/icon";
+import { Segmented } from "@/components/segmented";
 import { operationLabels } from "@/modules/needs/labels";
 import { operationSchema, type Operation } from "@/modules/needs/schema";
 import type { ChatCredits } from "./contract";
@@ -16,6 +18,9 @@ const operationHints: Record<Operation, string> = {
   buy: "Modo compra activo",
 };
 
+const sendButtonClass =
+  "grid size-13 shrink-0 cursor-pointer place-items-center rounded-control border-[1.5px] border-action-edge bg-action text-on-action shadow-[inset_0_-4px_0_var(--page-action-edge)] transition-colors duration-[120ms] motion-reduce:transition-none not-disabled:hover:bg-action-hover not-disabled:active:bg-action-pressed not-disabled:active:shadow-none disabled:cursor-default disabled:border-line disabled:bg-transparent disabled:text-muted disabled:shadow-none";
+
 function OperationToggle({
   operation,
   onChange,
@@ -26,24 +31,19 @@ function OperationToggle({
   disabled: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div
-        role="group"
-        aria-label="Operación"
-        className="inline-flex overflow-hidden rounded-control border border-line"
-      >
-        {operationSchema.options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={operation === option}
-            disabled={disabled}
-            onClick={() => onChange(option)}
-            className="min-h-11 cursor-pointer px-4 font-semibold disabled:cursor-not-allowed aria-pressed:bg-primary aria-pressed:text-on-primary"
-          >
-            {operationLabels[option]}
-          </button>
-        ))}
+    <div className="flex flex-col items-start gap-1">
+      <div className="w-[13.125rem] [&_legend]:sr-only">
+        <Segmented
+          legend="Operación"
+          name="operation"
+          options={operationSchema.options.map((option) => ({
+            value: option,
+            label: operationLabels[option],
+          }))}
+          value={operation}
+          onChange={(next) => onChange(operationSchema.parse(next))}
+          disabled={disabled}
+        />
       </div>
       <Hint>{operationHints[operation]}</Hint>
     </div>
@@ -104,10 +104,10 @@ export function Composer({
   }
 
   return (
-    <div className="sticky bottom-0 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:px-8 md:py-3.5">
+    <div className="sticky bottom-0 z-10 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:px-8 md:py-3.5">
       <form
         onSubmit={submit}
-        className="mx-auto w-full max-w-[796px] space-y-1.5"
+        className="mx-auto w-full max-w-[53.75rem] space-y-2"
       >
         <OperationToggle
           operation={operation}
@@ -129,25 +129,15 @@ export function Composer({
             placeholder={placeholder}
             autoComplete="off"
             enterKeyHint="send"
-            className="min-h-13 min-w-0 flex-1 disabled:bg-line disabled:placeholder:text-foreground"
+            className="min-h-13 min-w-0 flex-1 disabled:border-line disabled:bg-line disabled:placeholder:text-foreground"
           />
           <button
             type="submit"
             aria-label="Enviar"
             disabled={busy}
-            className="grid size-13 shrink-0 cursor-pointer place-items-center rounded-control bg-primary text-on-primary disabled:cursor-not-allowed disabled:bg-line disabled:text-foreground"
+            className={sendButtonClass}
           >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              className="size-6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="square"
-            >
-              <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />
-            </svg>
+            <Icon name="arrow-up" />
           </button>
         </div>
         {credits && <CostHint id={costId} credits={credits} />}

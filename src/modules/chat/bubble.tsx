@@ -10,11 +10,25 @@ import { TileArt, colourways } from "@/components/tile";
 type Tone = "plain" | "past" | "wait" | "error";
 
 const looks: Record<Tone, string> = {
-  plain: "rounded-bl-card bg-card",
-  past: "rounded-bl-card bg-card text-muted",
-  wait: `rounded-bl-card ${waitLook}`,
+  plain: "rounded-bl-[0.875rem] bg-card",
+  past: "rounded-bl-[0.875rem] bg-card text-muted",
+  wait: `rounded-bl-[0.875rem] ${waitLook}`,
   error: `rounded-bl-[4px] ${errorLook}`,
 };
+
+export function BusyDiamond() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className="busy-diamond size-4.5 shrink-0"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M10 0 20 10 10 20 0 10Z" opacity=".35" />
+      <path d="M10 0 20 10H10Z" />
+    </svg>
+  );
+}
 
 export function Bubble({
   as: Tag = "p",
@@ -24,7 +38,7 @@ export function Bubble({
 }: ComponentPropsWithoutRef<"div"> & { as?: "p" | "div"; tone?: Tone }) {
   return (
     <Tag
-      className={`max-w-[88%] self-start rounded-tl-[4px] rounded-r-card px-3.5 py-2.5 md:max-w-[70%] ${looks[tone]} ${className}`}
+      className={`max-w-[88%] self-start rounded-tl-[4px] rounded-r-[0.875rem] px-[0.9375rem] py-[0.6875rem] md:max-w-[70%] ${looks[tone]} ${className}`}
       {...props}
     />
   );
@@ -73,7 +87,7 @@ export function VisitorMessage({
   return (
     <p
       ref={ref}
-      className="max-w-[88%] scroll-mt-3 scroll-mb-48 self-end rounded-t-card rounded-br-[4px] rounded-bl-card bg-primary px-3.5 py-2.5 text-on-primary md:max-w-[70%]"
+      className="max-w-[88%] scroll-mt-3 scroll-mb-48 self-end rounded-t-[0.875rem] rounded-br-[4px] rounded-bl-[0.875rem] bg-primary px-[0.9375rem] py-[0.6875rem] text-on-primary md:max-w-[70%]"
     >
       <span className="sr-only">Tú: </span>
       {text}

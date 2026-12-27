@@ -66,24 +66,22 @@ export function NeedsOpening({
     <EncajaMessage>
       <Bubble>Hola de nuevo. Esto es lo que buscas:</Bubble>
       <div className="w-full max-w-[520px]">
-        <SavedNeedsCard needs={needs} districts={districts} />
+        <SavedNeedsCard
+          needs={needs}
+          districts={districts}
+          editHref="/necesidades"
+        />
       </div>
       <Bubble>¿Vemos tus opciones?</Bubble>
       {toSave ? (
-        <ButtonLink
-          href="/necesidades"
-          kind="secondary"
-          compact
-          className="self-start"
-        >
+        <ButtonLink href="/necesidades" kind="primary" icon="arrow-right">
           Ver mis opciones
         </ButtonLink>
       ) : (
         <Button
           type="button"
-          kind="secondary"
-          compact
-          className="self-start"
+          kind="primary"
+          icon="arrow-right"
           onClick={onOpenHomes}
         >
           {showOptionsLabel(credits)}
