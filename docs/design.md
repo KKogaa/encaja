@@ -115,7 +115,11 @@ How everything looks is in the [design system](design-system.md).
   vendedor", must-haves first; the link says how many. Balcony, pets and furnished are asked about only when
   the buyer needs them.
 - **The list** says it holds only the adverts received from its sources, not the whole market.
-- **Leave out:** anything monthly except maintenance, photos, the visit question.
+- **Mortgage estimate (#184):** inside the details, after the advert's facts, when the total price is known.
+  A down payment, a term of 10 to 25 years and "Calcular cuota" give a monthly amount labelled "referencial", with
+  the loan, the rate, its date and what it leaves out. Without a current rate it says why and shows no form. It asks
+  for no income, is never an offer or a TCEA and never changes the ranking (ADR 0037).
+- **Leave out:** anything monthly except maintenance and the estimate asked for, photos, the visit question.
 
 ### Why a home fits: built, inside `/opciones` and `/`
 

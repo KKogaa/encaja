@@ -187,6 +187,17 @@ The soles/dollar rate comes from the Banco Central (BCRP) and needs no account o
 with their defaults: `BCRP_RATE_URL` (series `PD04640PD`), `BCRP_TIMEOUT_MS` (5000) and
 `BCRP_REVALIDATE_SECONDS` (3600).
 
+#### Mortgage rate (optional)
+
+Without these, a home for sale shows no monthly mortgage estimate (ADR 0037). Copy the average mortgage rates that
+the SBS publishes, as effective annual percentages (`9.00`), and their date:
+
+- `NEXT_PUBLIC_MORTGAGE_RATE_PEN`: the rate for prices in soles.
+- `NEXT_PUBLIC_MORTGAGE_RATE_USD`: the rate for prices in dollars.
+- `NEXT_PUBLIC_MORTGAGE_RATE_DATE`: the date of both, as `YYYY-MM-DD`.
+
+They are public and set at build time, so redeploy after changing them. The estimate disappears 45 days after the date.
+
 ### 6. AI assistants
 
 Off by default. Keep it off until `pnpm eval` shows no broken must-have. `ASSISTANT_ACCESS=on` opens `/api/mcp`,

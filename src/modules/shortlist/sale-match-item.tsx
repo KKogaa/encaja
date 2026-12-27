@@ -2,6 +2,7 @@ import { disclosureClass } from "@/components/link";
 import { waitClass } from "@/components/notice";
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
 import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
+import { MortgageEstimate } from "@/modules/mortgage/mortgage-estimate";
 import { needLabels } from "./labels";
 import { Claims, HomeTile, seenDay, SharedBy } from "./match-item";
 import {
@@ -143,6 +144,12 @@ function SaleDetails({ match }: { match: SaleMatch }) {
             <h3>Datos del aviso</h3>
             <ListingFacts rows={rows} />
           </div>
+        )}
+        {match.totalPrice.status === "known" && (
+          <MortgageEstimate
+            price={match.totalPrice.amount}
+            currency={match.totalPrice.currency}
+          />
         )}
         {url && (
           <div>
