@@ -1,6 +1,6 @@
+import { ButtonLink } from "@/components/button";
 import { Hint } from "@/components/field";
 import { Icon } from "@/components/icon";
-import { TextLink } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import { creditCount } from "@/modules/credits/labels";
 import Link from "next/link";
@@ -19,13 +19,14 @@ export function UnfinishedPurchase({
       className="flex items-center justify-between gap-3"
     >
       <span>{statusTitles[latest.status]}. No agregamos créditos.</span>
-      <TextLink
+      <ButtonLink
         href={`/compras/${latest.id}`}
-        layout="standalone"
-        className="ml-0"
+        kind="quiet"
+        compact
+        className="inline-flex w-fit"
       >
         Ver compra
-      </TextLink>
+      </ButtonLink>
     </WaitNotice>
   );
 }

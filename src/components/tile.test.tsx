@@ -9,8 +9,8 @@ import {
   type Motif,
 } from "./tile";
 
-function draw(id: string, grid?: "1x1" | "2x2" | "4x2") {
-  const { container } = render(<Tile id={id} grid={grid} />);
+function draw(id: string) {
+  const { container } = render(<Tile id={id} />);
   return container.querySelector("svg")!;
 }
 
@@ -36,16 +36,12 @@ describe("Tile", () => {
     expect(tiles.size).toBe(30);
   });
 
-  it.each([
-    ["1x1", "0 0 100 100", 1],
-    ["2x2", "0 0 200 200", 4],
-    ["4x2", "0 0 400 200", 8],
-  ] as const)("fills %s without stretching", (grid, viewBox, tiles) => {
-    const svg = draw("listing-a", grid);
-    expect(svg.getAttribute("viewBox")).toBe(viewBox);
+  it("fills a two by two square without stretching", () => {
+    const svg = draw("listing-a");
+    expect(svg.getAttribute("viewBox")).toBe("0 0 200 200");
     expect(svg.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
     expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(svg.querySelectorAll(":scope > g")).toHaveLength(tiles);
+    expect(svg.querySelectorAll(":scope > g")).toHaveLength(4);
   });
 });
 

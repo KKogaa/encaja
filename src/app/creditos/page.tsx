@@ -66,7 +66,6 @@ async function Checkout({
   const pays = whatACreditPays();
   return (
     <Page
-      overlap
       title={<PageTitle>{signedInTitle}</PageTitle>}
       intro={balance < resultPrice ? pays : `${balanceText(balance)} ${pays}`}
     >
@@ -99,7 +98,6 @@ export default async function CreditsPage({
   if (!user) {
     return (
       <Page
-        overlap
         title={<PageTitle>Cuánto cuesta</PageTitle>}
         intro={`${whatACreditPays()} ${signedOutFreeText()}`}
       >
@@ -138,7 +136,6 @@ export default async function CreditsPage({
 
   return (
     <Page
-      overlap
       title={<PageTitle>{signedInTitle}</PageTitle>}
       intro={whatACreditPays()}
     >

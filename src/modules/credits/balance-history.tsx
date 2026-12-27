@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Icon } from "@/components/icon";
-import { TextButton } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
 import { useState, type ReactNode } from "react";
 import { changeAmount, changeReason } from "./labels";
@@ -50,7 +50,8 @@ export function BalanceHistory({
             ))}
           </ul>
           {shown.length < changes.length && (
-            <TextButton
+            <Button
+              kind="quiet"
               type="button"
               onClick={() => {
                 setAll(true);
@@ -59,7 +60,7 @@ export function BalanceHistory({
             >
               Ver todo
               <Icon name="chevron-down" />
-            </TextButton>
+            </Button>
           )}
         </>
       )}

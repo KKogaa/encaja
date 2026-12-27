@@ -192,7 +192,7 @@ export function MortgageEstimate({
 }) {
   const rate = mortgageRate(currency, todayInLima());
   return (
-    <section className="border-t border-line pt-3 @min-[46rem]:max-w-120">
+    <section className="border-t border-line pt-3">
       <h3>Cuota mensual referencial</h3>
       {rate.status === "current" ? (
         <Calculator price={price} currency={currency} rate={rate} />

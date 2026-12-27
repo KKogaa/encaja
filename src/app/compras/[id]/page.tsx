@@ -23,7 +23,7 @@ export default async function PurchasePage({
   const user = await optionalUser();
   if (!user)
     return (
-      <Page overlap title={<PageTitle>Tu compra</PageTitle>}>
+      <Page title={<PageTitle>Tu compra</PageTitle>}>
         <SignedOut invitation="Ingresa para ver tu compra." />
       </Page>
     );
@@ -36,7 +36,6 @@ export default async function PurchasePage({
   ]);
   return (
     <Page
-      overlap
       title={<PurchaseTitle status={purchase.status} />}
       intro={<PurchaseIntro purchase={purchase} balance={balance} />}
     >

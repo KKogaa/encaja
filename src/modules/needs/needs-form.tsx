@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import { StickyBar } from "@/components/sticky-bar";
@@ -12,7 +12,6 @@ import type { Credits } from "@/modules/credits/schema";
 import { useDistricts } from "@/modules/districts/use-districts";
 import { DescribedNotes } from "./described-notes";
 import { forgetDescribed, readDescribed } from "./described-storage";
-import { TextLink } from "@/components/link";
 import {
   BudgetField,
   DistrictsField,
@@ -180,9 +179,9 @@ function Editor({
       <Card className="divide-y divide-line">
         {takesDescription && !described && !saved && (
           <div>
-            <TextLink href="/" layout="standalone">
+            <ButtonLink href="/" kind="quiet">
               Descríbelo con tus palabras
-            </TextLink>
+            </ButtonLink>
           </div>
         )}
         <div className="space-y-2.5 py-4 first:pt-0">

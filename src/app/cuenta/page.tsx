@@ -80,7 +80,7 @@ export default async function AccountPage() {
 
   if (!user) {
     return (
-      <Page title={title} overlap>
+      <Page title={title}>
         <SignedOut invitation="Ingresa para ver tu cuenta." />
       </Page>
     );
@@ -111,7 +111,6 @@ export default async function AccountPage() {
           </ButtonLink>
         )
       }
-      overlap
     >
       <div className="space-y-3">
         {purchases[0]?.status === "pending" && (

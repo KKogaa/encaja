@@ -6,13 +6,11 @@ export function Page({
   title,
   intro,
   action,
-  overlap = false,
   children,
 }: {
   title: ReactNode;
   intro?: ReactNode;
   action?: ReactNode;
-  overlap?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -29,7 +27,7 @@ export function Page({
         </div>
       </div>
       <div
-        className={`${column} flex-1 space-y-6 pb-8 ${overlap ? "relative -mt-8 md:-mt-10" : "pt-6"}`}
+        className={`${column} relative -mt-8 flex-1 space-y-6 pb-8 md:-mt-10`}
       >
         {children}
       </div>

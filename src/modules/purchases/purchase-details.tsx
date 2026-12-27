@@ -1,7 +1,6 @@
-import { ButtonAnchor } from "@/components/button";
+import { ButtonAnchor, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import type { ReactNode } from "react";
 import { creditCount } from "@/modules/credits/labels";
@@ -156,25 +155,34 @@ export function PurchaseDetails({
       <div className="flex flex-col gap-x-5 gap-y-2 md:flex-row md:flex-wrap md:items-center">
         {next?.(shown)}
         {status === "pending" && (
-          <TextLink href={creditsPath(returnPath)} layout="centered">
+          <ButtonLink
+            href={creditsPath(returnPath)}
+            kind="quiet"
+            compact
+            className="w-full md:-ml-3 md:w-fit"
+          >
             No pagué: comprar de nuevo
-          </TextLink>
+          </ButtonLink>
         )}
         {seller && (
-          <TextLink
+          <ButtonLink
             href={mailDraft(seller.email, `Compra ${id}`)}
-            layout="centered"
+            kind="quiet"
+            compact
+            className="w-full md:-ml-3 md:w-fit"
           >
             Escribir sobre esta compra
-          </TextLink>
+          </ButtonLink>
         )}
         {seller && refundable && (
-          <TextLink
+          <ButtonLink
             href={mailDraft(seller.email, `Devolución de la compra ${id}`)}
-            layout="centered"
+            kind="quiet"
+            compact
+            className="w-full md:-ml-3 md:w-fit"
           >
             Pedir devolución
-          </TextLink>
+          </ButtonLink>
         )}
       </div>
     </div>

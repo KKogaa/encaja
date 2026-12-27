@@ -30,7 +30,6 @@ export default async function ComplaintsPage() {
 
   return (
     <Page
-      overlap
       title={<PageTitle>Libro de reclamaciones</PageTitle>}
       intro="Escríbenos tu reclamo o queja. El correo ya trae las preguntas."
     >

@@ -24,7 +24,7 @@ export default async function TermsPage() {
   });
 
   return (
-    <Page overlap title={<PageTitle>Términos</PageTitle>}>
+    <Page title={<PageTitle>Términos</PageTitle>}>
       <div className="max-w-160 space-y-6">
         <Draft missing="falta la revisión legal." />
         <section className="space-y-2">

@@ -84,11 +84,7 @@ async function keepInBrowser(listingId: string, visit: Visit) {
 }
 
 function RentalsPage({ children }: { children: ReactNode }) {
-  return (
-    <Page title={<PageTitle>Tus opciones</PageTitle>} overlap>
-      {children}
-    </Page>
-  );
+  return <Page title={<PageTitle>Tus opciones</PageTitle>}>{children}</Page>;
 }
 
 function Result({

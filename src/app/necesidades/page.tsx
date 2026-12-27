@@ -32,7 +32,7 @@ export default async function NeedsPage({
   };
 
   return (
-    <Page title={<PageTitle>¿Qué necesitas?</PageTitle>} overlap>
+    <Page title={<PageTitle>¿Qué necesitas?</PageTitle>}>
       <NeedsForm
         key={user?.id}
         account={account ?? undefined}

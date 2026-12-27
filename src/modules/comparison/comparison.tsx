@@ -2,10 +2,9 @@
 
 import { isPurchase, type PurchaseNeeds } from "@/modules/needs/schema";
 import { useStoredText } from "@/modules/needs/use-stored-text";
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { CheckRow, Hint } from "@/components/field";
-import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { Page, PageTitle } from "@/components/page";
 import { StickyBar } from "@/components/sticky-bar";
@@ -109,12 +108,17 @@ function Screen({
 }) {
   const buys = useContext(BuysContext);
   return (
-    <Page title={<PageTitle>Compara</PageTitle>} action={action} overlap>
+    <Page title={<PageTitle>Compara</PageTitle>} action={action}>
       <div className="space-y-4">
         {children}
-        <TextLink href="/opciones" layout="centered">
+        <ButtonLink
+          href="/opciones"
+          kind="quiet"
+          compact
+          className="w-full md:-ml-3 md:w-fit"
+        >
           {buys ? "Volver a mis opciones en venta" : "Volver a mis opciones"}
-        </TextLink>
+        </ButtonLink>
       </div>
     </Page>
   );
@@ -181,12 +185,14 @@ function Group({
 }
 
 function Picker({
+  missing,
   groupsFor,
   picked,
   actionFor,
   problem,
   onCompare,
 }: {
+  missing: ReactNode;
   groupsFor: GroupsFor;
   picked: string[];
   actionFor: (ids: string[]) => Action;
@@ -227,6 +233,7 @@ function Picker({
         >
           Elige avisos
         </p>
+        {missing && <div className="pb-2">{missing}</div>}
         {groupsFor(selected).map((group) => (
           <Group
             key={group.heading ?? "all"}
@@ -295,6 +302,7 @@ function Compared({
   onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
+  const missing = homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>;
 
   if (shown)
     return (
@@ -311,14 +319,17 @@ function Compared({
     );
   return (
     <Screen>
-      {homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>}
       {groupsFor([]).every(({ homes }) => homes.length === 0) ? (
         <>
-          {problem && <ErrorNotice>{problem}</ErrorNotice>}
-          <Card className="space-y-4">{empty}</Card>
+          <Card className="space-y-4">
+            {missing}
+            {problem && <ErrorNotice>{problem}</ErrorNotice>}
+            {empty}
+          </Card>
         </>
       ) : (
         <Picker
+          missing={missing}
           groupsFor={groupsFor}
           picked={picked}
           actionFor={actionFor}

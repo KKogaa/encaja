@@ -159,12 +159,10 @@ function SaleDetails({ match }: { match: SaleMatch }) {
           }
         />
         {totalPrice.status === "known" && (
-          <div className="max-w-120">
-            <MortgageEstimate
-              price={totalPrice.amount}
-              currency={totalPrice.currency}
-            />
-          </div>
+          <MortgageEstimate
+            price={totalPrice.amount}
+            currency={totalPrice.currency}
+          />
         )}
         {url && (
           <div>

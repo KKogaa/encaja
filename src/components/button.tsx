@@ -49,11 +49,14 @@ export function buttonClass({
   return `${base} ${sizes[size]} ${sides} ${kinds[kind]} ${width} ${className}`;
 }
 
-function BusyDiamond() {
+export const sendButtonClass =
+  "grid size-13 shrink-0 cursor-pointer place-items-center rounded-control border-[1.5px] border-action-edge bg-action text-on-action shadow-[inset_0_-4px_0_var(--page-action-edge)] transition-colors duration-[120ms] motion-reduce:transition-none not-disabled:hover:bg-action-hover not-disabled:active:bg-action-pressed not-disabled:active:shadow-none disabled:cursor-default disabled:border-line disabled:bg-transparent disabled:text-muted disabled:shadow-none";
+
+export function BusyDiamond({ className = "" }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 20 20"
-      className="busy-diamond size-4.5 shrink-0"
+      className={`busy-diamond size-4.5 shrink-0 ${className}`}
       fill="currentColor"
       aria-hidden="true"
     >

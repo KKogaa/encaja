@@ -1,7 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Button, buttonClass, ButtonLink } from "@/components/button";
+import {
+  BusyDiamond,
+  Button,
+  buttonClass,
+  ButtonLink,
+} from "@/components/button";
 import { Hint } from "@/components/field";
 import { Icon } from "@/components/icon";
 import type { District } from "@/modules/districts/schema";
@@ -32,7 +37,7 @@ import {
   visitsIn,
 } from "@/modules/visits/storage";
 import type { Visit, VisitAnswer, Visits } from "@/modules/visits/schema";
-import { Bubble, BusyDiamond, EncajaMessage, VisitorMessage } from "./bubble";
+import { Bubble, EncajaMessage, VisitorMessage } from "./bubble";
 import type { ChatCredits } from "./contract";
 import { CostHint, lacksCredit, nothingPaid, showOptionsLabel } from "./cost";
 import { HomesAnswer } from "./homes-answer";

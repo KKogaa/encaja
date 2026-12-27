@@ -19,7 +19,10 @@ export function BuyCredits({
       kind={variant}
       icon={variant === "primary" ? "arrow-right" : undefined}
     >
-      Comprar créditos, desde {formatPrice(priceFrom)}
+      <span>
+        Comprar créditos, desde{" "}
+        <span className="whitespace-nowrap">{formatPrice(priceFrom)}</span>
+      </span>
     </ButtonLink>
   );
 }
