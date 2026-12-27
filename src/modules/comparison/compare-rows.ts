@@ -2,6 +2,9 @@ import {
   detailRows,
   moneyRow,
   notStated,
+  roomFactEntries,
+  tenantConditionText,
+  tenantLabel,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
@@ -41,10 +44,56 @@ function detail({ listing }: Match, label: string): Omit<FactRow, "label"> {
   return found ?? verdicts.unknown;
 }
 
+const notApplicable: Omit<FactRow, "label"> = {
+  value: "no aplica",
+  missing: true,
+};
+
 function bedroomsDetail(home: Match): Omit<FactRow, "label"> {
-  if (isRoom(home.listing.facts.homeKind))
-    return { value: "no aplica", missing: true };
+  if (isRoom(home.listing.facts.homeKind)) return notApplicable;
   return detail(home, "Dormitorios");
+}
+
+const sharedHomeLabels = ["Baño", "Personas en el depa"];
+
+function roomDetail(
+  { listing: { facts } }: Match,
+  label: string,
+): Omit<FactRow, "label"> {
+  const value = roomFactEntries(facts).find(
+    (entry) => entry.label === label,
+  )?.value;
+  if (value) return { value, missing: false };
+  return facts.homeKind === "whole_home" && sharedHomeLabels.includes(label)
+    ? notApplicable
+    : verdicts.unknown;
+}
+
+function tenantDetail(home: Match): Omit<FactRow, "label"> {
+  const condition = tenantConditionText(home.listing.facts.tenantPreference);
+  return condition
+    ? { value: `El aviso pide: ${condition}`, missing: false }
+    : roomDetail(home, tenantLabel);
+}
+
+function roomSubjects(needs: Needs, homes: Match[]): Subject[] {
+  const room = homes.find(({ listing }) => isRoom(listing.facts.homeKind));
+  if (!room) return [];
+  const inOtherRows = [
+    tenantLabel,
+    ...features
+      .filter((feature) => needs[feature])
+      .map((feature) => featureLabels[feature]),
+  ];
+  return [
+    ...roomFactEntries(room.listing.facts)
+      .filter(({ label }) => !inOtherRows.includes(label))
+      .map(({ label }) => ({
+        label,
+        fact: (home: Match) => roomDetail(home, label),
+      })),
+    { label: tenantLabel, fact: tenantDetail },
+  ];
 }
 
 function subjects(needs: Needs, homes: Match[]): Subject[] {
@@ -93,6 +142,7 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
         need: feature,
         fact: (home: Match) => verdicts[outcomeOf(home, feature) ?? "unknown"],
       })),
+    ...roomSubjects(needs, homes),
   ];
 }
 

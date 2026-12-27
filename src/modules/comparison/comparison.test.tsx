@@ -488,6 +488,99 @@ describe("Comparison", () => {
     });
   });
 
+  describe("with a room among the homes", () => {
+    const room = home({
+      homeKind: "private_room",
+      bedrooms: null,
+      bathroom: "shared",
+      billsIncluded: "all",
+      furnished: true,
+      minimumStayMonths: 6,
+      currentHousemates: 2,
+      maxOccupants: 3,
+      tenantPreference: "solo mujeres",
+    });
+    const either: Needs = {
+      budget: needs.budget,
+      districts: needs.districts,
+      homeKind: "either",
+    };
+    const wholeHome = home({ homeKind: "whole_home", petsAllowed: true });
+
+    it("compares the facts of a room and says whose condition it is", () => {
+      open([wholeHome, room], either);
+      compare();
+
+      expect(rows()).toEqual([
+        ["Costo al mes", "S/ 2,000", "S/ 2,000"],
+        ["Dormitorios", "no aplica", "2"],
+        ["Servicios incluidos", "Sí", "no indicado"],
+        ["Baño", "Compartido", "no aplica"],
+        ["Amoblado", "Sí", "no indicado"],
+        ["Mascotas", "no indicado", "Sí"],
+        ["Estadía mínima", "6 meses", "no indicado"],
+        ["Personas en el depa", "2 (máximo 3)", "no aplica"],
+        ["A quién se alquila", "El aviso pide: solo mujeres", "no indicado"],
+      ]);
+    });
+
+    it("reads no indicado for what a room does not state", () => {
+      open(
+        [home({ homeKind: "shared_unclear", bedrooms: null }), room],
+        either,
+      );
+      compare();
+
+      expect(rows()).toContainEqual(["Baño", "Compartido", "no indicado"]);
+      expect(rows()).toContainEqual([
+        "Personas en el depa",
+        "2 (máximo 3)",
+        "no indicado",
+      ]);
+    });
+
+    it("says when the advertiser rents to anyone", () => {
+      open(
+        [
+          home({ homeKind: "private_room", tenantPreference: "indistinto" }),
+          room,
+        ],
+        either,
+      );
+      compare();
+
+      expect(rows()).toContainEqual([
+        "A quién se alquila",
+        "El aviso pide: solo mujeres",
+        "Indistinto",
+      ]);
+    });
+
+    it("does not repeat a fact that a need already compares", () => {
+      open([wholeHome, room], {
+        ...either,
+        furnished: { priority: "must" },
+        petsAllowed: { priority: "nice" },
+      });
+      compare();
+
+      const labels = rows().map(([label]) => label);
+      expect(labels).toContain("Amoblado (obligatorio)");
+      expect(labels).not.toContain("Amoblado");
+      expect(labels.filter((label) => label === "Mascotas")).toHaveLength(1);
+    });
+
+    it("leaves the facts of a room out when every home is whole", () => {
+      open([wholeHome, home({ bathroom: "shared" })], either);
+      compare();
+      fireEvent.click(screen.getByRole("button", { name: "Ver iguales" }));
+
+      const labels = rows().map(([label]) => label);
+      expect(labels).not.toContain("Baño");
+      expect(labels).not.toContain("A quién se alquila");
+    });
+  });
+
   it("shows kind over district and no aplica for room bedrooms", async () => {
     const room = {
       id: "r1",
@@ -542,6 +635,10 @@ describe("Comparison", () => {
       "Depa enteroJesús María",
       "Habitación privadaSan Isidro",
     ]);
-    expect(screen.getByText("no aplica")).toBeDefined();
+    expect(rows()).toContainEqual([
+      "Dormitorios (obligatorio)",
+      "1No cumple",
+      "no aplica",
+    ]);
   });
 });

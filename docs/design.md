@@ -113,7 +113,8 @@ How everything looks is in the [design system](design-system.md).
 - **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
 - **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
 - **Picked, not built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
-- **Built (#90):** each column is named by its kind, with the district below, in place of the district alone.
+- **Built (#90):** each column is named by its kind, with the district below, in place of the district alone. The facts of
+  a room (bathroom, bills, minimum stay, who lives there, who it is rented to) have rows only when one of the homes is a room.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner, "Compartido por" inside the table.
 
