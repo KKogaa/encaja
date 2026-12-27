@@ -96,6 +96,63 @@ describe("shortlistAnswer", () => {
     expect(await ask(pay)).toContain(text);
   });
 
+  it("includes room facts, missing ones as no indicado, and tenant condition as the advertiser's", async () => {
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "room" };
+    const shared = home("extracto");
+    share([
+      {
+        ...shared,
+        facts: {
+          ...shared.facts,
+          homeKind: "private_room",
+          bathroom: "private",
+          billsIncluded: "all",
+          furnished: true,
+          petsAllowed: false,
+          minimumStayMonths: 6,
+          currentHousemates: 2,
+          maxOccupants: 3,
+          tenantPreference: "solo mujeres",
+        },
+      },
+    ]);
+
+    const answer = await ask(pay);
+
+    expect(answer).toContain("Habitación privada");
+    expect(answer).toContain("El aviso pide: solo mujeres");
+    expect(answer).toContain("Servicios incluidos: Sí");
+    expect(answer).toContain("Baño: Privado");
+    expect(answer).toContain("Amoblado: Sí");
+    expect(answer).toContain("Mascotas: No");
+    expect(answer).toContain("Estadía mínima: 6 meses");
+    expect(answer).toContain("Personas en el depa: 2 (máximo 3)");
+    expect(answer).toContain("Área, refrigeradora, lavadora: no indicado");
+    expect(answer).not.toContain("Dormitorios");
+  });
+
+  it("marks unclear kind as no indicado in an either search and shows Indistinto", async () => {
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "either" };
+    const shared = home("extracto");
+    share([
+      { ...shared, code: "u", facts: { ...shared.facts, homeKind: null } },
+      {
+        ...shared,
+        code: "r",
+        facts: {
+          ...shared.facts,
+          homeKind: "shared_room",
+          tenantPreference: "indistinto",
+        },
+      },
+    ]);
+
+    const answer = await ask(pay);
+
+    expect(answer).toContain("Depa entero o habitación");
+    expect(answer).toContain("A quién se alquila: Indistinto");
+  });
+
   it("says the equipment that was asked for and what isn't stated", async () => {
     fake.rows("search")[0]!.needs = {
       ...needs,

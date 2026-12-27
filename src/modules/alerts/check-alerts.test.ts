@@ -112,7 +112,45 @@ describe("match alerts", () => {
     fake.insert("search", { ownerId: "other", needs });
 
     expect(await checkAlerts()).toEqual(checked("sent", "sent"));
-    expect(listings).toHaveBeenCalledExactlyOnceWith({ use: "paid" });
+    expect(listings).toHaveBeenCalledExactlyOnceWith({
+      use: "paid",
+      rooms: true,
+    });
+  });
+
+  it("sends a room alert when every must-have is stated, and skips a room that only lacks maintenance", async () => {
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "room" };
+    const room = home("room-a", "private_room");
+    listings.mockResolvedValue({
+      listings: [room],
+      extractoUnavailable: false,
+    });
+
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    expect(fake.rows("alertDigest")).toHaveLength(1);
+    expect(await getBalance("renter")).toBe(2);
+
+    fake.reset();
+    fake.insert("alertSetting", { ownerId: "renter", monthlyCredits: 1 });
+    fake.insert("search", {
+      ownerId: "renter",
+      needs: { ...needs, homeKind: "room" },
+    });
+    const noMaintenance = home("room-b", "private_room");
+    noMaintenance.facts.rent.amount = 900;
+    listings.mockResolvedValue({
+      listings: [
+        {
+          ...noMaintenance,
+          facts: { ...noMaintenance.facts, maintenance: null },
+        },
+      ],
+      extractoUnavailable: false,
+    });
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(fake.rows("alertDigest")).toEqual([]);
+    expect(await getBalance("renter")).toBe(3);
   });
 
   it("never charges for a whole home in a room search or a room in a whole-home search", async () => {

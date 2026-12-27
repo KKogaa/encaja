@@ -10,6 +10,7 @@ import { startOfMonthInLima } from "@/modules/shared-listings/schema";
 import { matchesWithPhotos } from "@/modules/shortlist/home-photos";
 import {
   assessListings,
+  ofAskedKind,
   possibleMatches,
 } from "@/modules/shortlist/rank-listings";
 import type { SharedHome } from "@/modules/shortlist/schema";
@@ -82,6 +83,7 @@ export async function alertableHomes(): Promise<{
 }> {
   const { listings, extractoUnavailable } = await getActiveSharedListings({
     use: "paid",
+    rooms: true,
   });
   return { homes: listings.map(sharedHome), extractoUnavailable };
 }
@@ -166,7 +168,10 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
   const digests = rows.map(({ id, createdAt, homes, ...row }) => {
     const needs = needsSchema.parse(row.needs);
     const ids = new Set(homes.map(({ homeId }) => homeId));
-    const listings = available.homes.filter((home) => ids.has(home.id));
+    const listings = ofAskedKind(
+      needs,
+      available.homes.filter((home) => ids.has(home.id)),
+    );
     const assessed = assessListings({ needs, listings, districts, rate });
     const matches = possibleMatches(assessed.homes);
     const notLoaded = available.extractoUnavailable

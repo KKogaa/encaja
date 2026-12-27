@@ -129,7 +129,12 @@ export async function shortlistAnswer(
     needs,
     "assistant",
   );
-  const answer = shortlistText(shortlist, needs.budget.currency, siteUrl);
+  const answer = shortlistText(
+    shortlist,
+    needs.budget.currency,
+    siteUrl,
+    needs.homeKind,
+  );
   const ranked = shortlist.result.status === "ranked";
   const unranked = `${answer}\n\n${uncharged}`;
   if (extractoUnavailable) {

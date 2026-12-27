@@ -7,7 +7,7 @@ export function toCents(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
 
-function convert(
+export function convertMoney(
   { amount, currency }: Money,
   target: Currency,
   rate: ExchangeRate | null,
@@ -36,11 +36,11 @@ export function monthlyCost(
   currency: Currency,
   rate: ExchangeRate | null,
 ): MonthlyCost {
-  const amount = rent && convert(rent, currency, rate);
+  const amount = rent && convertMoney(rent, currency, rate);
   if (amount === null) return { status: "unknown" };
   if (maintenance === "included")
     return { status: "complete", amount, currency };
-  const fee = maintenance && convert(maintenance, currency, rate);
+  const fee = maintenance && convertMoney(maintenance, currency, rate);
   return fee === null
     ? { status: "incomplete", amount, currency }
     : { status: "complete", amount: toCents(amount + fee), currency };
