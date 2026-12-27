@@ -4,6 +4,8 @@ import { renderToReadableStream } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { fakeDb } from "../../../tests/fake-db";
 import { noCredits } from "@/modules/credits/labels";
+import { nothingStated } from "@/modules/listings/correct-facts";
+import { nothingStatedForSale } from "@/modules/listings/sale-listing";
 import AccountPage from "./page";
 
 const fake = fakeDb();
@@ -73,6 +75,45 @@ it.each(["on", "off"])(
     expect(html).not.toContain("Salir");
   },
 );
+
+it("counts saved adverts of both kinds on the way to them", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain('href="/avisos"');
+  expect(html).toContain("Ninguno guardado");
+  expect(html).toContain('href="/comparar"');
+});
+
+it.each([
+  [["listing"], "1 guardado"],
+  [["listing", "saleListing"], "2 guardados"],
+])("counts the adverts saved in %j", async (tables, count) => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+  for (const table of tables) {
+    fake.insert(table, {
+      ownerId: "user_gone",
+      facts: table === "listing" ? nothingStated : nothingStatedForSale,
+      providedByRenter: [],
+      source: "pasted",
+      permission: "none",
+      sourceUrl: null,
+    });
+  }
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain(count);
+});
 
 it("labels assistant shortlist charges in the balance history", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");

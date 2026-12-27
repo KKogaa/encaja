@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { TextButton } from "@/components/link";
+import { Button } from "@/components/button";
 
 const copyLabels = {
   idle: "Copiar",
@@ -26,19 +26,22 @@ export function CopyRow({ label, value }: { label: string; value: string }) {
 
   return (
     <div className="space-y-1 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <span className="font-bold">{label}</span>
-        <TextButton
+      <span className="font-bold">{label}</span>
+      <div className="flex items-center justify-between gap-3 rounded-control border border-line py-1 pr-1 pl-3.5">
+        <code ref={shown} className="block text-sm break-all select-all">
+          {value}
+        </code>
+        <Button
           type="button"
+          kind="quiet"
+          icon="copy"
+          compact
           aria-label={`${copyLabels[state]}: ${label}`}
           onClick={copy}
         >
           {copyLabels[state]}
-        </TextButton>
+        </Button>
       </div>
-      <code ref={shown} className="block w-fit text-sm break-all select-all">
-        {value}
-      </code>
     </div>
   );
 }
