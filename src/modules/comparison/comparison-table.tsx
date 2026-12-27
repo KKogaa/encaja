@@ -1,7 +1,8 @@
 "use client";
 
-import { TextButton } from "@/components/link";
-import { Tile } from "@/components/tile";
+import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
+import { TileRows } from "@/components/tile";
 
 import { useState } from "react";
 import { homeKindLabel } from "@/modules/listings/home-kind";
@@ -25,7 +26,6 @@ function photoSizes(columns: number): string {
 const roomy = {
   head: "px-2.5 md:px-4.5",
   name: "text-lg md:text-2xl",
-  tile: "md:h-32.5",
   label: "px-2.5 text-sm md:px-4.5",
   cell: "px-2.5 md:px-4.5",
   value: "text-base",
@@ -39,7 +39,6 @@ const roomy = {
 const dense: typeof roomy = {
   head: "px-1 md:px-3",
   name: "text-xs min-[390px]:text-[0.8125rem] md:text-xl",
-  tile: "md:h-27.5",
   label: "px-1 text-[0.8125rem] md:px-3 md:text-sm",
   cell: "px-1 md:px-3",
   value: "text-[0.8125rem] md:text-base",
@@ -160,7 +159,7 @@ function Rows({
         <th
           scope="rowgroup"
           colSpan={cells.length}
-          className={`pt-2 text-left font-medium text-muted ${size.label}`}
+          className={`pt-2 text-left font-normal text-muted ${size.label}`}
         >
           {label}
         </th>
@@ -211,17 +210,17 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
   const size = many ? dense : roomy;
   return (
     <div className="space-y-4">
-      {sale && (
-        <p className="w-fit rounded-control bg-primary px-2 text-sm font-bold text-on-primary">
-          En venta
-        </p>
-      )}
       <div className="overflow-hidden rounded-card bg-card">
+        {sale && (
+          <p className="mx-2.5 my-2.5 w-fit rounded-control bg-primary px-2 text-sm font-bold text-on-primary md:mx-4.5">
+            En venta
+          </p>
+        )}
         <table className="w-full table-fixed">
           <caption className="sr-only">Comparación de avisos</caption>
           <thead>
             <tr>
-              {homes.map((home, position) => {
+              {homes.map((home) => {
                 const district = home.facts.district ?? "Distrito no indicado";
                 return (
                   <th
@@ -229,14 +228,8 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
                     scope="col"
                     className="pb-2.5 text-left align-top"
                   >
-                    <div
-                      className={`relative mb-2 aspect-square w-full overflow-hidden md:aspect-auto ${size.tile} ${position ? "border-l-4 border-card" : ""}`}
-                    >
-                      <Tile
-                        id={home.id ?? ""}
-                        grid="4x2"
-                        className="size-full"
-                      />
+                    <div className="relative mb-2 h-16 w-full overflow-hidden md:h-27.5">
+                      <TileRows id={home.id ?? ""} className="size-full" />
                       {home.photo && (
                         <HomePhoto
                           key={home.photo}
@@ -285,13 +278,17 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
         </p>
       )}
       {same.length > 0 && (
-        <TextButton
+        <Button
           type="button"
+          kind="quiet"
           aria-expanded={showSame}
           onClick={() => setShowSame(!showSame)}
         >
           {showSame ? "Ocultar iguales" : "Ver iguales"}
-        </TextButton>
+          <span className={showSame ? "rotate-180" : undefined}>
+            <Icon name="chevron-down" />
+          </span>
+        </Button>
       )}
     </div>
   );

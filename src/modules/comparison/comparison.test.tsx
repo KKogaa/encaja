@@ -224,6 +224,20 @@ describe("Comparison", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
+  it("offers Elegir otros in the title band once homes are compared", () => {
+    open([home(), home()]);
+    const band = () =>
+      screen.getByRole("heading", { level: 1 }).closest(".on-band")!;
+    const again = { name: "Elegir otros" };
+
+    expect(screen.queryByRole("button", again)).toBeNull();
+    compare();
+    expect(band().contains(screen.getByRole("button", again))).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", again));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  });
+
   describe("in an account", () => {
     const listings: RankedListing[] = [
       { id: "b", ...home({ district: "Ate" }) },
@@ -275,6 +289,19 @@ describe("Comparison", () => {
     function pick() {
       screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
     }
+
+    it("shows a shared home's photo beside it in the picker", () => {
+      openAccount({ balance: 2 }, { homes: [...listings, sharedHomeItem] });
+      const photos = screen
+        .getAllByRole("checkbox")
+        .map((box) => box.closest("label")!.querySelector("img"));
+
+      expect(photos.map((photo) => photo !== null)).toEqual([
+        false,
+        false,
+        true,
+      ]);
+    });
 
     beforeEach(() => {
       request.mockReset();
