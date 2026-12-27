@@ -1,13 +1,13 @@
 "use client";
 
 import { useClerk } from "@clerk/nextjs";
-import { TextButton } from "@/components/link";
+import { Button } from "@/components/button";
 
 export function VerifyEmail() {
   const { openUserProfile } = useClerk();
   return (
-    <TextButton type="button" onClick={() => openUserProfile()}>
+    <Button kind="quiet" type="button" onClick={() => openUserProfile()}>
       Verificar mi correo
-    </TextButton>
+    </Button>
   );
 }

@@ -1,3 +1,4 @@
+import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
@@ -91,9 +92,9 @@ export function OwnAlertsView({
         turnOff={turnOff}
       />
       {offeringSales && (
-        <TextLink href="/necesidades" layout="standalone">
+        <ButtonLink href="/necesidades" kind="quiet">
           Cambiar lo que busco
-        </TextLink>
+        </ButtonLink>
       )}
     </Card>
   );

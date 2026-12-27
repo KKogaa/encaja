@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/button";
+import { BusyDiamond, Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ErrorNotice } from "@/components/notice";
 import { Segmented } from "@/components/segmented";
@@ -689,7 +689,10 @@ export function AddListing({
   if (stored === undefined || storedSales === undefined)
     return (
       <Card>
-        <p role="status">Cargando…</p>
+        <p role="status" className="flex items-center gap-2.5 font-bold">
+          <BusyDiamond className="text-primary" />
+          Cargando…
+        </p>
       </Card>
     );
   return (

@@ -262,7 +262,7 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
                 {homes.map(({ id, source }) => (
                   <td
                     key={id}
-                    className={`py-1 align-top ${size.cell} ${size.aside}`}
+                    className={`py-1 align-top max-md:[&_a]:-ml-1.5 max-md:[&_a]:gap-1 max-md:[&_a]:px-1.5 max-md:[&_a]:text-left max-md:[&_a]:text-sm ${size.cell} ${size.aside}`}
                   >
                     {source.url && <SourceLink url={source.url} />}
                   </td>

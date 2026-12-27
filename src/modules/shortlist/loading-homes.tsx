@@ -1,3 +1,4 @@
+import { BusyDiamond } from "@/components/button";
 import { Card } from "@/components/card";
 import { homeGrid } from "./home-card";
 
@@ -7,26 +8,12 @@ function Shape({ className }: { className: string }) {
   return <div className={`rounded bg-line ${className}`} />;
 }
 
-function TurningDiamond() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      className="busy-diamond size-4.5 shrink-0 text-primary"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M10 0 20 10 10 20 0 10Z" opacity=".35" />
-      <path d="M10 0 20 10H10Z" />
-    </svg>
-  );
-}
-
 export function LoadingHomes() {
   return (
     <div className="space-y-6">
       <Card>
         <p role="status" className="flex items-center gap-2.5 font-bold">
-          <TurningDiamond />
+          <BusyDiamond className="text-primary" />
           Buscando los que mejor encajan…
         </p>
       </Card>

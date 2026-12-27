@@ -1,8 +1,7 @@
 "use client";
 
-import { ButtonLink } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
-import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 import { useState } from "react";
 import { formatDay } from "@/modules/purchases/labels";
@@ -73,9 +72,11 @@ function AssistantRow({
             {title}
             {showHost && (
               <>
-                {" "}
+                <span className="text-sm font-normal text-muted">
+                  {"\u00a0·"}
+                </span>{" "}
                 <span className="inline-block max-w-full text-sm font-normal text-muted [overflow-wrap:anywhere]">
-                  · {host}
+                  {host}
                 </span>
               </>
             )}
@@ -86,15 +87,17 @@ function AssistantRow({
               : "Desconectado. Ya no puede usar encaja."}
           </p>
         </div>
-        <TextButton
+        <Button
+          kind="quiet"
+          compact
           type="button"
           aria-label={`${label}: ${title}`}
           disabled={isPending}
           onClick={() => onToggle(assistant, action)}
-          className="shrink-0"
+          className="-ml-3"
         >
           {label}
-        </TextButton>
+        </Button>
       </div>
     </li>
   );

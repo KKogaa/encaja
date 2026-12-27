@@ -48,7 +48,6 @@ function SalesPage({
     <Page
       title={<PageTitle>Tus opciones en venta</PageTitle>}
       intro={sales && saleSources(sales.result)}
-      overlap
     >
       {children}
     </Page>

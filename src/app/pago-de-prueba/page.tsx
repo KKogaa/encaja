@@ -1,7 +1,6 @@
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Icon } from "@/components/icon";
-import { TextLink } from "@/components/link";
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -27,7 +26,6 @@ export default async function FakePaymentPage({
 
   return (
     <Page
-      overlap
       title={<PageTitle>Pago de prueba</PageTitle>}
       intro="Solo para desarrollo. No se cobra nada."
     >
@@ -53,12 +51,12 @@ export default async function FakePaymentPage({
             ))}
           </Card>
         </form>
-        <TextLink href={`/compras/${compra}`} layout="standalone">
+        <ButtonLink href={`/compras/${compra}`} kind="quiet">
           <span className="rotate-180">
             <Icon name="arrow-right" />
           </span>
           Volver sin pagar
-        </TextLink>
+        </ButtonLink>
       </div>
     </Page>
   );

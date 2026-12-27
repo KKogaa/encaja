@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent } from "react";
+import { sendButtonClass } from "@/components/button";
 import { Hint, Input } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Segmented } from "@/components/segmented";
@@ -17,9 +18,6 @@ const operationHints: Record<Operation, string> = {
   rent: "Por defecto: alquileres",
   buy: "Modo compra activo",
 };
-
-const sendButtonClass =
-  "grid size-13 shrink-0 cursor-pointer place-items-center rounded-control border-[1.5px] border-action-edge bg-action text-on-action shadow-[inset_0_-4px_0_var(--page-action-edge)] transition-colors duration-[120ms] motion-reduce:transition-none not-disabled:hover:bg-action-hover not-disabled:active:bg-action-pressed not-disabled:active:shadow-none disabled:cursor-default disabled:border-line disabled:bg-transparent disabled:text-muted disabled:shadow-none";
 
 function OperationToggle({
   operation,
@@ -129,7 +127,7 @@ export function Composer({
             placeholder={placeholder}
             autoComplete="off"
             enterKeyHint="send"
-            className="min-h-13 min-w-0 flex-1 disabled:border-line disabled:bg-line disabled:placeholder:text-foreground"
+            className="min-h-13 min-w-0 flex-1 disabled:border-line disabled:bg-transparent disabled:placeholder:text-foreground"
           />
           <button
             type="submit"

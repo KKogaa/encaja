@@ -174,8 +174,6 @@ function Unlaid({ motif }: { motif: Motif }) {
   );
 }
 
-const grids = { "1x1": [1, 1], "2x2": [2, 2], "4x2": [4, 2] } as const;
-
 const laidCells = {
   all: () => true,
   half: (column: number, row: number) => (column + row) % 2 === 1,
@@ -241,19 +239,14 @@ function Frame({
 
 export function Tile({
   id,
-  grid = "2x2",
-  laid = "all",
   className = "",
 }: {
   id: string;
-  grid?: keyof typeof grids;
-  laid?: TileLaid;
   className?: string;
 }) {
-  const [columns, rows] = grids[grid];
   return (
-    <Frame width={columns * 100} height={rows * 100} className={className}>
-      <Cells {...lookOf(id)} columns={columns} rows={rows} laid={laid} />
+    <Frame width={200} height={200} className={className}>
+      <Cells {...lookOf(id)} columns={2} rows={2} />
     </Frame>
   );
 }

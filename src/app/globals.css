@@ -52,7 +52,6 @@
     var(--page-danger),
     var(--page-foreground) 12%
   );
-  --page-primary-tint: color-mix(in srgb, var(--page-primary) 8%, transparent);
 }
 
 :root,
@@ -79,7 +78,6 @@
   --color-danger-tint: var(--page-danger-tint);
   --color-primary-hover: var(--page-primary-hover);
   --color-danger-hover: var(--page-danger-hover);
-  --color-primary-tint: var(--page-primary-tint);
   --color-tint: var(--page-tint);
   --color-tint-strong: var(--page-tint-strong);
   --color-band: var(--page-band);

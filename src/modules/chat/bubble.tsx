@@ -16,20 +16,6 @@ const looks: Record<Tone, string> = {
   error: `rounded-bl-[4px] ${errorLook}`,
 };
 
-export function BusyDiamond() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      className="busy-diamond size-4.5 shrink-0"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M10 0 20 10 10 20 0 10Z" opacity=".35" />
-      <path d="M10 0 20 10H10Z" />
-    </svg>
-  );
-}
-
 export function Bubble({
   as: Tag = "p",
   tone = "plain",
