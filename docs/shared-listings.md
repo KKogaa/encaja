@@ -47,6 +47,7 @@ A-3,,950,PEN,incluido,,12,,San Isidro,,,,si,,,cuarto_privado,compartido,todos,6,
 - For rooms and shared homes, all optional. A file without these columns still works:
   - `tipo`: `entero`, `cuarto_privado`, `cuarto_compartido` or `compartido` (shared, but the listing doesn't say
     what is rented). Except for `entero`, `dormitorios` is dropped: the home's bedrooms aren't the room's.
+    `alquiler` and `area_m2` must be the room's own; leave `area_m2` empty if you only know the whole home's.
   - `bano`: `privado` or `compartido`.
   - `servicios_incluidos`: `todos`, `algunos` or `ninguno`.
   - `estadia_minima_meses` and `ocupantes_maximo`: a whole number, 1 or more. `convivientes`, how many people already live
