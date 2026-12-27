@@ -42,7 +42,7 @@ export default async function HomePage() {
   if (account?.needs.status === "unreadable") redirect("/necesidades");
 
   return (
-    <main className="group flex min-h-[calc(100dvh-57px)] flex-1 flex-col md:grid md:grid-cols-2">
+    <main className="group flex min-h-[calc(100dvh-4rem)] flex-1 flex-col md:grid md:grid-cols-2">
       <div className="relative h-40 shrink-0 max-md:group-has-[[data-conversation]]:h-0 max-md:group-has-[[data-conversation]]:overflow-hidden md:order-2 md:h-auto">
         <div className="absolute inset-0">
           <div className="h-full md:sticky md:top-0 md:h-dvh md:max-h-full">

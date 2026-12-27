@@ -3,8 +3,7 @@ import { LoadingHomes } from "@/modules/shortlist/loading-homes";
 
 export default function Loading() {
   return (
-    <Page>
-      <PageTitle>Tus opciones</PageTitle>
+    <Page title={<PageTitle>Tus opciones</PageTitle>}>
       <LoadingHomes />
     </Page>
   );

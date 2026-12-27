@@ -15,8 +15,7 @@ export default async function FakePaymentPage({
   if (!fakePaymentSecret() || typeof compra !== "string") notFound();
 
   return (
-    <Page>
-      <PageTitle>Pago de prueba</PageTitle>
+    <Page title={<PageTitle>Pago de prueba</PageTitle>}>
       <p>Solo para desarrollo. No se cobra nada.</p>
       <form action={finishFakePaymentAction} className="space-y-3">
         <input type="hidden" name="purchaseId" value={compra} />

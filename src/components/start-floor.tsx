@@ -5,11 +5,19 @@ const floor: TileColors = ["#17594a", "#cfdccb", "#7fa892"];
 const loose: TileColors = ["#e2a82e", "#f3efe0", "#a8412c"];
 const joint = { stroke: "#0d3b31", strokeOpacity: 0.35, strokeWidth: 1.5 };
 
-export function StartFloor({ className = "" }: { className?: string }) {
+const lifted = { transform: "translate(12.8 -17.6) rotate(9)" };
+
+export function StartFloor({
+  still = false,
+  className = "",
+}: {
+  still?: boolean;
+  className?: string;
+}) {
   const patternId = useId();
   return (
     <svg aria-hidden="true" className={className}>
-      <svg x="50%" y="50%" overflow="visible">
+      <svg x="50%" y={still ? 40 : "50%"} overflow="visible">
         <defs>
           <pattern
             id={patternId}
@@ -33,7 +41,7 @@ export function StartFloor({ className = "" }: { className?: string }) {
           fill={`url(#${patternId})`}
         />
         <rect data-gap x="-40" y="-40" width="80" height="80" fill="#0b2b24" />
-        <g data-loose-tile className="loose-tile">
+        <g data-loose-tile {...(still ? lifted : { className: "loose-tile" })}>
           <g transform="scale(.8) translate(-50 -50)">
             <rect
               x="-3"
@@ -41,7 +49,7 @@ export function StartFloor({ className = "" }: { className?: string }) {
               width="108"
               height="106"
               fill="#0b2b24"
-              className="loose-shadow"
+              {...(still ? { opacity: 0.45 } : { className: "loose-shadow" })}
             />
             <TileArt motif="petal" colors={loose} />
             <path d="M0 0H100V100H0Z" fill="none" {...joint} />

@@ -2,74 +2,93 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RootLayout from "./layout";
 
-const assistant = vi.hoisted(() => ({ enabled: true }));
+const app = vi.hoisted(() => ({
+  state: "signed-in",
+  hasAccounts: true,
+  hasAssistant: true,
+  hasAlerts: true,
+}));
 vi.mock("next/font/google", () => ({
   Figtree: () => ({ variable: "" }),
   Gabarito: () => ({ variable: "" }),
 }));
-vi.mock("@/server/auth/config", () => ({ isClerkConfigured: () => true }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/opciones" }));
+vi.mock("@/server/auth/config", () => ({
+  isClerkConfigured: () => app.hasAccounts,
+}));
 vi.mock("@clerk/nextjs", () => {
-  const Pass = ({ children }: { children: import("react").ReactNode }) =>
-    children;
-  return { ClerkProvider: Pass, Show: Pass, SignOutButton: Pass };
+  type Children = { children: import("react").ReactNode };
+  const Pass = ({ children }: Children) => children;
+  return {
+    ClerkProvider: Pass,
+    SignInButton: Pass,
+    SignOutButton: Pass,
+    Show: ({ when, children }: Children & { when: string }) =>
+      when === app.state ? children : null,
+  };
 });
-vi.mock("@/server/auth/sign-in-button", () => ({ SignIn: () => null }));
 vi.mock("@/modules/assistant/config", () => ({
-  assistantConfig: () => assistant,
+  assistantConfig: () => ({ enabled: app.hasAssistant }),
+}));
+vi.mock("@/modules/alerts/config", () => ({
+  alertsConfig: () => ({ enabled: app.hasAlerts }),
 }));
 
 beforeEach(() => {
-  assistant.enabled = true;
+  app.state = "signed-in";
+  app.hasAccounts = true;
+  app.hasAssistant = true;
+  app.hasAlerts = true;
 });
 
-function render() {
+function bar() {
   const html = renderToStaticMarkup(
     <RootLayout params={Promise.resolve({})}>{null}</RootLayout>,
   );
-  return new DOMParser().parseFromString(html, "text/html");
-}
-
-function header() {
-  const page = render();
-  return [...page.querySelectorAll("header nav a")].map((link) => [
-    link.textContent,
-    link.getAttribute("href"),
-  ]);
+  const page = new DOMParser().parseFromString(html, "text/html");
+  return Array.from(
+    page.querySelectorAll("header a, header button"),
+    (control) => control.textContent || control.getAttribute("aria-label"),
+  );
 }
 
 describe("RootLayout", () => {
-  it("puts the way to connect an assistant first in the top bar", () => {
-    expect(header()).toEqual([
-      [
-        "Conectar IA: Agregar a Claude o ChatGPTAgregar a Claude o ChatGPT",
-        "/conectar",
-      ],
-      ["Mi cuenta", "/cuenta"],
+  it("shows the places, the account and the way out once signed in", () => {
+    expect(bar()).toEqual([
+      "encaja",
+      "Buscar",
+      "Opciones",
+      "Necesidades",
+      "Alertas",
+      "Conectar IA",
+      "Mi cuenta",
+      "Salir",
+      "Abrir menú",
     ]);
   });
 
-  it("repeats the link below the bar for the narrowest phones", () => {
-    const below = render().querySelector("header > div:last-child a");
-
-    expect(below?.textContent).toBe("Agregar a Claude o ChatGPT");
-    expect(below?.getAttribute("href")).toBe("/conectar");
+  it("shows the assistant and the way in while signed out", () => {
+    app.state = "signed-out";
+    expect(bar()).toEqual(["encaja", "Conectar IA", "Ingresar"]);
   });
 
-  it.each([
-    [true, true],
-    [false, false],
-  ])("with access %s, phones leave Salir out of the bar: %s", (on, hidden) => {
-    assistant.enabled = on;
-
-    const signOut = render().querySelector("header nav button");
-
-    expect(signOut?.textContent).toBe("Salir");
-    expect(signOut?.classList.contains("max-md:hidden!")).toBe(hidden);
+  it("shows no account button while accounts are off", () => {
+    app.hasAccounts = false;
+    app.hasAssistant = false;
+    expect(bar()).toEqual(["encaja"]);
   });
 
-  it("leaves the top bar as it was while access is off", () => {
-    assistant.enabled = false;
-
-    expect(header()).toEqual([["Mi cuenta", "/cuenta"]]);
+  it("leaves out alerts and the assistant while they are off", () => {
+    app.hasAssistant = false;
+    app.hasAlerts = false;
+    expect(bar()).toEqual([
+      "encaja",
+      "Buscar",
+      "Opciones",
+      "Necesidades",
+      "Mi cuenta",
+      "Salir",
+      "Abrir menú",
+    ]);
   });
 });

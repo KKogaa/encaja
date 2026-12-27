@@ -28,8 +28,7 @@ export default async function ComparePage() {
   ]);
 
   return (
-    <Page>
-      <PageTitle>Compara</PageTitle>
+    <Page title={<PageTitle>Compara</PageTitle>}>
       <Comparison
         account={account}
         selectShared={account ? undefined : selectSharedAction}

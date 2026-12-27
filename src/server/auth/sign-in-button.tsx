@@ -21,7 +21,9 @@ export function SignIn({
       signUpForceRedirectUrl={here}
     >
       {inHeader ? (
-        <button type="button">{label}</button>
+        <Button type="button" size="small" compact>
+          {label}
+        </Button>
       ) : (
         <Button type="button" stretch={stretch}>
           {label}

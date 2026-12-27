@@ -29,8 +29,7 @@ export default async function ComplaintsPage() {
   if (!identity) notFound();
 
   return (
-    <Page>
-      <PageTitle>Libro de reclamaciones</PageTitle>
+    <Page overlap title={<PageTitle>Libro de reclamaciones</PageTitle>}>
       <Draft missing="falta la hoja de reclamación oficial." />
       <p>Escríbenos tu reclamo o queja. El correo ya trae las preguntas.</p>
       <ButtonAnchor href={complaintEmail(identity.email)}>

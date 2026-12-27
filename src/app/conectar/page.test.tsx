@@ -48,11 +48,11 @@ afterEach(() => {
 
 async function show() {
   const page = await ConnectPage();
-  const [title, price, choices] = [page.props.children].flat();
+  const [price, choices] = [page.props.children].flat();
   const Price = price.type;
   render(
     <>
-      {title}
+      {page.props.title}
       {await Price(price.props)}
       {choices}
     </>,

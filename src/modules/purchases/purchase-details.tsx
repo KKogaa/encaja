@@ -8,11 +8,7 @@ import type { FactRow } from "@/modules/listings/fact-rows";
 import { ListingFacts } from "@/modules/listings/listing-facts";
 import { NextStep } from "@/modules/shortlist/needs-gate";
 import { formatDay, formatPrice, methodLabels, returnLabels } from "./labels";
-import {
-  PendingUpdates,
-  PurchaseTitle,
-  type ReadStatus,
-} from "./purchase-updates";
+import { PendingUpdates, type ReadStatus } from "./purchase-updates";
 import {
   creditsPath,
   type Purchase,
@@ -136,47 +132,44 @@ export function PurchaseDetails({
   const { sentence, next } = outcomes[status];
   const isPending = status === "pending";
   return (
-    <>
-      <PurchaseTitle status={status} />
-      <div className="max-w-130 space-y-6">
-        <div aria-live="polite">{sentence(shown)}</div>
-        {next?.(shown)}
-        <Card className="[&_dd]:wrap-anywhere [&_dt]:shrink-0">
-          <ListingFacts
-            rows={factRows(purchase, seller)}
-            note={
-              paidAt
-                ? "Constancia de compra. No es boleta ni factura."
-                : undefined
-            }
-          />
-        </Card>
-        <div
-          className={`flex gap-x-5 ${isPending ? "flex-col items-start" : "flex-wrap"}`}
-        >
-          {isPending && (
-            <TextLink href={creditsPath(returnPath)} layout="standalone">
-              No pagué: comprar de nuevo
-            </TextLink>
-          )}
-          {seller && (
-            <TextLink
-              href={mailDraft(seller.email, `Compra ${id}`)}
-              layout="standalone"
-            >
-              Escribir sobre esta compra
-            </TextLink>
-          )}
-          {seller && refundable && (
-            <TextLink
-              href={mailDraft(seller.email, `Devolución de la compra ${id}`)}
-              layout="standalone"
-            >
-              Pedir devolución
-            </TextLink>
-          )}
-        </div>
+    <div className="max-w-130 space-y-6">
+      <div aria-live="polite">{sentence(shown)}</div>
+      {next?.(shown)}
+      <Card className="[&_dd]:wrap-anywhere [&_dt]:shrink-0">
+        <ListingFacts
+          rows={factRows(purchase, seller)}
+          note={
+            paidAt
+              ? "Constancia de compra. No es boleta ni factura."
+              : undefined
+          }
+        />
+      </Card>
+      <div
+        className={`flex gap-x-5 ${isPending ? "flex-col items-start" : "flex-wrap"}`}
+      >
+        {isPending && (
+          <TextLink href={creditsPath(returnPath)} layout="standalone">
+            No pagué: comprar de nuevo
+          </TextLink>
+        )}
+        {seller && (
+          <TextLink
+            href={mailDraft(seller.email, `Compra ${id}`)}
+            layout="standalone"
+          >
+            Escribir sobre esta compra
+          </TextLink>
+        )}
+        {seller && refundable && (
+          <TextLink
+            href={mailDraft(seller.email, `Devolución de la compra ${id}`)}
+            layout="standalone"
+          >
+            Pedir devolución
+          </TextLink>
+        )}
       </div>
-    </>
+    </div>
   );
 }

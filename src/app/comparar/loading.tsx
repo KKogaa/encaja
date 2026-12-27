@@ -3,8 +3,7 @@ import { ComparisonSkeleton } from "@/modules/comparison/comparison";
 
 export default function Loading() {
   return (
-    <Page>
-      <PageTitle>Compara</PageTitle>
+    <Page title={<PageTitle>Compara</PageTitle>}>
       <ComparisonSkeleton />
     </Page>
   );

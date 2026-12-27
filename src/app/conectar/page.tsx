@@ -92,8 +92,10 @@ export default async function ConnectPage() {
   if (!assistant.enabled) notFound();
 
   return (
-    <Page>
-      <PageTitle>Usa encaja desde Claude o ChatGPT</PageTitle>
+    <Page
+      overlap
+      title={<PageTitle>Usa encaja desde Claude o ChatGPT</PageTitle>}
+    >
       <Price />
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <Card as="section" className="space-y-3">

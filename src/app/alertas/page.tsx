@@ -22,8 +22,7 @@ export default async function AlertsPage() {
   const user = await optionalUser();
 
   return (
-    <Page>
-      <PageTitle>Tus alertas</PageTitle>
+    <Page title={<PageTitle>Tus alertas</PageTitle>}>
       {user ? (
         <OwnAlertsView
           needs={await getOwnNeeds(user.id)}
