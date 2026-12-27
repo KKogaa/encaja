@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
-import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState } from "react";
@@ -57,9 +56,14 @@ export function DeleteAccount({
 
   if (step === "idle") {
     return (
-      <TextButton type="button" onClick={() => setStep("confirming")}>
+      <Button
+        type="button"
+        kind="danger-quiet"
+        icon="trash"
+        onClick={() => setStep("confirming")}
+      >
         Eliminar mi cuenta
-      </TextButton>
+      </Button>
     );
   }
 
@@ -76,7 +80,7 @@ export function DeleteAccount({
         type="button"
         kind="danger"
         onClick={confirm}
-        disabled={step === "deleting"}
+        busy={step === "deleting"}
       >
         {step === "deleting" ? "Eliminando…" : "Sí, eliminar"}
       </Button>

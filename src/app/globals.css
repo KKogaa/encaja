@@ -14,7 +14,34 @@
   --page-danger: light-dark(#9d3522, #ff9c86);
   --page-on-danger: light-dark(#ffffff, #2b0f08);
   --page-danger-tint: light-dark(#f6e3dc, #3a221c);
-  --page-focus: light-dark(#b05c00, #f4c04d);
+  --page-focus: light-dark(#a65600, #f4c04d);
+  --page-band: light-dark(#17594a, #14473b);
+  --page-on-band: #ffffff;
+  --page-action: #e2a82e;
+  --page-action-hover: #edb845;
+  --page-action-pressed: #d0961f;
+  --page-action-edge: #a8721a;
+  --page-on-action: #15241f;
+  --page-scrim: #0b1f19b3;
+
+  --page-tint: color-mix(in srgb, var(--page-primary) 10%, var(--page-card));
+  --page-tint-strong: color-mix(
+    in srgb,
+    var(--page-primary) 18%,
+    var(--page-card)
+  );
+  --page-quiet-pressed: color-mix(
+    in srgb,
+    var(--page-primary) 24%,
+    var(--page-card)
+  );
+  --page-danger-edge: color-mix(in srgb, var(--page-danger), #000000 30%);
+  --page-danger-pressed: color-mix(in srgb, var(--page-danger), #000000 25%);
+  --page-danger-quiet-pressed: color-mix(
+    in srgb,
+    var(--page-danger) 25%,
+    var(--page-card)
+  );
 
   --page-primary-hover: color-mix(
     in srgb,
@@ -27,6 +54,10 @@
     var(--page-foreground) 12%
   );
   --page-primary-tint: color-mix(in srgb, var(--page-primary) 8%, transparent);
+}
+
+.on-band {
+  --page-focus: #f4c04d;
 }
 
 @theme inline {
@@ -45,11 +76,26 @@
   --color-primary-hover: var(--page-primary-hover);
   --color-danger-hover: var(--page-danger-hover);
   --color-primary-tint: var(--page-primary-tint);
+  --color-tint: var(--page-tint);
+  --color-tint-strong: var(--page-tint-strong);
+  --color-band: var(--page-band);
+  --color-on-band: var(--page-on-band);
+  --color-action: var(--page-action);
+  --color-action-hover: var(--page-action-hover);
+  --color-action-pressed: var(--page-action-pressed);
+  --color-action-edge: var(--page-action-edge);
+  --color-on-action: var(--page-on-action);
+  --color-scrim: var(--page-scrim);
+  --color-focus: var(--page-focus);
+  --color-quiet-pressed: var(--page-quiet-pressed);
+  --color-danger-pressed: var(--page-danger-pressed);
+  --color-danger-quiet-pressed: var(--page-danger-quiet-pressed);
   --font-sans: var(--font-figtree);
   --font-display: var(--font-gabarito);
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
   --breakpoint-md: 50rem;
+  --breakpoint-bar: 56.25rem;
 }
 
 @layer base {
@@ -105,6 +151,16 @@
   ::placeholder {
     color: var(--page-muted);
     opacity: 1;
+  }
+}
+
+.busy-diamond {
+  animation: diamond-turn 1.2s linear infinite;
+}
+
+@keyframes diamond-turn {
+  to {
+    transform: rotate(360deg);
   }
 }
 

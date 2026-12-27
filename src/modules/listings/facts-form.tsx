@@ -236,7 +236,7 @@ export function FactsForm({
         ? !problem.field && <ErrorNotice>{problem.problem}</ErrorNotice>
         : message}
       <div className={actionsClass}>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" busy={saving}>
           {saving ? "Guardando…" : submitLabel}
         </Button>
         <Button

@@ -51,6 +51,7 @@ export function VisitQuestion({
               kind="secondary"
               compact
               type="button"
+              icon={wouldVisit === choice.wouldVisit ? "check" : undefined}
               aria-pressed={wouldVisit === choice.wouldVisit}
               onClick={() => {
                 setWouldVisit(choice.wouldVisit);
@@ -88,6 +89,7 @@ export function VisitQuestion({
               compact
               className="w-full"
               disabled={wouldVisit === undefined}
+              busy={status === "saving"}
             >
               {status === "saving" ? "Guardando…" : "Guardar respuesta"}
             </Button>

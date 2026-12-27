@@ -228,7 +228,7 @@ function Editor({
         </Hint>
       )}
       {failure && <ErrorNotice>{failure}</ErrorNotice>}
-      <Button type="submit" disabled={saving}>
+      <Button type="submit" busy={saving}>
         {saving ? "Guardando…" : saveLabels[operation]}
       </Button>
       {account && <Hint>{savingCost(account.credits)}</Hint>}

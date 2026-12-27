@@ -199,7 +199,7 @@ export function BuyPack({
           )}
         </ErrorNotice>
       )}
-      <Button type="submit" disabled={opening} stretch>
+      <Button type="submit" busy={opening} stretch>
         {opening
           ? `Abriendo${site ? ` ${site}` : ""}…`
           : `Pagar ${price}${site ? ` en ${site}` : ""}`}

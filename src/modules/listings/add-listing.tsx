@@ -506,7 +506,7 @@ function Workspace({
           <div className={actionsClass}>
             <Button
               type="button"
-              disabled={saving}
+              busy={saving}
               onClick={() => keepSale(saleDraft, discardDraft)}
             >
               Guardar
@@ -561,7 +561,7 @@ function Workspace({
             <Button
               type="button"
               kind={match ? "secondary" : "primary"}
-              disabled={saving}
+              busy={saving}
               onClick={() => saveDraft(draft)}
             >
               {match ? "Guardar los dos" : "Guardar"}

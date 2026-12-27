@@ -253,10 +253,6 @@ fails says "No pudimos cargar esta foto." with "Reintentar", and its square stay
 slides. A named site shows under the position, with the link to the advert. Each photo's text for screen readers
 says its number and its home: "Foto 3 de 12 del aviso 1, Lince".
 
-**Photos picked, not built.** The rest of the same look, for the story that adds it:
-
-- **Comparison (#141):** the first photo in the box of the column's tile, at the same size.
-
 **Logo.** One petal tile in colourway 1, 28 wide, next to "encaja" in Gabarito 24, white on `band`.
 
 **Floor.** Petal tiles of 80: ground `#17594a`, figure `#cfdccb`, accent `#7fa892`, the same in light and dark.
@@ -356,13 +352,13 @@ pressed, without moving the text.
 | Danger       | `danger` fill, `on-danger` text, bottom edge of `danger` with 30% black       | Only the final step of deleting something         |
 | Danger quiet | `danger` text, no outline, bin icon                                           | Opens the confirmation: "Eliminar mi cuenta"      |
 
-| State    | Primary                                                                                                         | Secondary              | Quiet                      | Danger                   | Danger quiet              |
-| -------- | --------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------- | ------------------------ | ------------------------- |
-| Hover    | `action-hover`                                                                                                  | `tint`                 | `tint-strong`              | 12% `foreground` in it   | `danger-tint`             |
-| Pressed  | `action-pressed`, no edge                                                                                       | `tint-strong`, no edge | `primary` at 24% on `card` | 25% black in it, no edge | `danger` at 25% on `card` |
-| Focus    | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Yellow on `band`. Never removed              |
-| Busy     | The button says it ("Comparando…") after a turning diamond. It keeps its colour, loses its edge and is disabled |
-| Disabled | No fill, `muted` text, `line` outline. Prefer leaving it enabled and explaining what is missing                 |
+| State    | Primary                                                                                                                 | Secondary              | Quiet                      | Danger                   | Danger quiet              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------------- | ------------------------ | ------------------------- |
+| Hover    | `action-hover`                                                                                                          | `tint`                 | `tint-strong`              | 12% `foreground` in it   | `danger-tint`             |
+| Pressed  | `action-pressed`, no edge                                                                                               | `tint-strong`, no edge | `primary` at 24% on `card` | 25% black in it, no edge | `danger` at 25% on `card` |
+| Focus    | 3 ring in `focus`, 2 away from the element, with `:focus-visible`. Yellow on `band`. Never removed                      |
+| Busy     | The turning diamond, then the text ("Comparando…"). Keeps its colour, loses the bottom edge, disabled, `aria-busy`      |
+| Disabled | No fill, `muted` text, `line` outline (none on quiet buttons). Prefer leaving it enabled and explaining what is missing |
 
 - **Busy:** the button keeps its colour and says what it does ("Guardando…") after a diamond of 18 that turns
   once every 1.2 s. It is disabled and has `aria-busy`.
@@ -606,10 +602,6 @@ In the chat:
 - **Needs the person** (a question, not enough credits, a pending payment): `wait` box, weight 600.
 - **Error:** `danger-tint` box with a 4 `danger` bar on the left.
 - **Done:** one plain sentence. No box, no green, no toast.
-- **Rentals only (#178):** to a buying search, `/comparar` and `/avisos` show one `wait` notice over the edge of
-  the title band: what works only for rentals in weight 600, then what didn't happen or wasn't charged. Under
-  it, one quiet button where there is somewhere to go ("Cambiar a alquiler en necesidades"). Nothing else on the
-  page.
 
 A notice has corners of 12 and 12 by 14 inside.
 
