@@ -3,8 +3,11 @@ import { byFeature } from "./labels";
 import {
   askedKindSchema,
   currencySchema,
+  operationSchema,
   prioritySchema,
   type Needs,
+  type Operation,
+  type draftNeedsSchema,
 } from "./schema";
 
 export function describeRequestSchema(maxTextLength: number) {
@@ -21,6 +24,8 @@ export function describeRequestSchema(maxTextLength: number) {
 }
 
 const feature = z.object({ priority: prioritySchema }).nullable();
+export const budgetPeriodSchema = z.enum(["month", "total"]);
+
 const minimum = z
   .object({ min: z.int().positive(), priority: prioritySchema })
   .nullable();
@@ -28,12 +33,14 @@ const minimum = z
 /** What the model returns; null means the renter did not state it. */
 export const answerSchema = z.object({
   question: z.string().nullable(),
+  operation: operationSchema.nullable(),
   homeKind: askedKindSchema.nullable(),
   budget: z
     .object({
       maxMonthly: z.int().positive(),
       currency: currencySchema,
       priority: prioritySchema,
+      period: budgetPeriodSchema.nullable(),
     })
     .nullable(),
   districts: z
@@ -48,9 +55,15 @@ export const answerSchema = z.object({
 export type DescribeRequest = z.infer<ReturnType<typeof describeRequestSchema>>;
 export type Answer = z.infer<typeof answerSchema>;
 
+export type BudgetPeriod = z.infer<typeof budgetPeriodSchema>;
+
+export type DraftNeeds = z.infer<typeof draftNeedsSchema>;
+
 export type ReadNeeds = {
   status: "read";
   draft: Partial<Needs>;
+  operation?: Operation;
+  period?: BudgetPeriod;
   uncovered: string[];
   ignored: string[];
 };

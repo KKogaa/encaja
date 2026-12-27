@@ -10,7 +10,7 @@ import { orderExplanationFor } from "@/modules/shortlist/rank-reason";
 import { RateNote } from "@/modules/shortlist/rate-note";
 import type { Alternatives } from "@/modules/shortlist/schema";
 import { formatDistricts } from "./missing-needs";
-import type { SelectionState } from "./use-chat";
+import type { RentalSelection } from "./use-chat";
 
 function OrderBlock({ homeKind }: { homeKind?: Needs["homeKind"] }) {
   return (
@@ -148,7 +148,7 @@ export function HomesAnswer({
   answers,
   onSuggest,
 }: {
-  selection: SelectionState;
+  selection: RentalSelection;
   districts: District[];
   onSuggest?: (text: string) => void;
 } & Pick<ComponentProps<typeof Matches>, "previous" | "explain" | "answers">) {

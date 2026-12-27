@@ -14,6 +14,7 @@ describe("needsTools", () => {
     expect(ask.args.parse({ question: "¿Soles o dólares?", bedrooms })).toEqual(
       {
         question: "¿Soles o dólares?",
+        operation: null,
         homeKind: null,
         budget: null,
         districts: null,

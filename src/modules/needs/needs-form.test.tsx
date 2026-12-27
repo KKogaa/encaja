@@ -514,3 +514,32 @@ describe("NeedsForm", () => {
     ]);
   });
 });
+
+describe("NeedsForm to buy", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          districts: [{ slug: "miraflores", name: "Miraflores" }],
+        }),
+      ),
+    );
+  });
+
+  it("asks a total price, not the monthly budget, and no rental needs", async () => {
+    await openForm();
+    type("Presupuesto máximo", "2500");
+    choose("Comprar");
+
+    const total = screen
+      .getAllByLabelText<HTMLElement>("Precio total máximo")
+      .find((element) => element instanceof HTMLInputElement);
+    expect(total).toHaveProperty("value", "");
+    expect(screen.queryByLabelText("Amoblado: Obligatorio")).toBeNull();
+    expect(screen.queryByText("Habitación")).toBeNull();
+    expect(screen.getByLabelText("Mascotas: Obligatorio")).toBeTruthy();
+  });
+});

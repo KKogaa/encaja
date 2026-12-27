@@ -13,11 +13,14 @@ import {
   isEquipment,
   priorityLabels,
 } from "./labels";
+import type { DraftNeeds } from "./reading";
 import {
+  isPurchase,
   prioritySchema,
   type AskedKind,
   type Needs,
   type Priority,
+  type SearchNeeds,
 } from "./schema";
 
 export type Row = { label: string; priority: Priority };
@@ -28,16 +31,28 @@ const searchedKindPhrases: Record<AskedKind, string> = {
   either: "un depa entero o una habitación",
 };
 
-export function SearchedKindLine({
-  homeKind,
-}: {
-  homeKind?: Needs["homeKind"];
-}) {
+function searchedPhrase(needs: DraftNeeds): string {
+  if (isPurchase(needs)) return "comprar un depa";
+  const { homeKind } = needs as Partial<Needs>;
+  return searchedKindPhrases[homeKind ?? "whole_home"];
+}
+
+export function SearchedKindLine({ needs }: { needs: DraftNeeds }) {
   return (
     <p>
-      Buscas <strong>{searchedKindPhrases[homeKind ?? "whole_home"]}</strong>.
+      Buscas <strong>{searchedPhrase(needs)}</strong>.
     </p>
   );
+}
+
+function budgetRows({ budget }: DraftNeeds): Row[] {
+  if (!budget) return [];
+  const symbol = currencyLabels[budget.currency];
+  const label =
+    "maxTotal" in budget
+      ? `Precio total hasta ${symbol} ${budget.maxTotal.toLocaleString("es-PE")}`
+      : `Hasta ${symbol} ${budget.maxMonthly.toLocaleString("es-PE")} al mes`;
+  return [{ label, priority: budget.priority }];
 }
 
 function equipmentRows(needs: Partial<Needs>): Row[] {
@@ -51,21 +66,15 @@ function equipmentRows(needs: Partial<Needs>): Row[] {
   });
 }
 
-export function rows(needs: Partial<Needs>, districts: District[]): Row[] {
-  const { budget, bedrooms, areaM2 } = needs;
+export function rows(draft: DraftNeeds, districts: District[]): Row[] {
+  const needs = draft as Omit<Partial<Needs>, "budget" | "operation">;
+  const { bedrooms, areaM2 } = needs;
   const namesBySlug = new Map(districts.map(({ slug, name }) => [slug, name]));
   const names = needs.districts?.slugs.map(
     (slug) => namesBySlug.get(slug) ?? slug,
   );
   return [
-    ...(budget
-      ? [
-          {
-            label: `Hasta ${currencyLabels[budget.currency]} ${budget.maxMonthly.toLocaleString("es-PE")} al mes`,
-            priority: budget.priority,
-          },
-        ]
-      : []),
+    ...budgetRows(draft),
     ...(names && needs.districts
       ? [{ label: names.join(" o "), priority: needs.districts.priority }]
       : []),
@@ -119,7 +128,7 @@ export function NeedsSummary({
   inAccount,
   onEdit,
 }: {
-  needs: Needs;
+  needs: SearchNeeds;
   districts: District[];
   inAccount: boolean;
   onEdit: () => void;
@@ -133,7 +142,7 @@ export function NeedsSummary({
     .filter(({ items }) => items.length > 0);
   return (
     <section aria-label="Tus necesidades guardadas" className="space-y-6">
-      <SearchedKindLine homeKind={needs.homeKind} />
+      <SearchedKindLine needs={needs} />
       <div
         className={`grid gap-2.5 md:gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
       >
@@ -150,9 +159,11 @@ export function NeedsSummary({
         Editar
       </Button>
       <div className="flex flex-wrap justify-center gap-x-7 md:justify-start">
-        <TextLink href="/avisos" layout="standalone">
-          Agregar un aviso
-        </TextLink>
+        {!isPurchase(needs) && (
+          <TextLink href="/avisos" layout="standalone">
+            Agregar un aviso
+          </TextLink>
+        )}
         <TextLink href="/opciones" layout="standalone">
           Ver mis opciones
         </TextLink>

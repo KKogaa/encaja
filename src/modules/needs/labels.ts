@@ -1,4 +1,9 @@
-import type { AskedKind, Currency, Priority } from "./schema";
+import type { AskedKind, Currency, Operation, Priority } from "./schema";
+
+export const operationLabels: Record<Operation, string> = {
+  rent: "Alquilar",
+  buy: "Comprar",
+};
 
 export const priorityLabels: Record<Priority, string> = {
   must: "Obligatorio",

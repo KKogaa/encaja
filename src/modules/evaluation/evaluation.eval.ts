@@ -4,13 +4,13 @@ import { liveAi, replayAi } from "./ai";
 import { fullReport, passed, summary } from "./report";
 import { runEvaluation, type TestSet } from "./run-evaluation";
 import { savedAnswersSchema, type SavedAnswers } from "./saved-answers";
-import { cases, rate } from "./test-set/cases";
+import { cases, purchaseCases, rate } from "./test-set/cases";
 import { listings } from "./test-set/listings";
 
 const live = process.env.EVAL_MODE === "live";
 
 const answersFile = new URL("./saved-answers.json", import.meta.url);
-const testSet: TestSet = { cases, listings, rate };
+const testSet: TestSet = { cases, purchaseCases, listings, rate };
 
 async function evaluate() {
   if (!live) {

@@ -39,8 +39,14 @@ function home(district: string): Listing {
 function answer(names: string[]): Answer {
   return {
     question: null,
+    operation: null,
     homeKind: null,
-    budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
+    budget: {
+      maxMonthly: 3000,
+      currency: "PEN",
+      priority: "must",
+      period: null,
+    },
     districts: { names, priority: "must" },
     bedrooms: null,
     areaM2: null,

@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { saveSearch } from "@/modules/needs/data";
-import { needsSchema } from "@/modules/needs/schema";
+import { needsSchema, purchaseNeedsSchema } from "@/modules/needs/schema";
 import { requireUser } from "@/server/auth";
 import type { AdjustReading } from "./adjust-request";
 import { explainShortlist } from "./explain-shortlist";
+import { rankSalesFor, type SalesSelection } from "./own-sales";
 import { openOwnShortlist, type Opening } from "./own-shortlist";
 import type { SharedSelection } from "./rank-listings";
 import { readRequest } from "./read-request";
@@ -36,6 +37,16 @@ export async function selectSharedAction(
     needs.data,
   );
   return { homes, leftOut, extractoUnavailable };
+}
+
+/** Public, like the rental selection: the needs are used to rank and dropped. */
+export async function selectSalesAction(
+  input: unknown,
+): Promise<SalesSelection> {
+  const needs = purchaseNeedsSchema.safeParse(input);
+  // A thrown ZodError is logged and can quote what was sent.
+  if (!needs.success) throw new Error("The needs are not valid");
+  return rankSalesFor(needs.data, "free");
 }
 
 const openSchema = z.strictObject({ pay: z.boolean() });

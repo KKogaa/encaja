@@ -3,12 +3,25 @@ import { randomUUID } from "node:crypto";
 import { EventType } from "@ag-ui/core";
 import { listDistricts } from "@/modules/districts/data";
 import { readDescription } from "@/modules/needs/read-description";
-import type { ReadNeeds } from "@/modules/needs/reading";
-import type { Needs } from "@/modules/needs/schema";
+import type { DraftNeeds, ReadNeeds } from "@/modules/needs/reading";
+import {
+  isMismatched,
+  mismatchQuestion,
+  toPurchaseDraft,
+} from "@/modules/needs/operation";
+import {
+  isPurchase,
+  operationOf,
+  type Needs,
+  type Operation,
+  type PurchaseNeeds,
+  type SearchNeeds,
+} from "@/modules/needs/schema";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import { applyRequest } from "@/modules/shortlist/apply-request";
 import { changedNeeds } from "@/modules/shortlist/compare-shortlists";
 import { readChange } from "@/modules/shortlist/read-change";
+import { rankSalesFor } from "@/modules/shortlist/own-sales";
 import { selectShared } from "@/modules/shortlist/select-shared";
 import { chatLimits } from "./config";
 import { protocolVersion, type ChatRequest, type ChatState } from "./contract";
@@ -16,14 +29,12 @@ import type { ChatEvent } from "./events";
 import { missingNeeds, questionFor } from "./missing-needs";
 import { searchCall } from "./search-call";
 
-function understoodFrom(
-  reading: ReadNeeds,
-): NonNullable<ChatState["understood"]> {
-  return {
-    draft: reading.draft,
-    uncovered: reading.uncovered,
-    ignored: reading.ignored,
-  };
+type Understood = NonNullable<ChatState["understood"]>;
+
+function understoodFrom(reading: ReadNeeds, operation: Operation): Understood {
+  const { draft, ignored } =
+    operation === "buy" ? toPurchaseDraft(reading) : reading;
+  return { draft, uncovered: reading.uncovered, ignored };
 }
 
 export function runError(code: "read_failed" | "search_failed"): ChatEvent {
@@ -68,14 +79,33 @@ export function successFinish(threadId: string, runId: string): ChatEvent {
 export type Found = {
   threadId: string;
   runId: string;
-  understood: NonNullable<ChatState["understood"]>;
+  understood: Understood;
   notes?: string[];
-  needs: Needs;
+  needs: SearchNeeds;
 };
 
 export type Opened = Omit<Found, "understood"> & Pick<ChatState, "understood">;
 
 export type Search = (found: Found) => AsyncGenerator<ChatEvent>;
+
+async function selectionResult(needs: Needs): Promise<ChatState["result"]> {
+  const selection = await selectShared(needs);
+  return {
+    status: "selection",
+    needs,
+    homes: selection.homes,
+    leftOut: selection.leftOut,
+    extractoUnavailable: selection.extractoUnavailable,
+    rate: selection.rate,
+    ...(selection.alternatives && { alternatives: selection.alternatives }),
+  };
+}
+
+async function salesResult(needs: PurchaseNeeds): Promise<ChatState["result"]> {
+  const { sales, salesUnavailable } = await rankSalesFor(needs, "free");
+  if (salesUnavailable) return { status: "homes_unavailable", needs };
+  return { status: "sales", needs, sales };
+}
 
 async function* searchShared({
   threadId,
@@ -86,9 +116,11 @@ async function* searchShared({
 }: Opened): AsyncGenerator<ChatEvent> {
   yield { type: EventType.STEP_STARTED, stepName: "search" };
 
-  let selection: Awaited<ReturnType<typeof selectShared>>;
+  let result: ChatState["result"];
   try {
-    selection = await selectShared(needs);
+    result = isPurchase(needs)
+      ? await salesResult(needs)
+      : await selectionResult(needs);
   } catch (error) {
     console.error(
       "Chat search failed",
@@ -104,15 +136,7 @@ async function* searchShared({
     snapshot: {
       ...(understood && { understood }),
       ...(notes && { notes }),
-      result: {
-        status: "selection",
-        needs,
-        homes: selection.homes,
-        leftOut: selection.leftOut,
-        extractoUnavailable: selection.extractoUnavailable,
-        rate: selection.rate,
-        ...(selection.alternatives && { alternatives: selection.alternatives }),
-      },
+      result,
     } satisfies ChatState,
   };
   yield { type: EventType.STEP_FINISHED, stepName: "search" };
@@ -124,7 +148,20 @@ export async function* describeRun(
   text: string,
   search: Search,
 ): AsyncGenerator<ChatEvent> {
-  const { threadId, runId } = request;
+  const reading = yield* readRun(request, text);
+  if (!reading) return;
+  yield* searchReading(request, reading, search);
+}
+
+type Readable = Exclude<
+  Awaited<ReturnType<typeof readDescription>>,
+  { status: "failed" }
+>;
+
+async function* readRun(
+  request: ChatRequest,
+  text: string,
+): AsyncGenerator<ChatEvent, Readable | undefined> {
   const followUp = request.resume?.[0]?.payload;
 
   yield { type: EventType.STEP_STARTED, stepName: "read" };
@@ -147,9 +184,39 @@ export async function* describeRun(
     yield runError("read_failed");
     return;
   }
+  return reading;
+}
 
-  const partial = reading.status === "question" ? reading.partial : reading;
-  const understood = understoodFrom(partial);
+function partialOf(reading: Readable): ReadNeeds {
+  return reading.status === "question" ? reading.partial : reading;
+}
+
+/** What the text says wins over the switch on the page, which wins over what was saved. */
+function chosenOperation(
+  request: ChatRequest,
+  stated: Operation | undefined,
+  saved?: SearchNeeds,
+): Operation {
+  const onPage = request.forwardedProps.operation;
+  return stated ?? onPage ?? (saved ? operationOf(saved) : "rent");
+}
+
+async function* searchReading(
+  request: ChatRequest,
+  reading: Readable,
+  search: Search,
+  saved?: SearchNeeds,
+): AsyncGenerator<ChatEvent> {
+  const { threadId, runId } = request;
+  const followUp = request.resume?.[0]?.payload;
+  const partial = partialOf(reading);
+  const operation = chosenOperation(request, partial.operation, saved);
+  const { budget } = partial.draft;
+  const mismatched = isMismatched(operation, partial.period);
+  const read = understoodFrom(partial, operation);
+  const understood = mismatched
+    ? { ...read, draft: withoutBudget(read.draft) }
+    : read;
   const missing = missingNeeds(understood.draft);
 
   yield {
@@ -157,6 +224,16 @@ export async function* describeRun(
     snapshot: { understood } satisfies ChatState,
   };
   yield { type: EventType.STEP_FINISHED, stepName: "read" };
+
+  if (!followUp && mismatched && budget) {
+    const stated = partial.operation !== undefined;
+    yield interruptFinish(
+      threadId,
+      runId,
+      mismatchQuestion(operation, stated, budget),
+    );
+    return;
+  }
 
   if (!followUp) {
     const districts = missing.includes("districts")
@@ -167,6 +244,7 @@ export async function* describeRun(
       districts,
       reading.status === "question" ? reading.question : null,
       chatLimits.maxQuestionLength,
+      operation,
     );
     if (question) {
       yield interruptFinish(threadId, runId, question);
@@ -189,17 +267,86 @@ export async function* describeRun(
   }
 
   yield* searchCall(
-    { threadId, runId, understood, needs: understood.draft as Needs },
+    { threadId, runId, understood, needs: understood.draft as SearchNeeds },
     search,
   );
+}
+
+function withoutBudget(draft: DraftNeeds): DraftNeeds {
+  return Object.fromEntries(
+    Object.entries(draft).filter(([key]) => key !== "budget"),
+  ) as DraftNeeds;
+}
+
+const buyingWords = /compr|venta|adquir/i;
+
+/** Adjustments only know monthly prices, so anything else is read from scratch. */
+function needsFreshReading(
+  request: ChatRequest,
+  text: string,
+  current: SearchNeeds,
+): boolean {
+  const answer = request.resume?.[0]?.payload.answer ?? "";
+  return (
+    isPurchase(current) ||
+    chosenOperation(request, undefined, current) !== operationOf(current) ||
+    buyingWords.test(`${text} ${answer}`)
+  );
+}
+
+const nothingToChangeInPurchase =
+  "Escribe el nuevo precio total máximo, distrito o lo que quieres cambiar.";
+
+async function* mergeRun(
+  request: ChatRequest,
+  text: string,
+  current: SearchNeeds,
+  search: Search,
+): AsyncGenerator<ChatEvent> {
+  const { threadId, runId } = request;
+  const reading = yield* readRun(request, text);
+  if (!reading) return;
+  const partial = partialOf(reading);
+  const operation = chosenOperation(request, partial.operation, current);
+  const mismatched = isMismatched(operation, partial.period);
+  if (!isPurchase(current) || operation !== "buy" || mismatched) {
+    yield* searchReading(request, reading, search, current);
+    return;
+  }
+
+  const { draft, ignored } = understoodFrom(partial, operation);
+  const needs = { ...current, ...draft } as PurchaseNeeds;
+  const understood = { draft: needs, uncovered: partial.uncovered, ignored };
+  const changed = JSON.stringify(needs) !== JSON.stringify(current);
+  yield {
+    type: EventType.STATE_SNAPSHOT,
+    snapshot: {
+      understood,
+      ...(!changed && {
+        notes: [nothingToChangeInPurchase],
+        result: { status: "unchanged" },
+      }),
+    } satisfies ChatState,
+  };
+  yield { type: EventType.STEP_FINISHED, stepName: "read" };
+  if (!changed) {
+    yield successFinish(threadId, runId);
+    return;
+  }
+  yield* searchCall({ threadId, runId, understood, needs }, search);
 }
 
 export async function* changeRun(
   request: ChatRequest,
   text: string,
-  currentNeeds: Needs,
+  currentNeeds: SearchNeeds,
   search: Search,
 ): AsyncGenerator<ChatEvent> {
+  if (needsFreshReading(request, text, currentNeeds)) {
+    yield* mergeRun(request, text, currentNeeds, search);
+    return;
+  }
+  const rentNeeds = currentNeeds as Needs;
   const { threadId, runId } = request;
   const followUp = request.resume?.[0]?.payload;
 
@@ -241,7 +388,7 @@ export async function* changeRun(
       : { homeKind: null, changes: [], near: [], other: [] };
   const districts = await listDistricts();
   const applied = applyRequest(
-    currentNeeds,
+    rentNeeds,
     changeRequest,
     districts,
     adjustConfig().stepShare,
@@ -251,8 +398,7 @@ export async function* changeRun(
     uncovered: [],
     ignored: [],
   };
-  const changed =
-    changedNeeds(currentNeeds, applied.needs, districts).length > 0;
+  const changed = changedNeeds(rentNeeds, applied.needs, districts).length > 0;
 
   if (!changed) {
     yield {

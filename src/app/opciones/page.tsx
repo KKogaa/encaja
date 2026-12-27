@@ -4,12 +4,14 @@ import { connection } from "next/server";
 import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
+import { isPurchase } from "@/modules/needs/schema";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
   adjustShortlistAction,
   explainShortlistAction,
   openShortlistAction,
   readAdjustmentAction,
+  selectSalesAction,
   selectSharedAction,
 } from "@/modules/shortlist/actions";
 import { getOwnShortlist } from "@/modules/shortlist/own-shortlist";
@@ -44,13 +46,17 @@ export default async function ShortlistPage() {
     latestExchangeRate(),
   ]);
 
+  const buys =
+    account?.needs.status === "saved" && isPurchase(account.needs.needs);
+
   return (
     <Page>
-      <PageTitle>Tus opciones</PageTitle>
-      {user && <AlertsLink ownerId={user.id} />}
+      <PageTitle>{buys ? "Tus opciones en venta" : "Tus opciones"}</PageTitle>
+      {user && !buys && <AlertsLink ownerId={user.id} />}
       <Shortlist
         account={account}
         selectShared={selectSharedAction}
+        selectSales={selectSalesAction}
         districts={districts}
         rate={rate}
         explain={explainShortlistAction}

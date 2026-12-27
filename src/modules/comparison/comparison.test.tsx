@@ -686,3 +686,22 @@ describe("Comparison", () => {
     ]);
   });
 });
+
+describe("Comparison with a search to buy", () => {
+  it("says it only works for renting and offers no homes", () => {
+    window.localStorage.setItem(
+      "encaja:needs:v1",
+      JSON.stringify({
+        operation: "buy",
+        budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+      }),
+    );
+    render(<Comparison districts={districts} rate={rate} />);
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "Comparar funciona por ahora solo para alquileres.",
+    );
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});

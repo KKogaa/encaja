@@ -19,16 +19,57 @@ import {
   featureLabels,
   features,
   isEquipment,
+  operationLabels,
   priorityLabels,
   type Feature,
 } from "./labels";
-import type { AskedKind, Needs, Priority } from "./schema";
+import type { DraftNeeds } from "./reading";
+import {
+  operationSchema,
+  type AskedKind,
+  type Currency,
+  type Needs,
+  type Operation,
+  type Priority,
+} from "./schema";
 
 const kindChoices: { value: AskedKind; label: string }[] = [
   { value: "whole_home", label: "Depa entero" },
   { value: "room", label: "Habitación" },
   { value: "either", label: "Cualquiera" },
 ];
+
+export function OperationField({
+  value,
+  onChange,
+}: {
+  value: Operation;
+  onChange: (operation: Operation) => void;
+}) {
+  return (
+    <fieldset className="pb-2">
+      <legend className="float-left font-bold">¿Qué operación buscas?</legend>
+      <div className="clear-both flex flex-wrap gap-x-4 md:gap-x-7">
+        {operationSchema.options.map((operation) => (
+          <label
+            key={operation}
+            className="flex min-h-12 cursor-pointer items-center gap-3"
+          >
+            <input
+              type="radio"
+              name="operation"
+              value={operation}
+              checked={value === operation}
+              onChange={() => onChange(operation)}
+              className="size-5 shrink-0"
+            />
+            <span>{operationLabels[operation]}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function HomeKindField({
   value,
@@ -155,17 +196,38 @@ function NeedRow({
   );
 }
 
+const budgetTexts: Record<
+  Operation,
+  { label: string; input: string; note: string; currency: Currency }
+> = {
+  rent: {
+    label: "Presupuesto",
+    input: "Presupuesto máximo",
+    note: "al mes, con mantenimiento",
+    currency: "PEN",
+  },
+  buy: {
+    label: "Precio total máximo",
+    input: "Precio total máximo",
+    note: "Precio de venta total. La alcabala y los gastos notariales son aparte.",
+    currency: "USD",
+  },
+};
+
 export function BudgetField({
+  operation,
   budget,
   error,
 }: {
-  budget?: Needs["budget"];
+  operation: Operation;
+  budget?: { amount: number; currency: Currency; priority: Priority };
   error?: string;
 }) {
+  const texts = budgetTexts[operation];
   return (
     <NeedRow
       name="budgetPriority"
-      label="Presupuesto"
+      label={texts.label}
       selected={budget?.priority ?? "must"}
       required
     >
@@ -173,7 +235,7 @@ export function BudgetField({
         <Select
           name="currency"
           aria-label="Moneda"
-          defaultValue={budget?.currency ?? "PEN"}
+          defaultValue={budget?.currency ?? texts.currency}
         >
           {Object.entries(currencyLabels).map(([value, label]) => (
             <option key={value} value={value}>
@@ -183,13 +245,13 @@ export function BudgetField({
         </Select>
         <Input
           name="budget"
-          aria-label="Presupuesto máximo"
+          aria-label={texts.input}
           inputMode="numeric"
-          defaultValue={budget?.maxMonthly}
+          defaultValue={budget?.amount}
           className="w-28"
           {...invalid("budget-error", error)}
         />
-        <span className="text-sm text-muted">al mes, con mantenimiento</span>
+        <span className="text-sm text-muted">{texts.note}</span>
       </div>
       <FieldError id="budget-error" error={error} />
     </NeedRow>
@@ -382,7 +444,14 @@ function EquipmentRow({
   );
 }
 
-export function FeatureFields({ needs }: { needs?: Partial<Needs> }) {
+export function FeatureFields({
+  operation,
+  needs: draft,
+}: {
+  operation: Operation;
+  needs?: DraftNeeds;
+}) {
+  const needs = draft as Partial<Needs> | undefined;
   const field = (feature: Feature) => ({
     name: feature,
     label: featureLabels[feature],
@@ -395,12 +464,14 @@ export function FeatureFields({ needs }: { needs?: Partial<Needs> }) {
         .map((feature) => (
           <NeedRow key={feature} {...field(feature)} />
         ))}
-      <div role="group" aria-label={equipmentLabel} className="py-3">
-        <ColumnHeadings title={equipmentLabel} />
-        {equipment.map((thing) => (
-          <EquipmentRow key={thing} {...field(thing)} />
-        ))}
-      </div>
+      {operation === "rent" && (
+        <div role="group" aria-label={equipmentLabel} className="py-3">
+          <ColumnHeadings title={equipmentLabel} />
+          {equipment.map((thing) => (
+            <EquipmentRow key={thing} {...field(thing)} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -11,6 +11,7 @@ import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { isPurchase } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { photosFor } from "@/modules/shortlist/home-photos";
 import { homesFor, requestFor } from "@/modules/shortlist/own-shortlist";
@@ -119,7 +120,7 @@ export async function getOwnComparison(
     getCredits(ownerId, "comparison"),
     getCredits(ownerId, "shortlist"),
   ]);
-  if (needs.status !== "saved")
+  if (needs.status !== "saved" || isPurchase(needs.needs))
     return { needs, homes: [], credits, extractoUnavailable: false };
   const [{ homes, extractoUnavailable }, districts, rate] = await Promise.all([
     homesFor(ownerId, "paid", true),
@@ -158,7 +159,8 @@ export async function openOwnComparison(
     extractoUnavailable,
   );
   if (refused) return refused;
-  if (stored.status !== "saved") return { status: "no_match" };
+  if (stored.status !== "saved" || isPurchase(stored.needs))
+    return { status: "no_match" };
   const compared = compareHomes(
     { needs: stored.needs, listings: homes, districts, rate },
     ids,

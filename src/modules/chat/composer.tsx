@@ -2,12 +2,53 @@
 
 import { useEffect, useRef, type FormEvent } from "react";
 import { Hint, Input } from "@/components/field";
+import { operationLabels } from "@/modules/needs/labels";
+import { operationSchema, type Operation } from "@/modules/needs/schema";
 import type { ChatCredits } from "./contract";
 import { CostHint } from "./cost";
 
 const fieldId = "chat-message";
 const noticeId = "chat-message-notice";
 const costId = "chat-message-cost";
+
+const operationHints: Record<Operation, string> = {
+  rent: "Por defecto: alquileres",
+  buy: "Modo compra activo",
+};
+
+function OperationToggle({
+  operation,
+  onChange,
+  disabled,
+}: {
+  operation: Operation;
+  onChange: (operation: Operation) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div
+        role="group"
+        aria-label="Operación"
+        className="inline-flex overflow-hidden rounded-control border border-line"
+      >
+        {operationSchema.options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={operation === option}
+            disabled={disabled}
+            onClick={() => onChange(option)}
+            className="min-h-11 cursor-pointer px-4 font-semibold disabled:cursor-not-allowed aria-pressed:bg-primary aria-pressed:text-on-primary"
+          >
+            {operationLabels[option]}
+          </button>
+        ))}
+      </div>
+      <Hint>{operationHints[operation]}</Hint>
+    </div>
+  );
+}
 
 export function Composer({
   value,
@@ -18,6 +59,8 @@ export function Composer({
   busy,
   credits,
   question,
+  operation,
+  onOperationChange,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -27,6 +70,8 @@ export function Composer({
   busy: boolean;
   credits?: ChatCredits;
   question?: { id: string; textId: string };
+  operation: Operation;
+  onOperationChange: (operation: Operation) => void;
 }) {
   const fieldRef = useRef<HTMLInputElement>(null);
   const focusedOnSubmitRef = useRef<HTMLElement | null>(null);
@@ -64,6 +109,11 @@ export function Composer({
         onSubmit={submit}
         className="mx-auto w-full max-w-[796px] space-y-1.5"
       >
+        <OperationToggle
+          operation={operation}
+          onChange={onOperationChange}
+          disabled={busy}
+        />
         <label htmlFor={fieldId} className="sr-only">
           Mensaje
         </label>

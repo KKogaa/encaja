@@ -10,6 +10,8 @@ import {
 } from "@/modules/listings/actions";
 import { AddListing } from "@/modules/listings/add-listing";
 import { getOwnListings } from "@/modules/listings/data";
+import { getOwnNeeds } from "@/modules/needs/data";
+import { isPurchase } from "@/modules/needs/schema";
 import { readingConfig } from "@/server/ai/reading-config";
 import { optionalUser } from "@/server/auth";
 
@@ -24,6 +26,8 @@ export default async function ListingsPage() {
     correct: correctListingAction,
     merge: mergeListingAction,
   };
+  const search = user ? await getOwnNeeds(user.id) : undefined;
+  const buys = search?.status === "saved" && isPurchase(search.needs);
   const districts = (await listDistricts()).map(({ name }) => name);
 
   return (
@@ -33,6 +37,7 @@ export default async function ListingsPage() {
         key={user?.id}
         districts={districts}
         account={account ?? undefined}
+        buys={buys}
         reader={{
           read: readListingAction,
           maxTextLength: readingConfig().maxListingLength,

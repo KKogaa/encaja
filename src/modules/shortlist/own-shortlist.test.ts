@@ -12,7 +12,8 @@ import {
 } from "./own-shortlist";
 
 const fake = fakeDb();
-const { readShared, readPhotos } = vi.hoisted(() => ({
+const { readShared, readPhotos, readSales } = vi.hoisted(() => ({
+  readSales: vi.fn(),
   readShared: vi.fn(),
   readPhotos: vi.fn(),
 }));
@@ -21,6 +22,9 @@ vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
   getExtractoPhotos: readPhotos,
+}));
+vi.mock("@/modules/extracto-homes/sales", () => ({
+  getActiveExtractoSales: readSales,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -242,3 +246,72 @@ describe("getOwnShortlist", () => {
     expect(JSON.stringify(shortlist)).not.toContain("fotos");
   });
 });
+
+describe("a search to buy", () => {
+  beforeEach(() => {
+    fake.reset();
+    fake.insert("search", {
+      ownerId: "renter",
+      needs: {
+        operation: "buy",
+        budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+      },
+    });
+    readSales.mockReset().mockResolvedValue({
+      homes: [sale],
+      salesUnavailable: false,
+      source: { name: "Fuente inventada" },
+    });
+  });
+
+  it("charges once for the homes for sale and reads no rental", async () => {
+    const opened = await openOwnShortlist("renter", true);
+    await openOwnShortlist("renter", true);
+
+    expect(opened).toMatchObject({
+      status: "delivered",
+      sales: { result: { status: "ranked" } },
+    });
+    expect(await getBalance("renter")).toBe(2);
+    expect(readShared).not.toHaveBeenCalled();
+  });
+
+  it("charges nothing when the homes for sale can't be read", async () => {
+    readSales.mockResolvedValue({
+      homes: [],
+      salesUnavailable: true,
+      source: undefined,
+    });
+
+    expect(await openOwnShortlist("renter", true)).toEqual({
+      status: "homes_unavailable",
+    });
+    expect(await getOwnShortlist("renter")).toMatchObject({
+      salesUnavailable: true,
+    });
+    expect(await getBalance("renter")).toBe(3);
+  });
+});
+
+const sale = {
+  code: "A",
+  url: null,
+  lastSeenAt: new Date(),
+  facts: {
+    propertyType: "apartment",
+    salePrice: { amount: 145000, currency: "USD" },
+    maintenance: null,
+    areaM2: 85,
+    builtAreaM2: 80,
+    ageYears: 5,
+    saleCondition: "resale",
+    bedrooms: 3,
+    district: "Lince",
+    balcony: null,
+    parking: null,
+    petsAllowed: null,
+    furnished: null,
+    address: null,
+  },
+};

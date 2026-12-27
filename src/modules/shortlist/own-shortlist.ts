@@ -1,5 +1,4 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import {
   deliverResult,
   getCredits,
@@ -10,7 +9,7 @@ import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
-import type { Needs } from "@/modules/needs/schema";
+import { isPurchase, type Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import type { SharedUse } from "@/modules/shared-listings/schema";
@@ -19,11 +18,19 @@ import { shortlistWithPhotos } from "./home-photos";
 import { rankListings } from "./rank-listings";
 import type { RankedListing, ShortlistResult } from "./schema";
 import { sharedHome } from "./shared-home";
+import { openSalesFor, rankSalesFor, type SalesOpening } from "./own-sales";
+import { requestFor } from "./request-for";
+import type { SaleShortlistResult } from "./sale-schema";
+
+export { requestFor };
 
 export type OwnShortlist = {
   needs: StoredNeeds;
   hasOwnListings: boolean;
   shortlist: ShortlistResult | undefined;
+  /** Only for a search to buy, once it is free to show. */
+  sales?: SaleShortlistResult;
+  salesUnavailable?: boolean;
   credits: Credits;
   extractoUnavailable: boolean;
 };
@@ -32,13 +39,6 @@ export type Opening =
   | Exclude<Delivery<ShortlistResult>, { status: "no_match" }>
   | { status: "no_match"; shortlist: ShortlistResult }
   | { status: "homes_unavailable" };
-
-export function requestFor({ districts, ...needs }: Needs): string {
-  const slugs = districts.slugs.toSorted();
-  return createHash("sha256")
-    .update(JSON.stringify({ ...needs, districts: { ...districts, slugs } }))
-    .digest("hex");
-}
 
 type OwnUse = Exclude<SharedUse, "free">;
 
@@ -81,13 +81,23 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
   const page = { needs, hasOwnListings: own.length > 0, credits };
   if (needs.status !== "saved")
     return { ...page, shortlist: undefined, extractoUnavailable: false };
+  const isFree = (status: string) =>
+    status !== "ranked" || credits.paid.includes(requestFor(needs.needs));
+  if (isPurchase(needs.needs)) {
+    const { sales, salesUnavailable } = await rankSalesFor(needs.needs, "paid");
+    return {
+      ...page,
+      shortlist: undefined,
+      sales: isFree(sales.result.status) ? sales : undefined,
+      salesUnavailable,
+      extractoUnavailable: false,
+    };
+  }
   const { shortlist, extractoUnavailable } = await rankOwn(
     ownerId,
     needs.needs,
   );
-  const free =
-    shortlist.result.status !== "ranked" ||
-    credits.paid.includes(requestFor(needs.needs));
+  const free = isFree(shortlist.result.status);
   return {
     ...page,
     shortlist: free ? await shortlistWithPhotos(shortlist) : undefined,
@@ -124,8 +134,9 @@ export async function openShortlistFor(
 export async function openOwnShortlist(
   ownerId: string,
   pay: boolean,
-): Promise<Opening | { status: "no_match" }> {
+): Promise<Opening | SalesOpening | { status: "no_match" }> {
   const stored = await getOwnNeeds(ownerId);
   if (stored.status !== "saved") return { status: "no_match" };
+  if (isPurchase(stored.needs)) return openSalesFor(ownerId, stored.needs, pay);
   return openShortlistFor(ownerId, stored.needs, pay);
 }

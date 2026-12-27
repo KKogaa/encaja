@@ -1,5 +1,8 @@
 "use client";
 
+import { RentOnlyNotice } from "@/modules/needs/rent-only-notice";
+import { isPurchase } from "@/modules/needs/schema";
+import { useStoredText } from "@/modules/needs/use-stored-text";
 import { Button } from "@/components/button";
 import { CheckRow, Hint } from "@/components/field";
 import { TextButton, TextLink } from "@/components/link";
@@ -382,6 +385,15 @@ function FreeWithShared({
   );
 }
 
+function BuyingNotice() {
+  return (
+    <RentOnlyNotice
+      title="Comparar funciona por ahora solo para alquileres."
+      detail="No mostramos viviendas en alquiler ni cobramos nada por esta búsqueda de compra."
+    />
+  );
+}
+
 function FromStored({
   needs,
   listings,
@@ -393,6 +405,8 @@ function FromStored({
   selectShared?: SelectShared;
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  const search = needs.needs;
+  if (isPurchase(search)) return <BuyingNotice />;
   if (listings.status === "unreadable")
     return (
       <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
@@ -402,7 +416,7 @@ function FromStored({
     return (
       <FreeComparison
         {...setup}
-        needs={needs.needs}
+        needs={search}
         homes={own.toReversed()}
         homesMissing={false}
       />
@@ -410,7 +424,7 @@ function FromStored({
   return (
     <FreeWithShared
       {...setup}
-      needs={needs.needs}
+      needs={search}
       own={own}
       selectShared={selectShared}
     />
@@ -464,6 +478,7 @@ function FromBrowser(setup: Setup & { selectShared?: SelectShared }) {
 
 function FromAccount({ needs, ...account }: Account) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  if (isPurchase(needs.needs)) return <BuyingNotice />;
   return <PaidComparison {...account} />;
 }
 
@@ -472,6 +487,11 @@ export function Comparison({
   selectShared,
   ...setup
 }: Setup & { account?: Account; selectShared?: SelectShared }) {
+  const inBrowser = useStoredText();
+  const search =
+    account?.needs ??
+    (inBrowser === undefined ? undefined : parseStoredNeeds(inBrowser));
+  const buys = search?.status === "saved" && isPurchase(search.needs);
   return (
     <div className="space-y-4">
       {account ? (
@@ -480,7 +500,7 @@ export function Comparison({
         <FromBrowser {...setup} selectShared={selectShared} />
       )}
       <TextLink href="/opciones" layout="centered">
-        Volver a mis opciones
+        {buys ? "Volver a mis opciones en venta" : "Volver a mis opciones"}
       </TextLink>
     </div>
   );

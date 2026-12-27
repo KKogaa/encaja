@@ -1,10 +1,10 @@
 import "server-only";
 import { getDb } from "@/server/db";
-import { needsSchema, type Needs } from "./schema";
+import { searchNeedsSchema, type SearchNeeds } from "./schema";
 import type { StoredNeeds } from "./storage";
 
 function parseNeeds(value: unknown): StoredNeeds {
-  const parsed = needsSchema.safeParse(value);
+  const parsed = searchNeedsSchema.safeParse(value);
   return parsed.success
     ? { status: "saved", needs: parsed.data }
     : { status: "unreadable" };
@@ -23,7 +23,10 @@ export function findSearch(id: string, ownerId: string) {
   });
 }
 
-export async function saveSearch(ownerId: string, needs: Needs): Promise<void> {
+export async function saveSearch(
+  ownerId: string,
+  needs: SearchNeeds,
+): Promise<void> {
   await getDb().search.upsert({
     where: { ownerId },
     create: { ownerId, needs },

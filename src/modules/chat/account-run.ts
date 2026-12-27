@@ -2,7 +2,13 @@ import "server-only";
 import { EventType } from "@ag-ui/core";
 import { getCredits } from "@/modules/credits/data";
 import { getOwnNeeds, saveSearch } from "@/modules/needs/data";
-import type { Needs } from "@/modules/needs/schema";
+import {
+  isPurchase,
+  type Needs,
+  type PurchaseNeeds,
+  type SearchNeeds,
+} from "@/modules/needs/schema";
+import { openSalesFor, type SalesOpening } from "@/modules/shortlist/own-sales";
 import { shortlistWithPhotos } from "@/modules/shortlist/home-photos";
 import {
   openShortlistFor,
@@ -32,6 +38,14 @@ async function creditsOf(ownerId: string): Promise<ChatCredits> {
   return { balance, priceFrom, freeRefinements, refinementsPerCredit };
 }
 
+type Failed = Exclude<Opening["status"], "delivered" | "no_match">;
+
+function unopened(needs: SearchNeeds, status: Failed): ChatResult {
+  return status === "homes_unavailable"
+    ? { status, needs }
+    : { status: "refused", needs, reason: status };
+}
+
 function resultOf(needs: Needs, opening: Opening): ChatResult {
   switch (opening.status) {
     case "delivered":
@@ -43,10 +57,27 @@ function resultOf(needs: Needs, opening: Opening): ChatResult {
       };
     case "no_match":
       return { status: "nothing", needs, shortlist: opening.shortlist };
-    case "homes_unavailable":
-      return { status: "homes_unavailable", needs };
     default:
-      return { status: "refused", needs, reason: opening.status };
+      return unopened(needs, opening.status);
+  }
+}
+
+function salesResultOf(
+  needs: PurchaseNeeds,
+  opening: SalesOpening,
+): ChatResult {
+  switch (opening.status) {
+    case "delivered":
+      return {
+        status: "sales",
+        needs,
+        sales: opening.sales,
+        charge: opening.charge,
+      };
+    case "no_match":
+      return { status: "sales", needs, sales: opening.sales };
+    default:
+      return unopened(needs, opening.status);
   }
 }
 
@@ -62,32 +93,43 @@ type OpeningTerms = {
   signal: AbortSignal;
 };
 
+async function openResult(
+  ownerId: string,
+  needs: SearchNeeds,
+  { pay, onlyIfPaid, signal }: OpeningTerms,
+): Promise<ChatResult> {
+  if (isPurchase(needs)) {
+    const opening = await openSalesFor(ownerId, needs, pay, onlyIfPaid, signal);
+    return salesResultOf(needs, opening);
+  }
+  const opening = await openShortlistFor(
+    ownerId,
+    needs,
+    pay,
+    onlyIfPaid,
+    signal,
+  );
+  return resultOf(needs, await withPhotos(opening));
+}
+
 async function* openHomes(
   ownerId: string,
   { threadId, runId, understood, notes, needs }: Opened,
-  { pay, save, onlyIfPaid, signal }: OpeningTerms,
+  terms: OpeningTerms,
 ): AsyncGenerator<ChatEvent> {
+  const { save, signal } = terms;
   yield { type: EventType.STEP_STARTED, stepName: "search" };
   try {
     if (save) await saveSearch(ownerId, needs);
     if (signal.aborted) return;
-    const opening = await openShortlistFor(
-      ownerId,
-      needs,
-      pay,
-      onlyIfPaid,
-      signal,
-    );
-    const [shown, credits] = await Promise.all([
-      withPhotos(opening),
-      creditsOf(ownerId),
-    ]);
+    const result = await openResult(ownerId, needs, terms);
+    const credits = await creditsOf(ownerId);
     yield {
       type: EventType.STATE_SNAPSHOT,
       snapshot: {
         ...(understood && { understood }),
         ...(notes && { notes }),
-        result: resultOf(needs, shown),
+        result,
         credits,
       } satisfies ChatState,
     };
@@ -105,7 +147,7 @@ async function* openHomes(
   yield successFinish(threadId, runId);
 }
 
-function shownOnPage({ state }: ChatRequest, saved: Needs): boolean {
+function shownOnPage({ state }: ChatRequest, saved: SearchNeeds): boolean {
   if (!state?.needs) return false;
   return requestFor(state.needs) === requestFor(saved);
 }

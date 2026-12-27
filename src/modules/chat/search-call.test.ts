@@ -41,8 +41,9 @@ const needs: Needs = {
   districts: { slugs: ["lince"], priority: "must" },
 };
 const stated = {
+  operation: null,
   homeKind: null,
-  budget: needs.budget,
+  budget: { ...needs.budget, period: null },
   districts: { names: ["Lince"], priority: "must" },
   bedrooms: null,
   areaM2: null,
@@ -295,7 +296,7 @@ describe("a search that the model calls", () => {
 
 describe("what one message can charge", () => {
   it("charges once when the model calls the search twice", async () => {
-    const other = { ...stated, budget: { ...needs.budget, maxMonthly: 9000 } };
+    const other = { ...stated, budget: { ...stated.budget, maxMonthly: 9000 } };
     modelReplies([
       search,
       { functionCall: { name: "search_homes", args: other } },
@@ -400,4 +401,21 @@ it.each(both)("shows earlier needs without the model, %s", async (_, send) => {
   expect(resultIn(events)?.result).toBeDefined();
   expect(toolEvents(events)).toEqual([]);
   expect(fetched).not.toHaveBeenCalled();
+});
+
+it("asks before searching when a monthly budget comes with buying", async () => {
+  const args = {
+    ...stated,
+    operation: "buy",
+    budget: { ...stated.budget, period: "month" },
+  };
+  modelReplies([{ functionCall: { name: "search_homes", args } }]);
+
+  const events = await signedOut({ text: "comprar, 2500 al mes en Lince" });
+
+  expect(events.at(-1)).toMatchObject({
+    type: EventType.RUN_FINISHED,
+    outcome: { type: "interrupt" },
+  });
+  expect(readShared).not.toHaveBeenCalled();
 });

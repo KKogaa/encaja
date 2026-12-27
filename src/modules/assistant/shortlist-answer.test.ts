@@ -491,3 +491,18 @@ describe("shortlistAnswer", () => {
     expect(await ask(pay)).toMatch(/No se cobró nada\.$/);
   });
 });
+
+describe("shortlistAnswer with a search to buy", () => {
+  it("sends no rentals and charges nothing", async () => {
+    fake.rows("search")[0]!.needs = {
+      operation: "buy",
+      budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+      districts: { slugs: ["lince"], priority: "must" },
+    };
+    const balance = await getBalance("renter");
+
+    expect(await ask(pay)).toContain("solo para alquileres");
+    expect(readShared).not.toHaveBeenCalled();
+    expect(await getBalance("renter")).toBe(balance);
+  });
+});

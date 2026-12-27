@@ -1,6 +1,6 @@
 import { Button, ButtonLink } from "@/components/button";
 import type { District } from "@/modules/districts/schema";
-import type { Needs } from "@/modules/needs/schema";
+import type { SearchNeeds } from "@/modules/needs/schema";
 import { creditsPath } from "@/modules/purchases/schema";
 import { Bubble, EncajaMessage } from "./bubble";
 import type { ChatCredits } from "./contract";
@@ -13,7 +13,7 @@ export function Greeting({ again }: { again: boolean }) {
       <Bubble>
         {again
           ? "Hola de nuevo."
-          : "Hola. Cuéntanos qué depa buscas: distrito, cuánto puedes pagar al mes y lo que no puede faltar."}
+          : "Hola. ¿Buscas alquilar o comprar? Cuéntanos distrito, presupuesto y lo que no puede faltar."}
       </Bubble>
     </EncajaMessage>
   );
@@ -56,7 +56,7 @@ export function NeedsOpening({
   credits,
   onOpenHomes,
 }: {
-  needs: Needs;
+  needs: SearchNeeds;
   toSave: boolean;
   districts: District[];
   credits?: ChatCredits;

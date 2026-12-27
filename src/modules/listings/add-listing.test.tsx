@@ -652,3 +652,23 @@ describe("AddListing with a likely duplicate", () => {
     expect(screen.getByText(question)).toBeDefined();
   });
 });
+
+describe("AddListing with a search to buy", () => {
+  it("takes no advert", () => {
+    window.localStorage.setItem(
+      "encaja:needs:v1",
+      JSON.stringify({
+        operation: "buy",
+        budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+        districts: { slugs: ["lince"], priority: "must" },
+      }),
+    );
+    open();
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "solo para alquileres",
+    );
+    expect(screen.queryByRole("textbox")).toBeNull();
+    window.localStorage.clear();
+  });
+});

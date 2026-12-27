@@ -21,7 +21,14 @@ import {
 import { creditCount } from "@/modules/credits/labels";
 import { resultPrice, type Refusal } from "@/modules/credits/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
-import type { Needs } from "@/modules/needs/schema";
+import {
+  isPurchase,
+  operationOf,
+  type Needs,
+  type Operation,
+  type PurchaseNeeds,
+  type SearchNeeds,
+} from "@/modules/needs/schema";
 import {
   parseStoredNeeds,
   readStoredText,
@@ -35,6 +42,7 @@ import {
 import { matchConfig } from "@/modules/shortlist/match-config";
 import { rankListings } from "@/modules/shortlist/rank-listings";
 import { fewMatchesText, noMatchText } from "@/modules/shortlist/result-text";
+import type { SaleShortlistResult } from "@/modules/shortlist/sale-schema";
 import type { Match, ShortlistResult } from "@/modules/shortlist/schema";
 import { chatTimers } from "./client-config";
 import {
@@ -50,7 +58,14 @@ import { showsPrice } from "./cost";
 import { readEvents } from "./events";
 import { forgetKeptMessage, keepMessage } from "./kept-message";
 
-export type SelectionState = {
+export type SaleSelection = {
+  needs: PurchaseNeeds;
+  sales: SaleShortlistResult;
+  saveFailed: boolean;
+  charged?: boolean;
+};
+
+export type RentalSelection = {
   needs: Needs;
   shortlist: ShortlistResult | undefined;
   extractoUnavailable: boolean;
@@ -59,6 +74,14 @@ export type SelectionState = {
   charged?: boolean;
   noMatch?: string;
 };
+
+export type SelectionState = RentalSelection | SaleSelection;
+
+export function isSaleSelection(
+  selection: SelectionState,
+): selection is SaleSelection {
+  return "sales" in selection;
+}
 
 export type RunPhase =
   | { status: "idle" }
@@ -93,7 +116,7 @@ export type TurnSummary = {
 };
 
 type UndoPoint = {
-  needs: Needs;
+  needs: SearchNeeds;
   selection: SelectionState | undefined;
   history: TurnSummary[];
   turn: ActiveTurn | undefined;
@@ -127,7 +150,8 @@ type RunInput = {
 type SentRun = RunInput & {
   reopens: boolean;
   pay: boolean;
-  needsShown: Needs | undefined;
+  needsShown: SearchNeeds | undefined;
+  operation: Operation | undefined;
 };
 
 export const someFit = "Hay avisos que encajan.";
@@ -173,10 +197,29 @@ function matchesOf(shortlist: ShortlistResult | undefined): Match[] {
   return shortlist?.result.status === "ranked" ? shortlist.result.matches : [];
 }
 
+function paidLine(line: string, charged: boolean | undefined): string {
+  return charged ? `${line} Usaste ${creditCount(resultPrice)}.` : line;
+}
+
+function saleLine({ sales, charged }: SaleSelection): string {
+  const { result } = sales;
+  if (result.status === "no_listings") return "Aún no tenemos avisos en venta.";
+  if (result.status === "nothing_fits") return "Ningún aviso en venta encaja.";
+  const count = result.matches.length;
+  return paidLine(
+    count === 1
+      ? "Solo este aviso en venta encaja."
+      : `Estos ${count} avisos en venta encajan mejor.`,
+    charged,
+  );
+}
+
 export function selectionLine(
-  { needs, shortlist, charged, noMatch }: SelectionState,
+  selection: SelectionState,
   districts: District[] = [],
 ): string | undefined {
+  if (isSaleSelection(selection)) return saleLine(selection);
+  const { needs, shortlist, charged, noMatch } = selection;
   const result = shortlist?.result;
   if (!result) return undefined;
   if (noMatch) return noMatch;
@@ -190,7 +233,7 @@ export function selectionLine(
     : result.matches.length === 1
       ? "Solo este aviso encaja."
       : `Estos ${result.matches.length} avisos encajan mejor.`;
-  return charged ? `${line} Usaste ${creditCount(resultPrice)}.` : line;
+  return paidLine(line, charged);
 }
 
 function turnSummaryLine(turn: ActiveTurn, districts: District[]): string {
@@ -224,7 +267,7 @@ function turnSummaryLine(turn: ActiveTurn, districts: District[]): string {
 function rankSelection(
   result: Extract<ChatResult, { status: "selection" }>,
   districts: District[],
-): SelectionState {
+): RentalSelection {
   const saved = storeNeeds(result.needs);
   const stored = numberedListings(parseStoredListings(readStoredListings()));
   if (stored.status === "unreadable") {
@@ -263,6 +306,19 @@ function selectionFrom(
   districts: District[],
 ): { selection: SelectionState; rate: ExchangeRate | null } | undefined {
   switch (result.status) {
+    case "sales": {
+      const { needs, sales, charge } = result;
+      const saveFailed = charge === undefined && !storeNeeds(needs);
+      return {
+        selection: {
+          needs,
+          sales,
+          saveFailed,
+          charged: charge === "credit",
+        },
+        rate: typeof sales.rate === "string" ? null : sales.rate,
+      };
+    }
     case "selection":
       return {
         selection: withNoMatch(rankSelection(result, districts), districts),
@@ -291,9 +347,9 @@ function selectionFrom(
 }
 
 function withNoMatch(
-  selection: SelectionState,
+  selection: RentalSelection,
   districts: District[],
-): SelectionState {
+): RentalSelection {
   const { needs, shortlist } = selection;
   const status = shortlist?.result.status;
   const noneOfKind = status === "no_listings" && needs.homeKind !== undefined;
@@ -305,13 +361,18 @@ function withNoMatch(
   };
 }
 
+function rentalMatches(selection: SelectionState): Match[] {
+  return isSaleSelection(selection) ? [] : matchesOf(selection.shortlist);
+}
+
 function comparisonFor(
   undoPoint: UndoPoint | undefined,
-  needs: Needs,
+  needs: SearchNeeds,
   found: ReturnType<typeof selectionFrom>,
   districts: District[],
 ): ShortlistComparison | undefined {
-  if (!undoPoint) return undefined;
+  if (!undoPoint || isPurchase(needs) || isPurchase(undoPoint.needs))
+    return undefined;
   if (!undoPoint.selection || !found) {
     return {
       changed: changedNeeds(undoPoint.needs, needs, districts),
@@ -323,15 +384,19 @@ function comparisonFor(
   return compareShortlists({
     before: undoPoint.needs,
     after: needs,
-    previousMatches: matchesOf(undoPoint.selection.shortlist),
-    matches: matchesOf(found.selection.shortlist),
+    previousMatches: rentalMatches(undoPoint.selection),
+    matches: rentalMatches(found.selection),
     districts,
     rate: found.rate,
-    hasShortlist: found.selection.shortlist !== undefined,
+    hasShortlist:
+      !isSaleSelection(found.selection) &&
+      found.selection.shortlist !== undefined,
   });
 }
 
-function currentStoredNeeds(fallback: Needs | undefined): Needs | undefined {
+function currentStoredNeeds(
+  fallback: SearchNeeds | undefined,
+): SearchNeeds | undefined {
   const stored = parseStoredNeeds(readStoredText());
   return stored.status === "saved" ? stored.needs : fallback;
 }
@@ -371,16 +436,20 @@ export function useChat({
   onAccountChange,
 }: {
   initialDraft?: string;
-  savedNeeds?: Needs;
+  savedNeeds?: SearchNeeds;
   hasNeedsToSave: boolean;
   account?: { mark: string; credits: ChatCredits; paid: boolean };
   districts: District[];
   onAccountChange: () => void;
 }) {
   const [draft, setDraft] = useState(initialDraft);
-  const [savedNeeds, setSavedNeeds] = useState<Needs | undefined>(
+  const [savedNeeds, setSavedNeeds] = useState<SearchNeeds | undefined>(
     initialSavedNeeds,
   );
+  const [chosenOperation, setChosenOperation] = useState<Operation | undefined>(
+    undefined,
+  );
+  const chosenOperationRef = useRef(chosenOperation);
   const mark = account?.mark;
   const inAccount = mark !== undefined;
   const [credits, setCredits] = useState(account?.credits);
@@ -399,7 +468,7 @@ export function useChat({
   const currentRef = useRef<ActiveTurn | undefined>(undefined);
   const historyRef = useRef<TurnSummary[]>([]);
   const lastSelectionRef = useRef<SelectionState | undefined>(undefined);
-  const savedNeedsRef = useRef<Needs | undefined>(initialSavedNeeds);
+  const savedNeedsRef = useRef<SearchNeeds | undefined>(initialSavedNeeds);
   const districtsRef = useRef(districts);
   const onAccountChangeRef = useRef(onAccountChange);
 
@@ -418,6 +487,10 @@ export function useChat({
   useEffect(() => {
     savedNeedsRef.current = savedNeeds;
   }, [savedNeeds]);
+
+  useEffect(() => {
+    chosenOperationRef.current = chosenOperation;
+  }, [chosenOperation]);
 
   useEffect(() => {
     creditsRef.current = credits;
@@ -482,6 +555,7 @@ export function useChat({
         reopens,
         pay,
         needsShown: retryOf ? retryOf.needsShown : savedNeedsRef.current,
+        operation: retryOf ? retryOf.operation : chosenOperationRef.current,
       };
       const effectiveUndoPoint: UndoPoint | undefined =
         intent === "change" && stateNeeds
@@ -611,6 +685,7 @@ export function useChat({
             forwardedProps: {
               contract: chatContract,
               intent: reopens ? "show" : intent,
+              ...(!reopens && sent.operation && { operation: sent.operation }),
               ...(inAccount && {
                 account: mark,
                 pay: sent.pay,
@@ -709,6 +784,8 @@ export function useChat({
             if (!reopens) forgetKeptMessage(mark);
             setSavedNeeds(result.needs);
             savedNeedsRef.current = result.needs;
+            chosenOperationRef.current = undefined;
+            setChosenOperation(undefined);
             setStartingOver(false);
             const comparison = comparisonFor(
               effectiveUndoPoint,
@@ -890,7 +967,7 @@ export function useChat({
   }, [draft, inAccount, retry, run, startingOver]);
 
   const restoreInAccount = useCallback(
-    async (needs: Needs) => {
+    async (needs: SearchNeeds) => {
       activeRunRef.current?.abort();
       const controller = new AbortController();
       activeRunRef.current = controller;
@@ -936,6 +1013,8 @@ export function useChat({
     }
     setSavedNeeds(point.needs);
     savedNeedsRef.current = point.needs;
+    chosenOperationRef.current = undefined;
+    setChosenOperation(undefined);
     if (!point.selection) {
       lastSelectionRef.current = undefined;
       setLastSelection(undefined);
@@ -1019,7 +1098,16 @@ export function useChat({
     );
   }, [draft, mark]);
 
+  const chooseOperation = useCallback((operation: Operation) => {
+    chosenOperationRef.current = operation;
+    setChosenOperation(operation);
+  }, []);
+
   return {
+    operation:
+      chosenOperation ??
+      operationOf((startingOver ? undefined : savedNeeds) ?? {}),
+    chooseOperation,
     credits,
     savedNeeds: startingOver ? undefined : savedNeeds,
     hasSavedNeeds: savedNeeds !== undefined,

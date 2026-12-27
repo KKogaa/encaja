@@ -22,8 +22,10 @@ import {
 import { AdjustmentSummary } from "@/modules/shortlist/adjustment-summary";
 import type { ShortlistComparison } from "@/modules/shortlist/compare-shortlists";
 import type { Explain } from "@/modules/shortlist/matches";
+import { operationOf } from "@/modules/needs/schema";
 import { RateNote } from "@/modules/shortlist/rate-note";
 import { mostExcluding } from "@/modules/shortlist/result-text";
+import { SaleResult } from "@/modules/shortlist/sale-result";
 import {
   readStoredVisits,
   storeVisit,
@@ -37,6 +39,7 @@ import { HomesAnswer } from "./homes-answer";
 import { incompleteMessage } from "./missing-needs";
 import { NeedGroups, Understood } from "./understood";
 import {
+  isSaleSelection,
   isStopped,
   nothingChanged,
   selectionLine,
@@ -44,7 +47,7 @@ import {
   someFit,
   workingLine,
   type ActiveTurn,
-  type RunPhase,
+  type RentalSelection,
   type SelectionState,
   type TurnSummary,
 } from "./use-chat";
@@ -83,7 +86,7 @@ function owesCredit(reason: Refusal): boolean {
 }
 
 function answerLine(
-  phase: RunPhase,
+  { phase, understood }: ActiveTurn,
   districts: District[],
 ): { text: string | undefined; asks?: boolean } | undefined {
   switch (phase.status) {
@@ -92,7 +95,13 @@ function answerLine(
     case "question":
       return { text: phase.question, asks: true };
     case "incomplete":
-      return { text: incompleteMessage(phase.missing), asks: true };
+      return {
+        text: incompleteMessage(
+          phase.missing,
+          operationOf(understood?.draft ?? {}),
+        ),
+        asks: true,
+      };
     case "unchanged":
       return { text: nothingChanged };
     case "selection":
@@ -279,7 +288,15 @@ function Stopped({
   }
 }
 
-function SelectionNotices({ selection }: { selection: SelectionState }) {
+function SaveFailed() {
+  return (
+    <Bubble tone="error" role="alert">
+      Tu navegador no permite guardar.
+    </Bubble>
+  );
+}
+
+function SelectionNotices({ selection }: { selection: RentalSelection }) {
   const { shortlist } = selection;
   return (
     <>
@@ -288,11 +305,7 @@ function SelectionNotices({ selection }: { selection: SelectionState }) {
           {homesNotLoaded}
         </Bubble>
       )}
-      {selection.saveFailed && (
-        <Bubble tone="error" role="alert">
-          Tu navegador no permite guardar.
-        </Bubble>
-      )}
+      {selection.saveFailed && <SaveFailed />}
       {selection.ownUnreadable && (
         <Bubble tone="error" role="alert">
           No pudimos leer los avisos de este navegador.
@@ -317,6 +330,22 @@ function UnchangedNotes({ notes }: { notes: string[] }) {
       )}
     </Bubble>
   );
+}
+
+type HomesProps = Omit<Parameters<typeof HomesAnswer>[0], "selection">;
+
+function Selected({
+  selection,
+  ...homes
+}: { selection: SelectionState } & HomesProps) {
+  if (isSaleSelection(selection))
+    return (
+      <>
+        {selection.saveFailed && <SaveFailed />}
+        <SaleResult {...selection.sales} />
+      </>
+    );
+  return <HomesAnswer selection={selection} {...homes} />;
 }
 
 async function keepInBrowser(listingId: string, visit: Visit) {
@@ -424,7 +453,7 @@ export function Turn({
 }) {
   const { phase, understood, asked } = turn;
   const answers = visitAnswers(account);
-  const line = answerLine(phase, districts);
+  const line = answerLine(turn, districts);
   const formHref = hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades";
   const formWay = { formHref, onFillForm };
   const settled =
@@ -438,6 +467,7 @@ export function Turn({
       : undefined;
   const scrollTo =
     phase.status === "selection" &&
+    !isSaleSelection(phase.selection) &&
     phase.selection.shortlist?.result.status === "ranked"
       ? "start"
       : "nearest";
@@ -523,8 +553,10 @@ export function Turn({
         <Stopped turn={turn} account={account} onRetry={onRetry} {...formWay} />
         {phase.status === "selection" && (
           <>
-            <SelectionNotices selection={phase.selection} />
-            <HomesAnswer
+            {!isSaleSelection(phase.selection) && (
+              <SelectionNotices selection={phase.selection} />
+            )}
+            <Selected
               selection={phase.selection}
               districts={districts}
               previous={phase.comparison?.previous}
@@ -535,7 +567,7 @@ export function Turn({
           </>
         )}
         {showsEarlierHomes && fallbackSelection && (
-          <HomesAnswer
+          <Selected
             selection={fallbackSelection}
             districts={districts}
             explain={explain}

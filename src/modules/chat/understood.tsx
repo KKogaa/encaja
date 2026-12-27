@@ -8,10 +8,11 @@ import {
   SearchedKindLine,
   type Row,
 } from "@/modules/needs/needs-summary";
+import type { DraftNeeds } from "@/modules/needs/reading";
 import {
   prioritySchema,
-  type Needs,
   type Priority,
+  type SearchNeeds,
 } from "@/modules/needs/schema";
 import type { UnderstoodState } from "./contract";
 
@@ -45,7 +46,7 @@ export function NeedGroups({
   needs,
   districts,
 }: {
-  needs: Partial<Needs>;
+  needs: DraftNeeds;
   districts: District[];
 }) {
   const all = rows(needs, districts);
@@ -90,7 +91,7 @@ export function Understood({
           Corregir en el formulario
         </TextLink>
       </div>
-      <SearchedKindLine homeKind={understood.draft.homeKind} />
+      <SearchedKindLine needs={understood.draft} />
       <NeedGroups needs={understood.draft} districts={districts} />
       {understood.uncovered.length > 0 && (
         <WaitNotice role="status">
@@ -110,7 +111,7 @@ export function SavedNeedsCard({
   needs,
   districts,
 }: {
-  needs: Needs;
+  needs: SearchNeeds;
   districts: District[];
 }) {
   return (
@@ -118,7 +119,7 @@ export function SavedNeedsCard({
       <h2 className="font-sans text-base font-bold tracking-normal">
         Lo que buscas
       </h2>
-      <SearchedKindLine homeKind={needs.homeKind} />
+      <SearchedKindLine needs={needs} />
       <NeedGroups needs={needs} districts={districts} />
     </Card>
   );

@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { exchangeRateSchema } from "@/modules/exchange-rate/schema";
-import { needsSchema } from "@/modules/needs/schema";
+import {
+  draftNeedsSchema,
+  needsSchema,
+  operationSchema,
+  purchaseNeedsSchema,
+  searchNeedsSchema,
+} from "@/modules/needs/schema";
+import { saleShortlistSchema } from "@/modules/shortlist/sale-schema";
 import {
   alternativesSchema,
   leftOutSchema,
@@ -9,7 +16,7 @@ import {
 } from "@/modules/shortlist/schema";
 
 export const chatPath = "/api/chat";
-export const chatContract = 7;
+export const chatContract = 8;
 export const protocolVersion = "1.0";
 
 export const chatIntentSchema = z.enum([
@@ -54,13 +61,14 @@ export function chatRequestSchema(
     resume: resumeSchema(maxTextLength, maxIdLength).optional(),
     state: z
       .object({
-        needs: needsSchema.optional(),
+        needs: searchNeedsSchema.optional(),
       })
       .optional(),
     forwardedProps: z.object({
       contract: z.literal(chatContract),
       intent: chatIntentSchema.optional(),
       account: idSchema.optional(),
+      operation: operationSchema.optional(),
       pay: z.boolean().optional(),
       retry: z.boolean().optional(),
     }),
@@ -91,7 +99,7 @@ export function lastUserText(
 }
 
 const understoodSchema = z.object({
-  draft: needsSchema.partial(),
+  draft: draftNeedsSchema,
   uncovered: z.array(z.string()),
   ignored: z.array(z.string()),
 });
@@ -116,6 +124,12 @@ const chatResultSchema = z.discriminatedUnion("status", [
     alternatives: alternativesSchema.optional(),
   }),
   z.object({
+    status: z.literal("sales"),
+    needs: purchaseNeedsSchema,
+    sales: saleShortlistSchema,
+    charge: z.enum(["credit", "refinement"]).optional(),
+  }),
+  z.object({
     status: z.literal("shortlist"),
     needs: needsSchema,
     shortlist: shortlistSchema,
@@ -128,11 +142,11 @@ const chatResultSchema = z.discriminatedUnion("status", [
   }),
   z.object({
     status: z.literal("homes_unavailable"),
-    needs: needsSchema,
+    needs: searchNeedsSchema,
   }),
   z.object({
     status: z.literal("refused"),
-    needs: needsSchema,
+    needs: searchNeedsSchema,
     reason: z.enum([
       "needs_credit",
       "no_credits",

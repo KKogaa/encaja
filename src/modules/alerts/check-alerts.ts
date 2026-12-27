@@ -5,6 +5,7 @@ import type { District } from "@/modules/districts/schema";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { isPurchase } from "@/modules/needs/schema";
 import {
   assessListings,
   ofAskedKind,
@@ -35,7 +36,7 @@ async function findNewHomes(
   { homes, districts, rate }: Market,
 ): Promise<NewDigest | null> {
   const stored = await getOwnNeeds(ownerId);
-  if (stored.status !== "saved") return null;
+  if (stored.status !== "saved" || isPurchase(stored.needs)) return null;
   const { needs } = stored;
   const sent = await sentHomeIds(ownerId);
   const listings = ofAskedKind(
