@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { Figtree, Gabarito } from "next/font/google";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
-import { ConnectLink, SiteHeader } from "@/components/site-header";
+import { SiteHeader } from "@/components/site-header";
 import { assistantConfig } from "@/modules/assistant/config";
 import { isClerkConfigured } from "@/server/auth/config";
 import { SignIn } from "@/server/auth/sign-in-button";
@@ -48,21 +48,25 @@ const signInAppearance = {
 const accountLink = <Link href="/cuenta">Mi cuenta</Link>;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const connectLink = assistantConfig().enabled && <ConnectLink />;
+  const connect = assistantConfig().enabled;
   return (
     <html lang="es-PE" className={`${figtree.variable} ${gabarito.variable}`}>
       <body className="flex min-h-dvh flex-col antialiased">
         {isClerkConfigured() ? (
           <ClerkProvider localization={esMX} appearance={signInAppearance}>
-            <SiteHeader>
-              {connectLink}
+            <SiteHeader connect={connect}>
               <Show when="signed-out">
                 <SignIn inHeader />
               </Show>
               <Show when="signed-in">
                 {accountLink}
                 <SignOutButton>
-                  <button type="button">Salir</button>
+                  <button
+                    type="button"
+                    className={connect ? "max-md:hidden!" : undefined}
+                  >
+                    Salir
+                  </button>
                 </SignOutButton>
               </Show>
             </SiteHeader>
@@ -70,10 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </ClerkProvider>
         ) : (
           <>
-            <SiteHeader>
-              {connectLink}
-              {accountLink}
-            </SiteHeader>
+            <SiteHeader connect={connect}>{accountLink}</SiteHeader>
             {children}
           </>
         )}

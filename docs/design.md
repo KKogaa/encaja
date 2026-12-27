@@ -164,8 +164,9 @@ How everything looks is in the [design system](design-system.md).
 - **Public:** signed out, it says the limit a new connection starts with and that an account is needed. Signed
   in, it shows the person's daily limit and a link to change it.
 - **On a phone:** one line says to set up ChatGPT from a computer.
-- **Getting there:** from 800 wide, "Agregar a Claude o ChatGPT" is an outlined button first in the top bar,
-  signed in or out. Below that the bar doesn't change; a phone button is not decided.
+- **Getting there:** an outlined button first in the top bar, signed in or out. From 800 wide it reads "Agregar a
+  Claude o ChatGPT"; below that, "Conectar IA". Under 360 it drops to a second row of the header with the full words.
+  On a phone, "Salir" then leaves the bar and sits on `/cuenta`, beside the title.
 - **Leave out:** other assistants, a key to copy, what was asked from the assistant.
 
 ### Account: built, `/cuenta`

@@ -29,6 +29,7 @@ import {
 } from "@/modules/purchases/own-purchases";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
+import { SignOutLink } from "@/server/auth/sign-out-link";
 
 export const metadata: Metadata = { title: "Tu cuenta · encaja" };
 
@@ -78,13 +79,22 @@ async function Assistants({ ownerId }: { ownerId: string }) {
   );
 }
 
+const title = <PageTitle>Tu cuenta</PageTitle>;
+
 export default async function AccountPage() {
   await connection();
   const user = await optionalUser();
 
   return (
     <Page>
-      <PageTitle>Tu cuenta</PageTitle>
+      {user && assistantConfig().enabled ? (
+        <div className="flex items-center justify-between gap-4">
+          {title}
+          <SignOutLink className="md:hidden" />
+        </div>
+      ) : (
+        title
+      )}
       {user ? (
         <>
           <Credits ownerId={user.id} />
