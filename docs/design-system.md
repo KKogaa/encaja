@@ -270,7 +270,8 @@ once, and stays. With `prefers-reduced-motion` it stays lifted. In the footer it
 encaja contigo." stands at its bottom on a plate in `background`: at the left edge on a phone, with a corner of
 16 at the top right; lined up with the content on desktop, with both top corners of 16. It is a title, not a
 landing hero. When a conversation starts, the title leaves; the floor leaves too on a phone and shrinks to 100
-on desktop.
+on desktop. For a returning visitor (saved needs, signed in or not), there is no floor band above the chat on
+a phone or on desktop; the title stays for screen readers.
 
 **Where tiles go.** Homes, the logo, the two floors, the comparison picker, and the links to a place: the three
 rows of `/cuenta` and the shortcuts of the start page. Each place always has the same tile. Never behind text,
@@ -406,7 +407,9 @@ For one choice among two or three short options: rent or buy, what kind of home,
 - **How much a need matters:** "No importa", "Deseable", "Obligatorio". Budget, district, bedrooms and area have
   only the last two. Full width under the name on a phone; at the right of the name on desktop, 380 wide for
   three and 253 for two.
-- In the chat the group "Operación" sits above the message box, 210 wide, with its hint under it. Disabled while
+- On a first visit, the group "Operación" sits above the message box, 210 wide, with its hint under it. For a
+  returning visitor, "Alquilar | Comprar" moves into the needs card (scrolling with the page), without a hint;
+  when "Comprar" is chosen, "Modo compra activo." starts the small line under the message box. Disabled while
   an answer is on its way: `muted` text and `line` outlines, and the chosen one on `tint-strong`.
 
 ### Fields
@@ -516,13 +519,18 @@ venta". The exchange rate, in `muted` 14, and "Cambiar lo que necesito" close th
 
 ### What an adjustment changed
 
-The adjust box is a card over the edge of the title band. What changed is another card between it and the first
-home:
+On a first visit, the adjust box is a card over the edge of the title band. What changed is another card between
+it and the first home:
 
 1. Anything that can't be judged, as plain text.
 2. "Cambiamos" as a title of 17, then one line per need: the old value, an arrow and the new value in bold.
 3. "Tus opciones quedaron en el mismo orden.", or "Salieron de la lista:" with one line per home.
 4. "Deshacer", a small quiet button. If it fails, the error notice goes above it.
+
+For a returning visitor, it is one compact full-width card between the visitor's message and the heading: no
+"Cambiamos" title and no "Ver todo lo que pediste". Each change (old value, arrow, new value in bold), the
+homes that left the list, and "Deshacer" on the right (one action). If it fails, the error notice appears in
+that card.
 
 If nothing changed, a `wait` notice takes the place of the card: first what can't be judged, then the message.
 
@@ -563,40 +571,56 @@ On desktop 2 and 3 are the left column and 4 the right one, 1.2 to 1, 32 apart.
 ### Chat
 
 The start page. One column under the floor, at most 860 wide, 10 between messages on a phone and 12 on desktop,
-with the message bar at the bottom of the screen. In order: the greeting, earlier messages, the latest message
-with its answer, and a row of buttons: "Comparar" (secondary) and "Empezar de nuevo" (quiet). The h1 is the
-title on the floor; once it leaves, it stays for screen readers. When homes arrive, the message that asked for
-them goes to the top; a message without homes only scrolls into view.
+with the message bar at the bottom of the screen. On a first visit, in order: the greeting, earlier messages,
+the latest message with its answer, and a row of buttons: "Comparar" (secondary) and "Empezar de nuevo" (quiet).
+For a returning visitor, there is no greeting and no encaja name, tile or bubbles: top bar, needs card, heading
+with "Cómo los ordenamos", homes in two columns on desktop and one on a phone, and the message bar fixed at the
+bottom. After an adjustment, the visitor's message and the compact card go between the needs card and the
+heading. The h1 is the title on the floor; once it leaves, it stays for screen readers. When homes arrive, the
+message that asked for them goes to the top; a message without homes only scrolls into view.
 
-- **Shortcuts:** signed in, on a phone and before the first message, four tiles in a row above the greeting:
-  Opciones, Avisos, Comparar, Alertas. Each is a tile 1.3 times as wide as tall, with corners of 12 and its name
-  below in 14, weight 600. On desktop the bar already has them.
+- **Shortcuts:** signed in, on a phone and before the first message, four tiles in a row above the greeting (or
+  below the needs card for a returning visitor): Opciones, Avisos, Comparar, Alertas. Each is a tile 1.3 times
+  as wide as tall, with corners of 12 and its name below in 14, weight 600. On desktop the bar already has them.
 - **Bubble:** 14 corners, 11 by 15 inside, at most 88% wide, or 70% on desktop.
-- **encaja:** on `card` at the left, with the corner of 4 at the top left. Above the first one, its name in `muted` 14
-  bold with a petal tile of 22. A question is a `wait` bubble and a failure an error one.
+- **encaja:** on a first visit, on `card` at the left, with the corner of 4 at the top left. Above the first
+  one, its name in `muted` 14 bold with a petal tile of 22. A question is a `wait` bubble and a failure an error
+  one. For a returning visitor, questions and errors keep their notice colours without encaja's name or bubble.
 - **The person:** `primary` at the right, with the corner of 4 at the bottom right and "Tú:" for screen readers.
 - Cards, buttons and homes sit in the thread, outside the bubbles. A button in the thread is secondary: the
-  primary one sends the message. The exception is "Ver mis opciones" in the greeting, the way back for who has
-  saved needs.
+  primary one sends the message. The exception is "Ver mis opciones" for saved needs whose homes aren't open
+  yet, the way back for who has saved needs.
 
 ### Answer line
 
-One sentence in a bubble under a message, weight 600, `role="status"`: the progress, then the result. Code writes it.
-An earlier one turns `muted`, weight 400, and its cards leave.
+On a first visit, one sentence in a bubble under a message, weight 600, `role="status"`: the progress, then the
+result. Code writes it. An earlier one turns `muted`, weight 400, and its cards leave.
+
+For a returning visitor, when ranked homes arrive, it is a heading (`h2`, `role="status"`) above the homes, not a
+bubble, and it is not repeated after an adjustment.
 
 ### Understood
 
-A card: "Entendimos" with "Corregir" on the same row, a small quiet button with a pencil that goes to the form,
-then the needs, one per line, solid diamond for a must and hollow for a wish, under the labels "Obligatorio" and
-"Deseable". Notes are `wait` notices below it. The saved needs use the same card, titled "Lo que buscas", with
-"Cambiar".
+On a first visit, a card: "Entendimos" with "Corregir" on the same row, a small quiet button with a pencil that
+goes to the form, then the needs, one per line, solid diamond for a must and hollow for a wish, under the
+labels "Obligatorio" and "Deseable". Notes are `wait` notices below it. The saved needs use the same card,
+titled "Lo que buscas", with "Cambiar".
+
+For a returning visitor, the needs flow one after another in one full-width card (1–2 lines on desktop, more on
+a phone), starting with the kind of home in bold, with "Alquilar | Comprar" and "Corregir" (on desktop, left
+and right of the needs; on a phone, on the first row with the needs below). "Entendimos", "Buscas",
+"Obligatorio" and "Equipamiento:" are omitted; must-haves keep filled diamonds and wishes follow "Deseable:"
+with outlined diamonds, with screen-reader group labels. Notes about uncovered or ignored needs sit as `wait`
+notices below the card.
 
 ### Why the homes are in this order
 
 In the chat:
 
-- **"Cómo los ordenamos"**, with two homes or more, above the homes: a row in a card, 56 tall, in weight 600
-  with a chevron. It opens the order in plain words, at most 640 wide.
+- **"Cómo los ordenamos"**, with two homes or more: on a first visit, a row in a card above the homes, 56 tall,
+  in weight 600 with a chevron. For a returning visitor, a small quiet button with a chevron beside the heading;
+  it opens the explanation inline between the heading and the homes and closes it again. In both cases the
+  explanation is in plain words.
 - **In each home**, under the cost: with two homes or more, one bold sentence that says why it is in its place.
   Then "Por confirmar", "Por qué encaja" with up to three reasons, and "Lo que cedes", in view without opening
   the card. They look as in "Why a home fits", one under another. Two columns of homes on desktop here too. "Ver

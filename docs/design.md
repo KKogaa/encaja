@@ -28,8 +28,10 @@ How everything looks is in the [design system](design-system.md).
 
 - **One search at a time** per account, to rent or to buy. A search saved before buying existed is a rental one.
   A sale price is never shown as rent, nor a rent as a price.
-- **Choosing:** on `/`, an "Alquilar | Comprar" control above the message box, renting by default and said so; a
-  message that says which one wins over it. On `/necesidades`, the first question is "¿Qué operación buscas?".
+- **Choosing:** on a first visit to `/`, an "Alquilar | Comprar" control sits above the message box, renting by
+  default and said so; for a returning visitor (saved needs), it sits inside the needs card without a hint, and
+  "Modo compra activo." starts the small line under the message box when buying is chosen. A message that says
+  which one wins over it. On `/necesidades`, the first question is "¿Qué operación buscas?".
 - **Budget:** buying asks for the highest total price, not a monthly amount, and switching never carries the amount
   over. A monthly amount to buy, or a total price to rent, gets one question and no search.
 - **Buying hides** rooms and the rental equipment (furnished, fridge, washing machine); pets stay. The homes are on
@@ -44,13 +46,15 @@ How everything looks is in the [design system](design-system.md).
   answer shows in the thread: what we understood, with a button to correct it in the form, how we order the
   homes (it opens on request), and the homes that fit best, each with its first photo if we may show it, why it
   is in its place and its reasons open. Another message adjusts the list.
-- **First view:** the greeting says what to write, what comes back and the districts we cover. With saved needs
-  it shows them, "Ver mis opciones", "Cambiar" and "Empezar de nuevo". On a phone, signed in, four shortcuts
-  above the greeting go to options, own listings, comparing and alerts. Signed in, it works the same with the
-  account's needs; those already paid for open their homes at once.
+- **First view:** on a first visit, the greeting says what to write, what comes back and the districts we cover.
+  With saved needs (returning visitor, signed in or not), there is no floor band or greeting: a compact needs
+  card with "Alquilar | Comprar" and "Corregir" sits at the top, followed by "Ver mis opciones" and "Empezar de
+  nuevo" (or straight to the homes when already paid for). On a phone, signed in, four shortcuts go to options,
+  own listings, comparing and alerts.
 - **Paying:** signed in, one line in the greeting or under the message box says what the next list will use: a free
-  adjustment or credits, and the balance. The answer says so when a credit was used. If the cost changed, it shows the
-  new one and waits.
+  adjustment or credits, and the balance. For a returning visitor, free changes left and the AI notice share one
+  line ("3 ajustes gratis. Una IA en EE. UU. leerá tu texto."). The answer says so when a credit was used. If the
+  cost changed, it shows the new one and waits.
 - **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
 - **Built (#90):** what we understood starts with what is looked for: a whole home, a room or either. In a

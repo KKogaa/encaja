@@ -44,9 +44,9 @@ export default async function HomePage() {
 
   return (
     <main className="group flex min-h-[calc(100dvh-4rem)] flex-1 flex-col">
-      <div className="relative h-[11.875rem] shrink-0 overflow-hidden max-md:group-has-[[data-conversation]]:h-0 md:h-60 md:group-has-[[data-conversation]]:h-25">
-        <StartFloor className="block size-full" />
-        <div className="pointer-events-none absolute inset-x-0 -bottom-px mx-auto w-full max-w-[57.75rem] group-has-[[data-conversation]]:sr-only">
+      <div className="relative h-[11.875rem] shrink-0 overflow-hidden max-md:group-has-[[data-conversation]]:h-0 md:h-60 md:group-has-[[data-conversation]]:h-25 group-has-[[data-returning]]:h-0!">
+        <StartFloor className="block size-full group-has-[[data-returning]]:hidden" />
+        <div className="pointer-events-none absolute inset-x-0 -bottom-px mx-auto w-full max-w-[57.75rem] group-has-[[data-conversation]]:sr-only group-has-[[data-returning]]:sr-only">
           <h1 className="pointer-events-auto w-fit max-w-[18.75rem] rounded-tr-card bg-background pt-3 pr-4.5 pb-[calc(0.375rem+1px)] pl-5 text-2xl leading-[1.05] md:max-w-none md:rounded-t-card md:pt-4 md:pr-7 md:pb-[calc(0.5rem+1px)] md:pl-8 md:text-4xl">
             Encuentra el depa que encaja contigo.
           </h1>

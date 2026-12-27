@@ -975,16 +975,15 @@ describe("Chat on / (signed out)", () => {
     renderChat();
 
     expect(
-      await screen.findByRole("region", { name: "Lo que buscas" }),
+      await screen.findByRole("region", { name: "Tu búsqueda" }),
     ).toBeDefined();
     expect(
       screen.getByRole("button", { name: "Ver mis opciones" }),
     ).toBeDefined();
     expect(
-      screen
-        .getByRole("link", { name: "Cambiar lo que necesito" })
-        .getAttribute("href"),
-    ).toBe("/necesidades");
+      screen.getByRole("link", { name: "Corregir" }).getAttribute("href"),
+    ).toBe("/necesidades?editar=1");
+    expect(screen.queryByText(/Hola/)).toBeNull();
     expect(screen.getByText("Una IA en EE. UU. leerá tu texto.")).toBeDefined();
     expect(field().value).toBe("sin mascotas");
 
@@ -1335,7 +1334,7 @@ describe("Chat on / (signed out)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
 
     expect(
-      await screen.findByRole("region", { name: "Lo que buscas" }),
+      await screen.findByRole("region", { name: "Tu búsqueda" }),
     ).toBeDefined();
     expect(
       JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
@@ -1354,16 +1353,48 @@ describe("Chat on / (signed out)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
 
     expect(
-      await screen.findByText("Estos 2 avisos encajan mejor."),
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Estos 2 avisos encajan mejor.",
+      }),
     ).toBeDefined();
     expect(field().value).toBe("más ba");
-    expect(screen.getByText("Hola de nuevo.")).toBeDefined();
+    expect(screen.queryByText(/Hola/)).toBeNull();
+    expect(screen.queryByText("encaja")).toBeNull();
     expect(screen.queryByText("Tú:")).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
     const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(body.forwardedProps.intent).toBe("show");
     expect(body.state).toEqual({ needs });
     expect(body.messages).toEqual([]);
+  });
+
+  it("shows Modo compra activo before the AI notice and toggles Cómo los ordenamos inline", async () => {
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(sseResponse(selectionEvents())),
+    );
+
+    renderChat();
+    fireEvent.click(screen.getByRole("radio", { name: "Comprar" }));
+    expect(
+      screen.getByText("Modo compra activo. Una IA en EE. UU. leerá tu texto."),
+    ).toBeDefined();
+    expect(screen.queryByText("Por defecto: alquileres")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver mis opciones" }));
+    const orderButton = await screen.findByRole("button", {
+      name: "Cómo los ordenamos",
+    });
+    expect(orderButton.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(orderButton);
+    expect(orderButton.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(orderExplanation).hidden).toBe(false);
+    fireEvent.click(orderButton);
+    expect(orderButton.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("keeps one message field through a run and blocks it only meanwhile", async () => {

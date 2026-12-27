@@ -230,7 +230,9 @@ describe("Chat on / with an account", () => {
       view.unmount();
 
       open({ saved: needs, credits });
-      expect(screen.getByText(followUp)).toBeDefined();
+      expect(
+        screen.getByText(`${followUp} Una IA en EE. UU. leerá tu texto.`),
+      ).toBeDefined();
       expect(
         screen.getByRole("button", { name: "Ver mis opciones (1 crédito)" }),
       ).toBeDefined();
@@ -264,13 +266,17 @@ describe("Chat on / with an account", () => {
       homes(cheaper, { ...newcomer, freeRefinements: 1 }, "refinement"),
     );
     open({ saved: needs, credits: { ...newcomer, freeRefinements: 2 } });
-    expect(screen.getByText("Te quedan 2 ajustes gratis.")).toBeDefined();
+    expect(
+      screen.getByText("2 ajustes gratis. Una IA en EE. UU. leerá tu texto."),
+    ).toBeDefined();
     await adjust();
 
     expect(
       await screen.findByText("Estos 2 avisos encajan mejor."),
     ).toBeDefined();
-    expect(screen.getByText("Te queda 1 ajuste gratis.")).toBeDefined();
+    expect(
+      screen.getByText("1 ajuste gratis. Una IA en EE. UU. leerá tu texto."),
+    ).toBeDefined();
     expect(sent(0).forwardedProps.pay).toBe(false);
   });
 
@@ -424,10 +430,11 @@ describe("Chat on / with an account", () => {
 
   it("shows the account's saved needs, which starting over keeps until new ones are understood", async () => {
     open({ saved: needs });
-    expect(screen.getByRole("region", { name: "Lo que buscas" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Tu búsqueda" })).toBeDefined();
+    expect(screen.queryByText(/Hola/)).toBeNull();
     click("Empezar de nuevo");
 
-    expect(screen.queryByRole("region", { name: "Lo que buscas" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tu búsqueda" })).toBeNull();
     expect(
       screen.getByText(/^Hola\. ¿Buscas alquilar o comprar\?/),
     ).toBeDefined();
@@ -528,7 +535,7 @@ describe("Chat on / with an account", () => {
         .getByRole("link", { name: "Ver mis opciones" })
         .getAttribute("href"),
     ).toBe("/necesidades");
-    expect(screen.getByRole("region", { name: "Lo que buscas" })).toBeDefined();
+    expect(screen.getByRole("region", { name: "Tu búsqueda" })).toBeDefined();
     expect(field().placeholder).toBe("Ej.: 2 cuartos en Lince, S/ 2500");
     expect(fetchMock).not.toHaveBeenCalled();
   });

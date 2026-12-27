@@ -23,11 +23,17 @@ export function showOptionsLabel(credits: ChatCredits | undefined): string {
   return credits && showsPrice(credits) ? priced(showOptions) : showOptions;
 }
 
-function costLine(credits: ChatCredits, firstList: boolean): string {
+export function costLine(credits: ChatCredits, firstList: boolean): string {
   if (!showsPrice(credits) || lacksCredit(credits))
     return adjustingCost(credits);
   const cost = firstList ? paidUse(credits) : adjustingCost(credits);
   return `${cost} ${nothingPaid}`;
+}
+
+export function compactCostLine(credits: ChatCredits): string {
+  if (credits.freeRefinements > 0)
+    return `${credits.freeRefinements === 1 ? "1 ajuste" : `${credits.freeRefinements} ajustes`} gratis.`;
+  return costLine(credits, false);
 }
 
 export function firstListCost(credits: ChatCredits): string {

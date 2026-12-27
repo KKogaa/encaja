@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent } from "react";
-import { sendButtonClass } from "@/components/button";
+import { ButtonLink, sendButtonClass } from "@/components/button";
 import { Hint, Input } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { Segmented } from "@/components/segmented";
 import { operationLabels } from "@/modules/needs/labels";
 import { operationSchema, type Operation } from "@/modules/needs/schema";
+import { creditsPath } from "@/modules/purchases/schema";
 import type { ChatCredits } from "./contract";
-import { CostHint } from "./cost";
+import { compactCostLine, CostHint, lacksCredit } from "./cost";
 
 const fieldId = "chat-message";
 const noticeId = "chat-message-notice";
@@ -59,6 +60,7 @@ export function Composer({
   question,
   operation,
   onOperationChange,
+  compact = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -70,11 +72,16 @@ export function Composer({
   question?: { id: string; textId: string };
   operation: Operation;
   onOperationChange: (operation: Operation) => void;
+  compact?: boolean;
 }) {
   const fieldRef = useRef<HTMLInputElement>(null);
   const focusedOnSubmitRef = useRef<HTMLElement | null>(null);
   const questionId = question?.id;
-  const describedBy = [question?.textId, credits && costId, noticeId]
+  const describedBy = [
+    question?.textId,
+    !compact && credits && costId,
+    noticeId,
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -101,17 +108,27 @@ export function Composer({
     onSubmit();
   }
 
+  const compactLine = [
+    operation === "buy" && `${operationHints.buy}.`,
+    credits && compactCostLine(credits),
+    "Una IA en EE. UU. leerá tu texto.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div className="sticky bottom-0 z-10 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:px-8 md:py-3.5">
       <form
         onSubmit={submit}
-        className="mx-auto w-full max-w-[53.75rem] space-y-2"
+        className={`mx-auto w-full max-w-[53.75rem] ${compact ? "space-y-1.5" : "space-y-2"}`}
       >
-        <OperationToggle
-          operation={operation}
-          onChange={onOperationChange}
-          disabled={busy}
-        />
+        {!compact && (
+          <OperationToggle
+            operation={operation}
+            onChange={onOperationChange}
+            disabled={busy}
+          />
+        )}
         <label htmlFor={fieldId} className="sr-only">
           Mensaje
         </label>
@@ -138,8 +155,29 @@ export function Composer({
             <Icon name="arrow-up" />
           </button>
         </div>
-        {credits && <CostHint id={costId} credits={credits} />}
-        <Hint id={noticeId}>Una IA en EE. UU. leerá tu texto.</Hint>
+        {compact ? (
+          <div className="flex flex-wrap items-center gap-x-3">
+            <Hint id={noticeId}>{compactLine}</Hint>
+            {credits &&
+              lacksCredit(credits) &&
+              credits.priceFrom !== undefined && (
+                <ButtonLink
+                  href={creditsPath()}
+                  kind="quiet"
+                  size="small"
+                  compact
+                  className="-ml-3"
+                >
+                  Comprar créditos
+                </ButtonLink>
+              )}
+          </div>
+        ) : (
+          <>
+            {credits && <CostHint id={costId} credits={credits} />}
+            <Hint id={noticeId}>Una IA en EE. UU. leerá tu texto.</Hint>
+          </>
+        )}
       </form>
     </div>
   );
