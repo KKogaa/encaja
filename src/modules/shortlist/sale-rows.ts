@@ -212,6 +212,25 @@ export function saleMaintenanceValue({
   return maintenance === "included" ? "incluido" : formatMoney(maintenance);
 }
 
+export function saleSizeRows({
+  areaM2,
+  builtAreaM2,
+  bedrooms,
+}: SaleFacts): FactRow[] {
+  const area = areaM2 ?? builtAreaM2;
+  const areaLabel = areaM2 === null ? "Área construida" : "Área total";
+  const entries: [label: string, value: string | null][] = [
+    [areaLabel, area === null ? null : `${formatArea(area)} m²`],
+    [
+      "Dormitorios",
+      bedrooms === 0 ? "monoambiente" : (bedrooms?.toString() ?? null),
+    ],
+  ];
+  return entries.flatMap(([label, value]) =>
+    value === null ? [] : [{ label, value, missing: false }],
+  );
+}
+
 export function saleOtherRows(match: SaleMatch): FactRow[] {
   const { facts } = match.listing;
   const { areaM2, builtAreaM2, ageYears, saleCondition } = facts;

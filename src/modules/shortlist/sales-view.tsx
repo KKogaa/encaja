@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Button } from "@/components/button";
-import { TextLink } from "@/components/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { Button, ButtonLink } from "@/components/button";
 import { ErrorNotice } from "@/components/notice";
+import { Page, PageTitle } from "@/components/page";
 import type { Credits } from "@/modules/credits/schema";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
 import {
@@ -21,7 +21,7 @@ import {
 import { matchConfig } from "./match-config";
 import { ProjectsHere, type SelectProjects } from "./project-section";
 import type { SalesSelection } from "./own-sales";
-import { SaleResult } from "./sale-result";
+import { SaleResult, saleSources } from "./sale-result";
 import type { SaleShortlistResult } from "./sale-schema";
 
 export type SelectSales = (
@@ -31,20 +31,45 @@ export type SelectSales = (
 
 function ChangeNeeds() {
   return (
-    <TextLink href="/necesidades" layout="centered">
+    <ButtonLink href="/necesidades" kind="quiet" size="small" icon="pencil">
       Cambiar lo que necesito
-    </TextLink>
+    </ButtonLink>
   );
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+function SalesPage({
+  sales,
+  children,
+}: {
+  sales?: SaleShortlistResult;
+  children: ReactNode;
+}) {
   return (
-    <div className="space-y-2.5">
-      <ErrorNotice>No pudimos cargar tus opciones.</ErrorNotice>
-      <Button type="button" onClick={onRetry}>
+    <Page
+      title={<PageTitle>Tus opciones en venta</PageTitle>}
+      intro={sales && saleSources(sales.result)}
+      overlap
+    >
+      {children}
+    </Page>
+  );
+}
+
+function LoadFailed({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <SalesPage>
+      <ErrorNotice>{message}</ErrorNotice>
+      <Button type="button" icon="restart" onClick={onRetry}>
         Reintentar
       </Button>
-    </div>
+      <ChangeNeeds />
+    </SalesPage>
   );
 }
 
@@ -76,21 +101,21 @@ export function SalesHere({
     setAttempt((tried) => tried + 1);
   }
 
-  if (failed) return <LoadFailed onRetry={retry} />;
-  if (!selection) return <LoadingHomes />;
-  if (selection.salesUnavailable || !selection.sales)
+  if (failed)
     return (
-      <div className="space-y-2.5">
-        <ErrorNotice>{homesNotLoaded}</ErrorNotice>
-        <Button type="button" onClick={retry}>
-          Reintentar
-        </Button>
-        <ChangeNeeds />
-      </div>
+      <LoadFailed message="No pudimos cargar tus opciones." onRetry={retry} />
     );
+  if (!selection)
+    return (
+      <SalesPage>
+        <LoadingHomes />
+      </SalesPage>
+    );
+  if (selection.salesUnavailable || !selection.sales)
+    return <LoadFailed message={homesNotLoaded} onRetry={retry} />;
   return (
-    <div className="space-y-3.5">
-      <SaleResult {...selection.sales} />
+    <SalesPage sales={selection.sales}>
+      <SaleResult {...selection.sales} sourcesInBand />
       {selectProjects && (
         <ProjectsHere
           needs={asked}
@@ -99,7 +124,7 @@ export function SalesHere({
         />
       )}
       <ChangeNeeds />
-    </div>
+    </SalesPage>
   );
 }
 
@@ -120,7 +145,7 @@ export function AccountSales({
 }) {
   const [uncharged, setUncharged] = useState(false);
   return (
-    <div className="space-y-3.5">
+    <SalesPage sales={sales}>
       {(uncharged || unavailable) && (
         <ErrorNotice>
           {uncharged ? homesNotLoadedUncharged : homesNotLoaded}
@@ -129,7 +154,7 @@ export function AccountSales({
       {!sales && !unavailable && (
         <Offer credits={credits} open={open} onHomesMissing={setUncharged} />
       )}
-      {sales && <SaleResult {...sales} />}
+      {sales && <SaleResult {...sales} sourcesInBand />}
       {selectProjects && (
         <ProjectsHere
           needs={needs}
@@ -138,6 +163,6 @@ export function AccountSales({
         />
       )}
       <ChangeNeeds />
-    </div>
+    </SalesPage>
   );
 }

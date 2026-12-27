@@ -1,6 +1,6 @@
 "use client";
 
-import { TextButton } from "@/components/link";
+import { Button } from "@/components/button";
 import { Hint } from "@/components/field";
 import { SourceLink } from "@/modules/listings/listing-facts";
 import Image from "next/image";
@@ -85,9 +85,16 @@ function Slide({ address, alt }: { address: string; alt: string }) {
       spare={
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card p-5 text-center">
           <p className="font-semibold">No pudimos cargar esta foto.</p>
-          <TextButton type="button" onClick={() => setAttempt(attempt + 1)}>
+          <Button
+            type="button"
+            kind="quiet"
+            size="small"
+            compact
+            icon="restart"
+            onClick={() => setAttempt(attempt + 1)}
+          >
             Reintentar
-          </TextButton>
+          </Button>
         </div>
       }
     />
@@ -243,9 +250,17 @@ function PhotoViewer({
       <div className="flex h-full flex-col">
         <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-card px-5 md:px-8">
           <p className="font-display text-lg font-bold">{district}</p>
-          <TextButton type="button" onClick={() => dialog.current!.close()}>
+          <Button
+            type="button"
+            kind="quiet"
+            size="small"
+            compact
+            icon="close"
+            className="-mr-3"
+            onClick={() => dialog.current!.close()}
+          >
             Cerrar
-          </TextButton>
+          </Button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex flex-col md:min-h-0">

@@ -89,7 +89,9 @@ async function open(
       adjuster={{ read, maxTextLength: 600, stepShare: 0.1 }}
     />,
   );
-  await waitFor(() => expect(screen.queryByText("Cargando…")).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByText("Buscando los que mejor encajan…")).toBeNull(),
+  );
   return selectShared;
 }
 

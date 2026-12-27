@@ -115,6 +115,21 @@ describe("homes with open reasons", () => {
     expect(others.nextElementSibling?.children).toHaveLength(2);
   });
 
+  it("puts what the person asked for before the other facts", () => {
+    show([best], never);
+
+    const details = cards()[0]!.querySelector("details")!;
+    const [asked, others] = details
+      .textContent!.split("Datos del aviso")[1]!
+      .split("Ver más datos");
+    for (const row of ["AlquilerS/ 1,800", "Dormitorios2", "BalcónSí"]) {
+      expect(asked).toContain(row);
+      expect(others).not.toContain(row);
+    }
+    expect(others).toContain("Estacionamiento");
+    expect(asked).not.toContain("Estacionamiento");
+  });
+
   it("gives no place to the only home", () => {
     show([best], never);
 
@@ -215,7 +230,7 @@ describe("the photo in the tile", () => {
   ])("counts %i in the link to the details", (total, label) => {
     show([shared(total)], never);
 
-    expect(screen.getByText(label).tagName).toBe("SUMMARY");
+    expect(screen.getByText(label).closest("summary")).not.toBeNull();
   });
 
   it("leaves the tile and no text when the photo fails", () => {

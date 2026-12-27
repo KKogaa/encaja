@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { Hint, Input, Label } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
@@ -46,28 +47,38 @@ export function AdjustForm({
   }
 
   return (
-    <form onSubmit={send} className="space-y-1.5">
-      <Label htmlFor="adjustment">¿Qué quieres ajustar?</Label>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
-      <div className="flex gap-2">
-        <Input
-          id="adjustment"
-          aria-describedby="adjustment-hint"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          readOnly={reading}
-          maxLength={maxTextLength}
-          placeholder="Menos área, pero más barato"
-          className="min-w-0 flex-1"
-        />
-        <Button type="submit" compact disabled={!text.trim()} busy={reading}>
-          {reading ? "Leyendo…" : "Ajustar"}
-        </Button>
-      </div>
-      <div id="adjustment-hint">
-        {cost && <Hint>{cost}</Hint>}
-        <Hint>Una IA en EE. UU. leerá tu texto.</Hint>
-      </div>
-    </form>
+    <Card>
+      <form onSubmit={send} className="space-y-1.5">
+        <Label htmlFor="adjustment">¿Qué quieres ajustar?</Label>
+        {error && <ErrorNotice>{error}</ErrorNotice>}
+        <div className="flex gap-2">
+          <Input
+            id="adjustment"
+            aria-describedby="adjustment-hint"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            readOnly={reading}
+            maxLength={maxTextLength}
+            placeholder="Menos área, pero más barato"
+            className="min-w-0 flex-1"
+          />
+          <Button
+            type="submit"
+            kind="secondary"
+            compact
+            disabled={!text.trim()}
+            busy={reading}
+          >
+            {reading ? "Leyendo…" : "Ajustar"}
+          </Button>
+        </div>
+        <div id="adjustment-hint">
+          <Hint>
+            {cost && <span>{cost} </span>}
+            <span>Una IA en EE. UU. leerá tu texto.</span>
+          </Hint>
+        </div>
+      </form>
+    </Card>
   );
 }

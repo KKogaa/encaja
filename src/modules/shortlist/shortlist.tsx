@@ -1,10 +1,17 @@
 "use client";
 
-import { Button } from "@/components/button";
-import { TextLink } from "@/components/link";
+import { Button, ButtonLink } from "@/components/button";
+import { Card } from "@/components/card";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
+import { Page, PageTitle } from "@/components/page";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { Stored } from "@/lib/browser-storage";
 import { nextListCost, refinementCount } from "@/modules/credits/labels";
 import type { Credits } from "@/modules/credits/schema";
@@ -76,6 +83,14 @@ async function keepInBrowser(listingId: string, visit: Visit) {
     throw new Error("The browser does not allow saving");
 }
 
+function RentalsPage({ children }: { children: ReactNode }) {
+  return (
+    <Page title={<PageTitle>Tus opciones</PageTitle>} overlap>
+      {children}
+    </Page>
+  );
+}
+
 function Result({
   result,
   previous,
@@ -96,10 +111,10 @@ function Result({
   switch (result.status) {
     case "no_listings":
       return (
-        <>
+        <Card className="space-y-4">
           <p>Aún no tienes avisos.</p>
           <NextStep href="/avisos" label="Agregar un aviso" />
-        </>
+        </Card>
       );
     case "nothing_fits":
       return (
@@ -209,7 +224,7 @@ function Ranked({
   }
 
   return (
-    <div className="space-y-3.5">
+    <>
       {(uncharged || homesMissingFor(needs)) && (
         <ErrorNotice>
           {uncharged ? homesNotLoadedUncharged : homesNotLoaded}
@@ -254,19 +269,26 @@ function Ranked({
         </>
       )}
       {(hasOwnListings || hasHomes) && (
-        <div className="max-md:-mb-5 max-md:-mt-1 md:contents">
+        <div>
           {hasOwnListings || matches.length >= 2 ? (
-            <TextLink href="/comparar" layout="centered">
+            <ButtonLink
+              href="/comparar"
+              kind="secondary"
+              size="small"
+              compact
+              icon="compare"
+              className="w-fit"
+            >
               Comparar avisos
-            </TextLink>
+            </ButtonLink>
           ) : (
-            <TextLink href="/avisos" layout="centered">
+            <ButtonLink href="/avisos" kind="quiet" size="small" icon="plus">
               Agregar un aviso
-            </TextLink>
+            </ButtonLink>
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -333,12 +355,12 @@ function RankedHere({
   const shared = useSharedSelections(needs, selectShared);
   if (shared.failed)
     return (
-      <div className="space-y-2.5">
+      <>
         <ErrorNotice>No pudimos cargar tus opciones.</ErrorNotice>
-        <Button type="button" onClick={shared.retry}>
+        <Button type="button" icon="restart" onClick={shared.retry}>
           Reintentar
         </Button>
-      </div>
+      </>
     );
   if (!shared.selectionFor(needs)) return <LoadingHomes />;
   const { districts, rate } = setup;
@@ -388,7 +410,12 @@ function FromStored({
   selectProjects: SelectProjects | undefined;
   answers: Answers;
 }) {
-  if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  if (needs.status !== "saved")
+    return (
+      <RentalsPage>
+        <NeedsMissing status={needs.status} />
+      </RentalsPage>
+    );
   const search = needs.needs;
   if (isPurchase(search))
     return (
@@ -402,10 +429,16 @@ function FromStored({
     );
   if (stored.status === "unreadable")
     return (
-      <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
+      <RentalsPage>
+        <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
+      </RentalsPage>
     );
   const own = stored.status === "saved" ? stored.value : [];
-  return <RankedHere {...setup} needs={search} own={own} />;
+  return (
+    <RentalsPage>
+      <RankedHere {...setup} needs={search} own={own} />
+    </RentalsPage>
+  );
 }
 
 function FromBrowser(
@@ -431,7 +464,11 @@ function FromBrowser(
     () => undefined,
   );
   if (needs === undefined || listings === undefined || visits === undefined)
-    return <LoadingHomes />;
+    return (
+      <RentalsPage>
+        <LoadingHomes />
+      </RentalsPage>
+    );
   return (
     <FromStored
       {...setup}
@@ -478,7 +515,12 @@ export function Shortlist({
       />
     );
   const { needs, credits, open } = account;
-  if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  if (needs.status !== "saved")
+    return (
+      <RentalsPage>
+        <NeedsMissing status={needs.status} />
+      </RentalsPage>
+    );
   const search = needs.needs;
   if (isPurchase(search))
     return (
@@ -492,18 +534,21 @@ export function Shortlist({
       />
     );
   return (
-    <Ranked
-      {...setup}
-      needs={search}
-      saveNeeds={account.saveNeeds}
-      shortlistFor={() => account.shortlist}
-      hasOwnListings={account.hasOwnListings}
-      homesMissingFor={() => account.extractoUnavailable}
-      payment={{ credits, open }}
-      answers={{
-        saved: account.visits,
-        save: (listingId, visit) => account.saveVisit({ listingId, ...visit }),
-      }}
-    />
+    <RentalsPage>
+      <Ranked
+        {...setup}
+        needs={search}
+        saveNeeds={account.saveNeeds}
+        shortlistFor={() => account.shortlist}
+        hasOwnListings={account.hasOwnListings}
+        homesMissingFor={() => account.extractoUnavailable}
+        payment={{ credits, open }}
+        answers={{
+          saved: account.visits,
+          save: (listingId, visit) =>
+            account.saveVisit({ listingId, ...visit }),
+        }}
+      />
+    </RentalsPage>
   );
 }
