@@ -1,14 +1,27 @@
-import { disclosureClass } from "@/components/link";
-import { waitClass } from "@/components/notice";
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
-import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
+import { SourceLink } from "@/modules/listings/listing-facts";
 import { MortgageEstimate } from "@/modules/mortgage/mortgage-estimate";
+import {
+  AdvertFacts,
+  Amount,
+  Claims,
+  hiddenWhenOpen,
+  HomeCard,
+  HomeDetails,
+  homeTitleClass,
+  KindLabel,
+  notCalculatedClass,
+  SharedBy,
+  ToConfirm,
+  WhyColumns,
+} from "./home-card";
 import { needLabels } from "./labels";
-import { Claims, HomeTile, seenDay, SharedBy } from "./match-item";
+import { seenDay } from "./match-item";
 import {
   pricePerM2Value,
   saleMaintenanceValue,
   saleOtherRows,
+  saleSizeRows,
   saleSummary,
   saleTitle,
   sellerQuestions,
@@ -16,27 +29,19 @@ import {
 } from "./sale-rows";
 import type { SaleMatch } from "./sale-schema";
 
-const hiddenWhenOpen = "group-has-[details[data-why][open]]:hidden";
-const missingClass = "text-muted italic";
-
 function TotalPrice({ match }: { match: SaleMatch }) {
   const { totalPrice, listing } = match;
   const published = listing.facts.salePrice;
   if (totalPrice.status === "unknown") {
     return (
-      <dd
-        className={
-          published ? "font-semibold" : `text-[1.3125rem] ${missingClass}`
-        }
-      >
+      <dd className={published ? "font-semibold" : notCalculatedClass}>
         {published ? formatMoney(published) : notStated}
       </dd>
     );
   }
-  const { amount, currency } = totalPrice;
   return (
-    <dd className="font-display text-[1.75rem] leading-[1.05] font-bold @min-[46rem]:text-[2.375rem]">
-      {formatMoney({ amount: Math.round(amount), currency })}
+    <dd>
+      <Amount money={totalPrice} />
     </dd>
   );
 }
@@ -50,9 +55,13 @@ function convertedFrom({ totalPrice, listing }: SaleMatch): string | null {
 
 function PriceRow({ label, value }: { label: string; value: string | null }) {
   return (
-    <div className="flex justify-between gap-3 text-[0.9375rem] @min-[46rem]:justify-end">
+    <div className="flex justify-between gap-3 py-[7px]">
       <dt className="whitespace-nowrap text-muted">{label}</dt>
-      <dd className={value === null ? missingClass : "font-semibold"}>
+      <dd
+        className={
+          value === null ? "text-muted italic" : "text-right font-semibold"
+        }
+      >
         {value ?? notStated}
       </dd>
     </div>
@@ -62,9 +71,9 @@ function PriceRow({ label, value }: { label: string; value: string | null }) {
 function SalePriceBlock({ match }: { match: SaleMatch }) {
   const published = convertedFrom(match);
   return (
-    <div className="mt-1 mb-1.5 -ml-21.5 @min-[46rem]:mt-0 @min-[46rem]:mb-2 @min-[46rem]:ml-0 @min-[46rem]:text-right">
-      <dl>
-        <div>
+    <div className="md:group-has-[details[data-why][open]]:w-80 md:group-has-[details[data-why][open]]:shrink-0">
+      <dl className="divide-y divide-line text-[0.9375rem]">
+        <div className="border-b-0!">
           <dt className="text-sm text-muted">Precio total</dt>
           <TotalPrice match={match} />
         </div>
@@ -85,14 +94,14 @@ function SalePriceBlock({ match }: { match: SaleMatch }) {
 function CardSummary({ match }: { match: SaleMatch }) {
   const { unknowns, reasons } = match.explanation;
   return (
-    <div className={hiddenWhenOpen}>
+    <div className={`flex flex-col gap-2.5 empty:hidden ${hiddenWhenOpen}`}>
       {unknowns.length > 0 && (
-        <p className={`${waitClass} mt-1 mb-1.5 @min-[46rem]:w-fit`}>
+        <ToConfirm>
           Por confirmar:{" "}
           {unknowns
             .map(({ need }) => needLabels[need].toLowerCase())
             .join(", ")}
-        </p>
+        </ToConfirm>
       )}
       {reasons[0] && <p>Por qué encaja: {reasons[0].text}</p>}
     </div>
@@ -122,34 +131,40 @@ function detailsLabel(questions: number): string {
 }
 
 function SaleDetails({ match }: { match: SaleMatch }) {
-  const { url } = match.listing.source;
-  const { tradeoffs, reasons } = match.explanation;
+  const { listing, totalPrice, explanation } = match;
+  const { url } = listing.source;
+  const { tradeoffs, reasons } = explanation;
   const questions = sellerQuestions(match);
-  const rows = saleOtherRows(match);
+  const size = saleSizeRows(listing.facts);
+  const others = saleOtherRows(match);
   return (
-    <details data-why>
-      <summary className={disclosureClass}>
-        {detailsLabel(questions.length)}
-      </summary>
-      <div className="space-y-2.5 pb-2 @min-[46rem]:space-y-3.5">
+    <HomeDetails label={detailsLabel(questions.length)}>
+      <div className="flex flex-col gap-4 border-t border-line pt-3.5">
         <Claims
           kind="unknown"
           title="Preguntas para el vendedor"
           claims={questions.map(questionClaim)}
         />
-        <Claims kind="tradeoff" title="Lo que cedes" claims={tradeoffs} />
-        <Claims kind="reason" title="Por qué encaja" claims={reasons} />
-        {rows.length > 0 && (
-          <div className="text-[0.9375rem] @min-[46rem]:max-w-95">
-            <h3>Datos del aviso</h3>
-            <ListingFacts rows={rows} />
+        <WhyColumns
+          claims={
+            <>
+              <Claims kind="tradeoff" title="Lo que cedes" claims={tradeoffs} />
+              <Claims kind="reason" title="Por qué encaja" claims={reasons} />
+            </>
+          }
+          facts={
+            size.length + others.length > 0 && (
+              <AdvertFacts asked={size} others={others} />
+            )
+          }
+        />
+        {totalPrice.status === "known" && (
+          <div className="max-w-120">
+            <MortgageEstimate
+              price={totalPrice.amount}
+              currency={totalPrice.currency}
+            />
           </div>
-        )}
-        {match.totalPrice.status === "known" && (
-          <MortgageEstimate
-            price={match.totalPrice.amount}
-            currency={match.totalPrice.currency}
-          />
         )}
         {url && (
           <div>
@@ -157,7 +172,7 @@ function SaleDetails({ match }: { match: SaleMatch }) {
           </div>
         )}
       </div>
-    </details>
+    </HomeDetails>
   );
 }
 
@@ -172,29 +187,23 @@ export function SaleMatchItem({
   const seenOn =
     unconfirmed && listing.lastSeenAt ? seenDay(listing.lastSeenAt) : undefined;
   return (
-    <li className="@container group">
-      <div className="relative overflow-hidden rounded-card bg-card @min-[46rem]:min-h-38 @min-[46rem]:pb-2 @min-[46rem]:pl-38">
-        <HomeTile id={listing.id} number={number} />
-        <div className="min-h-22 pt-2 pr-4 pl-25.5 @min-[46rem]:grid @min-[46rem]:min-h-0 @min-[46rem]:grid-cols-[minmax(0,1fr)_18.5rem] @min-[46rem]:gap-x-4 @min-[46rem]:pt-4 @min-[46rem]:pr-5.5 @min-[46rem]:pl-5.5">
-          <div className="min-h-20 @min-[46rem]:min-h-0">
-            <p className="w-fit rounded-control bg-primary px-2 text-sm font-bold text-on-primary">
-              En venta
-            </p>
-            <h2 className="text-[1.3125rem] leading-[1.1] @min-[46rem]:text-[1.625rem]">
-              {saleTitle(listing.facts)}
-            </h2>
-            <p>{saleSummary(listing.facts)}</p>
-            {listing.sharedBy !== undefined && (
-              <SharedBy name={listing.sharedBy} seenOn={seenOn} />
-            )}
-          </div>
-          <SalePriceBlock match={match} />
-        </div>
-        <div className="px-4 @min-[46rem]:pr-4 @min-[46rem]:pl-5.5">
-          <CardSummary match={match} />
-          <SaleDetails match={match} />
-        </div>
-      </div>
-    </li>
+    <HomeCard
+      id={listing.id}
+      number={number}
+      heading={
+        <>
+          <KindLabel className="bg-primary text-on-primary">En venta</KindLabel>
+          <h2 className={homeTitleClass}>{saleTitle(listing.facts)}</h2>
+          <p className={hiddenWhenOpen}>{saleSummary(listing.facts)}</p>
+          {listing.sharedBy !== undefined && (
+            <SharedBy name={listing.sharedBy} seenOn={seenOn} />
+          )}
+        </>
+      }
+      price={<SalePriceBlock match={match} />}
+    >
+      <CardSummary match={match} />
+      <SaleDetails match={match} />
+    </HomeCard>
   );
 }

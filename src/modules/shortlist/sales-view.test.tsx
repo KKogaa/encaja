@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { matchProjects } from "./project-matches";
+import { rankSales } from "./rank-sales";
 import { rateText } from "./result-text";
 import { SalesHere } from "./sales-view";
 
@@ -12,6 +13,23 @@ const needs = {
     priority: "must" as const,
   },
   districts: { slugs: ["lince"], priority: "must" as const },
+};
+
+const saleFacts = {
+  propertyType: "apartment" as const,
+  salePrice: { amount: 145000, currency: "USD" as const },
+  maintenance: null,
+  areaM2: 85,
+  builtAreaM2: 80,
+  ageYears: 5,
+  saleCondition: "resale" as const,
+  bedrooms: 3,
+  district: "Lince",
+  balcony: true,
+  parking: true,
+  petsAllowed: true,
+  furnished: false,
+  address: null,
 };
 
 const list = matchProjects({
@@ -52,6 +70,33 @@ describe("homes for sale with new projects", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "No pudimos cargarlos. Vuelve a intentarlo más tarde.",
     );
+  });
+
+  it("says once that the list is not the whole market", async () => {
+    const sales = rankSales({
+      needs,
+      listings: [
+        {
+          id: "invented/1",
+          facts: saleFacts,
+          source: { url: null },
+          sharedBy: "Fuente inventada",
+          lastSeenAt: new Date(),
+        },
+      ],
+      districts: [{ slug: "lince", name: "Lince" }],
+      rate: null,
+    });
+    render(
+      <SalesHere
+        needs={needs}
+        selectSales={async () => ({ salesUnavailable: false, sales })}
+      />,
+    );
+    expect(await screen.findByRole("heading", { name: "Depa en Lince" }));
+    expect(
+      screen.getAllByText(/no incluye toda la oferta del mercado/),
+    ).toHaveLength(1);
   });
 
   it("says the exchange rate once", async () => {

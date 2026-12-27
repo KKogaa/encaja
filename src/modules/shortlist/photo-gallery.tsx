@@ -25,7 +25,11 @@ export function TilePhoto({ gallery }: { gallery: Gallery }) {
         onClick={opener(0)}
         className={`${openerClass} absolute inset-0`}
       >
-        <HomePhoto address={addresses[0]!} alt={`Foto del ${home}`} />
+        <HomePhoto
+          address={addresses[0]!}
+          alt={`Foto del ${home}`}
+          sizes="(min-width: 50rem) 27rem, 100vw"
+        />
       </button>
       {viewer}
     </>
@@ -53,9 +57,7 @@ function Photos({ gallery }: { gallery: Gallery }) {
     <>
       <div
         className={
-          isAlone
-            ? undefined
-            : "grid grid-cols-4 gap-0.5 @min-[46rem]:grid-cols-6"
+          isAlone ? undefined : "grid grid-cols-4 gap-0.5 md:grid-cols-6"
         }
       >
         {addresses.map((address, index) => (
@@ -64,7 +66,7 @@ function Photos({ gallery }: { gallery: Gallery }) {
             type="button"
             aria-label={`Ver la ${photoName(gallery, index, "foto")}`}
             onClick={opener(index)}
-            className={`${openerClass} relative w-full ${isAlone ? "aspect-[4/3] @min-[46rem]:w-100" : "aspect-square"}`}
+            className={`${openerClass} relative w-full ${isAlone ? "aspect-[4/3] md:w-100" : "aspect-square"}`}
           >
             <Shot
               address={address}
@@ -72,7 +74,7 @@ function Photos({ gallery }: { gallery: Gallery }) {
               sizes={
                 isAlone
                   ? "(min-width: 50rem) 25rem, 100vw"
-                  : "(min-width: 50rem) 7.5rem, 25vw"
+                  : "(min-width: 50rem) 9rem, 25vw"
               }
               className={`bg-line ${isAlone ? "object-contain" : "object-cover"}`}
               spare={<Tile id={id} className="size-full" />}
@@ -80,9 +82,7 @@ function Photos({ gallery }: { gallery: Gallery }) {
           </button>
         ))}
       </div>
-      {site && (
-        <Hint className="px-4 pt-1.5 @min-[46rem]:px-5.5">Fotos: {site}</Hint>
-      )}
+      {site && <Hint className="px-4 pt-1.5">Fotos: {site}</Hint>}
       {viewer}
     </>
   );
@@ -91,7 +91,7 @@ function Photos({ gallery }: { gallery: Gallery }) {
 export function PhotoGrid({ gallery }: { gallery: Gallery }) {
   const { inside, isOpened } = useDetailsOpened();
   return (
-    <div ref={inside} className="-mx-4 @min-[46rem]:-ml-5.5">
+    <div ref={inside} className="-mx-4">
       {isOpened && <Photos gallery={gallery} />}
     </div>
   );

@@ -1,9 +1,7 @@
-import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { isPurchase } from "@/modules/needs/schema";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
   adjustShortlistAction,
@@ -46,29 +44,20 @@ export default async function ShortlistPage() {
     latestExchangeRate(),
   ]);
 
-  const buys =
-    account?.needs.status === "saved" && isPurchase(account.needs.needs);
-
   return (
-    <Page
-      title={
-        <PageTitle>{buys ? "Tus opciones en venta" : "Tus opciones"}</PageTitle>
-      }
-    >
-      <Shortlist
-        account={account}
-        selectShared={selectSharedAction}
-        selectSales={selectSalesAction}
-        selectProjects={selectProjectsAction}
-        districts={districts}
-        rate={rate}
-        explain={explainShortlistAction}
-        adjuster={{
-          read: readAdjustmentAction,
-          maxTextLength: readingConfig().maxTextLength,
-          ...adjustConfig(),
-        }}
-      />
-    </Page>
+    <Shortlist
+      account={account}
+      selectShared={selectSharedAction}
+      selectSales={selectSalesAction}
+      selectProjects={selectProjectsAction}
+      districts={districts}
+      rate={rate}
+      explain={explainShortlistAction}
+      adjuster={{
+        read: readAdjustmentAction,
+        maxTextLength: readingConfig().maxTextLength,
+        ...adjustConfig(),
+      }}
+    />
   );
 }

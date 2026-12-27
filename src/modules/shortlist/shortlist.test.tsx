@@ -122,7 +122,9 @@ describe("Shortlist", () => {
   it("announces the wait in place of the homes", () => {
     render(<LoadingHomes />);
 
-    expect(screen.getByRole("status").textContent).toBe("Cargando…");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Buscando los que mejor encajan…",
+    );
     expect(screen.queryAllByRole("heading")).toEqual([]);
   });
 
@@ -265,7 +267,12 @@ describe("Shortlist", () => {
 
       expect(
         details.getAllByRole("heading").map(({ textContent }) => textContent),
-      ).toEqual(["Por confirmar", "Lo que cedes", "Por qué encaja"]);
+      ).toEqual([
+        "Por confirmar",
+        "Lo que cedes",
+        "Por qué encaja",
+        "Datos del aviso",
+      ]);
       expect(
         details.getAllByRole("listitem").map(({ textContent }) => textContent),
       ).toEqual([

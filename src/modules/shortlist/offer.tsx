@@ -1,11 +1,11 @@
 "use client";
 
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
+import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState } from "react";
-import { TextLink } from "@/components/link";
 import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
 import {
   balanceText,
@@ -80,7 +80,7 @@ export function Offer({
 
   if (!free && balance < resultPrice)
     return (
-      <div className="space-y-4">
+      <Card className="space-y-4">
         <p className="font-semibold">Hay avisos que encajan.</p>
         <WaitNotice role="status">
           {priceFrom === undefined
@@ -98,13 +98,13 @@ export function Offer({
           {costText("Una lista cuesta", refinementsPerCredit)} Si nada encaja,
           no pagas.
         </Hint>
-        <TextLink href="/necesidades" layout="standalone">
+        <ButtonLink href="/necesidades" kind="quiet" size="small" icon="pencil">
           Cambiar mis necesidades
-        </TextLink>
-      </div>
+        </ButtonLink>
+      </Card>
     );
   return (
-    <div className="space-y-3">
+    <Card className="space-y-3">
       <p className="font-semibold">Hay avisos que encajan.</p>
       {problem && <ErrorNotice>{problem}</ErrorNotice>}
       <Button type="button" onClick={show} busy={opening}>
@@ -115,6 +115,6 @@ export function Offer({
           ? `Gratis: usa ${includedChange(freeRefinements)}.`
           : paidUse(credits)}
       </Hint>
-    </div>
+    </Card>
   );
 }

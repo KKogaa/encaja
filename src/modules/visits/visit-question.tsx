@@ -49,6 +49,7 @@ export function VisitQuestion({
             <Button
               key={choice.label}
               kind="secondary"
+              size="small"
               compact
               type="button"
               icon={wouldVisit === choice.wouldVisit ? "check" : undefined}
@@ -86,8 +87,7 @@ export function VisitQuestion({
             <Button
               type="submit"
               kind="secondary"
-              compact
-              className="w-full"
+              size="small"
               disabled={wouldVisit === undefined}
               busy={status === "saving"}
             >
