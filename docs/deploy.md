@@ -195,8 +195,9 @@ the SBS publishes, as effective annual percentages (`9.00`), and their date:
 - `NEXT_PUBLIC_MORTGAGE_RATE_PEN`: the rate for prices in soles.
 - `NEXT_PUBLIC_MORTGAGE_RATE_USD`: the rate for prices in dollars.
 - `NEXT_PUBLIC_MORTGAGE_RATE_DATE`: the date of both, as `YYYY-MM-DD`.
+- `NEXT_PUBLIC_MORTGAGE_RATE_MAX_AGE_DAYS` (45): how many days after that date the rates are still used.
 
-They are public and set at build time, so redeploy after changing them. The estimate disappears 45 days after the date.
+They are public and set at build time, so redeploy after changing them. The estimate disappears once the date is older than that limit.
 
 ### 6. AI assistants
 

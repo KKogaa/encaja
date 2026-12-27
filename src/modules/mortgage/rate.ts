@@ -1,10 +1,9 @@
 import { z } from "zod";
 import type { Currency } from "@/modules/needs/schema";
 
-export const maxRateAgeDays = 45;
-
 const percentSchema = z.coerce.number().positive().max(100);
 const dateSchema = z.iso.date();
+const maxAgeSchema = z.coerce.number().int().positive().catch(45);
 
 export type MortgageRate =
   | { status: "current"; annualRate: number; date: string }
@@ -29,8 +28,10 @@ export function mortgageRate(currency: Currency, today: string): MortgageRate {
   const ageDays =
     (Date.parse(today) - Date.parse(published.data)) / (24 * 60 * 60 * 1000);
   if (ageDays < 0) return { status: "missing" };
-  if (ageDays > maxRateAgeDays)
-    return { status: "outdated", date: published.data };
+  const maxAgeDays = maxAgeSchema.parse(
+    process.env.NEXT_PUBLIC_MORTGAGE_RATE_MAX_AGE_DAYS,
+  );
+  if (ageDays > maxAgeDays) return { status: "outdated", date: published.data };
   return {
     status: "current",
     annualRate: annualRate.data,

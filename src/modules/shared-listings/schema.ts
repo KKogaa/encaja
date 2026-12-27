@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { todayInLima } from "@/lib/today-in-lima";
+
+export { todayInLima };
 import type { Facts } from "@/modules/listings/schema";
 import { redactContacts } from "@/server/ai/redact";
-
-export function todayInLima(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });
-}
 
 export function startOfTodayInLima(): Date {
   return new Date(`${todayInLima()}T00:00:00-05:00`);

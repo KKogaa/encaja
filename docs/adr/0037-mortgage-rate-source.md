@@ -26,6 +26,7 @@ source.
   one per currency, because mortgages in soles and dollars have different averages.
 - `NEXT_PUBLIC_MORTGAGE_RATE_DATE` holds the date the SBS gives for those figures (`YYYY-MM-DD`).
 - **Staleness limit: 45 days** after that date. This allows a monthly update with two weeks of slack.
+  `NEXT_PUBLIC_MORTGAGE_RATE_MAX_AGE_DAYS` changes it.
 - With no rate for the price's currency, no valid date, a date in the future or an outdated one, no estimate
   is shown.
 - The amount is computed by a pure function: equal monthly payments, with the monthly rate derived from the

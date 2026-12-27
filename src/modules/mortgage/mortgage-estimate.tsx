@@ -13,7 +13,7 @@ import {
 import { formatMoney } from "@/modules/listings/fact-rows";
 import { currencyLabels } from "@/modules/needs/labels";
 import type { Currency } from "@/modules/needs/schema";
-import { todayInLima } from "@/modules/shared-listings/schema";
+import { todayInLima } from "@/lib/today-in-lima";
 import { estimateMortgage, type Estimate } from "./estimate";
 import { mortgageRate, type MortgageRate } from "./rate";
 

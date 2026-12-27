@@ -33,6 +33,14 @@ describe("mortgageRate", () => {
     });
   });
 
+  it("takes the age limit from the configuration", () => {
+    configure("8.5", "7.25", "2026-10-01");
+    vi.stubEnv("NEXT_PUBLIC_MORTGAGE_RATE_MAX_AGE_DAYS", "60");
+
+    expect(mortgageRate("PEN", "2026-11-30").status).toBe("current");
+    expect(mortgageRate("PEN", "2026-12-01").status).toBe("outdated");
+  });
+
   it.each([
     ["", "2026-12-01"],
     ["0", "2026-12-01"],
