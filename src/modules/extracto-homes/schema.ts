@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { listingLink } from "@/modules/listings/links";
+import {
+  propertyTypeSchema,
+  saleConditionSchema,
+  saleFactsSchema,
+  type SaleFacts,
+  type SalePrice,
+} from "@/modules/listings/sale-facts";
 import { factsSchema, type Facts } from "@/modules/listings/schema";
 import { currencySchema } from "@/modules/needs/schema";
 
@@ -43,18 +50,58 @@ const roomRow = viewRow.omit({ bedrooms: true }).extend({
   tenant_preference: roomFacts.tenantPreference,
 });
 
+const saleRow = z.object({
+  code: z.string().trim().min(1),
+  url: z.string().nullable(),
+  property_type: propertyTypeSchema.nullable(),
+  sale_price_amount: z.unknown(),
+  sale_price_currency: z.unknown(),
+  maintenance_included: flag,
+  maintenance_amount: amount,
+  maintenance_currency: currency,
+  area_m2: amount,
+  built_area_m2: amount,
+  age_years: z.int().nonnegative().nullable(),
+  sale_condition: saleConditionSchema.nullable(),
+  bedrooms: z.int().nonnegative().nullable(),
+  district: z.string().nullable(),
+  balcony: flag,
+  parking: flag,
+  pets_allowed: flag,
+  furnished: flag,
+  last_seen_at: z.iso.datetime(),
+  address: z.string().nullable(),
+});
+
 type CommonRow = Omit<z.infer<typeof viewRow>, "bedrooms">;
 type RoomRow = z.infer<typeof roomRow>;
+type SaleRow = z.infer<typeof saleRow>;
 
 export const homeColumns = viewRow.keyof().options;
 export const roomColumns = roomRow.keyof().options;
+export const saleColumns = saleRow.keyof().options;
 
-function toMaintenance(row: CommonRow) {
+function toMaintenance(row: {
+  maintenance_included: 0 | 1 | null;
+  maintenance_amount: number | null;
+  maintenance_currency: "PEN" | "USD" | null;
+}) {
   if (row.maintenance_included === 1) return "included";
   if (row.maintenance_amount === null) return null;
   return {
     amount: row.maintenance_amount,
     currency: row.maintenance_currency,
+  };
+}
+
+function toSalePrice(row: SaleRow): SalePrice | null {
+  const parsedAmount = amount.safeParse(row.sale_price_amount);
+  const parsedCurrency = currency.safeParse(row.sale_price_currency);
+  if (!parsedAmount.success || parsedAmount.data === null) return null;
+  if (!parsedCurrency.success) return null;
+  return {
+    amount: parsedAmount.data,
+    currency: parsedCurrency.data,
   };
 }
 
@@ -126,4 +173,42 @@ export const extractoHomeSchema = viewRow.transform((row, context) =>
 
 export const extractoRoomSchema = roomRow.transform((row, context) =>
   toHome(row, toRoomFacts(row), context),
+);
+
+export type ExtractoSale = {
+  code: string;
+  facts: SaleFacts;
+  url: string | null;
+  lastSeenAt: Date;
+};
+
+export const extractoSaleSchema = saleRow.transform(
+  (row, context): ExtractoSale => {
+    const facts = saleFactsSchema.safeParse({
+      propertyType: row.property_type,
+      salePrice: toSalePrice(row),
+      maintenance: toMaintenance(row),
+      areaM2: row.area_m2,
+      builtAreaM2: row.built_area_m2,
+      ageYears: row.age_years,
+      saleCondition: row.sale_condition,
+      bedrooms: row.bedrooms,
+      district: row.district?.trim() || null,
+      balcony: yesOrNo(row.balcony),
+      parking: yesOrNo(row.parking),
+      petsAllowed: yesOrNo(row.pets_allowed),
+      furnished: yesOrNo(row.furnished),
+      address: row.address?.trim() || null,
+    });
+    if (!facts.success) {
+      context.addIssue({ code: "custom", message: "Unacceptable sale facts" });
+      return z.NEVER;
+    }
+    return {
+      code: row.code,
+      facts: facts.data,
+      url: row.url === null ? null : listingLink(row.url),
+      lastSeenAt: new Date(row.last_seen_at),
+    };
+  },
 );

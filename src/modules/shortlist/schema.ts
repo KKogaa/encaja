@@ -13,7 +13,9 @@ import {
 
 export const maxMatches = 5;
 
-export const needKeySchema = needsSchema.omit({ homeKind: true }).keyof();
+export const needKeySchema = needsSchema
+  .omit({ homeKind: true, operation: true })
+  .keyof();
 export const monthlyCostSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("complete"),

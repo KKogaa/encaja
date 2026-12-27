@@ -5,9 +5,12 @@ import { loggableKind, readView } from "./read-view";
 import {
   extractoHomeSchema,
   extractoRoomSchema,
+  extractoSaleSchema,
   homeColumns,
   roomColumns,
+  saleColumns,
   type ExtractoHome,
+  type ExtractoSale,
 } from "./schema";
 
 const equipmentColumns: readonly string[] = ["fridge", "washing_machine"];
@@ -81,10 +84,33 @@ async function readFrom(view: keyof typeof views): Promise<ExtractoHomes> {
   }
 }
 
+export type ExtractoSales =
+  | { status: "not-connected" }
+  | { status: "unavailable" }
+  | { status: "read"; homes: ExtractoSale[] };
+
+const salesQuery = selectFrom("encaja_sales_v1", saleColumns);
+
 export function readExtractoHomes(): Promise<ExtractoHomes> {
   return readFrom("homes");
 }
 
 export function readExtractoRooms(): Promise<ExtractoHomes> {
   return readFrom("rooms");
+}
+
+export async function readExtractoSales(): Promise<ExtractoSales> {
+  const config = extractoConfig();
+  if (!config) return { status: "not-connected" };
+  try {
+    const rows = await readView(config, salesQuery);
+    const parsed = rows.map((row) => extractoSaleSchema.safeParse(row));
+    const homes = parsed.flatMap((row) => (row.success ? [row.data] : []));
+    const leftOut = rows.length - homes.length;
+    if (leftOut > 0) console.warn(`Extracto sales left out: ${leftOut}`);
+    return { status: "read", homes };
+  } catch (error) {
+    console.error(`Extracto sales unavailable: ${loggableKind(error)}`);
+    return { status: "unavailable" };
+  }
 }
