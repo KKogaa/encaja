@@ -260,7 +260,8 @@ When a site's owner asks to be named, add the name after its host, as in
 With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
 names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
 `Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
-it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later.
+it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later. The same happens to every
+alert, rental ones included, when the sales view (`encaja_sales_v1`) can't be read and `extracto-sales` allows paid use.
 
 ## Check a deployment
 
