@@ -25,7 +25,9 @@ describe("BalanceHistory", () => {
     expect(document.activeElement).toBe(screen.getAllByRole("listitem")[4]);
 
     (document.activeElement as HTMLElement).blur();
-    rerender(<BalanceHistory changes={[...changes]} />);
+    rerender(
+      <BalanceHistory changes={[{ ...changes[0]!, id: "7" }, ...changes]} />,
+    );
     expect(document.activeElement).toBe(document.body);
   });
 

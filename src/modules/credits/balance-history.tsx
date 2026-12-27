@@ -21,6 +21,7 @@ export function BalanceHistory({
   children?: ReactNode;
 }) {
   const [all, setAll] = useState(false);
+  const [focusId, setFocusId] = useState<string>();
   const shown = all ? changes : changes.slice(0, latest);
   return (
     <Card as="section" className="space-y-3">
@@ -28,12 +29,12 @@ export function BalanceHistory({
         <>
           <h2>Movimientos</h2>
           <ul className="divide-y divide-line">
-            {shown.map((change, index) => (
+            {shown.map((change) => (
               <li
                 key={change.id}
                 // Focus moves to the first row that "Ver todo" adds, as the button leaves.
-                ref={all && index === latest ? focus : undefined}
-                tabIndex={all && index === latest ? -1 : undefined}
+                ref={change.id === focusId ? focus : undefined}
+                tabIndex={change.id === focusId ? -1 : undefined}
                 className="flex items-baseline justify-between gap-4 py-2.5"
               >
                 <span>
@@ -49,7 +50,13 @@ export function BalanceHistory({
             ))}
           </ul>
           {shown.length < changes.length && (
-            <TextButton type="button" onClick={() => setAll(true)}>
+            <TextButton
+              type="button"
+              onClick={() => {
+                setAll(true);
+                setFocusId(changes[latest]?.id);
+              }}
+            >
               Ver todo
               <Icon name="chevron-down" />
             </TextButton>
