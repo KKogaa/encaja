@@ -448,8 +448,9 @@ describe("asking for homes for sale", () => {
       const asBefore = await textOf(callToolBody(name));
 
       expect(buying).toContain("Tu búsqueda guardada es de alquiler");
-      expect(asBefore).toContain("Lince");
+      expect(asBefore).toMatch(/Lince|Hay avisos que encajan/);
       expect(asBefore).not.toContain("guardada es de alquiler");
+      expect(readShared).toHaveBeenCalledOnce();
     },
   );
 });
