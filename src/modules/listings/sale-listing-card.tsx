@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Card } from "@/components/card";
 import { saleTitle } from "@/modules/shortlist/sale-rows";
 import { ListingFacts } from "./listing-facts";
@@ -8,14 +9,21 @@ import {
 } from "./sale-fact-rows";
 import type { SaleListing } from "./sale-listing";
 
-export function SaleListingCard({ listing }: { listing: SaleListing }) {
+export function SaleListingCard({
+  listing,
+  children,
+}: {
+  listing: SaleListing;
+  children?: ReactNode;
+}) {
   const { facts, source } = listing;
   return (
-    <Card className="py-3">
-      <p className="w-fit rounded-control bg-primary px-2 text-sm font-bold text-on-primary">
+    <Card>
+      {children}
+      <p className="w-fit rounded-sm bg-primary px-2 py-0.5 text-sm font-bold text-on-primary">
         En venta
       </p>
-      <h2>{saleTitle(facts)}</h2>
+      <h2 className="mt-1.5">{saleTitle(facts)}</h2>
       <p className="text-sm text-muted">Precio total</p>
       <p
         className={

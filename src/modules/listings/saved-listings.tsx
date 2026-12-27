@@ -1,6 +1,7 @@
+import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { TextButton, TextLink } from "@/components/link";
+import { Disclosure } from "./disclosure";
 import {
   detailRows,
   featureRows,
@@ -33,21 +34,18 @@ function SavedSale({
 }) {
   return (
     <li>
-      <details>
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
-          {saleListingTitle(listing.facts)}
-        </summary>
+      <Disclosure title={saleListingTitle(listing.facts)}>
         <div className="space-y-2 pb-3">
           <ListingFacts
             rows={saleFactRows(listing.facts)}
             url={listing.source.url}
             note={saleProvidedNote(listing)}
           />
-          <TextButton type="button" onClick={onCorrect}>
+          <Button type="button" kind="quiet" icon="pencil" onClick={onCorrect}>
             Corregir datos
-          </TextButton>
+          </Button>
         </div>
-      </details>
+      </Disclosure>
     </li>
   );
 }
@@ -68,29 +66,31 @@ export function SavedListings({
   if (listings.length + sales.length === 0) return null;
   const items = listings.map((listing, position) => (
     <li key={position}>
-      <details>
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
-          {listingTitle(listing.facts)}
-        </summary>
+      <Disclosure title={listingTitle(listing.facts)}>
         <div className="space-y-2 pb-3">
           <ListingFacts
             rows={[...detailRows(listing.facts), ...featureRows(listing.facts)]}
             url={listing.source.url}
             note={providedNote(listing)}
           />
-          <TextButton type="button" onClick={() => onCorrect(position)}>
+          <Button
+            type="button"
+            kind="quiet"
+            icon="pencil"
+            onClick={() => onCorrect(position)}
+          >
             Corregir datos
-          </TextButton>
+          </Button>
         </div>
-      </details>
+      </Disclosure>
     </li>
   ));
   return (
-    <section aria-label="Tus avisos" className="space-y-1">
-      <h2>Tus avisos</h2>
-      <Hint>{place}</Hint>
-      <Card className="py-1 md:py-1">
-        <ul className="divide-y divide-line">
+    <div className="space-y-2">
+      <Card as="section" aria-label="Tus avisos">
+        <h2>Tus avisos</h2>
+        <Hint>{place}</Hint>
+        <ul className="mt-2.5 -mb-2 divide-y divide-line border-t border-line">
           {sales
             .map((listing, position) => (
               <SavedSale
@@ -103,9 +103,11 @@ export function SavedListings({
           {items.reverse()}
         </ul>
       </Card>
-      <TextLink href="/opciones" layout="centered">
-        Ver mis opciones
-      </TextLink>
-    </section>
+      <div className="flex justify-center md:justify-start">
+        <ButtonLink href="/opciones" kind="quiet" className="ml-0">
+          Ver mis opciones
+        </ButtonLink>
+      </div>
+    </div>
   );
 }

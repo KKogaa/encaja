@@ -4,7 +4,8 @@ import { Button } from "@/components/button";
 import { FieldError, Hint, Label, Textarea, invalid } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { actionsClass } from "./facts-form";
 import type { Found, PastedReading, Rejection } from "./reading";
 
 export type Reader = {
@@ -26,11 +27,13 @@ export function PasteForm({
   text,
   onText,
   onRead,
+  children,
 }: {
   reader: Reader;
   text: string;
   onText: (text: string) => void;
   onRead: (found: Found) => void;
+  children?: ReactNode;
 }) {
   const [problem, setProblem] = useState<keyof typeof problems>();
   const [reading, setReading] = useState(false);
@@ -82,9 +85,12 @@ export function PasteForm({
         </Hint>
       </div>
       {problem && !textError && <ErrorNotice>{problems[problem]}</ErrorNotice>}
-      <Button type="submit" disabled={!text.trim()} busy={reading}>
-        {reading ? "Leyendo…" : "Continuar"}
-      </Button>
+      <div className={actionsClass}>
+        <Button type="submit" disabled={!text.trim()} busy={reading}>
+          {reading ? "Leyendo…" : "Continuar"}
+        </Button>
+        {children}
+      </div>
     </form>
   );
 }

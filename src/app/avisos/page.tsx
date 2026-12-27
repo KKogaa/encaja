@@ -38,7 +38,7 @@ export default async function ListingsPage() {
   const districts = (await listDistricts()).map(({ name }) => name);
 
   return (
-    <Page title={<PageTitle>Agrega un aviso</PageTitle>}>
+    <Page title={<PageTitle>Agrega un aviso</PageTitle>} overlap>
       <AddListing
         key={user?.id}
         districts={districts}
