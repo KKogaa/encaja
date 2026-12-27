@@ -11,6 +11,7 @@ import {
 import { refusals } from "@/modules/credits/labels";
 import type { Refusal } from "@/modules/credits/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { isPurchase } from "@/modules/needs/schema";
 import { rankOwn, requestFor } from "@/modules/shortlist/own-shortlist";
 import type { ShortlistResult } from "@/modules/shortlist/schema";
 import { getDb } from "@/server/db";
@@ -110,6 +111,14 @@ async function spentText(
   });
 }
 
+function buyingText(siteUrl: string): string {
+  return [
+    "El asistente conectado funciona por ahora solo para alquileres.",
+    "Tu búsqueda de compra no devuelve alquileres y no consume créditos.",
+    `Cambiar a alquiler en necesidades: ${new URL("/necesidades", siteUrl)}`,
+  ].join("\n");
+}
+
 export async function shortlistAnswer(
   ownerId: string,
   siteUrl: string,
@@ -117,6 +126,7 @@ export async function shortlistAnswer(
 ): Promise<string> {
   const stored = await getOwnNeeds(ownerId);
   const needs = stored.status === "saved" ? stored.needs : undefined;
+  if (needs && isPurchase(needs)) return buyingText(siteUrl);
   const request = needs && requestFor(needs);
   const saved =
     payment &&

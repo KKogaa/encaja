@@ -14,6 +14,19 @@ How everything looks is in the [design system](design-system.md).
 
 ## The screens
 
+### Rent or buy: built (#178)
+
+- **One search at a time** per account, to rent or to buy. A search saved before buying existed is a rental one.
+  A sale price is never shown as rent, nor a rent as a price.
+- **Choosing:** on `/`, an "Alquilar | Comprar" toggle above the message box, renting by default and said so; a
+  message that says which one wins over it. On `/necesidades`, the first question is "¿Qué operación buscas?".
+- **Budget:** buying asks for the highest total price, not a monthly amount, and switching never carries the amount
+  over. A monthly amount to buy, or a total price to rent, gets one question and no search.
+- **Buying hides** rooms and the rental equipment (furnished, fridge, washing machine); pets stay. The homes are on
+  `/opciones` (see "Homes for sale") and cost the same credits as rentals.
+- **Rentals only, for now:** comparing, alerts, the connected assistant and pasted adverts say so to a buying search,
+  show no rental and charge nothing.
+
 ### Start: built, `/`
 
 - **Matters most:** anyone recognises a chat at once. encaja greets, the person writes at the bottom, and the
@@ -87,7 +100,7 @@ How everything looks is in the [design system](design-system.md).
   kind the listing doesn't state reads "Tipo por confirmar".
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
-### Homes for sale: built (#177), for `/opciones`, reachable once buying is on (#178)
+### Homes for sale: built (#177), on `/opciones` and `/` for a search to buy (#178)
 
 - **Matters most:** the total price. Each home says "En venta", its total price (never "al mes"), price per m²
   with the area it uses (total or built), area, bedrooms and district, the monthly maintenance apart, and that

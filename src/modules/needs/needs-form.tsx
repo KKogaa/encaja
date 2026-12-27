@@ -3,7 +3,7 @@
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { ErrorNotice } from "@/components/notice";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { includedChange, nextListCost } from "@/modules/credits/labels";
@@ -19,10 +19,18 @@ import {
   FeatureFields,
   HomeKindField,
   MinimumField,
+  OperationField,
 } from "./need-fields";
 import { NeedsSummary } from "./needs-summary";
 import { readNeedsForm, type FieldErrors } from "./read-needs-form";
-import type { AskedKind, Needs } from "./schema";
+import type { DraftNeeds } from "./reading";
+import {
+  operationOf,
+  type AskedKind,
+  type Needs,
+  type Operation,
+  type SearchNeeds,
+} from "./schema";
 import {
   forgetStoredNeeds,
   parseStoredNeeds,
@@ -36,7 +44,7 @@ export type AccountSearch = {
   mark: string;
   stored: StoredNeeds;
   credits: Credits;
-  save: (needs: Needs) => Promise<void>;
+  save: (needs: SearchNeeds) => Promise<void>;
 };
 
 function savingCost(credits: Credits): string {
@@ -46,7 +54,20 @@ function savingCost(credits: Credits): string {
   return `Guardar es gratis. Ver la lista nueva usará ${includedChange(freeRefinements)} gratis.`;
 }
 
-function savedNeeds(stored: StoredNeeds): Needs | undefined {
+const saveLabels: Record<Operation, string> = {
+  rent: "Guardar",
+  buy: "Guardar búsqueda de compra",
+};
+
+function budgetEntry(needs: DraftNeeds | undefined, operation: Operation) {
+  const budget = needs?.budget;
+  if (!budget || operationOf(needs) !== operation) return undefined;
+  const { currency, priority } = budget;
+  const amount = "maxTotal" in budget ? budget.maxTotal : budget.maxMonthly;
+  return { amount, currency, priority };
+}
+
+function savedNeeds(stored: StoredNeeds): SearchNeeds | undefined {
   return stored.status === "saved" ? stored.needs : undefined;
 }
 
@@ -58,7 +79,7 @@ function Editor({
 }: {
   initial: StoredNeeds;
   /** Needs typed before signing in, offered to an account with none. */
-  draft?: Needs;
+  draft?: SearchNeeds;
   account?: AccountSearch;
   edit: boolean;
 }) {
@@ -81,12 +102,18 @@ function Editor({
     ? keptReading.reading?.draft
     : (saved ?? draft ?? described?.reading?.draft);
   const [homeKind, setHomeKind] = useState<AskedKind>(
-    entries?.homeKind ?? "whole_home",
+    (entries as Partial<Needs> | undefined)?.homeKind ?? "whole_home",
   );
+  const [chosenOperation, setChosenOperation] = useState<Operation>();
+  const loadedOperation = operationOf(entries ?? {});
+  const operation = chosenOperation ?? loadedOperation;
+  const rentsRoom = operation === "rent" && homeKind === "room";
   const eitherHint =
-    homeKind === "either" ? "Solo cuenta para depas enteros." : undefined;
+    operation === "rent" && homeKind === "either"
+      ? "Solo cuenta para depas enteros."
+      : undefined;
 
-  function showSaved(needs: Needs) {
+  function showSaved(needs: SearchNeeds) {
     forgetDescribed(account?.mark);
     setErrors({});
     setFailure(undefined);
@@ -94,7 +121,10 @@ function Editor({
     setEditing(false);
   }
 
-  async function keepInAccount(needs: Needs, save: AccountSearch["save"]) {
+  async function keepInAccount(
+    needs: SearchNeeds,
+    save: AccountSearch["save"],
+  ) {
     setSaving(true);
     try {
       await save(needs);
@@ -145,15 +175,29 @@ function Editor({
         </ErrorNotice>
       )}
       <Card className="divide-y divide-line">
-        <HomeKindField value={homeKind} onChange={setHomeKind} />
+        <OperationField value={operation} onChange={setChosenOperation} />
+        {entries && operation !== loadedOperation && (
+          <WaitNotice role="status">
+            Al cambiar entre alquilar y comprar no reutilizamos tu presupuesto
+            anterior.
+          </WaitNotice>
+        )}
+        {operation === "rent" && (
+          <HomeKindField value={homeKind} onChange={setHomeKind} />
+        )}
         <ColumnHeadings />
-        <BudgetField budget={entries?.budget} error={errors.budget} />
+        <BudgetField
+          key={operation}
+          operation={operation}
+          budget={budgetEntry(entries, operation)}
+          error={errors.budget}
+        />
         <DistrictsField
           state={districts}
           districts={entries?.districts}
           error={errors.districts}
         />
-        {homeKind !== "room" && (
+        {!rentsRoom && (
           <MinimumField
             name="bedrooms"
             label="Dormitorios"
@@ -162,24 +206,30 @@ function Editor({
             error={errors.bedrooms}
           />
         )}
-        {homeKind !== "room" && (
+        {!rentsRoom && (
           <MinimumField
             name="areaM2"
             label="Área (m²)"
             need={entries?.areaM2}
             hint={
-              homeKind === "either"
+              operation === "rent" && homeKind === "either"
                 ? "No se usa si buscas cualquiera."
                 : undefined
             }
             error={errors.areaM2}
           />
         )}
-        <FeatureFields needs={entries} />
+        <FeatureFields operation={operation} needs={entries} />
       </Card>
+      {operation === "buy" && (
+        <Hint>
+          En modo compra ocultamos habitaciones y necesidades exclusivas de
+          alquiler (amoblado, refrigeradora y lavadora).
+        </Hint>
+      )}
       {failure && <ErrorNotice>{failure}</ErrorNotice>}
       <Button type="submit" disabled={saving}>
-        {saving ? "Guardando…" : "Guardar"}
+        {saving ? "Guardando…" : saveLabels[operation]}
       </Button>
       {account && <Hint>{savingCost(account.credits)}</Hint>}
     </form>

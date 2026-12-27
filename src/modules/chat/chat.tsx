@@ -3,13 +3,18 @@
 import { useRouter } from "next/navigation";
 import { TextButton, TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
-import type { Needs } from "@/modules/needs/schema";
+import type { Operation, SearchNeeds } from "@/modules/needs/schema";
 import type { Explain } from "@/modules/shortlist/matches";
 import { Composer } from "./composer";
 import type { ChatCredits } from "./contract";
 import { EmptyOpening, Greeting, NeedsOpening } from "./opening";
 import { answerLineId, CollapsedTurn, Turn, type AccountTurn } from "./turn";
-import { useChat, type RunPhase, type SelectionState } from "./use-chat";
+import {
+  isSaleSelection,
+  useChat,
+  type RunPhase,
+  type SelectionState,
+} from "./use-chat";
 
 export type ChatAccount = AccountTurn & {
   mark: string;
@@ -25,15 +30,23 @@ const placeholders = {
   nothingFits: "Más presupuesto",
 };
 
+const emptyBuyPlaceholder = "Ej.: Surco hasta US$ 150,000";
+
 function placeholderFor(
   phase: RunPhase | undefined,
-  shown: Needs | undefined,
+  shown: SearchNeeds | undefined,
   lastSelection: SelectionState | undefined,
+  operation: Operation,
 ): string {
   if (phase?.status === "question") return placeholders.question;
-  if (!shown) return placeholders.empty;
+  if (!shown)
+    return operation === "buy" ? emptyBuyPlaceholder : placeholders.empty;
   if (!phase) return placeholders.needs;
-  return lastSelection?.shortlist?.result.status === "nothing_fits"
+  const result =
+    lastSelection && !isSaleSelection(lastSelection)
+      ? lastSelection.shortlist?.result
+      : lastSelection?.sales.result;
+  return result?.status === "nothing_fits"
     ? placeholders.nothingFits
     : placeholders.answered;
 }
@@ -48,8 +61,8 @@ export function Chat({
   explain,
 }: {
   initialDraft?: string;
-  savedNeeds?: Needs;
-  needsToSave?: Needs;
+  savedNeeds?: SearchNeeds;
+  needsToSave?: SearchNeeds;
   account?: ChatAccount;
   maxTextLength: number;
   districts: District[];
@@ -148,7 +161,14 @@ export function Chat({
         onChange={chat.write}
         onSubmit={chat.submit}
         maxTextLength={maxTextLength}
-        placeholder={placeholderFor(phase, chat.savedNeeds, chat.lastSelection)}
+        placeholder={placeholderFor(
+          phase,
+          chat.savedNeeds,
+          chat.lastSelection,
+          chat.operation,
+        )}
+        operation={chat.operation}
+        onOperationChange={chat.chooseOperation}
         busy={phase?.status === "working"}
         credits={costInThread ? undefined : credits}
         question={

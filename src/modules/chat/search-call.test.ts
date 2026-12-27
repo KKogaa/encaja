@@ -41,8 +41,9 @@ const needs: Needs = {
   districts: { slugs: ["lince"], priority: "must" },
 };
 const stated = {
+  operation: null,
   homeKind: null,
-  budget: needs.budget,
+  budget: { ...needs.budget, period: null },
   districts: { names: ["Lince"], priority: "must" },
   bedrooms: null,
   areaM2: null,
@@ -295,7 +296,7 @@ describe("a search that the model calls", () => {
 
 describe("what one message can charge", () => {
   it("charges once when the model calls the search twice", async () => {
-    const other = { ...stated, budget: { ...needs.budget, maxMonthly: 9000 } };
+    const other = { ...stated, budget: { ...stated.budget, maxMonthly: 9000 } };
     modelReplies([
       search,
       { functionCall: { name: "search_homes", args: other } },
@@ -400,4 +401,291 @@ it.each(both)("shows earlier needs without the model, %s", async (_, send) => {
   expect(resultIn(events)?.result).toBeDefined();
   expect(toolEvents(events)).toEqual([]);
   expect(fetched).not.toHaveBeenCalled();
+});
+
+it("asks before searching when a monthly budget comes with buying", async () => {
+  const args = {
+    ...stated,
+    operation: "buy",
+    budget: { ...stated.budget, period: "month" },
+  };
+  modelReplies([{ functionCall: { name: "search_homes", args } }]);
+
+  const events = await signedOut({ text: "comprar, 2500 al mes en Lince" });
+
+  expect(events.at(-1)).toMatchObject({
+    type: EventType.RUN_FINISHED,
+    outcome: { type: "interrupt" },
+  });
+  expect(readShared).not.toHaveBeenCalled();
+});
+
+describe("changing a search", () => {
+  const purchase = {
+    operation: "buy" as const,
+    budget: {
+      maxTotal: 150000,
+      currency: "USD" as const,
+      priority: "must" as const,
+    },
+    districts: needs.districts,
+  };
+
+  function readsPurchaseChange(override: {
+    operation?: "rent" | "buy" | null;
+    budgetPeriod?: "month" | "total" | null;
+    changes?: {
+      need:
+        | "budget"
+        | "districts"
+        | "bedrooms"
+        | "areaM2"
+        | "balcony"
+        | "parking"
+        | "petsAllowed";
+      action: "lower" | "higher" | "set" | "add" | "remove";
+      value: number | null;
+      currency: "PEN" | "USD" | null;
+      priority: "must" | "nice" | null;
+      districts: string[];
+    }[];
+  }) {
+    const args = {
+      operation: null,
+      budgetPeriod: null,
+      changes: [],
+      near: [],
+      other: [],
+      ...override,
+    };
+    modelReplies([{ functionCall: { name: "search_homes", args } }]);
+  }
+
+  const change = (text: string, resume?: ChatRequest["resume"]) =>
+    collect(
+      visitorRun(
+        {
+          ...requestWith({ intent: "change" }),
+          state: { needs: purchase },
+          ...(resume && { resume }),
+        },
+        text,
+      ),
+    );
+
+  it.each([
+    ["sube el máximo a 160 mil", null, "USD"],
+    ["sube el máximo a 160 mil soles", "PEN", "PEN"],
+    ["hasta 160 mil más o menos", null, "USD"],
+    ["en planta baja 2 baños, hasta 160 mil", null, "USD"],
+  ] as const)(
+    "keeps the currency unless one is named: %s",
+    async (text, readCurrency, expectedCurrency) => {
+      readsPurchaseChange({
+        changes: [
+          {
+            need: "budget",
+            action: "set",
+            value: 160000,
+            currency: readCurrency,
+            priority: null,
+            districts: [],
+          },
+        ],
+      });
+
+      const events = await change(text);
+
+      expect(resultIn(events)?.understood?.draft.budget).toMatchObject({
+        maxTotal: 160000,
+        currency: expectedCurrency,
+      });
+    },
+  );
+
+  it.each([
+    "10 mil más",
+    "sube el máximo en 10 mil",
+    "sube el máximo 10 mil",
+    "sube 10 mil el máximo",
+    "súbele 10 mil",
+  ])("raises the saved total by the relative amount: %s", async (text) => {
+    readsPurchaseChange({
+      changes: [
+        {
+          need: "budget",
+          action: "higher",
+          value: 10000,
+          currency: null,
+          priority: null,
+          districts: [],
+        },
+      ],
+    });
+
+    const events = await change(text);
+
+    expect(resultIn(events)?.understood?.draft.budget).toMatchObject({
+      maxTotal: 160000,
+      currency: "USD",
+    });
+  });
+
+  it("refuses a relative change in another currency and searches nothing", async () => {
+    readsPurchaseChange({
+      changes: [
+        {
+          need: "budget",
+          action: "higher",
+          value: 10000,
+          currency: "PEN",
+          priority: null,
+          districts: [],
+        },
+      ],
+    });
+
+    const events = await change("10 mil soles más");
+
+    expect(resultIn(events)?.result).toEqual({ status: "unchanged" });
+    expect(resultIn(events)?.notes?.join()).toContain(
+      "en la moneda de tu presupuesto",
+    );
+  });
+
+  it("asks before searching when a monthly budget comes while adjusting a purchase", async () => {
+    readsPurchaseChange({
+      budgetPeriod: "month",
+      changes: [
+        {
+          need: "budget",
+          action: "set",
+          value: 2500,
+          currency: "PEN",
+          priority: null,
+          districts: [],
+        },
+      ],
+    });
+
+    const events = await change("mejor 2500 soles al mes");
+
+    expect(events.at(-1)).toMatchObject({
+      type: EventType.RUN_FINISHED,
+      outcome: { type: "interrupt" },
+    });
+    expect(toolEvents(events)).toEqual([]);
+  });
+
+  it("keeps the saved total if a monthly budget arrives after a follow-up answer", async () => {
+    readsPurchaseChange({
+      budgetPeriod: "month",
+      changes: [
+        {
+          need: "budget",
+          action: "set",
+          value: 2500,
+          currency: "PEN",
+          priority: null,
+          districts: [],
+        },
+      ],
+    });
+
+    const events = await change("mejor 2500 soles al mes", [
+      {
+        interruptId: "int-1",
+        status: "resolved",
+        payload: { question: "¿Alquilar o comprar?", answer: "comprar" },
+      },
+    ]);
+
+    expect(resultIn(events)?.understood?.draft.budget).toMatchObject({
+      maxTotal: 150000,
+      currency: "USD",
+    });
+    expect(resultIn(events)?.result).toEqual({ status: "unchanged" });
+  });
+
+  it("reads a switch from buying to renting from scratch", async () => {
+    const rentArgs = {
+      ...stated,
+      operation: "rent",
+      budget: {
+        maxMonthly: 2500,
+        currency: "PEN",
+        priority: "must",
+        period: "month",
+      },
+    };
+    fetched
+      .mockResolvedValueOnce(
+        Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    functionCall: {
+                      name: "search_homes",
+                      args: {
+                        operation: "rent",
+                        budgetPeriod: "month",
+                        changes: [],
+                        near: [],
+                        other: [],
+                      },
+                    },
+                  },
+                ],
+              },
+              finishReason: "STOP",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { functionCall: { name: "search_homes", args: rentArgs } },
+                ],
+              },
+              finishReason: "STOP",
+            },
+          ],
+        }),
+      );
+
+    const events = await change("mejor quiero alquilar hasta 2500 al mes");
+
+    expect(fetched).toHaveBeenCalledTimes(2);
+    expect(resultIn(events)?.understood?.draft).toMatchObject({
+      budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+    });
+  });
+
+  async function sentForRental(text: string) {
+    modelReplies([{ text: "" }]);
+    await signedOut({ text, intent: "change", state: { needs } });
+    return String(fetched.mock.calls[0]?.[1]?.body);
+  }
+
+  it.each(["que tenga ventanas grandes", "cerca a un centro de compras"])(
+    "adjusts a rental, not reading a wish to buy: %s",
+    async (text) => {
+      expect(await sentForRental(text)).toContain('"changes"');
+    },
+  );
+
+  it.each([
+    "mejor quiero comprarme un depa",
+    "uno que esté a la venta",
+    "quiero comprarse un depa",
+    "mejor comprarlos",
+  ])("reads a wish to buy from scratch: %s", async (text) => {
+    expect(await sentForRental(text)).not.toContain('"changes"');
+  });
 });

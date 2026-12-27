@@ -427,7 +427,9 @@ describe("Chat on / with an account", () => {
     click("Empezar de nuevo");
 
     expect(screen.queryByRole("region", { name: "Lo que buscas" })).toBeNull();
-    expect(screen.getByText(/^Hola\. Cuéntanos qué depa buscas/)).toBeDefined();
+    expect(
+      screen.getByText(/^Hola\. ¿Buscas alquilar o comprar\?/),
+    ).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

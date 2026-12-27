@@ -20,7 +20,7 @@ import {
   parseStoredListings,
   readStoredListings,
 } from "@/modules/listings/storage";
-import type { Currency, Needs } from "@/modules/needs/schema";
+import { isPurchase, type Currency, type Needs } from "@/modules/needs/schema";
 import {
   parseStoredNeeds,
   readStoredText,
@@ -43,6 +43,8 @@ import { Matches, type Answers, type Explain } from "./matches";
 import { NeedsMissing, NextStep } from "./needs-gate";
 import { Offer, type OpenShortlist } from "./offer";
 import { RateNote } from "./rate-note";
+import { AccountSales, SalesHere, type SelectSales } from "./sales-view";
+import type { SaleShortlistResult } from "./sale-schema";
 import {
   nothingLeftOut,
   rankListings,
@@ -373,25 +375,35 @@ function RankedHere({
 function FromStored({
   needs,
   listings: stored,
+  selectSales,
   ...setup
 }: Setup & {
   needs: StoredNeeds;
   saveNeeds: SaveNeeds;
   listings: Stored<SavedListing[]>;
   selectShared: SelectShared | undefined;
+  selectSales: SelectSales | undefined;
   answers: Answers;
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  const search = needs.needs;
+  if (isPurchase(search))
+    return (
+      selectSales && <SalesHere needs={search} selectSales={selectSales} />
+    );
   if (stored.status === "unreadable")
     return (
       <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
     );
   const own = stored.status === "saved" ? stored.value : [];
-  return <RankedHere {...setup} needs={needs.needs} own={own} />;
+  return <RankedHere {...setup} needs={search} own={own} />;
 }
 
 function FromBrowser(
-  setup: Setup & { selectShared: SelectShared | undefined },
+  setup: Setup & {
+    selectShared: SelectShared | undefined;
+    selectSales: SelectSales | undefined;
+  },
 ) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
@@ -430,20 +442,44 @@ type Account = Payment & {
   extractoUnavailable: boolean;
   visits: Visits;
   saveVisit: (answer: VisitAnswer) => Promise<void>;
+  sales?: SaleShortlistResult;
+  salesUnavailable?: boolean;
 };
 
 export function Shortlist({
   account,
   selectShared,
+  selectSales,
   ...setup
-}: Setup & { account?: Account; selectShared?: SelectShared }) {
-  if (!account) return <FromBrowser {...setup} selectShared={selectShared} />;
+}: Setup & {
+  account?: Account;
+  selectShared?: SelectShared;
+  selectSales?: SelectSales;
+}) {
+  if (!account)
+    return (
+      <FromBrowser
+        {...setup}
+        selectShared={selectShared}
+        selectSales={selectSales}
+      />
+    );
   const { needs, credits, open } = account;
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  const search = needs.needs;
+  if (isPurchase(search))
+    return (
+      <AccountSales
+        sales={account.sales}
+        unavailable={account.salesUnavailable === true}
+        credits={credits}
+        open={open}
+      />
+    );
   return (
     <Ranked
       {...setup}
-      needs={needs.needs}
+      needs={search}
       saveNeeds={account.saveNeeds}
       shortlistFor={() => account.shortlist}
       hasOwnListings={account.hasOwnListings}

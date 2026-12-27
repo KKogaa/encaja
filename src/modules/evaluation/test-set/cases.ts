@@ -1,4 +1,9 @@
-import type { Currency, Needs, Priority } from "@/modules/needs/schema";
+import type {
+  Currency,
+  Needs,
+  Priority,
+  PurchaseNeeds,
+} from "@/modules/needs/schema";
 
 /**
  * Invented requests. `needs`, `best` and `breaks` were written by reading each
@@ -568,5 +573,55 @@ export const cases: TestCase[] = [
     listings: ["L66", "L67", "L68", "L69", "L70", "L71"],
     best: "L71",
     breaks: [],
+  },
+];
+
+export type PurchaseCase = Pick<
+  TestCase,
+  "id" | "about" | "request" | "followUp"
+> & { needs: PurchaseNeeds };
+
+function total(
+  maxTotal: number,
+  currency: Currency = "USD",
+): PurchaseNeeds["budget"] {
+  return { maxTotal, currency, priority: "must" };
+}
+
+export const purchaseCases: PurchaseCase[] = [
+  {
+    id: "P01",
+    about: "buy with a total in dollars",
+    request: "Quiero comprar un depa en Surco hasta 150 mil dólares.",
+    needs: {
+      operation: "buy",
+      budget: total(150000),
+      districts: districts("santiago-de-surco"),
+    },
+  },
+  {
+    id: "P02",
+    about: "for sale, soles, a nice-to-have",
+    request:
+      "Busco un departamento en venta de 3 dormitorios en Miraflores, máximo S/ 600,000, ojalá con cochera.",
+    needs: {
+      operation: "buy",
+      budget: total(600000, "PEN"),
+      districts: districts("miraflores"),
+      bedrooms: atLeast(3),
+      parking: { priority: "nice" },
+    },
+  },
+  {
+    id: "P03",
+    about: "buy with pets",
+    request:
+      "Quiero comprar en Lince un depa que acepte mascotas, hasta US$ 95,000.",
+    needs: {
+      operation: "buy",
+      budget: total(95000),
+      districts: districts("lince"),
+      petsAllowed: must,
+    },
   },
 ];

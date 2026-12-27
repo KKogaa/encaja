@@ -53,6 +53,11 @@ export const needsSchema = z.strictObject({
 
 export const searchNeedsSchema = z.union([purchaseNeedsSchema, needsSchema]);
 
+export const draftNeedsSchema = z.union([
+  purchaseNeedsSchema.partial().required({ operation: true }),
+  needsSchema.partial(),
+]);
+
 export type Priority = z.infer<typeof prioritySchema>;
 export type Currency = z.infer<typeof currencySchema>;
 export type Operation = z.infer<typeof operationSchema>;
@@ -61,3 +66,11 @@ export type PurchaseBudget = z.infer<typeof purchaseBudgetSchema>;
 export type PurchaseNeeds = z.infer<typeof purchaseNeedsSchema>;
 export type Needs = z.infer<typeof needsSchema>;
 export type SearchNeeds = z.infer<typeof searchNeedsSchema>;
+
+export function isPurchase(needs: object): needs is PurchaseNeeds {
+  return "operation" in needs && needs.operation === "buy";
+}
+
+export function operationOf(needs: object): Operation {
+  return isPurchase(needs) ? "buy" : "rent";
+}

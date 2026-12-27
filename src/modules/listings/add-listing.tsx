@@ -6,7 +6,11 @@ import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState, useSyncExternalStore } from "react";
-import type { Stored } from "@/lib/browser-storage";
+import type { Stored, StoredText } from "@/lib/browser-storage";
+import { RentOnlyNotice } from "@/modules/needs/rent-only-notice";
+import { isPurchase } from "@/modules/needs/schema";
+import { parseStoredNeeds } from "@/modules/needs/storage";
+import { useStoredText } from "@/modules/needs/use-stored-text";
 import { readStoredVisits, visitsIn } from "@/modules/visits/storage";
 import { correctFacts, typedListing } from "./correct-facts";
 import { DuplicateQuestion } from "./duplicate-question";
@@ -409,21 +413,41 @@ function Workspace({
   );
 }
 
+function searchesToBuy(inBrowser: StoredText | undefined): boolean {
+  if (inBrowser === undefined) return false;
+  const search = parseStoredNeeds(inBrowser);
+  return search.status === "saved" && isPurchase(search.needs);
+}
+
 export function AddListing({
   account,
+  accountBuys,
   reader,
   districts,
 }: {
   account?: AccountListings;
+  accountBuys?: boolean;
   reader: Reader;
   districts: string[];
 }) {
+  const inBrowser = useStoredText();
   const stored = useSyncExternalStore(
     subscribeToNothing,
     readStoredListings,
     () => undefined,
   );
   if (stored === undefined) return <p role="status">Cargando…</p>;
+  if (account ? accountBuys : searchesToBuy(inBrowser))
+    return (
+      <RentOnlyNotice
+        title="Pegar avisos propios funciona por ahora solo para alquileres."
+        detail="Para no mezclar precios de venta y alquiler, no procesamos este aviso ni cobramos nada."
+        link={{
+          href: "/necesidades?editar=1",
+          label: "Cambiar a alquiler en necesidades",
+        }}
+      />
+    );
   return (
     <Workspace
       stored={parseStoredListings(stored)}

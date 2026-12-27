@@ -3,6 +3,8 @@ import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { BuyCredits, notOnSale } from "@/modules/credits/buy-credits";
 import { refusals } from "@/modules/credits/labels";
+import { RentOnlyNotice } from "@/modules/needs/rent-only-notice";
+import { isPurchase } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { homesNotLoaded } from "@/modules/shared-listings/labels";
 import { NeedsMissing } from "@/modules/shortlist/needs-gate";
@@ -56,11 +58,13 @@ export function OwnAlertsView({
   turnOff: () => Promise<void>;
 }) {
   const { limit, pause, digests } = alerts;
-  const gap = needs.status === "saved" ? needsGap(needs.needs) : undefined;
+  const search = needs.status === "saved" ? needs.needs : undefined;
+  const buys = search !== undefined && isPurchase(search);
+  const gap = search && !isPurchase(search) ? needsGap(search) : undefined;
   const digestList = (limit !== undefined || digests.length > 0) && (
     <Digests key="digests" digests={digests} />
   );
-  const settings = (needs.status === "saved" || limit) && (
+  const settings = ((needs.status === "saved" && !buys) || limit) && (
     <Card key="settings" as="section" className="space-y-3">
       <p>{alertCost}</p>
       <AlertSettings
@@ -75,6 +79,13 @@ export function OwnAlertsView({
   const sections = limit ? [digestList, settings] : [settings, digestList];
   return (
     <>
+      {buys && (
+        <RentOnlyNotice
+          title="Las alertas funcionan por ahora solo para alquileres."
+          detail="No activamos envíos ni descontamos créditos mientras buscas comprar."
+          link={{ href: "/opciones", label: "Volver a mis opciones en venta" }}
+        />
+      )}
       {pause && <Paused pause={pause} priceFrom={priceFrom} />}
       {needs.status !== "saved" && <NeedsMissing status={needs.status} />}
       {gap && <NeedsGap gap={gap} />}

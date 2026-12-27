@@ -2,18 +2,26 @@ import { listDistricts } from "@/modules/districts/data";
 import { readPastedText } from "@/modules/listings/read-pasted-text";
 import type { Listing } from "@/modules/listings/schema";
 import { readDescription } from "@/modules/needs/read-description";
-import { needsSchema, type Needs } from "@/modules/needs/schema";
+import { toPurchaseDraft } from "@/modules/needs/operation";
+import {
+  isPurchase,
+  operationOf,
+  searchNeedsSchema,
+  type Needs,
+  type SearchNeeds,
+} from "@/modules/needs/schema";
 import { byImportance } from "@/modules/shortlist/explain-match";
 import { explainShortlist } from "@/modules/shortlist/explain-shortlist";
 import { rankListings } from "@/modules/shortlist/rank-listings";
 import type { Match } from "@/modules/shortlist/schema";
 import type { Ai } from "./ai";
 import { inventedFields, unsupportedClaims } from "./check";
-import type { TestCase } from "./test-set/cases";
+import type { PurchaseCase, TestCase } from "./test-set/cases";
 import type { TestListing } from "./test-set/listings";
 
 export type TestSet = {
   cases: TestCase[];
+  purchaseCases: PurchaseCase[];
   listings: TestListing[];
   rate: { date: string; solesPerDollar: number };
 };
@@ -58,7 +66,11 @@ async function readListing(
   return { listing: reading.listing, failures };
 }
 
-async function readNeeds({ id, request, followUp, needs }: TestCase, ai: Ai) {
+type Request = Pick<TestCase, "id" | "request" | "followUp"> & {
+  needs: SearchNeeds;
+};
+
+async function readNeeds({ id, request, followUp, needs }: Request, ai: Ai) {
   const first = await ai({ kind: "requests", id, turn: 0 }, () =>
     readDescription({ text: request }),
   );
@@ -82,15 +94,21 @@ async function readNeeds({ id, request, followUp, needs }: TestCase, ai: Ai) {
     return {
       failures: [...failures, failure("not_read", id, reading.status)],
     };
-  const draft = needsSchema.safeParse(reading.draft);
-  const invented = inventedFields(reading.draft, needs).map((field) =>
+  const buys = isPurchase(needs);
+  const read = buys ? toPurchaseDraft(reading).draft : reading.draft;
+  const draft = searchNeedsSchema.safeParse(read);
+  const invented = inventedFields(read, needs).map((field) =>
     failure("invented", id, field),
   );
+  const operation = reading.operation ?? "rent";
   return {
     needs: draft.data,
     failures: [
       ...failures,
       ...invented,
+      ...(operation === operationOf(needs)
+        ? []
+        : [failure("not_read", id, `operation: ${operation}`)]),
       ...(draft.success ? [] : [failure("not_read", id, "needs incomplete")]),
     ],
   };
@@ -163,9 +181,10 @@ async function evaluateCase(
 ) {
   const { id, best, breaks } = testCase;
   const reading = await readNeeds(testCase, ai);
-  const { homes: shown, answered } = reading.needs
-    ? await shortlist(testCase, reading.needs, testSet, read, ai)
-    : { homes: [], answered: true };
+  const { homes: shown, answered } =
+    reading.needs && !isPurchase(reading.needs)
+      ? await shortlist(testCase, reading.needs, testSet, read, ai)
+      : { homes: [], answered: true };
   const unexplained = answered
     ? []
     : [failure("not_read", id, "explanations not ordered")];
@@ -230,6 +249,8 @@ export async function runEvaluation(
     explained.push(...result.explained);
     hits += Number(result.hit);
   }
+  for (const purchaseCase of testSet.purchaseCases)
+    failures.push(...(await readNeeds(purchaseCase, ai)).failures);
   const of = testSet.cases.filter(({ best }) => best !== null).length;
   return { failures, top3: { hits, of }, explained };
 }

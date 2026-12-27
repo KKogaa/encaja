@@ -179,3 +179,18 @@ describe("match alerts", () => {
     expect(await getBalance("home-seeker")).toBe(3);
   });
 });
+
+describe("match alerts with a search to buy", () => {
+  it("send nothing and charge nothing", async () => {
+    fake.rows("search")[0]!.needs = {
+      operation: "buy",
+      budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+      districts: { slugs: ["lince"], priority: "must" },
+    };
+    const balance = await getBalance("renter");
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(fake.rows("alertDigest")).toEqual([]);
+    expect(await getBalance("renter")).toBe(balance);
+  });
+});

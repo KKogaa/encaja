@@ -986,7 +986,9 @@ describe("Chat on / (signed out)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Empezar de nuevo" }));
 
-    expect(screen.getByText(/^Hola\. Cuéntanos qué depa buscas/)).toBeDefined();
+    expect(
+      screen.getByText(/^Hola\. ¿Buscas alquilar o comprar\?/),
+    ).toBeDefined();
     expect(field().value).toBe("");
     expect(
       JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "null"),
@@ -1703,5 +1705,18 @@ describe("Chat on / (signed out)", () => {
     expect(screen.getByText("Habitaciones en Lince")).toBeDefined();
     expect(screen.getByText("Depas enteros en San Isidro")).toBeDefined();
     expect(screen.getByText("2 avisos hasta S/ 1,200")).toBeDefined();
+  });
+});
+
+describe("the operation toggle on /", () => {
+  it("starts on renting and switches to buying", () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    renderChat();
+    const buy = screen.getByRole("button", { name: "Comprar" });
+
+    expect(buy.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(buy);
+    expect(buy.getAttribute("aria-pressed")).toBe("true");
   });
 });

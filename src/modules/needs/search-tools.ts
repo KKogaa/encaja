@@ -20,7 +20,7 @@ export function searchTools<
   const onlySearch = {
     [searchToolName]: {
       description:
-        "Searches the homes for rent. Call it once, with everything the renter asks for: every district goes in the same call.",
+        "Searches the homes for rent or for sale. Call it once, with everything the renter asks for: every district goes in the same call.",
       args: search,
       strict: true,
     },
@@ -45,6 +45,7 @@ const { shape } = answerSchema;
 
 const questionWithAnyFields = answerSchema.extend({
   question: questionSchema,
+  operation: shape.operation.prefault(null),
   homeKind: shape.homeKind.prefault(null),
   budget: shape.budget.prefault(null),
   districts: shape.districts.prefault(null),

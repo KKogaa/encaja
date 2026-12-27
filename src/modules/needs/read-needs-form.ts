@@ -1,9 +1,14 @@
 import { withKind } from "./home-kind";
-import { features } from "./labels";
-import { askedKindSchema, needsSchema, type Needs } from "./schema";
+import { features, isEquipment, type Feature } from "./labels";
+import {
+  askedKindSchema,
+  needsSchema,
+  purchaseNeedsSchema,
+  type SearchNeeds,
+} from "./schema";
 
 export type NeedsFormResult =
-  { ok: true; needs: Needs } | { ok: false; errors: FieldErrors };
+  { ok: true; needs: SearchNeeds } | { ok: false; errors: FieldErrors };
 
 const messages = {
   budget: {
@@ -16,6 +21,11 @@ const messages = {
   },
   bedrooms: { missing: "", invalid: "Dormitorios: un número mayor que cero." },
   areaM2: { missing: "", invalid: "Área: un número mayor que cero." },
+};
+
+const totalPriceMessages = {
+  missing: "Falta el precio total máximo.",
+  invalid: "Precio total: solo números, por ejemplo 150000.",
 };
 
 type CheckedField = keyof typeof messages;
@@ -36,9 +46,9 @@ function minimum(form: FormData, name: "bedrooms" | "areaM2") {
   return { min: wholeNumber(value), priority: form.get(`${name}Priority`) };
 }
 
-function statedFeatures(form: FormData) {
+function statedFeatures(form: FormData, offered: Feature[]) {
   return Object.fromEntries(
-    features
+    offered
       .filter((feature) => text(form, feature))
       .map((feature) => [feature, { priority: form.get(feature) }]),
   );
@@ -46,38 +56,79 @@ function statedFeatures(form: FormData) {
 
 function errorFor(form: FormData, field: CheckedField): string {
   const missing = !text(form, field);
-  return messages[field][missing ? "missing" : "invalid"];
+  const fieldMessages =
+    field === "budget" && buys(form) ? totalPriceMessages : messages[field];
+  return fieldMessages[missing ? "missing" : "invalid"];
 }
 
-export function readNeedsForm(form: FormData): NeedsFormResult {
-  const kindParsed = askedKindSchema.safeParse(form.get("homeKind"));
-  const homeKind = kindParsed.success ? kindParsed.data : "whole_home";
-  const bedrooms = homeKind === "room" ? undefined : minimum(form, "bedrooms");
-  const areaM2 = homeKind === "room" ? undefined : minimum(form, "areaM2");
-  const parsed = needsSchema.safeParse({
-    budget: {
-      maxMonthly: wholeNumber(text(form, "budget")),
-      currency: form.get("currency"),
-      priority: form.get("budgetPriority"),
-    },
-    districts: {
-      slugs: form.getAll("districts"),
-      priority: form.get("districtsPriority"),
-    },
-    ...(bedrooms && { bedrooms }),
-    ...(areaM2 && { areaM2 }),
-    ...statedFeatures(form),
-  });
-  if (parsed.success)
-    return { ok: true, needs: withKind(parsed.data, homeKind) };
+function buys(form: FormData): boolean {
+  return form.get("operation") === "buy";
+}
 
-  const fields = new Set(
-    parsed.error.issues.map((issue) => issue.path[0] as CheckedField),
-  );
+function budgetOf(form: FormData, amount: "maxMonthly" | "maxTotal") {
+  return {
+    [amount]: wholeNumber(text(form, "budget")),
+    currency: form.get("currency"),
+    priority: form.get("budgetPriority"),
+  };
+}
+
+function districtsOf(form: FormData) {
+  return {
+    slugs: form.getAll("districts"),
+    priority: form.get("districtsPriority"),
+  };
+}
+
+function refused(form: FormData, paths: PropertyKey[][]): NeedsFormResult {
+  const fields = new Set(paths.map((path) => path[0] as CheckedField));
   return {
     ok: false,
     errors: Object.fromEntries(
       [...fields].map((field) => [field, errorFor(form, field)]),
     ),
   };
+}
+
+function readPurchaseForm(form: FormData): NeedsFormResult {
+  const bedrooms = minimum(form, "bedrooms");
+  const areaM2 = minimum(form, "areaM2");
+  const parsed = purchaseNeedsSchema.safeParse({
+    operation: "buy",
+    budget: budgetOf(form, "maxTotal"),
+    districts: districtsOf(form),
+    ...(bedrooms && { bedrooms }),
+    ...(areaM2 && { areaM2 }),
+    ...statedFeatures(
+      form,
+      features.filter((feature) => !isEquipment(feature)),
+    ),
+  });
+  if (parsed.success) return { ok: true, needs: parsed.data };
+  return refused(
+    form,
+    parsed.error.issues.map((issue) => issue.path),
+  );
+}
+
+export function readNeedsForm(form: FormData): NeedsFormResult {
+  if (buys(form)) return readPurchaseForm(form);
+  const kindParsed = askedKindSchema.safeParse(form.get("homeKind"));
+  const homeKind = kindParsed.success ? kindParsed.data : "whole_home";
+  const bedrooms = homeKind === "room" ? undefined : minimum(form, "bedrooms");
+  const areaM2 = homeKind === "room" ? undefined : minimum(form, "areaM2");
+  const parsed = needsSchema.safeParse({
+    budget: budgetOf(form, "maxMonthly"),
+    districts: districtsOf(form),
+    ...(bedrooms && { bedrooms }),
+    ...(areaM2 && { areaM2 }),
+    ...statedFeatures(form, features),
+  });
+  if (parsed.success)
+    return { ok: true, needs: withKind(parsed.data, homeKind) };
+
+  return refused(
+    form,
+    parsed.error.issues.map((issue) => issue.path),
+  );
 }

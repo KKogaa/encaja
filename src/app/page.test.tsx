@@ -62,7 +62,7 @@ describe("HomePage", () => {
 
     expect(
       screen.getByText(
-        "Hola. Cuéntanos qué depa buscas: distrito, cuánto puedes pagar al mes y lo que no puede faltar.",
+        "Hola. ¿Buscas alquilar o comprar? Cuéntanos distrito, presupuesto y lo que no puede faltar.",
       ),
     ).toBeDefined();
     expect(

@@ -1,0 +1,98 @@
+import "server-only";
+import { deliverResult, getCredits } from "@/modules/credits/data";
+import { listDistricts } from "@/modules/districts/data";
+import { latestExchangeRate } from "@/modules/exchange-rate/data";
+import { getActiveExtractoSales } from "@/modules/extracto-homes/sales";
+import type { ExtractoSale } from "@/modules/extracto-homes/schema";
+import type { PurchaseNeeds } from "@/modules/needs/schema";
+import {
+  extractoSalesSourceId,
+  type SharedUse,
+} from "@/modules/shared-listings/schema";
+import { rankSales } from "./rank-sales";
+import { requestFor } from "./request-for";
+import type { SaleHome, SaleShortlistResult } from "./sale-schema";
+
+export type SalesSelection = {
+  sales: SaleShortlistResult;
+  salesUnavailable: boolean;
+};
+
+export type SalesOpening =
+  | { status: "delivered"; sales: SaleShortlistResult; charge?: Charge }
+  | { status: "no_match"; sales: SaleShortlistResult }
+  | { status: "homes_unavailable" }
+  | { status: Refused };
+
+type Delivered = Awaited<ReturnType<typeof deliverResult<SaleShortlistResult>>>;
+type Charge = Extract<Delivered, { status: "delivered" }>["charge"];
+type Refused = Exclude<Delivered["status"], "delivered" | "no_match">;
+
+function saleHome(
+  { code, facts, url, lastSeenAt }: ExtractoSale,
+  sourceName: string,
+): SaleHome {
+  return {
+    id: `${extractoSalesSourceId}/${code}`,
+    facts,
+    source: { url },
+    sharedBy: sourceName,
+    lastSeenAt,
+  };
+}
+
+export async function rankSalesFor(
+  needs: PurchaseNeeds,
+  use: SharedUse,
+): Promise<SalesSelection> {
+  const [{ homes, salesUnavailable, source }, districts, rate] =
+    await Promise.all([
+      getActiveExtractoSales({ use }),
+      listDistricts(),
+      latestExchangeRate(),
+    ]);
+  const chosen = new Set(needs.districts.slugs);
+  const slugs = districts
+    .map(({ slug }) => slug)
+    .filter((slug) => chosen.has(slug));
+  const sales = rankSales({
+    needs: { ...needs, districts: { ...needs.districts, slugs } },
+    listings: source ? homes.map((home) => saleHome(home, source.name)) : [],
+    districts,
+    rate,
+  });
+  return { sales, salesUnavailable };
+}
+
+export async function openSalesFor(
+  ownerId: string,
+  needs: PurchaseNeeds,
+  pay: boolean,
+  onlyIfPaid = false,
+  signal?: AbortSignal,
+): Promise<SalesOpening> {
+  const { sales, salesUnavailable } = await rankSalesFor(needs, "paid");
+  if (salesUnavailable) return { status: "homes_unavailable" };
+  if (sales.result.status !== "ranked") return { status: "no_match", sales };
+  const request = requestFor(needs);
+  if (onlyIfPaid) {
+    const { paid } = await getCredits(ownerId, "shortlist");
+    if (!paid.includes(request)) return { status: "needs_credit" };
+  }
+  const delivery = await deliverResult(
+    ownerId,
+    { kind: "shortlist", request, pay },
+    async () => {
+      signal?.throwIfAborted();
+      return sales;
+    },
+  );
+  if (delivery.status === "delivered")
+    return {
+      status: "delivered",
+      sales: delivery.result,
+      charge: delivery.charge,
+    };
+  if (delivery.status === "no_match") return { status: "no_match", sales };
+  return { status: delivery.status };
+}

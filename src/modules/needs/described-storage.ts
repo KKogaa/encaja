@@ -1,6 +1,6 @@
 import { keyFor, parseText } from "@/lib/browser-storage";
 import { z } from "zod";
-import { needsSchema } from "./schema";
+import { draftNeedsSchema } from "./schema";
 
 const storageKey = "encaja:described:v1";
 
@@ -9,7 +9,7 @@ const describedSchema = z.object({
   reading: z
     .object({
       status: z.literal("read"),
-      draft: needsSchema.partial(),
+      draft: draftNeedsSchema,
       uncovered: z.array(z.string()),
       ignored: z.array(z.string()),
     })

@@ -1290,11 +1290,13 @@
     "C01": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1317,11 +1319,13 @@
     "C02": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2300,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1347,11 +1351,13 @@
     "C03": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3300,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María", "Lince"],
@@ -1374,11 +1380,13 @@
     "C04": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2400,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -1401,11 +1409,13 @@
     "C05": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 650,
           "currency": "USD",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -1428,11 +1438,13 @@
     "C06": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3600,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1455,11 +1467,13 @@
     "C07": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 1100,
           "currency": "USD",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1485,11 +1499,13 @@
     "C08": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2600,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1514,11 +1530,13 @@
     "C09": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -1543,11 +1561,13 @@
     "C10": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 4000,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro"],
@@ -1572,11 +1592,13 @@
     "C11": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2200,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1601,11 +1623,13 @@
     "C12": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 1500,
           "currency": "USD",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro", "Miraflores"],
@@ -1628,11 +1652,13 @@
     "C13": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2150,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1655,11 +1681,13 @@
     "C14": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 1600,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -1682,11 +1710,13 @@
     "C15": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 500,
           "currency": "USD",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María", "Lince"],
@@ -1709,11 +1739,13 @@
     "C16": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 1800,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1736,6 +1768,7 @@
     "C17": [
       {
         "question": "¿Cuál es tu presupuesto máximo: S/ 2,000 o S/ 2,500?",
+        "operation": null,
         "homeKind": null,
         "budget": null,
         "districts": {
@@ -1757,11 +1790,13 @@
       },
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1784,11 +1819,13 @@
     "C18": [
       {
         "question": "¿Cuántos dormitorios necesitas como mínimo?",
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1806,11 +1843,13 @@
       },
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1833,11 +1872,13 @@
     "C19": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -1860,11 +1901,13 @@
     "C20": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2400,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1887,11 +1930,13 @@
     "C21": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3000,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -1914,11 +1959,13 @@
     "C22": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2000,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro"],
@@ -1941,11 +1988,13 @@
     "C23": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3000,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -1968,11 +2017,13 @@
     "C24": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 700,
           "currency": "USD",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -1995,11 +2046,13 @@
     "C25": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2100,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -2024,11 +2077,13 @@
     "C26": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 4000,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores", "San Isidro"],
@@ -2054,11 +2109,13 @@
     "C27": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 3000,
           "currency": "PEN",
-          "priority": "nice"
+          "priority": "nice",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro", "Jesús María"],
@@ -2081,11 +2138,13 @@
     "C28": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María", "Lince"],
@@ -2111,11 +2170,13 @@
     "C29": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2600,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Miraflores"],
@@ -2141,11 +2202,13 @@
     "C30": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2300,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Jesús María"],
@@ -2177,11 +2240,13 @@
         "fridge": null,
         "washingMachine": null,
         "otherRequirements": [],
+        "operation": null,
         "homeKind": "room",
         "budget": {
           "maxMonthly": 1200,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro"],
@@ -2201,11 +2266,13 @@
         "fridge": null,
         "washingMachine": null,
         "otherRequirements": [],
+        "operation": null,
         "homeKind": "room",
         "budget": {
           "maxMonthly": 1200,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro"],
@@ -2225,11 +2292,13 @@
         "fridge": null,
         "washingMachine": null,
         "otherRequirements": [],
+        "operation": null,
         "homeKind": "either",
         "budget": {
           "maxMonthly": 2000,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro", "Lince"],
@@ -2252,11 +2321,13 @@
         "fridge": null,
         "washingMachine": null,
         "otherRequirements": [],
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -2276,11 +2347,13 @@
         "fridge": null,
         "washingMachine": null,
         "otherRequirements": [],
+        "operation": null,
         "homeKind": "room",
         "budget": {
           "maxMonthly": 1200,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["San Isidro"],
@@ -2291,11 +2364,13 @@
     "C36": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -2321,11 +2396,13 @@
     "C37": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -2347,11 +2424,13 @@
     "C38": [
       {
         "question": null,
+        "operation": null,
         "homeKind": null,
         "budget": {
           "maxMonthly": 2500,
           "currency": "PEN",
-          "priority": "must"
+          "priority": "must",
+          "period": null
         },
         "districts": {
           "names": ["Lince"],
@@ -2365,6 +2444,91 @@
         "furnished": {
           "priority": "must"
         },
+        "fridge": null,
+        "washingMachine": null,
+        "otherRequirements": []
+      }
+    ],
+    "P01": [
+      {
+        "question": null,
+        "operation": "buy",
+        "homeKind": null,
+        "budget": {
+          "maxMonthly": 150000,
+          "currency": "USD",
+          "priority": "must",
+          "period": "total"
+        },
+        "districts": {
+          "names": ["Santiago de Surco"],
+          "priority": "must"
+        },
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": null,
+        "furnished": null,
+        "fridge": null,
+        "washingMachine": null,
+        "otherRequirements": []
+      }
+    ],
+    "P02": [
+      {
+        "question": null,
+        "operation": "buy",
+        "homeKind": null,
+        "budget": {
+          "maxMonthly": 600000,
+          "currency": "PEN",
+          "priority": "must",
+          "period": "total"
+        },
+        "districts": {
+          "names": ["Miraflores"],
+          "priority": "must"
+        },
+        "bedrooms": {
+          "min": 3,
+          "priority": "must"
+        },
+        "areaM2": null,
+        "balcony": null,
+        "parking": {
+          "priority": "nice"
+        },
+        "petsAllowed": null,
+        "furnished": null,
+        "fridge": null,
+        "washingMachine": null,
+        "otherRequirements": []
+      }
+    ],
+    "P03": [
+      {
+        "question": null,
+        "operation": "buy",
+        "homeKind": null,
+        "budget": {
+          "maxMonthly": 95000,
+          "currency": "USD",
+          "priority": "must",
+          "period": "total"
+        },
+        "districts": {
+          "names": ["Lince"],
+          "priority": "must"
+        },
+        "bedrooms": null,
+        "areaM2": null,
+        "balcony": null,
+        "parking": null,
+        "petsAllowed": {
+          "priority": "must"
+        },
+        "furnished": null,
         "fridge": null,
         "washingMachine": null,
         "otherRequirements": []
