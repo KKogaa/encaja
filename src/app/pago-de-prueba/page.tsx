@@ -43,7 +43,7 @@ export default async function FakePaymentPage({
                 key={status}
                 name="status"
                 value={status}
-                className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 text-left font-bold"
+                className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 text-left font-bold hover:bg-tint active:bg-tint-strong"
               >
                 {label}
                 <span className="-rotate-90">
