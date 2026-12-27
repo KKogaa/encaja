@@ -15,7 +15,7 @@ describe("BalanceHistory", () => {
       byAssistant: false,
       createdAt,
     }));
-    render(<BalanceHistory changes={changes} />);
+    const { rerender } = render(<BalanceHistory changes={changes} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
 
     fireEvent.click(screen.getByRole("button", { name: "Ver todo" }));
@@ -23,6 +23,10 @@ describe("BalanceHistory", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
     expect(screen.queryByRole("button", { name: "Ver todo" })).toBeNull();
     expect(document.activeElement).toBe(screen.getAllByRole("listitem")[4]);
+
+    (document.activeElement as HTMLElement).blur();
+    rerender(<BalanceHistory changes={[...changes]} />);
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("shows the date, reason and amount of each change", () => {

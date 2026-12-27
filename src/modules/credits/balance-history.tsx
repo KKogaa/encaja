@@ -10,6 +10,9 @@ import type { BalanceChange } from "./schema";
 
 const latest = 4;
 
+// Stable across renders, so React focuses the row once.
+const focus = (row: HTMLElement | null) => row?.focus();
+
 export function BalanceHistory({
   changes,
   children,
@@ -29,9 +32,7 @@ export function BalanceHistory({
               <li
                 key={change.id}
                 // Focus moves to the first row that "Ver todo" adds, as the button leaves.
-                ref={
-                  all && index === latest ? (row) => row?.focus() : undefined
-                }
+                ref={all && index === latest ? focus : undefined}
                 tabIndex={all && index === latest ? -1 : undefined}
                 className="flex items-baseline justify-between gap-4 py-2.5"
               >

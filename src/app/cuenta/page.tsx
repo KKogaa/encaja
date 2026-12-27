@@ -1,3 +1,4 @@
+import { compareLimits } from "@/modules/comparison/compare-rows";
 import { ButtonLink } from "@/components/button";
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
@@ -116,7 +117,7 @@ export default async function AccountPage() {
         {purchases[0]?.status === "pending" && (
           <UnfinishedPurchase latest={purchases[0]} />
         )}
-        <div className="grid gap-2.5 md:grid-cols-3">
+        <div className="grid gap-2.5 md:auto-cols-fr md:grid-flow-col">
           <AlertsLink ownerId={user.id} />
           <PlaceRow
             place="avisos"
@@ -128,7 +129,7 @@ export default async function AccountPage() {
             place="comparar"
             href="/comparar"
             name="Comparar"
-            detail="De 2 a 5 avisos"
+            detail={`De ${compareLimits.min} a ${compareLimits.max} avisos`}
           />
         </div>
         <div
