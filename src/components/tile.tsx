@@ -146,16 +146,53 @@ function hash(id: string): number {
   );
 }
 
+/** The same motif still to be laid: its lines on a bare cream floor. */
+function Unlaid({ motif }: { motif: Motif }) {
+  const { quarters, center } = drawings[motif];
+  return (
+    <>
+      <rect width="100" height="100" fill={cream} />
+      <g fill="none" stroke={green} strokeWidth="2.4">
+        {[0, 90, 180, 270].map((turn) => (
+          <g key={turn} transform={`rotate(${turn} 50 50)`}>
+            {quarters.map(({ d }) => (
+              <path key={d} d={d} />
+            ))}
+          </g>
+        ))}
+        {center.map((shape) =>
+          "r" in shape ? (
+            <circle key="dot" cx="50" cy="50" r={shape.r} />
+          ) : (
+            <path key={shape.d} d={shape.d} />
+          ),
+        )}
+      </g>
+    </>
+  );
+}
+
 const grids = { "2x2": 2, "4x2": 4 };
+
+/** Which cells of a 2x2 floor are laid: how far along a project is. */
+const laidCells = {
+  all: () => true,
+  half: (index: number) => index === 1 || index === 2,
+  none: () => false,
+};
+
+export type TileLaid = keyof typeof laidCells;
 
 /** The tiles of one home: 2x2 for the shortlist, 4x2 for a comparison column. */
 export function Tile({
   id,
   grid = "2x2",
+  laid = "all",
   className = "",
 }: {
   id: string;
   grid?: keyof typeof grids;
+  laid?: TileLaid;
   className?: string;
 }) {
   const value = hash(id);
@@ -175,7 +212,11 @@ export function Tile({
           key={index}
           transform={`translate(${(index % columns) * 100} ${Math.floor(index / columns) * 100})`}
         >
-          <TileArt motif={motif} colors={colors} />
+          {laidCells[laid](index) ? (
+            <TileArt motif={motif} colors={colors} />
+          ) : (
+            <Unlaid motif={motif} />
+          )}
         </g>
       ))}
     </svg>

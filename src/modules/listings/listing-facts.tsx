@@ -1,5 +1,6 @@
+import { buttonClass } from "@/components/button";
 import { Hint } from "@/components/field";
-import { linkClass } from "@/components/link";
+import { Icon } from "@/components/icon";
 import type { FactRow } from "./fact-rows";
 import type { Listing } from "./schema";
 
@@ -10,17 +11,21 @@ export function SourceLink({
   url: string;
   tight?: boolean;
 }) {
-  const size = tight
-    ? "inline-block py-1"
-    : "inline-flex min-h-11 items-center";
+  const look = buttonClass({
+    kind: "quiet",
+    size: "small",
+    compact: true,
+    className: `-ml-3 inline-flex w-fit ${tight ? "min-h-[31px]! py-0!" : ""}`,
+  });
   return (
     <a
       href={url}
       data-compact-target={tight ? 31 : undefined}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className={`${size} ${linkClass}`}
+      className={look}
     >
+      <Icon name="external" />
       Ver aviso original
     </a>
   );

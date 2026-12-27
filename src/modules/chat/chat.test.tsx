@@ -1402,11 +1402,11 @@ describe("Chat on / (signed out)", () => {
     expect(document.activeElement).toBe(field());
 
     say("más barato");
-    const price = screen.getByRole("link", { name: "Cuánto cuesta" });
-    price.focus();
+    const restart = screen.getByRole("button", { name: "Empezar de nuevo" });
+    restart.focus();
     await act(async () => respond(sseResponse(failedRun())));
     await screen.findByRole("alert");
-    expect(document.activeElement).toBe(price);
+    expect(document.activeElement).toBe(restart);
   });
 
   describe("text not sent yet", () => {

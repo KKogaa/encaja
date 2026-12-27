@@ -448,7 +448,6 @@ describe("Chat on / with an account", () => {
     expect(
       screen.getByRole("button", { name: "Empezar de nuevo" }),
     ).toBeDefined();
-    expect(screen.getByRole("link", { name: "Cuánto cuesta" })).toBeDefined();
   });
 
   it("shows needs changed in another tab with their cost, and pays only after the person decides", async () => {

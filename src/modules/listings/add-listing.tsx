@@ -173,6 +173,7 @@ function Workspace({
   );
   const [operation, setOperation] = useState<Operation>();
   const [saving, setSaving] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [editing, setEditing] = useState<Editing>();
   const listings = account ? account.listings : inBrowser;
@@ -330,10 +331,12 @@ function Workspace({
   async function mergeDraft(position: number, added: Listing) {
     const inAccount = account?.listings[position];
     const saved = inBrowser[position];
+    setMerging(true);
     const done =
       account && inAccount
         ? await mergeInAccount(account.merge, inAccount, added)
         : saved && mergeInBrowser(position, saved, added);
+    setMerging(false);
     if (done) discardDraft();
   }
 
@@ -506,7 +509,7 @@ function Workspace({
           <div className={actionsClass}>
             <Button
               type="button"
-              disabled={saving}
+              busy={saving}
               onClick={() => keepSale(saleDraft, discardDraft)}
             >
               Guardar
@@ -553,6 +556,7 @@ function Workspace({
               <Button
                 type="button"
                 disabled={saving}
+                busy={merging}
                 onClick={() => mergeDraft(duplicate, draft)}
               >
                 Unir en uno solo
@@ -562,6 +566,7 @@ function Workspace({
               type="button"
               kind={match ? "secondary" : "primary"}
               disabled={saving}
+              busy={saving && !merging}
               onClick={() => saveDraft(draft)}
             >
               {match ? "Guardar los dos" : "Guardar"}

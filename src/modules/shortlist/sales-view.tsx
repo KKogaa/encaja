@@ -19,6 +19,7 @@ import {
   saleListingsIn,
 } from "@/modules/listings/storage";
 import { matchConfig } from "./match-config";
+import { ProjectsHere, type SelectProjects } from "./project-section";
 import type { SalesSelection } from "./own-sales";
 import { SaleResult } from "./sale-result";
 import type { SaleShortlistResult } from "./sale-schema";
@@ -50,9 +51,11 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
 export function SalesHere({
   needs,
   selectSales,
+  selectProjects,
 }: {
   needs: PurchaseNeeds;
   selectSales: SelectSales;
+  selectProjects?: SelectProjects;
 }) {
   const [ask] = useState(() => selectSales);
   const [asked] = useState(needs);
@@ -88,6 +91,13 @@ export function SalesHere({
   return (
     <div className="space-y-3.5">
       <SaleResult {...selection.sales} />
+      {selectProjects && (
+        <ProjectsHere
+          needs={asked}
+          selectProjects={selectProjects}
+          homesRate={selection.sales.rate}
+        />
+      )}
       <ChangeNeeds />
     </div>
   );
@@ -98,7 +108,11 @@ export function AccountSales({
   unavailable,
   credits,
   open,
+  needs,
+  selectProjects,
 }: {
+  needs: PurchaseNeeds;
+  selectProjects?: SelectProjects;
   sales: SaleShortlistResult | undefined;
   unavailable: boolean;
   credits: Credits;
@@ -116,6 +130,13 @@ export function AccountSales({
         <Offer credits={credits} open={open} onHomesMissing={setUncharged} />
       )}
       {sales && <SaleResult {...sales} />}
+      {selectProjects && (
+        <ProjectsHere
+          needs={needs}
+          selectProjects={selectProjects}
+          homesRate={sales?.rate}
+        />
+      )}
       <ChangeNeeds />
     </div>
   );

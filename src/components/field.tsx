@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 
 const control =
-  "min-h-11 rounded-control border-[1.5px] border-muted bg-card px-3.5 py-3 text-foreground aria-invalid:border-2 aria-invalid:border-danger";
+  "min-h-12 rounded-control border-[1.5px] border-muted bg-card px-3.5 py-2.5 text-foreground aria-invalid:border-2 aria-invalid:border-danger";
 
 export function invalid(errorId: string, error: unknown, hintId?: string) {
   return {

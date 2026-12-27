@@ -107,7 +107,7 @@ export function Offer({
     <div className="space-y-3">
       <p className="font-semibold">Hay avisos que encajan.</p>
       {problem && <ErrorNotice>{problem}</ErrorNotice>}
-      <Button type="button" onClick={show} disabled={opening}>
+      <Button type="button" onClick={show} busy={opening}>
         {opening ? "Abriendo…" : label}
       </Button>
       <Hint>

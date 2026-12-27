@@ -39,7 +39,6 @@ describe("the first page for a visitor", () => {
       screen.getByRole("button", { name: "Ver mis opciones" }),
     ).toBeDefined();
     expect(link("Cambiar lo que necesito")).toBe("/necesidades");
-    expect(link("Cuánto cuesta")).toBe("/creditos");
     expect(screen.getByRole("textbox")).toBeDefined();
   });
 

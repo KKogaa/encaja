@@ -42,6 +42,7 @@ import { LoadingHomes } from "./loading-homes";
 import { Matches, type Answers, type Explain } from "./matches";
 import { NeedsMissing, NextStep } from "./needs-gate";
 import { Offer, type OpenShortlist } from "./offer";
+import type { SelectProjects } from "./project-section";
 import { RateNote } from "./rate-note";
 import { AccountSales, SalesHere, type SelectSales } from "./sales-view";
 import type { SaleShortlistResult } from "./sale-schema";
@@ -376,6 +377,7 @@ function FromStored({
   needs,
   listings: stored,
   selectSales,
+  selectProjects,
   ...setup
 }: Setup & {
   needs: StoredNeeds;
@@ -383,13 +385,20 @@ function FromStored({
   listings: Stored<SavedListing[]>;
   selectShared: SelectShared | undefined;
   selectSales: SelectSales | undefined;
+  selectProjects: SelectProjects | undefined;
   answers: Answers;
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   const search = needs.needs;
   if (isPurchase(search))
     return (
-      selectSales && <SalesHere needs={search} selectSales={selectSales} />
+      selectSales && (
+        <SalesHere
+          needs={search}
+          selectSales={selectSales}
+          selectProjects={selectProjects}
+        />
+      )
     );
   if (stored.status === "unreadable")
     return (
@@ -403,6 +412,7 @@ function FromBrowser(
   setup: Setup & {
     selectShared: SelectShared | undefined;
     selectSales: SelectSales | undefined;
+    selectProjects: SelectProjects | undefined;
   },
 ) {
   const needs = useSyncExternalStore(
@@ -450,11 +460,13 @@ export function Shortlist({
   account,
   selectShared,
   selectSales,
+  selectProjects,
   ...setup
 }: Setup & {
   account?: Account;
   selectShared?: SelectShared;
   selectSales?: SelectSales;
+  selectProjects?: SelectProjects;
 }) {
   if (!account)
     return (
@@ -462,6 +474,7 @@ export function Shortlist({
         {...setup}
         selectShared={selectShared}
         selectSales={selectSales}
+        selectProjects={selectProjects}
       />
     );
   const { needs, credits, open } = account;
@@ -470,6 +483,8 @@ export function Shortlist({
   if (isPurchase(search))
     return (
       <AccountSales
+        needs={search}
+        selectProjects={selectProjects}
         sales={account.sales}
         unavailable={account.salesUnavailable === true}
         credits={credits}

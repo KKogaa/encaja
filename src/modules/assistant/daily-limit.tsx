@@ -65,7 +65,7 @@ export function DailyLimitForm({
           type="submit"
           kind="secondary"
           compact
-          disabled={state === "saving"}
+          busy={state === "saving"}
         >
           {state === "saving" ? "Guardando…" : "Guardar"}
         </Button>

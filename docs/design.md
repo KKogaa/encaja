@@ -12,13 +12,23 @@ How everything looks is in the [design system](design-system.md).
 - **A missing fact is shown as missing.** It reads "no indicado". It is never guessed or counted as zero.
 - **People pay only for useful results.** No match or a failure costs nothing, and the screen says so.
 
+## Getting around
+
+- **On every page,** signed in: search, options, needs and alerts are one tap away in the top bar, with
+  "Conectar IA", "Mi cuenta" and "Salir". On a phone the bar has "Mi cuenta" and a menu with the rest, plus own
+  listings and comparing.
+- **Signed out:** "Conectar IA" and "Ingresar". The start page leads to the rest.
+- "Salir" is always written, never an icon alone, and never next to the button people use most on a phone.
+- **Footer:** what it costs, connecting an assistant, the terms and complaints book once there is a seller, and
+  the source code, on every page.
+
 ## The screens
 
 ### Rent or buy: built (#178)
 
 - **One search at a time** per account, to rent or to buy. A search saved before buying existed is a rental one.
   A sale price is never shown as rent, nor a rent as a price.
-- **Choosing:** on `/`, an "Alquilar | Comprar" toggle above the message box, renting by default and said so; a
+- **Choosing:** on `/`, an "Alquilar | Comprar" control above the message box, renting by default and said so; a
   message that says which one wins over it. On `/necesidades`, the first question is "¿Qué operación buscas?".
 - **Budget:** buying asks for the highest total price, not a monthly amount, and switching never carries the amount
   over. A monthly amount to buy, or a total price to rent, gets one question and no search.
@@ -31,11 +41,13 @@ How everything looks is in the [design system](design-system.md).
 ### Start: built, `/`
 
 - **Matters most:** anyone recognises a chat at once. encaja greets, the person writes at the bottom, and the
-  answer shows in the thread: what we understood, with a link to correct it in the form, how we order the homes, and
-  the homes that fit best, each with its first photo if we may show it, why it is in its place and its reasons open. Another message adjusts the list.
-- **First view:** the greeting says what to write, what comes back and the districts we cover. With saved
-  needs it shows them, "Ver mis opciones", "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, it works the
-  same with the account's needs; those already paid for open their homes at once.
+  answer shows in the thread: what we understood, with a button to correct it in the form, how we order the
+  homes (it opens on request), and the homes that fit best, each with its first photo if we may show it, why it
+  is in its place and its reasons open. Another message adjusts the list.
+- **First view:** the greeting says what to write, what comes back and the districts we cover. With saved needs
+  it shows them, "Ver mis opciones", "Cambiar" and "Empezar de nuevo". On a phone, signed in, four shortcuts
+  above the greeting go to options, own listings, comparing and alerts. Signed in, it works the same with the
+  account's needs; those already paid for open their homes at once.
 - **Paying:** signed in, one line in the greeting or under the message box says what the next list will use: a free
   adjustment or credits, and the balance. The answer says so when a credit was used. If the cost changed, it shows the
   new one and waits.
@@ -43,14 +55,17 @@ How everything looks is in the [design system](design-system.md).
   question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
 - **Built (#90):** what we understood starts with what is looked for: a whole home, a room or either. In a
   search that accepts rooms, with few or no results, one card offers the same kind in other districts, or whole homes in the same one. It appears only then.
-- **Leave out:** feature lists, a tour, pack prices, example messages to tap, avatars of people, typing dots and any
-  sentence written by the model; code writes the greeting too. One quiet link, "Cuánto cuesta", says where the
-  prices are.
+- **Leave out:** feature lists, a tour, pack prices, example messages to tap, avatars of people, typing dots and
+  any sentence written by the model; code writes the greeting too. "Cuánto cuesta", in the footer, says where
+  the prices are.
 
 ### Needs: built, `/necesidades`
 
 - **Matters most:** what is a must-have and what is a nice-to-have. "Corregir en el formulario" on `/` arrives
   here with the form filled from what was read. Without one, the form links to `/`. Both end in the same saved list.
+- **The form:** each need has its importance beside it: "Deseable" or "Obligatorio", and "No importa" where a
+  need can be left out. Chosen districts are always in view, each removed with one tap, and one field adds more.
+  The save button stays in view.
 - **Paying:** saving is free. In an account, one line under the button says what seeing the new list will use: a free
   adjustment or credits.
 - **Built (#150):** furnished, fridge and washing machine are one group, "Equipamiento", at the end. It
@@ -114,12 +129,31 @@ How everything looks is in the [design system](design-system.md).
 - **Missing facts:** they read "no indicado" and never hide a home. The details open with "Preguntas para el
   vendedor", must-haves first; the link says how many. Balcony, pets and furnished are asked about only when
   the buyer needs them.
-- **The list** says it holds only the adverts received from its sources, not the whole market.
+- **The list** says, under its title, that it holds only the adverts received from its sources, not the whole
+  market.
 - **Mortgage estimate (#184):** inside the details, after the advert's facts, when the total price is known.
   A down payment, a term of 10 to 25 years and "Calcular cuota" give a monthly amount labelled "referencial", with
   the loan, the rate, its date and what it leaves out. Without a current rate it says why and shows no form. It asks
   for no income, is never an offer or a TCEA and never changes the ranking (ADR 0037).
 - **Leave out:** anything monthly except maintenance and the estimate asked for, photos, the visit question.
+
+### New projects: built (#183), below the homes for sale, on `/opciones`
+
+- **Why apart:** a project's price is the cheapest unit and its facts are ranges, so it is never ranked
+  against single homes. The section is called "Proyectos nuevos", says so, and has no rank numbers. It says
+  once, not on each card, that taxes and notary costs may be extra.
+- **Matters most:** the price after "desde" (never one unit's total, never "al mes"), the stage, the area and
+  bedroom ranges and the district. A missing range reads "no indicado". The tile shows the stage: lines only
+  ("En planos"), half laid ("En construcción"), laid ("Entrega inmediata").
+- **Fit:** each card says in words how the "desde" price compares with the maximum, and never claims that
+  larger units fit. A project is left out only when it is known to break a must-have; an unknown district is
+  left out when the district is one, as for homes.
+- **Details:** "Preguntas para la inmobiliaria", must-haves first; the link says how many. Nothing is sent.
+- **Which and how many:** the five cheapest that aren't left out. They are free: they are not part of a paid
+  list and never use a credit.
+- **Failure and off:** if the projects can't be read, the section says so and the homes still show. Without the
+  `extracto-projects` permission, or with no project to show, there is no section.
+- **Leave out:** comparison, alerts, the assistant and contacting the developer.
 
 ### Why a home fits: built, inside `/opciones` and `/`
 
@@ -172,16 +206,17 @@ How everything looks is in the [design system](design-system.md).
 - **Purchases:** the purchase page says if it is pending, failed or paid, and is the receipt. A pending
   purchase updates itself and tells the person not to pay twice. The receipt says where it was paid, and
   how when the provider says so.
-- **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount. Assistant
-  shortlist charges read "Búsqueda de tu asistente".
+- **History:** "Movimientos" on `/cuenta` shows the last four changes, and the rest on request. Each change is
+  one line with its reason, date and amount. Assistant shortlist charges read "Búsqueda de tu asistente".
 - **Refunds:** the purchase page says if one is in process, done or failed.
 - **Reversed payments:** the purchase page and "Mis compras" say so. The page adds that the remaining credits
   were removed.
-- **Before running out:** `/creditos` is public and linked on the start page and in every footer. Signed out, it says what a
-  credit pays (including, when assistant access is on, that 1 credit pays 10 assistant lists), what is free, the credits a new account gets and the packs, with a button to sign in.
-- **Leave out:** the balance where nothing can be spent, discounts with a countdown, prompts to buy during free actions,
-  badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
-  History and receipts open on request.
+- **Before running out:** `/creditos` is public and linked in every footer. Signed out, it says what a credit
+  pays (including, when assistant access is on, that 1 credit pays 10 assistant lists), what is free, the
+  credits a new account gets and the packs, with a button to sign in.
+- **Leave out:** the balance where nothing can be spent, discounts with a countdown, prompts to buy during free
+  actions, badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
+  Older history and receipts open on request.
 
 ### Alerts: built, `/alertas`, only when they are turned on
 
@@ -194,7 +229,8 @@ How everything looks is in the [design system](design-system.md).
 - **Built (#180):** a search to buy gets alerts for homes for sale, on the sale cards with "Precio total". Before
   turning them on it says only homes for sale will arrive, with a link to change the search. Switching to
   buying stops rental alerts; earlier ones stay.
-- **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
+- **Getting there:** "Alertas" in the top bar or the phone menu, and a row on `/cuenta` with the latest alert's
+  date.
 - **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
   count of unread alerts. Earlier alerts and homes after the fifth open on request.
 - **Built (#90):** alerts include rooms from extracto for room or either searches, and never send a room for a
@@ -212,16 +248,17 @@ How everything looks is in the [design system](design-system.md).
 - **Public:** signed out, it says the limit a new connection starts with and that an account is needed. Signed
   in, it shows the person's daily limit and a link to change it.
 - **On a phone:** one line says to set up ChatGPT from a computer.
-- **Getting there:** an outlined button first in the top bar, signed in or out. From 800 wide it reads "Agregar a
-  Claude o ChatGPT"; below that, "Conectar IA". Under 360 it drops to a second row of the header with the full words.
-  On a phone, "Salir" then leaves the bar and sits on `/cuenta`, beside the title.
+- **Getting there:** "Conectar IA", an outlined button in the top bar. On a phone it is in the bar signed out
+  and in the menu signed in. It is also in the footer.
 - **Leave out:** other assistants, a key to copy, what was asked from the assistant.
 - **Built (#90):** the assistant ranks rooms too, names each room's kind, lists room facts (missing as
   "no indicado"), never presents a room as a whole home, and presents tenant conditions as the advertiser's.
 
 ### Account: built, `/cuenta`
 
-- **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
+- **Matters most:** the credit balance, with the way to buy more, and getting to your alerts, listings and
+  comparisons.
+- **Deleting your account** and data is always in view at the end of the page, with a clear confirmation.
 - **Signed out:** one sentence and "Ingresar", and you stay on the page after signing in. The same on alerts,
   buying credits and a purchase. When accounts are off, only a sentence saying so.
 - **AI assistant** (only when it is turned on): the "Tus asistentes de IA" section lists each connected assistant with
@@ -235,7 +272,8 @@ How everything looks is in the [design system](design-system.md).
 ## Rules
 
 1. **Phone first.** Design at 390x844, then check desktop. With usual content, a screen is at most two phone
-   screens long. An answer in the chat may be longer, because it shows the reasons of each home.
+   screens long. A list of homes, an answer in the chat and the needs form may be longer: each home has a wide
+   photo or tile, and the answer shows the reasons of each home.
 2. **Whatever needs the person comes first:** a question, an error or a fact to confirm, visible without
    scrolling.
 3. **One main action** per screen. Others look secondary.
