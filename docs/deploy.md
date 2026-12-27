@@ -1,13 +1,30 @@
 # Deploy
 
-GitHub Actions checks the code. Vercel builds and deploys it: every pull request gets a preview, all on one
-shared preview database, and merging to `master` deploys to production. Migrations run inside the Vercel
-build (`vercel-build` in `package.json`).
+GitHub Actions checks the code. Vercel builds and deploys it: merging to `master` deploys to production, and a
+branch gets a preview only when you [ask for one](#previews). Migrations run inside the Vercel build
+(`vercel-build` in `package.json`).
 
 **Not tested yet:** no one has run encaja on a hosted Turso database or deployed this version to Vercel. The
 checks run on a local libSQL file.
 
 CI needs no secrets. Never paste a key into an issue, a pull request, a chat or a file in this repo.
+
+## Previews
+
+Pull requests get no preview by default: Vercel limits how many deployments a day can be made, and production
+shares that limit. `vercel.json` turns automatic deployments off for every branch except `master` and
+`preview/**`.
+
+To get a preview of your branch, push it under a `preview/` name, and delete that branch when you are done:
+
+```bash
+git push origin HEAD:preview/<name>
+git push origin --delete preview/<name>
+```
+
+Every push to a `preview/` branch deploys again. A branch's migrations first run on the shared preview database
+when its preview is built; without one, they first run in production on merge. Preview a pull request that adds a
+migration before you merge it.
 
 ## First setup
 
@@ -50,14 +67,14 @@ preview ([ADR 0018](adr/0018-turso-database.md)). You need the [Turso CLI](https
    | `TURSO_DATABASE_URL` | The database's address, `libsql://…`      |
    | `TURSO_AUTH_TOKEN`   | That database's token. Mark it sensitive. |
 
-5. Deploy a preview first. Its build log should say `Applied:` and the migration's name. Sign in there and
+5. Deploy a [preview](#previews) first. Its build log should say `Applied:` and the migration's name. Sign in there and
    spend a starting credit.
 6. Deploy production. The home page should list the covered districts.
 
 The build and the app stop, and never use a file, when the address is missing, isn't `libsql://` or belongs to
 the other environment: a preview needs a host that starts with `encaja-preview-`, and production refuses one.
 
-Migrations of every open pull request reach the shared preview database. If one that is never merged breaks
+Migrations of every previewed branch reach the shared preview database. If one that is never merged breaks
 it, delete `encaja-preview` and create it again.
 
 Writes to the credit and purchase tables run one at a time. Optional: `DATABASE_TRANSACTION_TIMEOUT_MS`
