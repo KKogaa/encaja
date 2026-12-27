@@ -82,6 +82,7 @@ export async function alertableHomes(): Promise<{
 }> {
   const { listings, extractoUnavailable } = await getActiveSharedListings({
     use: "paid",
+    rooms: true,
   });
   return { homes: listings.map(sharedHome), extractoUnavailable };
 }

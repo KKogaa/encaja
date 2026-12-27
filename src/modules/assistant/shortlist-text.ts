@@ -6,9 +6,13 @@ import {
   noCredits,
 } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
-import type { FactRow } from "@/modules/listings/fact-rows";
+import {
+  tenantConditionText,
+  type FactRow,
+} from "@/modules/listings/fact-rows";
+import { isRoom } from "@/modules/listings/home-kind";
 import type { Facts } from "@/modules/listings/schema";
-import type { Currency } from "@/modules/needs/schema";
+import type { Currency, Needs } from "@/modules/needs/schema";
 import {
   homesNotLoaded,
   homesNotLoadedUncharged,
@@ -42,9 +46,17 @@ function kindLines(kind: Facts["homeKind"]): string[] {
   }
 }
 
-function homeText(match: Match, position: number, currency: Currency): string {
+function homeText(
+  match: Match,
+  position: number,
+  currency: Currency,
+  askedKind?: Needs["homeKind"],
+): string {
   const { listing, explanation } = match;
   const { url } = listing.source;
+  const condition = isRoom(listing.facts.homeKind)
+    ? tenantConditionText(listing.facts.tenantPreference)
+    : undefined;
   return [
     `${position + 1}. ${listing.facts.district ?? "Distrito no indicado"}`,
     ...kindLines(listing.facts.homeKind),
@@ -53,7 +65,8 @@ function homeText(match: Match, position: number, currency: Currency): string {
     ...rowLines(matchRows(match, currency)),
     ...claimLines("Lo que cedes", explanation.tradeoffs),
     ...claimLines("Por qué encaja", explanation.reasons),
-    ...rowLines(otherRows(match, currency)),
+    ...(condition ? [`El aviso pide: ${condition}`] : []),
+    ...rowLines(otherRows(match, currency, askedKind)),
     ...(url ? [`Aviso original: ${url}`] : []),
   ].join("\n");
 }
@@ -61,6 +74,7 @@ function homeText(match: Match, position: number, currency: Currency): string {
 function resultText(
   { rate, result }: ShortlistResult,
   currency: Currency,
+  askedKind?: Needs["homeKind"],
 ): string[] {
   switch (result.status) {
     case "no_listings":
@@ -71,7 +85,7 @@ function resultText(
       return [
         rateText(rate) ?? "",
         ...result.matches.map((match, position) =>
-          homeText(match, position, currency),
+          homeText(match, position, currency, askedKind),
         ),
       ].filter(Boolean);
   }
@@ -85,9 +99,10 @@ export function shortlistText(
   { rate, result }: ShortlistResult,
   currency: Currency,
   siteUrl: string,
+  askedKind?: Needs["homeKind"],
 ): string {
   return [
-    ...resultText({ rate, result }, currency),
+    ...resultText({ rate, result }, currency, askedKind),
     `Los avisos compartidos que no permiten asistentes solo se ven en ${page("/opciones", siteUrl)}`,
   ].join("\n\n");
 }

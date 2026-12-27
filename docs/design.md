@@ -152,6 +152,8 @@ How everything looks is in the [design system](design-system.md).
 - **Getting there:** one line on `/opciones` and `/cuenta`, with the latest alert's date.
 - **Leave out:** new homes with something to confirm (one already sent stays), the choice of channel or time, a
   count of unread alerts. Earlier alerts and homes after the fifth open on request.
+- **Built (#90):** alerts include rooms from extracto for room or either searches, and never send a room for a
+  whole-home search. A room that only lacks maintenance gets no alert while budget is a must-have.
 
 ### Terms and complaints book: built as drafts, `/terminos` and `/reclamos`, linked in the footer once there is a seller
 
@@ -169,6 +171,8 @@ How everything looks is in the [design system](design-system.md).
   Claude o ChatGPT"; below that, "Conectar IA". Under 360 it drops to a second row of the header with the full words.
   On a phone, "Salir" then leaves the bar and sits on `/cuenta`, beside the title.
 - **Leave out:** other assistants, a key to copy, what was asked from the assistant.
+- **Built (#90):** the assistant ranks rooms too, names each room's kind, lists room facts (missing as
+  "no indicado"), never presents a room as a whole home, and presents tenant conditions as the advertiser's.
 
 ### Account: built, `/cuenta`
 

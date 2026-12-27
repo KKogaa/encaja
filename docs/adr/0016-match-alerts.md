@@ -1,6 +1,6 @@
 # 0016. Alerts for new matches
 
-- **Status:** accepted
+- **Status:** accepted; amended by [ADR 0035](0035-rooms-and-shared-homes.md)
 - **Date:** 2026-12-23
 - **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 
@@ -52,3 +52,7 @@ A monthly limit, and ids only.
   Its credit isn't returned. One that no longer states a must-have stays, marked "Por confirmar".
 - Balcony, parking, pets and furnished are read from listings since #81, fridge and washing machine since #150. While
   one is a must-have, only homes that state it can arrive.
+- Rooms and shared homes (#90, ADR 0035): alerts also read extracto's rooms view and filter homes by the kind
+  asked for before assessing, so whole-home needs never get a room alert and room needs never get a whole-home
+  alert. If either view fails while alerts read both, extracto is unavailable and no alert is sent until the
+  next run. A room that only lacks maintenance still gets no alert while budget is a must-have.

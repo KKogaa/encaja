@@ -160,4 +160,48 @@ describe("getOwnAlerts", () => {
       ]);
     },
   );
+
+  it("loads rooms and shows a saved room alert", async () => {
+    fake.reset();
+    fake.insert("alertDigest", {
+      ownerId: "room-seeker",
+      needs: { ...needs, homeKind: "room" },
+      homes: {
+        create: [{ ownerId: "room-seeker", homeId: "extracto/r-1" }],
+      },
+    });
+    listings.mockClear().mockResolvedValue({
+      listings: [
+        {
+          ...partnerHome,
+          sourceId: "extracto",
+          code: "r-1",
+          facts: { ...partnerHome.facts, homeKind: "private_room" },
+        },
+      ],
+      extractoUnavailable: false,
+    });
+    readPhotos.mockClear().mockResolvedValue({ status: "read", photos: [] });
+
+    const { digests } = await getOwnAlerts("room-seeker");
+
+    expect(listings).toHaveBeenCalledExactlyOnceWith({
+      use: "paid",
+      rooms: true,
+    });
+    expect(digests).toMatchObject([
+      {
+        matches: [
+          {
+            listing: {
+              id: "extracto/r-1",
+              facts: { homeKind: "private_room" },
+            },
+          },
+        ],
+        hidden: 0,
+        notLoaded: 0,
+      },
+    ]);
+  });
 });
