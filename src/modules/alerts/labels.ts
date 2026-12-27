@@ -50,6 +50,6 @@ export function hiddenHomes(count: number): string {
 
 export function alertsLinkText(latest: LatestDigest | undefined): string {
   return latest
-    ? `Última alerta: ${newHomes(latest.homes)}, ${formatDay(latest.createdAt)}`
-    : "Alertas de avisos nuevos";
+    ? `Última alerta: ${formatDay(latest.createdAt)}`
+    : "Avisos nuevos";
 }

@@ -2,7 +2,7 @@
 
 import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
-import { TextButton, TextLink } from "@/components/link";
+import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 import { useState } from "react";
 import { formatDay } from "@/modules/purchases/labels";
@@ -167,9 +167,6 @@ export function MyAssistants({
               />
             ))}
           </ul>
-          <TextLink href="/conectar" layout="standalone">
-            Agregar otro asistente
-          </TextLink>
         </>
       )}
       <DailyLimitForm
@@ -180,6 +177,11 @@ export function MyAssistants({
         spending={dailySpendingText(listsPerCredit, dailyLimit, multiple)}
         save={saveDailyLimit}
       />
+      {items.length > 0 && (
+        <ButtonLink href="/conectar" kind="quiet" icon="plus">
+          Agregar otro asistente
+        </ButtonLink>
+      )}
     </Card>
   );
 }

@@ -1,8 +1,10 @@
+import { ButtonLink } from "@/components/button";
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { deleteAccountAction } from "@/modules/account/actions";
 import { DeleteAccount } from "@/modules/account/delete-account";
+import { PlaceRow } from "@/modules/account/place-row";
 import {
   allowAssistantAction,
   disconnectAssistantAction,
@@ -13,13 +15,13 @@ import { assistantConfig } from "@/modules/assistant/config";
 import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { MyAssistants } from "@/modules/assistant/my-assistants";
 import { getDailyLimit } from "@/modules/assistant/spending";
-import { TextLink } from "@/components/link";
 import { notOnSale } from "@/modules/credits/buy-credits";
 import { BalanceHistory } from "@/modules/credits/balance-history";
 import { creditsConfig } from "@/modules/credits/config";
 import { getBalance, getBalanceHistory } from "@/modules/credits/data";
-import { balanceText } from "@/modules/credits/labels";
+import { creditCount, noCredits } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
+import { getOwnListings, getOwnSaleListings } from "@/modules/listings/data";
 import { packsOnSale } from "@/modules/purchases/config";
 import { listOwnPurchases } from "@/modules/purchases/data";
 import {
@@ -32,33 +34,9 @@ import { SignedOut } from "@/server/auth/signed-out";
 
 export const metadata: Metadata = { title: "Tu cuenta · encaja" };
 
-async function Credits({ ownerId }: { ownerId: string }) {
-  const [balance, changes, purchases] = await Promise.all([
-    getBalance(ownerId),
-    getBalanceHistory(ownerId),
-    listOwnPurchases(ownerId),
-  ]);
-  const onSale = packsOnSale() !== undefined;
-  return (
-    <>
-      {purchases[0]?.status === "pending" && (
-        <UnfinishedPurchase latest={purchases[0]} />
-      )}
-      <div className="space-y-1">
-        <p>
-          {balanceText(balance)}{" "}
-          {onSale ? (
-            <TextLink href="/creditos">Comprar créditos</TextLink>
-          ) : (
-            balance < resultPrice && notOnSale
-          )}
-        </p>
-        <RefundInProcess purchases={purchases} />
-        <BalanceHistory changes={changes} />
-        <OwnPurchases purchases={purchases} />
-      </div>
-    </>
-  );
+function savedText(count: number): string {
+  if (count === 0) return "Ninguno guardado";
+  return count === 1 ? "1 guardado" : `${count} guardados`;
 }
 
 async function Assistants({ ownerId }: { ownerId: string }) {
@@ -78,22 +56,91 @@ async function Assistants({ ownerId }: { ownerId: string }) {
   );
 }
 
+async function loadAccount(ownerId: string) {
+  const [balance, changes, purchases, rentals, sales] = await Promise.all([
+    getBalance(ownerId),
+    getBalanceHistory(ownerId),
+    listOwnPurchases(ownerId),
+    getOwnListings(ownerId),
+    getOwnSaleListings(ownerId),
+  ]);
+  return {
+    balance,
+    changes,
+    purchases,
+    saved: rentals.length + sales.length,
+  };
+}
+
 export default async function AccountPage() {
   await connection();
   const user = await optionalUser();
+  const title = <PageTitle>Tu cuenta</PageTitle>;
+
+  if (!user) {
+    return (
+      <Page title={title} overlap>
+        <SignedOut invitation="Ingresa para ver tu cuenta." />
+      </Page>
+    );
+  }
+
+  const { balance, changes, purchases, saved } = await loadAccount(user.id);
+  const onSale = packsOnSale() !== undefined;
+  const assistantsOn = assistantConfig().enabled;
 
   return (
-    <Page title={<PageTitle>Tu cuenta</PageTitle>}>
-      {user ? (
+    <Page
+      title={
         <>
-          <Credits ownerId={user.id} />
-          <AlertsLink ownerId={user.id} />
-          {assistantConfig().enabled && <Assistants ownerId={user.id} />}
-          <DeleteAccount deleteAccount={deleteAccountAction} />
+          {title}
+          <p className="font-(family-name:--font-gabarito) text-[1.75rem] leading-[1.1] font-bold md:text-4xl">
+            {balance < resultPrice ? noCredits : creditCount(balance)}
+          </p>
+          {!onSale && balance < resultPrice && (
+            <p className="text-sm">{notOnSale}</p>
+          )}
+          <RefundInProcess purchases={purchases} />
         </>
-      ) : (
-        <SignedOut invitation="Ingresa para ver tu cuenta." />
-      )}
+      }
+      action={
+        onSale && (
+          <ButtonLink href="/creditos" icon="plus">
+            Comprar créditos
+          </ButtonLink>
+        )
+      }
+      overlap
+    >
+      <div className="space-y-3">
+        {purchases[0]?.status === "pending" && (
+          <UnfinishedPurchase latest={purchases[0]} />
+        )}
+        <div className="grid gap-2.5 md:grid-cols-3">
+          <AlertsLink ownerId={user.id} />
+          <PlaceRow
+            place="avisos"
+            href="/avisos"
+            name="Tus avisos"
+            detail={savedText(saved)}
+          />
+          <PlaceRow
+            place="comparar"
+            href="/comparar"
+            name="Comparar"
+            detail="De 2 a 5 avisos"
+          />
+        </div>
+        <div
+          className={`grid items-start gap-3 ${assistantsOn ? "md:grid-cols-2" : ""}`}
+        >
+          <BalanceHistory changes={changes}>
+            <OwnPurchases purchases={purchases} />
+          </BalanceHistory>
+          {assistantsOn && <Assistants ownerId={user.id} />}
+        </div>
+      </div>
+      <DeleteAccount deleteAccount={deleteAccountAction} />
     </Page>
   );
 }

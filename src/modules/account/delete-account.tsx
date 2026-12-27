@@ -68,7 +68,7 @@ export function DeleteAccount({
   }
 
   return (
-    <Card className="space-y-3">
+    <Card className="space-y-3 border-[1.5px] border-danger">
       <p>
         Se borrará todo lo que guardaste y perderás tus créditos. No se puede
         deshacer.
@@ -76,22 +76,24 @@ export function DeleteAccount({
       {failed && (
         <ErrorNotice>No pudimos terminar. Inténtalo de nuevo.</ErrorNotice>
       )}
-      <Button
-        type="button"
-        kind="danger"
-        onClick={confirm}
-        busy={step === "deleting"}
-      >
-        {step === "deleting" ? "Eliminando…" : "Sí, eliminar"}
-      </Button>
-      <Button
-        type="button"
-        kind="secondary"
-        onClick={() => setStep("idle")}
-        disabled={step === "deleting"}
-      >
-        Cancelar
-      </Button>
+      <div className="flex flex-col gap-2.5 md:flex-row">
+        <Button
+          type="button"
+          kind="danger"
+          onClick={confirm}
+          busy={step === "deleting"}
+        >
+          {step === "deleting" ? "Eliminando…" : "Sí, eliminar"}
+        </Button>
+        <Button
+          type="button"
+          kind="secondary"
+          onClick={() => setStep("idle")}
+          disabled={step === "deleting"}
+        >
+          Cancelar
+        </Button>
+      </div>
     </Card>
   );
 }

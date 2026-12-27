@@ -74,6 +74,20 @@ it.each(["on", "off"])(
   },
 );
 
+it("counts saved adverts of both kinds on the way to them", async () => {
+  vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+  vi.stubEnv("CLERK_SECRET_KEY", "set");
+  fake.reset();
+
+  const stream = await renderToReadableStream(await AccountPage());
+  await stream.allReady;
+  const html = await new Response(stream).text();
+
+  expect(html).toContain('href="/avisos"');
+  expect(html).toContain("Ninguno guardado");
+  expect(html).toContain('href="/comparar"');
+});
+
 it("labels assistant shortlist charges in the balance history", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
   vi.stubEnv("CLERK_SECRET_KEY", "set");

@@ -1,31 +1,61 @@
+"use client";
+
 import { Card } from "@/components/card";
-import { summaryClass } from "@/components/link";
+import { Icon } from "@/components/icon";
+import { TextButton } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
+import { useState, type ReactNode } from "react";
 import { changeAmount, changeReason } from "./labels";
 import type { BalanceChange } from "./schema";
 
-export function BalanceHistory({ changes }: { changes: BalanceChange[] }) {
-  if (changes.length === 0) return null;
+const latest = 4;
+
+export function BalanceHistory({
+  changes,
+  children,
+}: {
+  changes: BalanceChange[];
+  children?: ReactNode;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? changes : changes.slice(0, latest);
   return (
-    <details>
-      <summary className={summaryClass}>Historial de créditos</summary>
-      <Card>
-        <ul className="divide-y divide-line">
-          {changes.map((change) => (
-            <li
-              key={change.id}
-              className="flex justify-between gap-4 py-3 first:pt-0 last:pb-0"
-            >
-              <span>
-                {changeReason(change)}, {formatDay(change.createdAt)}
-              </span>
-              <span className="font-semibold whitespace-nowrap">
-                {changeAmount(change.amount)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </details>
+    <Card as="section" className="space-y-3">
+      {changes.length > 0 && (
+        <>
+          <h2>Movimientos</h2>
+          <ul className="divide-y divide-line">
+            {shown.map((change, index) => (
+              <li
+                key={change.id}
+                // Focus moves to the first row that "Ver todo" adds, as the button leaves.
+                ref={
+                  all && index === latest ? (row) => row?.focus() : undefined
+                }
+                tabIndex={all && index === latest ? -1 : undefined}
+                className="flex items-baseline justify-between gap-4 py-2.5"
+              >
+                <span>
+                  {changeReason(change)}{" "}
+                  <span className="text-sm whitespace-nowrap text-muted">
+                    · {formatDay(change.createdAt)}
+                  </span>
+                </span>
+                <span className="font-bold whitespace-nowrap">
+                  {changeAmount(change.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {shown.length < changes.length && (
+            <TextButton type="button" onClick={() => setAll(true)}>
+              Ver todo
+              <Icon name="chevron-down" />
+            </TextButton>
+          )}
+        </>
+      )}
+      {children}
+    </Card>
   );
 }
