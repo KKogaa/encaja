@@ -1,5 +1,6 @@
 import { ButtonAnchor } from "@/components/button";
 import { Card } from "@/components/card";
+import { Hint } from "@/components/field";
 import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import type { ReactNode } from "react";
@@ -23,7 +24,8 @@ type Shown = {
 };
 
 type Outcome = {
-  sentence: (shown: Shown) => ReactNode;
+  intro?: (purchase: Purchase, balance: number) => ReactNode;
+  sentence?: (shown: Shown) => ReactNode;
   next?: (shown: Shown) => ReactNode;
 };
 
@@ -48,7 +50,7 @@ const outcomes: Record<PurchaseStatus, Outcome> = {
     sentence: () => <ErrorNotice>No agregamos créditos.</ErrorNotice>,
     next: ({ purchase: { returnPath } }) => (
       <>
-        <p>
+        <p className="w-full">
           Si tu banco o Yape muestra un cobro, escríbenos con el número de
           compra.
         </p>
@@ -57,10 +59,10 @@ const outcomes: Record<PurchaseStatus, Outcome> = {
     ),
   },
   paid: {
-    sentence: ({ purchase: { credits }, balance }) => (
-      <p>
+    intro: ({ credits }, balance) => (
+      <>
         Agregamos {creditCount(credits)}. Ahora tienes {balance}.
-      </p>
+      </>
     ),
     next: ({ purchase: { returnPath } }) => (
       <NextStep
@@ -77,9 +79,7 @@ const outcomes: Record<PurchaseStatus, Outcome> = {
     ),
   },
   refund_completed: {
-    sentence: () => (
-      <p>Devolvimos tu pago y retiramos los créditos de esta compra.</p>
-    ),
+    intro: () => "Devolvimos tu pago y retiramos los créditos de esta compra.",
   },
   refund_failed: {
     sentence: () => (
@@ -89,7 +89,7 @@ const outcomes: Record<PurchaseStatus, Outcome> = {
     ),
   },
   charged_back: {
-    sentence: () => <p>Retiramos los créditos que quedaban de esta compra.</p>,
+    intro: () => "Retiramos los créditos que quedaban de esta compra.",
   },
 };
 
@@ -122,6 +122,20 @@ function factRows(purchase: Purchase, seller: Seller | undefined): FactRow[] {
   return rows.map((row) => ({ ...row, missing: false }));
 }
 
+export function PurchaseIntro({
+  purchase,
+  balance,
+}: {
+  purchase: Purchase;
+  balance: number;
+}) {
+  return (
+    <span aria-live="polite">
+      {outcomes[purchase.status].intro?.(purchase, balance)}
+    </span>
+  );
+}
+
 export function PurchaseDetails({
   seller,
   refundable,
@@ -130,33 +144,26 @@ export function PurchaseDetails({
   const { purchase } = shown;
   const { id, status, paidAt, returnPath } = purchase;
   const { sentence, next } = outcomes[status];
-  const isPending = status === "pending";
   return (
-    <div className="max-w-130 space-y-6">
-      <div aria-live="polite">{sentence(shown)}</div>
-      {next?.(shown)}
+    <div className="max-w-130 space-y-3">
+      <div aria-live="polite" className="empty:mb-0">
+        {sentence?.(shown)}
+      </div>
       <Card className="[&_dd]:wrap-anywhere [&_dt]:shrink-0">
-        <ListingFacts
-          rows={factRows(purchase, seller)}
-          note={
-            paidAt
-              ? "Constancia de compra. No es boleta ni factura."
-              : undefined
-          }
-        />
+        <ListingFacts rows={factRows(purchase, seller)} />
       </Card>
-      <div
-        className={`flex gap-x-5 ${isPending ? "flex-col items-start" : "flex-wrap"}`}
-      >
-        {isPending && (
-          <TextLink href={creditsPath(returnPath)} layout="standalone">
+      {paidAt && <Hint>Constancia de compra. No es boleta ni factura.</Hint>}
+      <div className="flex flex-col gap-x-5 gap-y-2 md:flex-row md:flex-wrap md:items-center">
+        {next?.(shown)}
+        {status === "pending" && (
+          <TextLink href={creditsPath(returnPath)} layout="centered">
             No pagué: comprar de nuevo
           </TextLink>
         )}
         {seller && (
           <TextLink
             href={mailDraft(seller.email, `Compra ${id}`)}
-            layout="standalone"
+            layout="centered"
           >
             Escribir sobre esta compra
           </TextLink>
@@ -164,7 +171,7 @@ export function PurchaseDetails({
         {seller && refundable && (
           <TextLink
             href={mailDraft(seller.email, `Devolución de la compra ${id}`)}
-            layout="standalone"
+            layout="centered"
           >
             Pedir devolución
           </TextLink>
