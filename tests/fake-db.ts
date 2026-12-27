@@ -68,6 +68,7 @@ const operators: Record<string, (actual: never, wanted: never) => boolean> = {
   some: (actual, wanted) =>
     (actual as Row[]).some((row) => matchesField(row, wanted)),
   not: (actual, wanted) => actual !== wanted,
+  notIn: (actual, wanted) => !(wanted as unknown[]).includes(actual),
   equals: (actual, wanted) => isDeepStrictEqual(actual, wanted),
 };
 

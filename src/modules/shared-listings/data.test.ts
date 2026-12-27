@@ -106,6 +106,17 @@ describe("getActiveSharedListings", () => {
     expect(await shownIds("free")).toHaveLength(shown);
   });
 
+  it("never shows stored rows of the sales source to renters", async () => {
+    permit("extracto-sales");
+    await saveSharedListings("extracto-sales", [
+      { code: "A", facts: nothingStated, url: null },
+    ]);
+
+    const { listings } = await getActiveSharedListings({ use: "free" });
+
+    expect(listings).toEqual([]);
+  });
+
   it("shows extracto's homes with the imported ones", async () => {
     permit(source.id);
     permit("extracto", { name: "Extracto de Prueba", allowPhotos: true });

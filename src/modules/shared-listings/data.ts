@@ -15,28 +15,16 @@ import { loggableKind } from "@/modules/extracto-homes/read-view";
 import { factsSchema } from "@/modules/listings/schema";
 import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
+import { activeSource, allowedFor } from "./permission";
 import {
+  extractoSalesSourceId,
   extractoSourceId,
-  todayInLima,
   type ImportedListing,
   type SharedListing,
   type SharedListings,
   type SharedUse,
   type SourceRecord,
 } from "./schema";
-
-function activeSource() {
-  return {
-    withdrawnAt: null,
-    OR: [{ expiresOn: null }, { expiresOn: { gte: new Date(todayInLima()) } }],
-  };
-}
-
-const allowedFor = {
-  free: {},
-  paid: { allowPaidUse: true },
-  assistant: { allowPaidUse: true, allowAssistant: true },
-} satisfies Record<SharedUse, Partial<ListingSource>>;
 
 export async function recordSource({
   id,
@@ -136,7 +124,9 @@ async function storedListings(
 ): Promise<SharedListing[]> {
   const rows = await getDb().sharedListing.findMany({
     where: {
-      sourceId: sourceId ?? { not: extractoSourceId },
+      sourceId: sourceId ?? {
+        notIn: [extractoSourceId, extractoSalesSourceId],
+      },
       source: { ...activeSource(), ...allowedFor[use] },
     },
     include: { source: true },
