@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
+import { buyingGroups } from "./picker-homes";
 import { compareSaleRows } from "./compare-sale-rows";
 import type { SaleFacts } from "@/modules/listings/sale-facts";
 import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
@@ -826,6 +827,22 @@ describe("Comparison with a search to buy", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "No se comparan con un alquiler. Para elegirlos, quita los que están en alquiler.",
     );
+  });
+
+  it("lists a saved sale advert under En venta as saved by the renter", () => {
+    const { homes } = assessSales({
+      needs: buying,
+      listings: [{ ...saleHome("S1"), id: "sale-1", sharedBy: undefined }],
+      districts,
+      rate,
+    });
+
+    const [group] = buyingGroups(homes, [], []);
+
+    expect(group).toMatchObject({
+      heading: "En venta",
+      homes: [{ id: "sale-1", detail: "Guardado por ti" }],
+    });
   });
 
   it("compares saved rentals without judging their rent", async () => {

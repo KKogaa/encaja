@@ -15,6 +15,10 @@ function sharedBy(name: string | undefined): string | undefined {
   return name === undefined ? undefined : `Compartido por ${name}`;
 }
 
+function savedOrSharedBy(name: string | undefined): string {
+  return sharedBy(name) ?? "Guardado por ti";
+}
+
 export function rentalHomes(homes: RankedListing[]): PickerHome[] {
   return homes.map((home) => ({
     id: home.id ?? "",
@@ -41,7 +45,7 @@ function saleOption({ listing, totalPrice }: SaleMatch): PickerHome {
   return {
     id: listing.id,
     title: `${price} · ${district(listing.facts.district)}`,
-    detail: sharedBy(listing.sharedBy),
+    detail: savedOrSharedBy(listing.sharedBy),
   };
 }
 
@@ -56,7 +60,7 @@ function rentalOption({
   return {
     id: id ?? "",
     title: `${rent} · ${district(facts.district)}`,
-    detail: sharedBy(name) ?? "Guardado por ti",
+    detail: savedOrSharedBy(name),
   };
 }
 
