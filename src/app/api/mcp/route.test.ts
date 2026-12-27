@@ -430,6 +430,30 @@ describe("copied key and recent use", () => {
   });
 });
 
+describe("asking for homes for sale", () => {
+  async function textOf(body: unknown) {
+    verify.mockResolvedValue(validClaim());
+    const response = await POST(
+      mcpRequest(body, `Bearer ${opaqueToken("buy")}`),
+    );
+    return (await readJsonRpc(response)).result?.content?.[0]?.text;
+  }
+
+  it.each(["ver_opciones", "abrir_opciones"])(
+    "%s passes the choice to buy and sends rentals without it",
+    async (name) => {
+      fake.insert("search", { ownerId: "user_1", needs: needsIn("lince") });
+
+      const buying = await textOf(callToolBody(name, { operacion: "compra" }));
+      const asBefore = await textOf(callToolBody(name));
+
+      expect(buying).toContain("Tu búsqueda guardada es de alquiler");
+      expect(asBefore).toContain("Lince");
+      expect(asBefore).not.toContain("guardada es de alquiler");
+    },
+  );
+});
+
 describe("A9: minimal Clerk call and tool list", () => {
   it("sends only the token to Clerk and exposes exactly the two tools", async () => {
     verify.mockResolvedValue(validClaim());

@@ -8,7 +8,8 @@ import { fakeDb } from "../../../tests/fake-db";
 import { shortlistAnswer, type Payment } from "./shortlist-answer";
 
 const fake = fakeDb();
-const { readShared, readPhotos } = vi.hoisted(() => ({
+const { readShared, readPhotos, readSales } = vi.hoisted(() => ({
+  readSales: vi.fn(),
   readShared: vi.fn(),
   readPhotos: vi.fn(),
 }));
@@ -17,6 +18,9 @@ vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
   getExtractoPhotos: readPhotos,
+}));
+vi.mock("@/modules/extracto-homes/sales", () => ({
+  getActiveExtractoSales: readSales,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -493,16 +497,121 @@ describe("shortlistAnswer", () => {
 });
 
 describe("shortlistAnswer with a search to buy", () => {
-  it("sends no rentals and charges nothing", async () => {
-    fake.rows("search")[0]!.needs = {
-      operation: "buy",
-      budget: { maxTotal: 150000, currency: "USD", priority: "must" },
-      districts: { slugs: ["lince"], priority: "must" },
-    };
-    const balance = await getBalance("renter");
+  const purchase = {
+    operation: "buy",
+    budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+    districts: { slugs: ["lince"], priority: "must" },
+  };
+  const sale = {
+    code: "A",
+    url: null,
+    lastSeenAt: new Date(),
+    facts: {
+      propertyType: "apartment",
+      salePrice: { amount: 120000, currency: "USD" },
+      maintenance: null,
+      areaM2: 65,
+      builtAreaM2: null,
+      ageYears: null,
+      saleCondition: null,
+      bedrooms: 2,
+      district: "Lince",
+      address: null,
+      balcony: null,
+      parking: null,
+      petsAllowed: null,
+      furnished: null,
+    },
+  };
+  const source = { name: "Inmobiliaria de Prueba" };
 
-    expect(await ask(pay)).toContain("solo para alquileres");
+  function sell(homes: object[], salesUnavailable = false) {
+    readSales.mockResolvedValue({ homes, salesUnavailable, source });
+  }
+
+  const buy = (payment?: Payment) =>
+    shortlistAnswer("renter", siteUrl, payment, "compra");
+
+  beforeEach(() => {
+    fake.rows("search")[0]!.needs = purchase;
+    readSales.mockReset();
+    sell([sale]);
+  });
+
+  it("sends homes for sale by total price, never as rent", async () => {
+    const answer = await buy(pay);
+
+    expect(answer).toContain("En venta: Depa en Lince");
+    expect(answer).toMatch(/Precio total: US\$\s120.000/);
+    expect(answer).toContain("no un alquiler mensual");
+    expect(answer).not.toMatch(/Alquiler:|Costo mensual/);
+    expect(readSales).toHaveBeenCalledWith({ use: "assistant" });
     expect(readShared).not.toHaveBeenCalled();
+  });
+
+  it("charges what a rental list costs, once", async () => {
+    await buy(pay);
+    const again = await buy(pay);
+
+    expect(again).toContain("Resultado guardado el");
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("offers a list that isn't open without sending homes", async () => {
+    const answer = await buy();
+
+    expect(answer).toContain("Hay avisos que encajan.");
+    expect(answer).not.toContain("Precio total");
+    expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("says some are missing when the source doesn't allow assistants", async () => {
+    readSales.mockResolvedValue({
+      homes: [],
+      salesUnavailable: false,
+      source: null,
+    });
+
+    const answer = await buy(pay);
+
+    expect(answer).toContain("que no permiten asistentes solo se ven en");
+    expect(answer).not.toContain("Precio total:");
+    expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("hides a saved list once its homes can't be sent", async () => {
+    await buy(pay);
+    sell([]);
+
+    expect(await buy(pay)).toContain("ya no se pueden mostrar");
+  });
+
+  it.each([
+    ["a new list", false],
+    ["a saved list", true],
+  ])("charges nothing when sales can't be read, %s", async (_, opened) => {
+    if (opened) await buy(pay);
+    const balance = await getBalance("renter");
+    sell([], true);
+
+    expect(await buy(pay)).toBe(`${notLoaded} No se cobró nada.`);
     expect(await getBalance("renter")).toBe(balance);
+  });
+
+  it("sends no homes and charges nothing without the choice to buy", async () => {
+    const answer = await ask(pay);
+
+    expect(answer).toContain('operacion "compra"');
+    expect(readSales).not.toHaveBeenCalled();
+    expect(readShared).not.toHaveBeenCalled();
+    expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("sends nothing when a rental search is asked for homes for sale", async () => {
+    fake.rows("search")[0]!.needs = needs;
+
+    expect(await buy(pay)).toContain("es de alquiler");
+    expect(readSales).not.toHaveBeenCalled();
+    expect(await getBalance("renter")).toBe(3);
   });
 });

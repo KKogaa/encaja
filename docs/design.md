@@ -24,8 +24,10 @@ How everything looks is in the [design system](design-system.md).
   over. A monthly amount to buy, or a total price to rent, gets one question and no search.
 - **Buying hides** rooms and the rental equipment (furnished, fridge, washing machine); pets stay. The homes are on
   `/opciones` (see "Homes for sale") and cost the same credits as rentals.
-- **Rentals only, for now:** comparing, alerts, the connected assistant and pasted adverts say so to a buying search,
-  show no rental and charge nothing.
+- **Rentals only, for now:** comparing, alerts and pasted adverts say so to a buying search, show no rental and
+  charge nothing.
+- **Connected assistant (#181):** it sends rentals unless it asks for `compra`. Homes for sale say "Precio total",
+  come only from a source that allows assistants and cost the same list as rentals.
 
 ### Start: built, `/`
 
