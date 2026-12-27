@@ -34,7 +34,7 @@ function Paused({
         {pause === "no_credits" && priceFrom === undefined && notOnSale}
       </WaitNotice>
       {buyable && (
-        <BuyCredits priceFrom={priceFrom} from="/alertas" variant="secondary" />
+        <BuyCredits priceFrom={priceFrom} from="/alertas" variant="primary" />
       )}
     </>
   );
