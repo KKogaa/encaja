@@ -596,8 +596,8 @@ message that asked for them goes to the top; a message without homes only scroll
 On a first visit, one sentence in a bubble under a message, weight 600, `role="status"`: the progress, then the
 result. Code writes it. An earlier one turns `muted`, weight 400, and its cards leave.
 
-For a returning visitor, when ranked homes arrive, it is a heading (`h2`, `role="status"`) above the homes, not a
-bubble, and it is not repeated after an adjustment.
+For a returning visitor, when ranked homes arrive, it is a heading (`h2` with an inner `role="status"` span)
+above the homes, not a bubble, and it is not repeated after an adjustment.
 
 ### Understood
 

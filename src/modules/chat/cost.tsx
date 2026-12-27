@@ -23,7 +23,7 @@ export function showOptionsLabel(credits: ChatCredits | undefined): string {
   return credits && showsPrice(credits) ? priced(showOptions) : showOptions;
 }
 
-export function costLine(credits: ChatCredits, firstList: boolean): string {
+function costLine(credits: ChatCredits, firstList: boolean): string {
   if (!showsPrice(credits) || lacksCredit(credits))
     return adjustingCost(credits);
   const cost = firstList ? paidUse(credits) : adjustingCost(credits);
