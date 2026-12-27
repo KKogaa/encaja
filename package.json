@@ -12,6 +12,10 @@
     "node": "26.x"
   },
   "pnpm": {
+    "overrides": {
+      "@prisma/config@7>effect": "3.22.1",
+      "prisma@7>mysql2": "3.25.0"
+    },
     "onlyBuiltDependencies": [
       "@prisma/client",
       "@prisma/engines",
