@@ -14,14 +14,20 @@ CI needs no secrets. Never paste a key into an issue, a pull request, a chat or 
 No branch or pull request gets a preview: Vercel limits how many deployments a day can be made, and production
 shares that limit. `vercel.json` turns automatic deployments off for every branch except `master`.
 
-When you need a one-off test deployment, run this by hand from your checkout. It counts toward the daily limit
+When you need a one-off test deployment, push your branch and run this by hand. It counts toward the daily limit
 (100 on Hobby), and it uses the Preview variables and the preview database:
 
 ```bash
+git clone --branch <branch> https://github.com/KKogaa/encaja.git <folder>
+cd <folder>
+vercel link
 vercel deploy
 ```
 
-A test deployment's build runs your checkout's migrations on the shared preview database. Without one, they first
+Always deploy from a fresh clone: `vercel deploy` uploads the folder, including files that git ignores, such as
+`.env`, `data/` and `private/`.
+
+A test deployment's build runs your branch's migrations on the shared preview database. Without one, they first
 run in production on merge, so check them locally with `pnpm db:deploy` before you merge.
 
 ## First setup
