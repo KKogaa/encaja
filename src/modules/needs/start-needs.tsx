@@ -20,11 +20,13 @@ function ChatPlaceholder() {
 
 export function StartNeeds({
   account,
+  alerts = false,
   maxTextLength,
   districts,
   explain,
 }: {
   account?: ChatAccount & { needs: StoredNeeds };
+  alerts?: boolean;
   maxTextLength: number;
   districts: District[];
   explain: Explain;
@@ -52,6 +54,7 @@ export function StartNeeds({
       savedNeeds={savedNeeds}
       needsToSave={account && onlyInBrowser}
       account={account}
+      alerts={alerts}
       maxTextLength={maxTextLength}
       districts={districts}
       explain={explain}

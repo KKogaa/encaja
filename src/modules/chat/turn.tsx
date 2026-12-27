@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Button, ButtonLink } from "@/components/button";
+import { Button, buttonClass, ButtonLink } from "@/components/button";
 import { Hint } from "@/components/field";
-import { TextButton, TextLink } from "@/components/link";
+import { Icon } from "@/components/icon";
 import type { District } from "@/modules/districts/schema";
 import { notOnSale } from "@/modules/credits/buy-credits";
 import {
@@ -32,7 +32,7 @@ import {
   visitsIn,
 } from "@/modules/visits/storage";
 import type { Visit, VisitAnswer, Visits } from "@/modules/visits/schema";
-import { Bubble, EncajaMessage, VisitorMessage } from "./bubble";
+import { Bubble, BusyDiamond, EncajaMessage, VisitorMessage } from "./bubble";
 import type { ChatCredits } from "./contract";
 import { CostHint, lacksCredit, nothingPaid, showOptionsLabel } from "./cost";
 import { HomesAnswer } from "./homes-answer";
@@ -118,7 +118,9 @@ function RetryButton({ onRetry }: { onRetry: () => void }) {
     <Button
       type="button"
       kind="secondary"
+      size="small"
       compact
+      icon="restart"
       className="self-start"
       onClick={onRetry}
     >
@@ -127,16 +129,23 @@ function RetryButton({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function FormLink({ formHref, onFillForm }: FormWay) {
+function FormLink({
+  formHref,
+  onFillForm,
+  flush = false,
+}: FormWay & { flush?: boolean }) {
   return (
-    <TextLink
+    <ButtonLink
       href={formHref}
-      layout="standalone"
-      className="self-start"
+      kind="quiet"
+      size="small"
+      compact
+      icon="pencil"
+      className={`self-start ${flush ? "-ml-3" : ""}`}
       onClick={onFillForm}
     >
       Llenar el formulario
-    </TextLink>
+    </ButtonLink>
   );
 }
 
@@ -240,9 +249,17 @@ function Stopped({
             {sessionEnded} Vuelve a ingresar.
           </Bubble>
           {account?.signIn}
-          <TextButton type="button" className="self-start" onClick={onRetry}>
+          <Button
+            type="button"
+            kind="quiet"
+            size="small"
+            compact
+            icon="restart"
+            className="-ml-3 self-start"
+            onClick={onRetry}
+          >
             Reintentar
-          </TextButton>
+          </Button>
         </>
       );
     case "failed":
@@ -251,8 +268,10 @@ function Stopped({
           <Bubble tone="error" role="alert">
             {failedText(phase.stage, turn, account !== undefined)}
           </Bubble>
-          <RetryButton onRetry={onRetry} />
-          <FormLink {...formWay} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <RetryButton onRetry={onRetry} />
+            <FormLink {...formWay} />
+          </div>
         </>
       );
     case "limited":
@@ -262,8 +281,10 @@ function Stopped({
             Hiciste muchos pedidos seguidos. Espera un momento e inténtalo otra
             vez.
           </Bubble>
-          <RetryButton onRetry={onRetry} />
-          <FormLink {...formWay} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <RetryButton onRetry={onRetry} />
+            <FormLink {...formWay} />
+          </div>
         </>
       );
     case "reload":
@@ -314,7 +335,9 @@ function SelectionNotices({ selection }: { selection: RentalSelection }) {
       {shortlist?.rate === "unavailable" && <RateNote rate={shortlist.rate} />}
       {shortlist?.result.status === "nothing_fits" &&
         !selection.needs.homeKind && (
-          <Bubble role="status">{mostExcluding(shortlist.result)}</Bubble>
+          <Bubble tone="wait" role="status">
+            {mostExcluding(shortlist.result)}
+          </Bubble>
         )}
     </>
   );
@@ -373,9 +396,18 @@ function AllNeedsDetails({
   districts: District[];
 }) {
   return (
-    <details className="open:w-full">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold text-primary underline decoration-[1.5px] underline-offset-4 hover:decoration-[2.5px] [&::-webkit-details-marker]:hidden">
+    <details className="group/all open:w-full">
+      <summary
+        className={buttonClass({
+          kind: "quiet",
+          size: "small",
+          compact: true,
+          className:
+            "list-none [&::-webkit-details-marker]:hidden group-open/all:[&_svg]:rotate-180",
+        })}
+      >
         Ver todo lo que pediste
+        <Icon name="chevron-down" />
       </summary>
       <div className="mt-2 space-y-2 border-t border-line pt-2.5">
         <NeedGroups needs={draft} districts={districts} />
@@ -522,25 +554,29 @@ export function Turn({
             id={answerLineId}
             role="status"
             tone={line.asks ? "wait" : "plain"}
-            className="font-semibold"
+            className={`font-semibold ${phase.status === "working" ? "flex items-center gap-2.5" : ""}`}
           >
+            {phase.status === "working" && <BusyDiamond />}
             {line.text}
           </Bubble>
         )}
         {phase.status === "working" && phase.slow && (
           <Bubble as="div" tone="wait" role="status">
             <p>Está tardando más de lo normal.</p>
-            <TextLink
+            <ButtonLink
               href={formHref}
-              layout="standalone"
-              className="text-inherit"
+              kind="quiet"
+              size="small"
+              compact
+              icon="pencil"
+              className="-ml-3 text-on-wait hover:bg-on-wait/12 active:bg-on-wait/20"
               onClick={onFillForm}
             >
               Llenar el formulario
-            </TextLink>
+            </ButtonLink>
           </Bubble>
         )}
-        {phase.status === "incomplete" && <FormLink {...formWay} />}
+        {phase.status === "incomplete" && <FormLink {...formWay} flush />}
         {phase.status === "unchanged" && <UnchangedNotes notes={phase.notes} />}
         {phase.status === "refused" && credits && (
           <Refused

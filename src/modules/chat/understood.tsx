@@ -1,5 +1,5 @@
+import { ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
-import { TextLink } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
 import { priorityLabels } from "@/modules/needs/labels";
@@ -18,21 +18,18 @@ import type { UnderstoodState } from "./contract";
 
 const markerLooks: Record<Priority, string> = {
   must: "before:bg-primary",
-  nice: "before:border-[1.5px] before:border-primary",
+  nice: "",
 };
 
 function NeedGroup({ priority, items }: { priority: Priority; items: Row[] }) {
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       <span className="text-sm text-muted">{priorityLabels[priority]}</span>
-      <ul
-        aria-label={priorityLabels[priority]}
-        className="flex flex-wrap gap-x-4 gap-y-1"
-      >
+      <ul aria-label={priorityLabels[priority]} className="space-y-1">
         {items.map(({ label }) => (
           <li
             key={label}
-            className={`before:mr-2 before:inline-block before:size-2 before:rotate-45 before:align-[1px] ${markerLooks[priority]}`}
+            className={`flex items-center gap-2.5 before:size-2.5 before:shrink-0 before:rotate-45 before:border-[1.5px] before:border-primary ${markerLooks[priority]}`}
           >
             {label}
           </li>
@@ -81,15 +78,21 @@ export function Understood({
     <Card
       as="section"
       aria-label="Entendimos"
-      className="space-y-2 pb-2.5 md:pb-4"
+      className="space-y-2 pb-3 md:pb-4"
     >
-      <div className="-mt-2 flex min-h-11 items-center justify-between gap-3">
-        <h2 className="font-sans text-base font-bold tracking-normal">
-          Entendimos
-        </h2>
-        <TextLink href={editHref} layout="standalone" onClick={onEdit}>
+      <div className="-mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 className="text-[1.0625rem]">Entendimos</h2>
+        <ButtonLink
+          href={editHref}
+          kind="quiet"
+          size="small"
+          compact
+          icon="pencil"
+          className="-mx-3 whitespace-nowrap"
+          onClick={onEdit}
+        >
           Corregir en el formulario
-        </TextLink>
+        </ButtonLink>
       </div>
       <SearchedKindLine needs={understood.draft} />
       <NeedGroups needs={understood.draft} districts={districts} />
@@ -110,15 +113,29 @@ export function Understood({
 export function SavedNeedsCard({
   needs,
   districts,
+  editHref,
 }: {
   needs: SearchNeeds;
   districts: District[];
+  editHref?: string;
 }) {
   return (
     <Card as="section" aria-label="Lo que buscas" className="space-y-2">
-      <h2 className="font-sans text-base font-bold tracking-normal">
-        Lo que buscas
-      </h2>
+      <div className="-mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h2 className="text-[1.0625rem]">Lo que buscas</h2>
+        {editHref && (
+          <ButtonLink
+            href={editHref}
+            kind="quiet"
+            size="small"
+            compact
+            icon="pencil"
+            className="-mx-3 whitespace-nowrap"
+          >
+            Cambiar lo que necesito
+          </ButtonLink>
+        )}
+      </div>
       <SearchedKindLine needs={needs} />
       <NeedGroups needs={needs} districts={districts} />
     </Card>

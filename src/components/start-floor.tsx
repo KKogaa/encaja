@@ -15,9 +15,12 @@ export function StartFloor({
   className?: string;
 }) {
   const patternId = useId();
+  const originClass = still
+    ? ""
+    : "translate-x-[5rem] translate-y-[4.125rem] md:translate-x-[15rem] md:translate-y-[5.25rem] md:group-has-[[data-conversation]]:translate-y-[3.125rem]";
   return (
     <svg aria-hidden="true" className={className}>
-      <svg x="50%" y={still ? 40 : "50%"} overflow="visible">
+      <svg x="50%" y={still ? 40 : 0} overflow="visible">
         <defs>
           <pattern
             id={patternId}
@@ -33,26 +36,38 @@ export function StartFloor({
             </g>
           </pattern>
         </defs>
-        <rect
-          x="-2000"
-          y="-2000"
-          width="4000"
-          height="4000"
-          fill={`url(#${patternId})`}
-        />
-        <rect data-gap x="-40" y="-40" width="80" height="80" fill="#0b2b24" />
-        <g data-loose-tile {...(still ? lifted : { className: "loose-tile" })}>
-          <g transform="scale(.8) translate(-50 -50)">
-            <rect
-              x="-3"
-              y="4"
-              width="108"
-              height="106"
-              fill="#0b2b24"
-              {...(still ? { opacity: 0.45 } : { className: "loose-shadow" })}
-            />
-            <TileArt motif="petal" colors={loose} />
-            <path d="M0 0H100V100H0Z" fill="none" {...joint} />
+        <g className={originClass}>
+          <rect
+            x="-2000"
+            y="-2000"
+            width="4000"
+            height="4000"
+            fill={`url(#${patternId})`}
+          />
+          <rect
+            data-gap
+            x="-40"
+            y="-40"
+            width="80"
+            height="80"
+            fill="#0b2b24"
+          />
+          <g
+            data-loose-tile
+            {...(still ? lifted : { className: "loose-tile" })}
+          >
+            <g transform="scale(.8) translate(-50 -50)">
+              <rect
+                x="-3"
+                y="4"
+                width="108"
+                height="106"
+                fill="#0b2b24"
+                {...(still ? { opacity: 0.45 } : { className: "loose-shadow" })}
+              />
+              <TileArt motif="petal" colors={loose} />
+              <path d="M0 0H100V100H0Z" fill="none" {...joint} />
+            </g>
           </g>
         </g>
       </svg>
