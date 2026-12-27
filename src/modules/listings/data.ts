@@ -4,6 +4,13 @@ import { getDb } from "@/server/db";
 import { correctFacts } from "./correct-facts";
 import { mergeListings } from "./duplicates";
 import {
+  correctSaleFacts,
+  saleListingSchema,
+  type SaleCorrection,
+  type SaleListing,
+  type SavedSaleListing,
+} from "./sale-listing";
+import {
   listingSchema,
   type Correction,
   type Listing,
@@ -107,6 +114,67 @@ export async function saveListings(
           permission: source.permission,
           sourceUrl: source.url,
           visit: visit && { create: { ownerId, ...visit } },
+        },
+      }),
+    ),
+  );
+}
+
+function toSaleListing(row: Row): SaleListing {
+  const { facts, providedByRenter, source, permission, sourceUrl } = row;
+  return saleListingSchema.parse({
+    facts,
+    providedByRenter,
+    source: { kind: source, permission, url: sourceUrl },
+  });
+}
+
+export async function getOwnSaleListings(
+  ownerId: string,
+): Promise<SavedSaleListing[]> {
+  const rows = await getDb().saleListing.findMany({
+    where: { ownerId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.map((row) => ({ id: row.id, ...toSaleListing(row) }));
+}
+
+export async function correctOwnSaleListing(
+  ownerId: string,
+  { id, before, facts }: SaleCorrection,
+): Promise<Outcome> {
+  const row = await getDb().saleListing.findFirst({ where: { id, ownerId } });
+  if (!row) return "missing";
+  const current = toSaleListing(row);
+  if (JSON.stringify(current.facts) !== JSON.stringify(before))
+    return "changed";
+  const next = saleListingSchema.parse(correctSaleFacts(current, facts));
+  const { count } = await getDb().saleListing.updateMany({
+    where: {
+      id,
+      ownerId,
+      facts: { equals: row.facts as Prisma.InputJsonObject },
+    },
+    data: { facts: next.facts, providedByRenter: next.providedByRenter },
+  });
+  return count ? "saved" : "changed";
+}
+
+export async function saveSaleListings(
+  ownerId: string,
+  listings: SaleListing[],
+): Promise<void> {
+  const db = getDb();
+  await db.$transaction(
+    listings.map(({ facts, providedByRenter, source }) =>
+      db.saleListing.create({
+        data: {
+          ownerId,
+          facts,
+          providedByRenter,
+          source: source.kind,
+          permission: source.permission,
+          sourceUrl: source.url,
         },
       }),
     ),

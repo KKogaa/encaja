@@ -193,7 +193,9 @@ export function sellerQuestions({
 export function pricePerM2Value({
   pricePerM2,
   listing: { facts },
-}: SaleMatch): string | null {
+}: Pick<SaleMatch, "pricePerM2"> & {
+  listing: Pick<SaleMatch["listing"], "facts">;
+}): string | null {
   if (pricePerM2.status === "unknown") {
     const stated =
       facts.salePrice !== null && (facts.areaM2 ?? facts.builtAreaM2) !== null;

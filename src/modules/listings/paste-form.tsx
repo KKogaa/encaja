@@ -5,8 +5,7 @@ import { FieldError, Hint, Label, Textarea, invalid } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState, type FormEvent } from "react";
-import type { PastedReading, Rejection } from "./reading";
-import type { Listing } from "./schema";
+import type { Found, PastedReading, Rejection } from "./reading";
 
 export type Reader = {
   read: (text: string) => Promise<PastedReading>;
@@ -15,8 +14,8 @@ export type Reader = {
 
 const problems: Record<Rejection | "failed" | "too_long", string> = {
   link_only: "No abrimos enlaces. Agrega el texto del aviso.",
-  sale: "No se guardó: es un aviso de venta, no de alquiler.",
-  not_a_rental: "No se guardó: no parece un aviso de alquiler de vivienda.",
+  not_a_rental:
+    "No se guardó: no parece un aviso de vivienda en alquiler o venta.",
   no_facts: "No se guardó: falta el precio, el distrito u otro dato.",
   too_long: "Es muy largo. Pega solo el texto del aviso.",
   failed: "No pudimos leerlo. Inténtalo de nuevo.",
@@ -31,7 +30,7 @@ export function PasteForm({
   reader: Reader;
   text: string;
   onText: (text: string) => void;
-  onRead: (listing: Listing) => void;
+  onRead: (found: Found) => void;
 }) {
   const [problem, setProblem] = useState<keyof typeof problems>();
   const [reading, setReading] = useState(false);
@@ -47,8 +46,9 @@ export function PasteForm({
     setReading(true);
     try {
       const result = await read(text);
-      if (result.status === "read") return onRead(result.listing);
-      setProblem(result.status === "failed" ? "failed" : result.reason);
+      if (result.status === "failed") return setProblem("failed");
+      if (result.status === "rejected") return setProblem(result.reason);
+      onRead(result);
     } catch (error) {
       console.warn("The listing cannot be read", error);
       setProblem("failed");
@@ -77,7 +77,8 @@ export function PasteForm({
         />
         <FieldError id="listing-error" error={textError} />
         <Hint id="listing-hint">
-          Una IA en EE. UU. lo leerá, sin teléfonos ni correos.
+          De alquiler o de venta. Una IA en EE. UU. lo leerá, sin teléfonos ni
+          correos.
         </Hint>
       </div>
       {problem && !textError && <ErrorNotice>{problems[problem]}</ErrorNotice>}

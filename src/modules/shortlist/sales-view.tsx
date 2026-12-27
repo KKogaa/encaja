@@ -12,11 +12,21 @@ import {
 } from "@/modules/shared-listings/labels";
 import { LoadingHomes } from "./loading-homes";
 import { Offer, type OpenShortlist } from "./offer";
+import type { SaleListing } from "@/modules/listings/sale-listing";
+import {
+  parseStoredSaleListings,
+  readStoredSaleListings,
+  saleListingsIn,
+} from "@/modules/listings/storage";
+import { matchConfig } from "./match-config";
 import type { SalesSelection } from "./own-sales";
 import { SaleResult } from "./sale-result";
 import type { SaleShortlistResult } from "./sale-schema";
 
-export type SelectSales = (needs: PurchaseNeeds) => Promise<SalesSelection>;
+export type SelectSales = (
+  needs: PurchaseNeeds,
+  pasted: SaleListing[],
+) => Promise<SalesSelection>;
 
 function ChangeNeeds() {
   return (
@@ -51,7 +61,10 @@ export function SalesHere({
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    ask(asked).then(setSelection, () => setFailed(true));
+    const pasted = saleListingsIn(
+      parseStoredSaleListings(readStoredSaleListings()),
+    ).slice(-matchConfig.maxBrowserSales);
+    ask(asked, pasted).then(setSelection, () => setFailed(true));
   }, [ask, asked, attempt]);
 
   function retry() {

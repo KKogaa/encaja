@@ -4,6 +4,8 @@ import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getActiveExtractoSales } from "@/modules/extracto-homes/sales";
 import type { ExtractoSale } from "@/modules/extracto-homes/schema";
+import { getOwnSaleListings } from "@/modules/listings/data";
+import type { SavedSaleListing } from "@/modules/listings/sale-listing";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
 import {
   extractoSalesSourceId,
@@ -59,7 +61,15 @@ export async function activeSaleHomes(use: SharedUse) {
   };
 }
 
-export async function saleSearch(needs: PurchaseNeeds, use: SharedUse) {
+function ownSaleHome({ id, facts, source }: SavedSaleListing): SaleHome {
+  return { id, facts, source: { url: source.url } };
+}
+
+export async function saleSearch(
+  needs: PurchaseNeeds,
+  use: SharedUse,
+  own: SavedSaleListing[] = [],
+) {
   const [{ homes, salesUnavailable }, districts, rate] = await Promise.all([
     activeSaleHomes(use),
     listDistricts(),
@@ -71,7 +81,7 @@ export async function saleSearch(needs: PurchaseNeeds, use: SharedUse) {
     .filter((slug) => chosen.has(slug));
   const search = {
     needs: { ...needs, districts: { ...needs.districts, slugs } },
-    listings: homes,
+    listings: [...own.map(ownSaleHome), ...homes],
     districts,
     rate,
   };
@@ -81,8 +91,9 @@ export async function saleSearch(needs: PurchaseNeeds, use: SharedUse) {
 export async function rankSalesFor(
   needs: PurchaseNeeds,
   use: SharedUse,
+  own: SavedSaleListing[] = [],
 ): Promise<SalesSelection> {
-  const { search, salesUnavailable } = await saleSearch(needs, use);
+  const { search, salesUnavailable } = await saleSearch(needs, use, own);
   return { sales: rankSales(search), salesUnavailable };
 }
 
@@ -93,7 +104,11 @@ export async function openSalesFor(
   onlyIfPaid = false,
   signal?: AbortSignal,
 ): Promise<SalesOpening> {
-  const { sales, salesUnavailable } = await rankSalesFor(needs, "paid");
+  const { sales, salesUnavailable } = await rankSalesFor(
+    needs,
+    "paid",
+    await getOwnSaleListings(ownerId),
+  );
   if (salesUnavailable) return { status: "homes_unavailable" };
   if (sales.result.status !== "ranked") return { status: "no_match", sales };
   const request = requestFor(needs);

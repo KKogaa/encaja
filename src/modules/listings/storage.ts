@@ -8,6 +8,11 @@ import {
 } from "@/lib/browser-storage";
 import { forgetStoredVisits } from "@/modules/visits/storage";
 import {
+  saleListingSchema,
+  saleListingsSchema,
+  type SaleListing,
+} from "./sale-listing";
+import {
   listingSchema,
   listingsSchema,
   type Listing,
@@ -15,6 +20,7 @@ import {
 } from "./schema";
 
 const storageKey = "encaja:listings:v1";
+const saleStorageKey = "encaja:sale-listings:v1";
 
 export function readStoredListings(): StoredText {
   return readText(storageKey);
@@ -61,4 +67,46 @@ export function replaceStoredListingIfUnchanged(
 export function forgetStoredListings(): void {
   removeStored(storageKey);
   forgetStoredVisits();
+}
+
+export function readStoredSaleListings(): StoredText {
+  return readText(saleStorageKey);
+}
+
+export function parseStoredSaleListings(
+  text: StoredText,
+): Stored<SaleListing[]> {
+  return parseText(text, saleListingsSchema);
+}
+
+export function saleListingsIn(stored: Stored<SaleListing[]>): SaleListing[] {
+  return stored.status === "saved" ? stored.value : [];
+}
+
+export function storeSaleListing(
+  listing: SaleListing,
+): SaleListing[] | undefined {
+  const listings = [
+    ...saleListingsIn(parseStoredSaleListings(readStoredSaleListings())),
+    listing,
+  ];
+  return store(saleStorageKey, listings) ? listings : undefined;
+}
+
+export function replaceStoredSaleListingIfUnchanged(
+  position: number,
+  before: SaleListing,
+  after: SaleListing,
+): "saved" | "changed" | "browser_blocked" {
+  const listings = saleListingsIn(
+    parseStoredSaleListings(readStoredSaleListings()),
+  );
+  const expected = JSON.stringify(saleListingSchema.parse(before));
+  if (JSON.stringify(listings[position]) !== expected) return "changed";
+  const replaced = listings.with(position, after);
+  return store(saleStorageKey, replaced) ? "saved" : "browser_blocked";
+}
+
+export function forgetStoredSaleListings(): void {
+  removeStored(saleStorageKey);
 }

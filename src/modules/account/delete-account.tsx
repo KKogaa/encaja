@@ -6,7 +6,10 @@ import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState } from "react";
-import { forgetStoredListings } from "@/modules/listings/storage";
+import {
+  forgetStoredListings,
+  forgetStoredSaleListings,
+} from "@/modules/listings/storage";
 import { forgetStoredNeeds } from "@/modules/needs/storage";
 
 type Step = "idle" | "confirming" | "deleting" | "deleted";
@@ -26,6 +29,7 @@ export function DeleteAccount({
       await deleteAccount();
       forgetStoredNeeds();
       forgetStoredListings();
+      forgetStoredSaleListings();
       setStep("deleted");
     } catch (error) {
       console.warn("Account cannot be deleted", error);

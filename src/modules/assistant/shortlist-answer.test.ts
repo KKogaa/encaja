@@ -539,6 +539,32 @@ describe("shortlistAnswer with a search to buy", () => {
     sell([sale]);
   });
 
+  function paste() {
+    fake.insert("saleListing", {
+      id: "mine",
+      ownerId: "renter",
+      facts: { ...sale.facts, salePrice: { amount: 99000, currency: "USD" } },
+      providedByRenter: [],
+      source: "pasted",
+      permission: "none",
+      sourceUrl: null,
+    });
+  }
+
+  it.each([
+    ["beside others", [sale]],
+    ["alone", []],
+  ])("shows again a paid list with a pasted sale %s", async (_, homes) => {
+    sell(homes);
+    paste();
+    const payment = { operationId: "op-own" };
+    const answer = () =>
+      shortlistAnswer("renter", "https://encaja.test", payment, "compra");
+
+    expect(await answer()).toContain("99,000");
+    expect(await answer()).toContain("99,000");
+  });
+
   it("sends homes for sale by total price, never as rent", async () => {
     const answer = await buy(pay);
 
