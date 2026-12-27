@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
+import { compareSaleRows } from "./compare-sale-rows";
 import type { SaleFacts } from "@/modules/listings/sale-facts";
 import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
-import { rankSales } from "@/modules/shortlist/rank-sales";
+import { assessSales, rankSales } from "@/modules/shortlist/rank-sales";
 import { nothingLeftOut } from "@/modules/shortlist/rank-listings";
 import type { SaleHome } from "@/modules/shortlist/sale-schema";
 import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
@@ -784,6 +785,30 @@ describe("Comparison with a search to buy", () => {
     ).toBeTruthy();
   });
 
+  it("puts the area verdict on the area that was judged", async () => {
+    const needs: PurchaseNeeds = {
+      ...buying,
+      areaM2: { min: 80, priority: "must" },
+    };
+    const { homes } = assessSales({
+      needs,
+      listings: [
+        saleHome("B1", { areaM2: null, builtAreaM2: 70, bedrooms: 0 }),
+        saleHome("B2", { areaM2: 90 }),
+      ],
+      districts,
+      rate,
+    });
+    const { rows: table } = compareSaleRows(needs, homes);
+    const cells = (label: string) =>
+      table
+        .find((row) => row.label.startsWith(label))
+        ?.cells.map(({ value, broken }) => [value, broken]);
+
+    expect(cells("Área construida")).toContainEqual(["70 m²", true]);
+    expect(cells("Área total")).toContainEqual(["no indicado", false]);
+  });
+
   it("keeps sales and saved rentals in groups that cannot be mixed", async () => {
     openBuying([home(), home({ district: "Ate" })]);
     fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
@@ -816,7 +841,7 @@ describe("Comparison with a search to buy", () => {
       "Cumple",
       "No cumple",
     ]);
-    expect(rows()).toContainEqual(["Costo al mes", "S/ 2,000", "S/ 2,000"]);
+    expect(rows()).toContainEqual(["Costo al mes", "US$ 575", "US$ 575"]);
     expect(screen.queryByText("En venta")).toBeNull();
   });
 

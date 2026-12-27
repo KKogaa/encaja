@@ -58,6 +58,7 @@ export function rentalNeeds({
   parking,
   petsAllowed,
   furnished,
+  budget,
 }: PurchaseNeeds): Needs {
   return {
     districts,
@@ -69,7 +70,7 @@ export function rentalNeeds({
     furnished,
     budget: {
       maxMonthly: Number.MAX_SAFE_INTEGER,
-      currency: "PEN",
+      currency: budget.currency,
       priority: "nice",
     },
   };

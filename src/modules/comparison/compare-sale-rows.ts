@@ -62,6 +62,10 @@ function age({ ageYears, saleCondition }: SaleFacts): Fact {
   return stated(ageYears === 1 ? "1 año" : `${ageYears} años`);
 }
 
+function judgedOnBuilt({ listing: { facts } }: SaleMatch): boolean {
+  return facts.areaM2 === null && facts.builtAreaM2 !== null;
+}
+
 function yesNo(value: boolean | null): Fact {
   return stated(value === null ? null : value ? "Sí" : "No");
 }
@@ -83,11 +87,14 @@ function subjects(needs: PurchaseNeeds): Subject<SaleMatch, SaleNeedKey>[] {
     {
       label: "Área total",
       need: "areaM2",
+      judges: (home) => !judgedOnBuilt(home),
       fact: ({ listing }) => area(listing.facts.areaM2),
       alwaysShown: true,
     },
     {
       label: "Área construida",
+      need: "areaM2",
+      judges: judgedOnBuilt,
       fact: ({ listing }) => area(listing.facts.builtAreaM2),
       alwaysShown: true,
     },
@@ -104,7 +111,12 @@ function subjects(needs: PurchaseNeeds): Subject<SaleMatch, SaleNeedKey>[] {
     {
       label: needLabels.bedrooms,
       need: "bedrooms",
-      fact: ({ listing }) => stated(listing.facts.bedrooms?.toString() ?? null),
+      fact: ({ listing: { facts } }) =>
+        stated(
+          facts.bedrooms === 0
+            ? "monoambiente"
+            : (facts.bedrooms?.toString() ?? null),
+        ),
     },
     {
       label: featureLabels.parking,

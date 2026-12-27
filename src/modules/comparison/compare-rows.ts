@@ -44,6 +44,7 @@ type Assessed<Need extends string> = {
 export type Subject<Home, Need extends string> = {
   label: string;
   need?: Need;
+  judges?: (home: Home) => boolean;
   fact: (home: Home) => Fact;
   alwaysShown?: boolean;
 };
@@ -209,11 +210,13 @@ function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
 }
 
 function compared<Home extends Assessed<Need>, Need extends string>(
-  { label, need, fact, alwaysShown }: Subject<Home, Need>,
+  { label, need, judges, fact, alwaysShown }: Subject<Home, Need>,
   needs: Judged<Need>,
   homes: Home[],
 ): Ranked {
-  const outcomes = homes.map((home) => outcomeOf(home, need));
+  const outcomes = homes.map((home) =>
+    (judges?.(home) ?? true) ? outcomeOf(home, need) : undefined,
+  );
   const cells = homes.map((home, position) => {
     return { ...fact(home), broken: outcomes[position] === "broken" };
   });
