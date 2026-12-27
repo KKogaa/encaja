@@ -52,7 +52,7 @@ export default async function ShortlistPage() {
   return (
     <Page>
       <PageTitle>{buys ? "Tus opciones en venta" : "Tus opciones"}</PageTitle>
-      {user && !buys && <AlertsLink ownerId={user.id} />}
+      {user && <AlertsLink ownerId={user.id} />}
       <Shortlist
         account={account}
         selectShared={selectSharedAction}

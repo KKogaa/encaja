@@ -17,6 +17,10 @@ vi.mock("@/modules/exchange-rate/data", () => ({
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: listings,
 }));
+const readSales = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/extracto-homes/sales", () => ({
+  getActiveExtractoSales: readSales,
+}));
 
 const needs = {
   budget: { maxMonthly: 2000, currency: "PEN", priority: "must" },
@@ -48,6 +52,44 @@ function share(codes: string[], extractoUnavailable = false) {
   });
 }
 
+const buying = {
+  operation: "buy",
+  budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+
+function sale(code: string) {
+  return {
+    code,
+    url: null,
+    facts: {
+      propertyType: "apartment",
+      salePrice: { amount: 120000, currency: "USD" },
+      maintenance: null,
+      areaM2: 70,
+      builtAreaM2: null,
+      ageYears: null,
+      saleCondition: null,
+      bedrooms: 2,
+      district: "Lince",
+      balcony: null,
+      parking: null,
+      petsAllowed: null,
+      furnished: null,
+      address: null,
+    },
+    lastSeenAt: undefined,
+  };
+}
+
+function sell(codes: string[], salesUnavailable = false) {
+  readSales.mockResolvedValue({
+    homes: codes.map(sale),
+    salesUnavailable,
+    source: { name: "Partner" },
+  });
+}
+
 const checked = (...outcomes: string[]) => ({ status: "checked", outcomes });
 
 beforeEach(() => {
@@ -56,6 +98,8 @@ beforeEach(() => {
   fake.insert("search", { ownerId: "renter", needs });
   listings.mockReset();
   share(["a"]);
+  readSales.mockReset();
+  sell([]);
 });
 
 describe("match alerts", () => {
@@ -181,15 +225,39 @@ describe("match alerts", () => {
 });
 
 describe("match alerts with a search to buy", () => {
-  it("send nothing and charge nothing", async () => {
-    fake.rows("search")[0]!.needs = {
-      operation: "buy",
-      budget: { maxTotal: 150000, currency: "USD", priority: "must" },
-      districts: { slugs: ["lince"], priority: "must" },
-    };
-    const balance = await getBalance("renter");
+  beforeEach(() => {
+    fake.rows("search")[0]!.needs = buying;
+    fake.rows("alertSetting")[0]!.monthlyCredits = 5;
+  });
+
+  it("send each fitting home for sale once, for 1 credit", async () => {
+    sell(["s1", "s2", "s3", "s4", "s5", "s6", "s7"]);
+
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+
+    expect(fake.rows("alertedHome").map(({ homeId }) => homeId)).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((n) => `extracto-sales/s${n}`),
+    );
+    expect(await getBalance("renter")).toBe(2);
+    expect(readSales).toHaveBeenCalledWith({ use: "paid" });
+  });
+
+  it("stop sending rentals once the search switches to buying", async () => {
+    fake.rows("search")[0]!.needs = needs;
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    fake.rows("search")[0]!.needs = buying;
+    share(["a", "new-rental"]);
 
     expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(fake.rows("alertDigest")).toHaveLength(1);
+  });
+
+  it("stop the run without charging when the sales can't be read", async () => {
+    sell([], true);
+    const balance = await getBalance("renter");
+
+    expect(await checkAlerts()).toEqual({ status: "homes_unavailable" });
     expect(fake.rows("alertDigest")).toEqual([]);
     expect(await getBalance("renter")).toBe(balance);
   });

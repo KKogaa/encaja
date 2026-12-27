@@ -23,7 +23,7 @@ export function alertSpending({
   pause,
   balance,
   spent,
-}: Omit<OwnAlerts, "digests">): string {
+}: Omit<OwnAlerts, "digests" | "salesUnavailable">): string {
   if (!limit) return balanceText(balance);
   const month =
     spent > limit
@@ -31,6 +31,12 @@ export function alertSpending({
       : `Este mes: ${spent} de ${creditCount(limit)}.`;
   return pause === "no_credits" ? month : `${month} ${balanceText(balance)}`;
 }
+
+export const buyingAlerts =
+  "Buscas comprar: te avisaremos solo de avisos en venta.";
+
+export const salesNotLoaded =
+  "No pudimos cargar los avisos en venta. Vuelve a intentarlo en unos minutos. No se cobró nada.";
 
 export function newHomes(count: number): string {
   return count === 1 ? "1 aviso nuevo" : `${count} avisos nuevos`;

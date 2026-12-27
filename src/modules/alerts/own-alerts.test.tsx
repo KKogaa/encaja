@@ -5,6 +5,7 @@ import { features } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { assessListings } from "@/modules/shortlist/rank-listings";
+import { saleMatches } from "./sale-matches";
 import type { SharedHome } from "@/modules/shortlist/schema";
 import { OwnAlertsView } from "./own-alerts";
 import type { AlertLimit, Digest, OwnAlerts } from "./schema";
@@ -18,6 +19,7 @@ const off: OwnAlerts = {
   pause: undefined,
   balance: 2,
   spent: 0,
+  salesUnavailable: false,
   digests: [],
 };
 const on: OwnAlerts = { ...off, limit: 3 };
@@ -42,6 +44,7 @@ function digest(
   }));
   const districts = [{ slug: "miraflores", name: "Miraflores" }];
   return {
+    operation: "rent",
     id,
     createdAt: new Date("2026-12-20T15:00:00Z"),
     currency: "PEN",
@@ -299,5 +302,91 @@ describe("OwnAlertsView", () => {
 
     const notice = await screen.findByRole("alert");
     expect(notice.nextElementSibling?.textContent).toBe("Desactivar alertas");
+  });
+});
+
+describe("OwnAlertsView with a search to buy", () => {
+  const stored: StoredNeeds = {
+    status: "saved",
+    needs: {
+      operation: "buy",
+      budget: { maxTotal: 500000, currency: "PEN", priority: "must" },
+      districts: { slugs: ["miraflores"], priority: "must" },
+    },
+  };
+
+  function saleDigest(): Digest {
+    const { matches, rate } = saleMatches({
+      needs: {
+        operation: "buy",
+        budget: { maxTotal: 500000, currency: "PEN", priority: "must" },
+        districts: { slugs: ["miraflores"], priority: "must" },
+      },
+      listings: [
+        {
+          id: "extracto-sales/s1",
+          facts: {
+            propertyType: "apartment",
+            salePrice: { amount: 400000, currency: "PEN" },
+            maintenance: null,
+            areaM2: 70,
+            builtAreaM2: null,
+            ageYears: null,
+            saleCondition: null,
+            bedrooms: 2,
+            district: "Miraflores",
+            balcony: null,
+            parking: null,
+            petsAllowed: null,
+            furnished: null,
+            address: null,
+          },
+          source: { url: null },
+          sharedBy: "Inmobiliaria de Prueba",
+        },
+      ],
+      districts: [{ slug: "miraflores", name: "Miraflores" }],
+      rate: null,
+    });
+    return {
+      operation: "buy",
+      id: "sales",
+      createdAt: new Date("2026-12-20T15:00:00Z"),
+      matches,
+      hidden: 0,
+      notLoaded: 0,
+      rate,
+    };
+  }
+
+  it("offers sale alerts", () => {
+    show({ alerts: off, stored });
+
+    expect(screen.getByText(/solo de avisos en venta/)).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: "Activar alertas" }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Cambiar lo que busco" }),
+    ).toBeDefined();
+  });
+
+  it("shows a sale alert with its total price, never per month", () => {
+    const { container } = show({
+      alerts: { ...on, digests: [saleDigest()] },
+      stored,
+    });
+
+    expect(screen.getByText("En venta")).toBeDefined();
+    expect(screen.getByText("Precio total")).toBeDefined();
+    expect(container.textContent).not.toMatch(/400,000 al mes/);
+  });
+
+  it("says that homes for sale couldn't be loaded", () => {
+    show({ alerts: { ...on, salesUnavailable: true }, stored });
+
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /No pudimos cargar los avisos en venta/,
+    );
   });
 });

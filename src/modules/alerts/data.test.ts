@@ -9,6 +9,10 @@ const { listings, readPhotos } = vi.hoisted(() => ({
   listings: vi.fn(),
   readPhotos: vi.fn(),
 }));
+const readSales = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/extracto-homes/sales", () => ({
+  getActiveExtractoSales: readSales,
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/districts/data", () => ({
@@ -251,5 +255,67 @@ describe("getOwnAlerts", () => {
     expect(roomAlerts.digests).toMatchObject([
       { matches: [], hidden: 1, notLoaded: 0 },
     ]);
+  });
+});
+
+describe("getOwnAlerts for homes for sale", () => {
+  const buying = {
+    operation: "buy",
+    budget: { maxTotal: 500000, currency: "PEN", priority: "must" },
+    districts: { slugs: ["lince"], priority: "must" },
+  };
+  const sale = {
+    code: "s1",
+    url: null,
+    facts: {
+      propertyType: "apartment",
+      salePrice: { amount: 400000, currency: "PEN" },
+      maintenance: null,
+      areaM2: 70,
+      builtAreaM2: null,
+      ageYears: null,
+      saleCondition: null,
+      bedrooms: 2,
+      district: "Lince",
+      balcony: null,
+      parking: null,
+      petsAllowed: null,
+      furnished: null,
+      address: null,
+    },
+    lastSeenAt: undefined,
+  };
+
+  beforeEach(() => {
+    fake.reset();
+    listings.mockResolvedValue({ listings: [], extractoUnavailable: false });
+    fake.insert("alertDigest", {
+      ownerId: "buyer",
+      needs: buying,
+      homes: {
+        create: [{ ownerId: "buyer", homeId: "extracto-sales/s1" }],
+      },
+    });
+  });
+
+  it.each([
+    ["shows the sent home with its total price", [sale], false, 1, 0],
+    ["counts the home as not loaded when sales can't be read", [], true, 0, 1],
+  ])("%s", async (_, homes, salesUnavailable, shown, notLoaded) => {
+    readSales.mockResolvedValue({
+      homes,
+      salesUnavailable,
+      source: { name: "Partner" },
+    });
+
+    const alerts = await getOwnAlerts("buyer");
+
+    expect(alerts.salesUnavailable).toBe(salesUnavailable);
+    expect(alerts.digests[0]).toMatchObject({
+      operation: "buy",
+      hidden: 0,
+      notLoaded,
+    });
+    expect(alerts.digests[0]!.matches).toHaveLength(shown);
   });
 });

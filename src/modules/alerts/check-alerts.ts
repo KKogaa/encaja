@@ -5,12 +5,14 @@ import type { District } from "@/modules/districts/schema";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
-import { isPurchase } from "@/modules/needs/schema";
+import { isPurchase, type SearchNeeds } from "@/modules/needs/schema";
+import { activeSaleHomes } from "@/modules/shortlist/own-sales";
 import {
   assessListings,
   ofAskedKind,
   possibleMatches,
 } from "@/modules/shortlist/rank-listings";
+import type { SaleHome } from "@/modules/shortlist/sale-schema";
 import type { SharedHome } from "@/modules/shortlist/schema";
 import {
   alertableHomes,
@@ -22,29 +24,42 @@ import {
   type NewDigest,
 } from "./data";
 import { meetsEveryMust } from "./met-musts";
+import { saleMatches } from "./sale-matches";
 import type { AlertOutcome, AlertRun } from "./schema";
 
 type Market = {
   homes: SharedHome[];
+  sales: SaleHome[];
   districts: District[];
   rate: ExchangeRate | null;
 };
 
+function matchesFor(
+  needs: SearchNeeds,
+  sent: Set<string>,
+  { homes, sales, districts, rate }: Market,
+) {
+  const unsent = ({ id }: { id?: string }) => !sent.has(id ?? "");
+  if (isPurchase(needs)) {
+    const listings = sales.filter(unsent);
+    return saleMatches({ needs, listings, districts, rate }).matches;
+  }
+  const listings = ofAskedKind(needs, homes.filter(unsent));
+  return possibleMatches(
+    assessListings({ needs, listings, districts, rate }).homes,
+  );
+}
+
 async function findNewHomes(
   ownerId: string,
   id: string,
-  { homes, districts, rate }: Market,
+  market: Market,
 ): Promise<NewDigest | null> {
   const stored = await getOwnNeeds(ownerId);
-  if (stored.status !== "saved" || isPurchase(stored.needs)) return null;
+  if (stored.status !== "saved") return null;
   const { needs } = stored;
   const sent = await sentHomeIds(ownerId);
-  const listings = ofAskedKind(
-    needs,
-    homes.filter((home) => !sent.has(home.id)),
-  );
-  const assessed = assessListings({ needs, listings, districts, rate });
-  const homeIds = possibleMatches(assessed.homes)
+  const homeIds = matchesFor(needs, sent, market)
     .filter(meetsEveryMust)
     .flatMap(({ listing }) => listing.id ?? []);
   return homeIds.length > 0 ? { id, needs, homeIds } : null;
@@ -90,14 +105,16 @@ async function checkAccount(
 }
 
 export async function checkAlerts(): Promise<AlertRun> {
-  const [owners, shared, districts, rate] = await Promise.all([
+  const [owners, shared, sales, districts, rate] = await Promise.all([
     listAlertOwners(),
     alertableHomes(),
+    activeSaleHomes("paid"),
     listDistricts(),
     latestExchangeRate(),
   ]);
-  if (shared.extractoUnavailable) return { status: "homes_unavailable" };
-  const market = { homes: shared.homes, districts, rate };
+  if (shared.extractoUnavailable || sales.salesUnavailable)
+    return { status: "homes_unavailable" };
+  const market = { homes: shared.homes, sales: sales.homes, districts, rate };
   const outcomes: AlertOutcome[] = [];
   for (const ownerId of owners)
     outcomes.push(await checkAccount(ownerId, market));
