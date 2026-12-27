@@ -419,3 +419,63 @@ it("asks before searching when a monthly budget comes with buying", async () => 
   });
   expect(readShared).not.toHaveBeenCalled();
 });
+
+describe("changing a search", () => {
+  const purchase = {
+    operation: "buy" as const,
+    budget: {
+      maxTotal: 150000,
+      currency: "USD" as const,
+      priority: "must" as const,
+    },
+    districts: needs.districts,
+  };
+
+  function readsTotal(amount: number) {
+    const budget = { ...stated.budget, maxMonthly: amount };
+    modelReplies([
+      { functionCall: { ...search.functionCall, args: { ...stated, budget } } },
+    ]);
+  }
+
+  const change = (text: string) =>
+    signedOut({ text, intent: "change", state: { needs: purchase } });
+
+  it.each([
+    ["sube el máximo a 160 mil", "USD"],
+    ["sube el máximo a 160 mil soles", "PEN"],
+  ])("keeps the currency unless one is named: %s", async (text, currency) => {
+    readsTotal(160000);
+
+    const events = await change(text);
+
+    expect(resultIn(events)?.understood?.draft.budget).toMatchObject({
+      maxTotal: 160000,
+      currency,
+    });
+  });
+
+  it.each(["10 mil más", "sube el máximo en 10 mil"])(
+    "doesn't take an amount to add as the new total: %s",
+    async (text) => {
+      readsTotal(10000);
+
+      const events = await change(text);
+
+      expect(resultIn(events)?.result).toEqual({ status: "unchanged" });
+    },
+  );
+
+  it("doesn't take windows as a wish to buy", async () => {
+    modelReplies([{ text: "" }]);
+
+    await signedOut({
+      text: "que tenga ventanas grandes",
+      intent: "change",
+      state: { needs },
+    });
+
+    const sent = String(fetched.mock.calls[0]?.[1]?.body);
+    expect(sent).toContain('"changes"');
+  });
+});

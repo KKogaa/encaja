@@ -277,7 +277,23 @@ function withoutBudget(draft: DraftNeeds): DraftNeeds {
   ) as DraftNeeds;
 }
 
-const buyingWords = /compr|venta|adquir/i;
+const buyingWords =
+  /\b(comprar?|compro|compramos|en venta|adquirir|adquiero)\b/i;
+const currencyWords = /soles|s\/|d[oó]lar|usd|\$/i;
+const relativeAmount =
+  /\d\s*(mil|k)?\s*(d[oó]lares|soles)?\s+(más|menos)(?![a-záéíóú])|\b(sube|baja|aumenta|reduce)\b[^\d]*\ben\s+(US\$|S\/|\$)?\s*\d/i;
+
+function statedChange(
+  draft: DraftNeeds,
+  current: PurchaseNeeds,
+  said: string,
+): DraftNeeds {
+  if (relativeAmount.test(said)) return withoutBudget(draft);
+  const { budget } = draft;
+  if (!budget || currencyWords.test(said)) return draft;
+  const { currency } = current.budget;
+  return { ...draft, budget: { ...budget, currency } } as DraftNeeds;
+}
 
 function cannotAdjustAsMonthlyRent(
   request: ChatRequest,
@@ -313,7 +329,11 @@ async function* mergeRun(
   }
 
   const { draft, ignored } = understoodFrom(partial, operation);
-  const needs = { ...current, ...draft } as PurchaseNeeds;
+  const said = `${text} ${request.resume?.[0]?.payload.answer ?? ""}`;
+  const needs = {
+    ...current,
+    ...statedChange(draft, current, said),
+  } as PurchaseNeeds;
   const understood = { draft: needs, uncovered: partial.uncovered, ignored };
   const changed = JSON.stringify(needs) !== JSON.stringify(current);
   yield {

@@ -87,7 +87,8 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
     return {
       ...page,
       shortlist: undefined,
-      sales: isFree(sales.result.status) ? sales : undefined,
+      sales:
+        !salesUnavailable && isFree(sales.result.status) ? sales : undefined,
       salesUnavailable,
       extractoUnavailable: false,
     };

@@ -289,6 +289,7 @@ describe("a search to buy", () => {
     });
     expect(await getOwnShortlist("renter")).toMatchObject({
       salesUnavailable: true,
+      sales: undefined,
     });
     expect(await getBalance("renter")).toBe(3);
   });
