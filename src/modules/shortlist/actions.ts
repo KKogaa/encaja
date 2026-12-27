@@ -39,7 +39,6 @@ export async function selectSharedAction(
   return { homes, leftOut, extractoUnavailable };
 }
 
-/** Public, like the rental selection: the needs are used to rank and dropped. */
 export async function selectSalesAction(
   input: unknown,
 ): Promise<SalesSelection> {

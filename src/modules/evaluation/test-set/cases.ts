@@ -576,7 +576,6 @@ export const cases: TestCase[] = [
   },
 ];
 
-/** Requests to buy. Only their reading is checked: no home for sale is ranked. */
 export type PurchaseCase = Pick<
   TestCase,
   "id" | "about" | "request" | "followUp"

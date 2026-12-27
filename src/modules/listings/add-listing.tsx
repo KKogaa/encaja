@@ -421,13 +421,12 @@ function searchesToBuy(inBrowser: StoredText | undefined): boolean {
 
 export function AddListing({
   account,
-  buys,
+  accountBuys,
   reader,
   districts,
 }: {
   account?: AccountListings;
-  /** Whether the account's saved search is to buy; visitors are read here. */
-  buys?: boolean;
+  accountBuys?: boolean;
   reader: Reader;
   districts: string[];
 }) {
@@ -438,7 +437,7 @@ export function AddListing({
     () => undefined,
   );
   if (stored === undefined) return <p role="status">Cargando…</p>;
-  if (account ? buys : searchesToBuy(inBrowser))
+  if (account ? accountBuys : searchesToBuy(inBrowser))
     return (
       <RentOnlyNotice
         title="Pegar avisos propios funciona por ahora solo para alquileres."

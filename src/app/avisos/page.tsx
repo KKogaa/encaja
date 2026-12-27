@@ -37,7 +37,7 @@ export default async function ListingsPage() {
         key={user?.id}
         districts={districts}
         account={account ?? undefined}
-        buys={buys}
+        accountBuys={buys}
         reader={{
           read: readListingAction,
           maxTextLength: readingConfig().maxListingLength,

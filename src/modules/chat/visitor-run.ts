@@ -191,7 +191,6 @@ function partialOf(reading: Readable): ReadNeeds {
   return reading.status === "question" ? reading.partial : reading;
 }
 
-/** What the text says wins over the switch on the page, which wins over what was saved. */
 function chosenOperation(
   request: ChatRequest,
   stated: Operation | undefined,
@@ -280,8 +279,7 @@ function withoutBudget(draft: DraftNeeds): DraftNeeds {
 
 const buyingWords = /compr|venta|adquir/i;
 
-/** Adjustments only know monthly prices, so anything else is read from scratch. */
-function needsFreshReading(
+function cannotAdjustAsMonthlyRent(
   request: ChatRequest,
   text: string,
   current: SearchNeeds,
@@ -342,7 +340,7 @@ export async function* changeRun(
   currentNeeds: SearchNeeds,
   search: Search,
 ): AsyncGenerator<ChatEvent> {
-  if (needsFreshReading(request, text, currentNeeds)) {
+  if (cannotAdjustAsMonthlyRent(request, text, currentNeeds)) {
     yield* mergeRun(request, text, currentNeeds, search);
     return;
   }

@@ -28,7 +28,6 @@ export type OwnShortlist = {
   needs: StoredNeeds;
   hasOwnListings: boolean;
   shortlist: ShortlistResult | undefined;
-  /** Only for a search to buy, once it is free to show. */
   sales?: SaleShortlistResult;
   salesUnavailable?: boolean;
   credits: Credits;
