@@ -51,9 +51,9 @@ describe("questionFor", () => {
     );
   });
 
-  it("lists covered districts when district is missing", () => {
+  it("asks for a district in Lima Metropolitana instead of listing all districts", () => {
     expect(questionFor(["districts"], covered, "¿Dónde?", 200)).toBe(
-      "¿En qué distrito? Cubrimos Jesús María, Lince y Miraflores.",
+      "¿En qué distrito? Cubrimos los distritos de Lima Metropolitana.",
     );
   });
 
