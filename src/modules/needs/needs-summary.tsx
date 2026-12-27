@@ -1,7 +1,6 @@
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
 import {
   currencyLabels,
@@ -141,33 +140,33 @@ export function NeedsSummary({
     }))
     .filter(({ items }) => items.length > 0);
   return (
-    <section aria-label="Tus necesidades guardadas" className="space-y-6">
-      <SearchedKindLine needs={needs} />
+    <section aria-label="Tus necesidades guardadas" className="space-y-4">
       <div
-        className={`grid gap-2.5 md:gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
+        className={`grid gap-3 ${groups.length > 1 ? "md:grid-cols-[3fr_2fr]" : ""}`}
       >
         {groups.map((group) => (
           <Group key={group.priority} {...group} />
         ))}
       </div>
+      <SearchedKindLine needs={needs} />
       <Hint>
         {inAccount
           ? "Guardado en tu cuenta. Solo tú lo ves."
           : "Guardado solo en este navegador."}
       </Hint>
-      <Button type="button" onClick={onEdit}>
-        Editar
-      </Button>
-      <div className="flex flex-wrap justify-center gap-x-7 md:justify-start">
-        {!isPurchase(needs) && (
-          <TextLink href="/avisos" layout="standalone">
-            Agregar un aviso
-          </TextLink>
-        )}
-        <TextLink href="/opciones" layout="standalone">
+      <div className="flex flex-col gap-2.5 md:flex-row">
+        <ButtonLink href="/opciones" icon="arrow-right">
           Ver mis opciones
-        </TextLink>
+        </ButtonLink>
+        <Button type="button" kind="secondary" icon="pencil" onClick={onEdit}>
+          Cambiar
+        </Button>
       </div>
+      {!isPurchase(needs) && (
+        <ButtonLink href="/avisos" kind="quiet" icon="plus">
+          Agregar un aviso
+        </ButtonLink>
+      )}
     </section>
   );
 }

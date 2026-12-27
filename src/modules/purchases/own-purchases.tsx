@@ -1,8 +1,9 @@
-import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { TextLink, summaryClass } from "@/components/link";
+import { Icon } from "@/components/icon";
+import { TextLink } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import { creditCount } from "@/modules/credits/labels";
+import Link from "next/link";
 import { formatDay, formatPrice, statusLabels, statusTitles } from "./labels";
 import type { Purchase } from "./schema";
 
@@ -13,45 +14,70 @@ export function UnfinishedPurchase({
 }) {
   if (latest?.status !== "pending" && latest?.status !== "failed") return null;
   return (
-    <WaitNotice role="status">
-      {statusTitles[latest.status]}. No agregamos créditos.{" "}
-      <TextLink href={`/compras/${latest.id}`}>Ver compra</TextLink>
+    <WaitNotice
+      role="status"
+      className="flex items-center justify-between gap-3"
+    >
+      <span>{statusTitles[latest.status]}. No agregamos créditos.</span>
+      <TextLink
+        href={`/compras/${latest.id}`}
+        layout="standalone"
+        className="ml-0"
+      >
+        Ver compra
+      </TextLink>
     </WaitNotice>
   );
 }
 
 export function RefundInProcess({ purchases }: { purchases: Purchase[] }) {
   if (!purchases.some(({ status }) => status === "refund_pending")) return null;
-  return <p>Tu saldo no incluye los créditos de la devolución en curso.</p>;
+  return (
+    <p className="text-sm">
+      Tu saldo no incluye los créditos de la devolución en curso.
+    </p>
+  );
 }
 
 export function OwnPurchases({ purchases }: { purchases: Purchase[] }) {
   return (
-    <details>
-      <summary className={summaryClass}>Mis compras</summary>
+    <details className="group">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
+        Mis compras
+        <span className="group-open:rotate-180">
+          <Icon name="chevron-down" />
+        </span>
+      </summary>
       {purchases.length === 0 ? (
         <p>Aún no compraste créditos.</p>
       ) : (
-        <Card className="py-1 md:py-1">
-          <ul className="divide-y divide-line">
-            {purchases.map(
-              ({ id, credits, priceInCentimos, status, createdAt }) => (
-                <li
-                  key={id}
-                  className="flex items-baseline justify-between gap-x-4 py-1"
-                >
-                  <div className="pb-2">
-                    <TextLink href={`/compras/${id}`} layout="standalone">
-                      {creditCount(credits)}, {formatPrice(priceInCentimos)}
-                    </TextLink>
-                    <Hint>{formatDay(createdAt)}</Hint>
-                  </div>
-                  <span className="text-right">{statusLabels[status]}</span>
-                </li>
-              ),
-            )}
-          </ul>
-        </Card>
+        <ul className="divide-y divide-line">
+          {purchases.map(
+            ({ id, credits, priceInCentimos, status, createdAt }) => (
+              <li
+                key={id}
+                className="relative flex items-center justify-between gap-x-2 py-2.5"
+              >
+                <div className="shrink-0">
+                  {/* The link covers the row and keeps only the purchase as its name. */}
+                  <Link
+                    href={`/compras/${id}`}
+                    className="font-bold underline-offset-4 after:absolute after:inset-0 hover:underline"
+                  >
+                    {creditCount(credits)}, {formatPrice(priceInCentimos)}
+                  </Link>
+                  <Hint>{formatDay(createdAt)}</Hint>
+                </div>
+                <span className="flex items-center gap-1 text-right">
+                  {statusLabels[status]}
+                  <span className="-rotate-90">
+                    <Icon name="chevron-down" />
+                  </span>
+                </span>
+              </li>
+            ),
+          )}
+        </ul>
       )}
     </details>
   );

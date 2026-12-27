@@ -4,7 +4,7 @@ import { NeedsForm } from "./needs-form";
 
 async function openForm() {
   const view = render(<NeedsForm />);
-  await screen.findByLabelText("Miraflores");
+  await districtField();
   return view;
 }
 
@@ -17,7 +17,23 @@ function save() {
 }
 
 function choose(label: string) {
-  fireEvent.click(screen.getByLabelText(label));
+  const [group, option] = label.split(": ");
+  fireEvent.click(
+    option
+      ? within(screen.getByRole("group", { name: group })).getByLabelText(
+          option,
+        )
+      : screen.getByLabelText(label),
+  );
+}
+
+const districtField = () =>
+  screen.findByRole("combobox", { name: "Agregar distrito" });
+
+function pick(name: string) {
+  const field = screen.getByRole("combobox", { name: "Agregar distrito" });
+  fireEvent.change(field, { target: { value: name } });
+  fireEvent.click(screen.getByRole("option", { name }));
 }
 
 function listed(priority: string) {
@@ -48,7 +64,7 @@ describe("NeedsForm", () => {
   it("shows each saved need as must-have or nice-to-have", async () => {
     await openForm();
     type("Presupuesto máximo", "2500");
-    fireEvent.click(screen.getByLabelText("Miraflores"));
+    pick("Miraflores");
     type("Dormitorios, mínimo", "2");
     choose("Balcón: Deseable");
     save();
@@ -64,7 +80,7 @@ describe("NeedsForm", () => {
   it("lists the equipment of one priority together", async () => {
     await openForm();
     type("Presupuesto máximo", "2500");
-    fireEvent.click(screen.getByLabelText("Miraflores"));
+    pick("Miraflores");
     choose("Amoblado: Obligatorio");
     choose("Refrigeradora: Deseable");
     choose("Lavadora: Deseable");
@@ -81,20 +97,22 @@ describe("NeedsForm", () => {
     type("Presupuesto máximo", "900");
     type("Moneda", "USD");
     choose("Presupuesto: Deseable");
-    fireEvent.click(screen.getByLabelText("Miraflores"));
+    pick("Miraflores");
     save();
     first.unmount();
 
     render(<NeedsForm />);
     expect(await screen.findByText("Miraflores")).toBeDefined();
     expect(listed("Deseable")).toEqual(["Hasta US$ 900 al mes"]);
-    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar" }));
 
     expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
       "value",
       "900",
     );
-    expect(screen.getByLabelText("Miraflores")).toHaveProperty("checked", true);
+    expect(
+      screen.getByRole("button", { name: "Quitar Miraflores" }),
+    ).toBeDefined();
   });
 
   it("says what is missing and keeps the entries", async () => {
@@ -105,9 +123,9 @@ describe("NeedsForm", () => {
     const budget = screen.getByLabelText("Presupuesto máximo");
     expect(budget.getAttribute("aria-invalid")).toBe("true");
     expect(describedBy(budget)).toBe("Falta el presupuesto.");
-    expect(describedBy(screen.getByLabelText("Miraflores"))).toContain(
-      "Falta el distrito",
-    );
+    expect(
+      describedBy(screen.getByRole("combobox", { name: "Agregar distrito" })),
+    ).toContain("Falta el distrito");
     expect(document.activeElement).toBe(budget);
     expect(screen.getByLabelText("Dormitorios, mínimo")).toHaveProperty(
       "value",
@@ -119,7 +137,7 @@ describe("NeedsForm", () => {
   it("rejects an ambiguous number instead of guessing it", async () => {
     await openForm();
     type("Presupuesto máximo", "2,500");
-    fireEvent.click(screen.getByLabelText("Miraflores"));
+    pick("Miraflores");
     save();
 
     expect(screen.getByRole("alert").textContent).toContain("solo números");
@@ -140,7 +158,7 @@ describe("NeedsForm", () => {
     });
     await openForm();
     type("Presupuesto máximo", "2500");
-    choose("Miraflores");
+    pick("Miraflores");
     save();
 
     expect(screen.getByRole("alert").textContent).toContain("no permite");
@@ -195,7 +213,7 @@ describe("NeedsForm", () => {
         save: vi.fn(),
       };
       render(<NeedsForm account={account} />);
-      await screen.findByLabelText("Miraflores");
+      await districtField();
       save();
 
       expect(await screen.findByText(/en tu cuenta/)).toBeDefined();
@@ -255,9 +273,9 @@ describe("NeedsForm", () => {
         save: vi.fn(() => new Promise<void>(() => {})),
       };
       render(<NeedsForm account={account} />);
-      await screen.findByLabelText("Miraflores");
+      await districtField();
       type("Presupuesto máximo", "2500");
-      choose("Miraflores");
+      pick("Miraflores");
       save();
 
       expect(screen.getByRole("button", { name: "Guardando…" })).toHaveProperty(
@@ -275,9 +293,9 @@ describe("NeedsForm", () => {
         save: vi.fn().mockRejectedValue(new Error("down")),
       };
       render(<NeedsForm account={account} />);
-      await screen.findByLabelText("Miraflores");
+      await districtField();
       type("Presupuesto máximo", "2500");
-      choose("Miraflores");
+      pick("Miraflores");
       save();
 
       expect((await screen.findByRole("alert")).textContent).toContain(
@@ -298,7 +316,7 @@ describe("NeedsForm", () => {
     };
     window.localStorage.setItem("encaja:needs:v1", JSON.stringify(saved));
     const view = render(<NeedsForm edit />);
-    await screen.findByLabelText("Miraflores");
+    await districtField();
 
     expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
       "value",
@@ -322,7 +340,7 @@ describe("NeedsForm", () => {
       }),
     );
     render(<NeedsForm edit />);
-    await screen.findByLabelText("Miraflores");
+    await districtField();
 
     expect(screen.getByLabelText("Dormitorios, mínimo")).toHaveProperty(
       "value",
@@ -436,9 +454,9 @@ describe("NeedsForm", () => {
     window.localStorage.setItem("encaja:needs:v1", "not json");
     await openForm();
     type("Presupuesto máximo", "2500");
-    choose("Miraflores");
+    pick("Miraflores");
     save();
-    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cambiar" }));
 
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -459,7 +477,7 @@ describe("NeedsForm", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Habitación" }));
     type("Presupuesto máximo", "1200");
-    choose("Miraflores");
+    pick("Miraflores");
     save();
 
     expect(screen.getByText("una habitación").tagName).toBe("STRONG");
@@ -468,44 +486,24 @@ describe("NeedsForm", () => {
     ).toMatchObject({ homeKind: "room" });
   });
 
-  it("filters a long district list by name or alias and keeps checked districts when saving", async () => {
+  it("saves the districts added by name or alias", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
         Response.json({
           districts: [
-            { slug: "ate", name: "Ate" },
-            { slug: "barranco", name: "Barranco" },
-            { slug: "brena", name: "Breña" },
-            { slug: "jesus-maria", name: "Jesús María" },
-            { slug: "lima", name: "Lima" },
-            { slug: "lince", name: "Lince" },
-            { slug: "miraflores", name: "Miraflores" },
             { slug: "san-borja", name: "San Borja" },
             { slug: "santiago-de-surco", name: "Santiago de Surco" },
           ],
         }),
       ),
     );
-    await openForm();
+    render(<NeedsForm />);
+    const field = await districtField();
     type("Presupuesto máximo", "2500");
-    type("Buscar distrito", "surco");
-    expect(screen.getByLabelText("Ate").closest("div")?.className).toContain(
-      "hidden",
-    );
-    expect(
-      screen.getByLabelText("Santiago de Surco").closest("div")?.className,
-    ).not.toContain("hidden");
-
-    choose("Santiago de Surco");
-    type("Buscar distrito", "san borja");
-    choose("San Borja");
-
-    expect(screen.getByText(/Elegidos \(2\)/)).toBeDefined();
-    expect(
-      screen.getByLabelText("Santiago de Surco").closest("div")?.className,
-    ).not.toContain("hidden");
-
+    fireEvent.change(field, { target: { value: "surco" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    pick("San Borja");
     save();
 
     expect(listed("Obligatorio")).toEqual([
@@ -538,8 +536,8 @@ describe("NeedsForm to buy", () => {
       .getAllByLabelText<HTMLElement>("Precio total máximo")
       .find((element) => element instanceof HTMLInputElement);
     expect(total).toHaveProperty("value", "");
-    expect(screen.queryByLabelText("Amoblado: Obligatorio")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Amoblado" })).toBeNull();
     expect(screen.queryByText("Habitación")).toBeNull();
-    expect(screen.getByLabelText("Mascotas: Obligatorio")).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Mascotas" })).toBeTruthy();
   });
 });

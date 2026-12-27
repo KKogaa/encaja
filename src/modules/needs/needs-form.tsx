@@ -3,6 +3,7 @@
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
+import { StickyBar } from "@/components/sticky-bar";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -14,7 +15,6 @@ import { forgetDescribed, readDescribed } from "./described-storage";
 import { TextLink } from "@/components/link";
 import {
   BudgetField,
-  ColumnHeadings,
   DistrictsField,
   FeatureFields,
   HomeKindField,
@@ -90,7 +90,10 @@ function Editor({
   const [failure, setFailure] = useState<string>();
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
+    const invalid = form.current?.querySelector<HTMLElement>("[aria-invalid]");
+    invalid?.focus();
+    // The save bar would cover a field at the bottom of the window.
+    invalid?.scrollIntoView?.({ block: "center" });
   }, [errors]);
   const [kept] = useState(() => readDescribed(account?.mark));
   const districts = useDistricts();
@@ -162,30 +165,40 @@ function Editor({
   }
 
   return (
-    <form ref={form} onSubmit={save} noValidate className="space-y-4">
+    <form
+      ref={form}
+      onSubmit={save}
+      noValidate
+      className="space-y-4 [&_input]:scroll-mb-32"
+    >
       {described && <DescribedNotes {...described} />}
-      {takesDescription && !described && !saved && (
-        <TextLink href="/" layout="standalone">
-          Descríbelo con tus palabras
-        </TextLink>
-      )}
       {initial.status === "unreadable" && !saved && (
         <ErrorNotice>
           No pudimos leer lo guardado. Llénalo de nuevo.
         </ErrorNotice>
       )}
       <Card className="divide-y divide-line">
-        <OperationField value={operation} onChange={setChosenOperation} />
-        {entries && operation !== loadedOperation && (
-          <WaitNotice role="status">
-            Al cambiar entre alquilar y comprar no reutilizamos tu presupuesto
-            anterior.
-          </WaitNotice>
+        {takesDescription && !described && !saved && (
+          <div>
+            <TextLink href="/" layout="standalone">
+              Descríbelo con tus palabras
+            </TextLink>
+          </div>
         )}
+        <div className="space-y-2.5 py-4 first:pt-0">
+          <OperationField value={operation} onChange={setChosenOperation} />
+          {entries && operation !== loadedOperation && (
+            <WaitNotice role="status">
+              Al cambiar entre alquilar y comprar no reutilizamos tu presupuesto
+              anterior.
+            </WaitNotice>
+          )}
+        </div>
         {operation === "rent" && (
-          <HomeKindField value={homeKind} onChange={setHomeKind} />
+          <div className="py-4">
+            <HomeKindField value={homeKind} onChange={setHomeKind} />
+          </div>
         )}
-        <ColumnHeadings />
         <BudgetField
           key={operation}
           operation={operation}
@@ -227,11 +240,15 @@ function Editor({
           alquiler (amoblado, refrigeradora y lavadora).
         </Hint>
       )}
-      {failure && <ErrorNotice>{failure}</ErrorNotice>}
-      <Button type="submit" busy={saving}>
-        {saving ? "Guardando…" : saveLabels[operation]}
-      </Button>
-      {account && <Hint>{savingCost(account.credits)}</Hint>}
+      <StickyBar>
+        {failure && <ErrorNotice>{failure}</ErrorNotice>}
+        <div className="flex flex-col gap-1.5 text-center md:flex-row md:items-center md:justify-between md:gap-4 md:text-right">
+          <Button type="submit" busy={saving}>
+            {saving ? "Guardando…" : saveLabels[operation]}
+          </Button>
+          {account && <Hint>{savingCost(account.credits)}</Hint>}
+        </div>
+      </StickyBar>
     </form>
   );
 }
@@ -244,7 +261,12 @@ export function NeedsForm({
   edit?: boolean;
 }) {
   const stored = useStoredText();
-  if (stored === undefined) return <p role="status">Cargando…</p>;
+  if (stored === undefined)
+    return (
+      <Card>
+        <p role="status">Cargando…</p>
+      </Card>
+    );
   const inBrowser = parseStoredNeeds(stored);
   if (!account) return <Editor initial={inBrowser} edit={edit} />;
   const onlyCopyUnreadable =
