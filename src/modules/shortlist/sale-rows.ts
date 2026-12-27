@@ -5,6 +5,7 @@ import {
 } from "@/modules/listings/fact-rows";
 import type { SaleFacts } from "@/modules/listings/sale-facts";
 import { featureLabels, nounList } from "@/modules/needs/labels";
+import { formatArea, formatPerM2Amount } from "./rank-sales";
 import type { SaleMatch, SaleNeedKey } from "./sale-schema";
 
 export type SellerQuestion = {
@@ -72,6 +73,21 @@ const asks: Ask[] = [
       areaM2 === null && builtAreaM2 === null,
   },
   {
+    key: "areaM2",
+    label: "Área total",
+    need: "areaM2",
+    text: () => "¿Cuántos m² totales tiene?",
+    missing: ({ areaM2, builtAreaM2 }) =>
+      areaM2 === null && builtAreaM2 !== null,
+  },
+  {
+    key: "builtAreaM2",
+    label: "Área construida",
+    text: () => "¿Cuántos m² construidos tiene?",
+    missing: ({ areaM2, builtAreaM2 }) =>
+      areaM2 !== null && builtAreaM2 === null,
+  },
+  {
     key: "bedrooms",
     label: "Dormitorios",
     need: "bedrooms",
@@ -104,6 +120,19 @@ const asks: Ask[] = [
       ageYears === null && saleCondition !== "new",
   },
   {
+    key: "saleCondition",
+    label: "Estado",
+    text: () => "¿Es de estreno o de segunda?",
+    missing: ({ saleCondition, ageYears }) =>
+      saleCondition === null && ageYears !== null,
+  },
+  {
+    key: "address",
+    label: "Dirección",
+    text: () => "¿Cuál es la dirección?",
+    missing: ({ address }) => address === null,
+  },
+  {
     key: "propertyType",
     label: "Tipo",
     text: () => "¿Es un departamento o una casa?",
@@ -119,9 +148,8 @@ export function saleTitle({ propertyType, district }: SaleFacts): string {
 }
 
 function areaPhrase({ areaM2, builtAreaM2 }: SaleFacts): string {
-  if (areaM2 !== null) return `${areaM2.toLocaleString("es-PE")} m² totales`;
-  if (builtAreaM2 !== null)
-    return `${builtAreaM2.toLocaleString("es-PE")} m² construidos`;
+  if (areaM2 !== null) return `${formatArea(areaM2)} m² totales`;
+  if (builtAreaM2 !== null) return `${formatArea(builtAreaM2)} m² construidos`;
   return "área no indicada";
 }
 
@@ -160,12 +188,17 @@ export function sellerQuestions({
     .toSorted((a, b) => Number(b.must) - Number(a.must));
 }
 
-export function pricePerM2Value({ pricePerM2 }: SaleMatch): string | null {
-  if (pricePerM2.status === "unknown") return null;
-  const amount = Math.round(pricePerM2.amount) || pricePerM2.amount;
-  const price = formatMoney({ amount, currency: pricePerM2.currency });
+export function pricePerM2Value({
+  pricePerM2,
+  listing: { facts },
+}: SaleMatch): string | null {
+  if (pricePerM2.status === "unknown") {
+    const stated =
+      facts.salePrice !== null && (facts.areaM2 ?? facts.builtAreaM2) !== null;
+    return stated ? "sin calcular" : null;
+  }
   const area = pricePerM2.areaKind === "total" ? "total" : "construida";
-  return `${price} (área ${area})`;
+  return `${formatPerM2Amount(pricePerM2)} (área ${area})`;
 }
 
 export function saleMaintenanceValue({
@@ -184,7 +217,7 @@ export function saleOtherRows(match: SaleMatch): FactRow[] {
     entries.push([
       "builtAreaM2",
       "Área construida",
-      `${builtAreaM2.toLocaleString("es-PE")} m²`,
+      `${formatArea(builtAreaM2)} m²`,
     ]);
   entries.push([
     "saleCondition",
@@ -197,7 +230,13 @@ export function saleOtherRows(match: SaleMatch): FactRow[] {
       "Antigüedad",
       ageYears === null ? null : ageYears === 1 ? "1 año" : `${ageYears} años`,
     ]);
+  const explained = new Set<string>(
+    match.checks
+      .filter(({ outcome }) => outcome !== "unknown")
+      .map(({ need }) => need),
+  );
   for (const feature of features) {
+    if (explained.has(feature)) continue;
     const value = facts[feature];
     entries.push([
       feature,

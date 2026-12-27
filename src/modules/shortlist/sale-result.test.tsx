@@ -132,6 +132,42 @@ describe("homes for sale", () => {
     expect(card().textContent).toContain("Visto por última vez el 10 dic");
   });
 
+  it("states a checked feature once", () => {
+    show([{}], { parking: { priority: "nice" } });
+
+    expect(card().textContent).toContain("Tiene estacionamiento");
+    expect(card().textContent).not.toContain("EstacionamientoSí");
+    expect(card().textContent).toContain("BalcónSí");
+  });
+
+  it.each([
+    [{ address: null }, "¿Cuál es la dirección?"],
+    [{ saleCondition: null }, "¿Es de estreno o de segunda?"],
+    [{ builtAreaM2: null }, "¿Cuántos m² construidos tiene?"],
+    [{ areaM2: null }, "¿Cuántos m² totales tiene?"],
+  ])("asks the seller about %o", (facts, question) => {
+    show([facts]);
+
+    expect(card().textContent).toContain(question);
+  });
+
+  it("shows a price it can't convert as the advert states it", () => {
+    show([{ salePrice: { amount: 500000, currency: null } }], {
+      budget: { maxTotal: 200000, currency: "USD", priority: "nice" },
+    });
+
+    expect(card().textContent).toContain(
+      "Precio total500,000 (moneda no indicada)",
+    );
+    expect(card().textContent).toContain("Precio por m²sin calcular");
+  });
+
+  it("says when there are no adverts for sale", () => {
+    show([]);
+
+    expect(screen.getByText("Aún no tenemos avisos en venta.")).toBeTruthy();
+  });
+
   it("says what excluded every home", () => {
     show([{ salePrice: { amount: 900000, currency: "USD" } }]);
 
