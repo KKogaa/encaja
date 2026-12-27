@@ -398,7 +398,7 @@ row and moves into it. Another appliance is one more line in the group, never a 
   in the group. A thing not stated reads "Lavadora: no indicado". If a home states none, its cell has one "no indicado".
   A thing that was asked for and is missing reads "Sin lavadora" in `danger` bold, without "No cumple" below.
 - **Built without a drawing:** the facts read from a pasted listing use the facts row above, 4 or 5 homes compared on a
-  phone scroll like the other rows, and a room gives "Refrigeradora" and "Lavadora" their own "Sí" or "No" row.
+  phone use the small sizes of the comparison, and a room gives "Refrigeradora" and "Lavadora" their own "Sí" or "No" row.
 
 ### Rooms, built (#90)
 
