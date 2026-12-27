@@ -4,5 +4,12 @@
     "src/app/api/chat/route.ts": {
       "supportsCancellation": true
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "master": true,
+      "preview/**": true
+    }
   }
 }
