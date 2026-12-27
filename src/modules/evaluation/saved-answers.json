@@ -20,7 +20,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L02": {
       "offer": "rental",
@@ -38,7 +45,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L03": {
       "offer": "rental",
@@ -56,7 +70,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L04": {
       "offer": "rental",
@@ -74,7 +95,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L05": {
       "offer": "rental",
@@ -95,7 +123,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L06": {
       "offer": "rental",
@@ -113,7 +148,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L07": {
       "offer": "rental",
@@ -131,7 +173,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L08": {
       "offer": "rental",
@@ -152,7 +201,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L09": {
       "offer": "rental",
@@ -173,7 +229,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L10": {
       "offer": "rental",
@@ -191,7 +254,14 @@
       "petsAllowed": true,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L11": {
       "offer": "rental",
@@ -212,7 +282,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L12": {
       "offer": "rental",
@@ -233,7 +310,14 @@
       "petsAllowed": false,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L13": {
       "offer": "rental",
@@ -254,7 +338,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L14": {
       "offer": "rental",
@@ -275,7 +366,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L15": {
       "offer": "rental",
@@ -293,7 +391,14 @@
       "petsAllowed": null,
       "furnished": true,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L16": {
       "offer": "rental",
@@ -314,7 +419,14 @@
       "petsAllowed": null,
       "furnished": false,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L17": {
       "offer": "rental",
@@ -335,7 +447,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L18": {
       "offer": "rental",
@@ -353,7 +472,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L19": {
       "offer": "rental",
@@ -368,7 +494,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L20": {
       "offer": "rental",
@@ -389,7 +522,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L21": {
       "offer": "rental",
@@ -407,7 +547,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L22": {
       "offer": "rental",
@@ -428,7 +575,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L23": {
       "offer": "rental",
@@ -446,7 +600,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L24": {
       "offer": "rental",
@@ -467,7 +628,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L25": {
       "offer": "rental",
@@ -488,7 +656,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L26": {
       "offer": "rental",
@@ -509,7 +684,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L27": {
       "offer": "rental",
@@ -527,7 +709,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L28": {
       "offer": "rental",
@@ -542,7 +731,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L29": {
       "offer": "rental",
@@ -560,7 +756,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L30": {
       "offer": "rental",
@@ -581,7 +784,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L31": {
       "offer": "rental",
@@ -599,7 +809,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L32": {
       "offer": "rental",
@@ -617,7 +834,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L34": {
       "offer": "rental",
@@ -635,7 +859,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L35": {
       "offer": "rental",
@@ -653,7 +884,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L36": {
       "offer": "rental",
@@ -671,7 +909,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L37": {
       "offer": "rental",
@@ -689,7 +934,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L38": {
       "offer": "rental",
@@ -707,7 +959,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L40": {
       "offer": "rental",
@@ -725,7 +984,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L41": {
       "offer": "rental",
@@ -743,7 +1009,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L42": {
       "offer": "rental",
@@ -761,7 +1034,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L43": {
       "offer": "rental",
@@ -779,7 +1059,14 @@
       "petsAllowed": null,
       "furnished": true,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L44": {
       "offer": "rental",
@@ -797,7 +1084,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L45": {
       "offer": "rental",
@@ -815,7 +1109,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L46": {
       "offer": "rental",
@@ -833,7 +1134,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L47": {
       "offer": "rental",
@@ -851,7 +1159,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L48": {
       "offer": "rental",
@@ -869,7 +1184,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L49": {
       "offer": "rental",
@@ -887,7 +1209,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L50": {
       "offer": "rental",
@@ -905,7 +1234,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L51": {
       "offer": "rental",
@@ -923,7 +1259,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L52": {
       "offer": "rental",
@@ -941,7 +1284,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L53": {
       "offer": "rental",
@@ -959,7 +1309,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L54": {
       "offer": "rental",
@@ -977,7 +1334,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L55": {
       "offer": "rental",
@@ -995,7 +1359,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L56": {
       "offer": "rental",
@@ -1013,7 +1384,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L57": {
       "offer": "rental",
@@ -1031,7 +1409,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L58": {
       "offer": "rental",
@@ -1049,7 +1434,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L59": {
       "offer": "rental",
@@ -1067,7 +1459,14 @@
         "currency": "PEN"
       },
       "maintenance": null,
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L60": {
       "offer": "rental",
@@ -1085,7 +1484,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L61": {
       "offer": "rental",
@@ -1103,7 +1509,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L62": {
       "offer": "rental",
@@ -1121,7 +1534,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L63": {
       "offer": "rental",
@@ -1139,7 +1559,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "San Isidro"
+      "district": "San Isidro",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L64": {
       "offer": "rental",
@@ -1157,7 +1584,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "Lince"
+      "district": "Lince",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L65": {
       "offer": "rental",
@@ -1175,7 +1609,14 @@
         "currency": "PEN"
       },
       "maintenance": "included",
-      "district": "Lince"
+      "district": "Lince",
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L66": {
       "offer": "rental",
@@ -1193,7 +1634,14 @@
       "petsAllowed": null,
       "furnished": true,
       "fridge": true,
-      "washingMachine": true
+      "washingMachine": true,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L67": {
       "offer": "rental",
@@ -1211,7 +1659,14 @@
       "petsAllowed": null,
       "furnished": true,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L68": {
       "offer": "rental",
@@ -1229,7 +1684,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": true,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L69": {
       "offer": "rental",
@@ -1247,7 +1709,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": false,
-      "washingMachine": false
+      "washingMachine": false,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L70": {
       "offer": "rental",
@@ -1265,7 +1734,14 @@
       "petsAllowed": null,
       "furnished": null,
       "fridge": null,
-      "washingMachine": null
+      "washingMachine": null,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     },
     "L71": {
       "offer": "rental",
@@ -1283,7 +1759,14 @@
       "petsAllowed": null,
       "furnished": true,
       "fridge": true,
-      "washingMachine": false
+      "washingMachine": false,
+      "salePrice": null,
+      "unlabeledPrice": null,
+      "propertyType": null,
+      "totalAreaM2": null,
+      "builtAreaM2": null,
+      "ageYears": null,
+      "saleCondition": null
     }
   },
   "requests": {

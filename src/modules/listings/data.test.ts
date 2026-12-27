@@ -2,7 +2,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "../../../tests/fake-db";
 import { nothingStated } from "./correct-facts";
-import { correctOwnListing, getOwnListings, mergeOwnListing } from "./data";
+import {
+  correctOwnListing,
+  correctOwnSaleListing,
+  getOwnListings,
+  getOwnSaleListings,
+  mergeOwnListing,
+  saveSaleListings,
+} from "./data";
+import { typedSaleListing, nothingStatedForSale } from "./sale-listing";
 import type { Listing } from "./schema";
 
 const fake = fakeDb();
@@ -111,6 +119,39 @@ describe("an account listing saved before equipment facts were read", () => {
     expect(await mergeOwnListing("owner", { id, before, added })).toBe("saved");
     expect(await getOwnListings("owner")).toMatchObject([
       { facts: { ...facts, parking: true } },
+    ]);
+  });
+});
+
+describe("an account's homes for sale", () => {
+  const sale = typedSaleListing({
+    ...nothingStatedForSale,
+    salePrice: { amount: 142000, currency: "USD" },
+    district: "Lince",
+  });
+  const cheaper = {
+    ...sale.facts,
+    salePrice: { amount: 139000, currency: "USD" as const },
+  };
+
+  it("are saved for their owner only, apart from rentals", async () => {
+    await saveSaleListings("seller", [sale]);
+
+    expect(await getOwnSaleListings("seller")).toMatchObject([sale]);
+    expect(await getOwnSaleListings("owner")).toEqual([]);
+    expect(await getOwnListings("seller")).toEqual([]);
+  });
+
+  it("can be corrected by their owner and no one else", async () => {
+    await saveSaleListings("seller", [sale]);
+    const [saved] = await getOwnSaleListings("seller");
+    const correction = { id: saved!.id, before: sale.facts, facts: cheaper };
+
+    expect(await correctOwnSaleListing("other", correction)).toBe("missing");
+    expect(await correctOwnSaleListing("seller", correction)).toBe("saved");
+    expect(await correctOwnSaleListing("seller", correction)).toBe("changed");
+    expect(await getOwnSaleListings("seller")).toMatchObject([
+      { facts: cheaper },
     ]);
   });
 });

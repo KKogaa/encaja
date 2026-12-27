@@ -10,6 +10,7 @@ import {
 } from "@/modules/credits/data";
 import { refusals } from "@/modules/credits/labels";
 import type { Refusal } from "@/modules/credits/schema";
+import { getOwnSaleListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
 import {
   isPurchase,
@@ -88,10 +89,15 @@ async function rankRentals(
 }
 
 async function rankPurchase(
+  ownerId: string,
   needs: PurchaseNeeds,
   siteUrl: string,
 ): Promise<Ranking | undefined> {
-  const { sales, salesUnavailable } = await rankSalesFor(needs, "assistant");
+  const { sales, salesUnavailable } = await rankSalesFor(
+    needs,
+    "assistant",
+    await getOwnSaleListings(ownerId),
+  );
   if (salesUnavailable) return undefined;
   return {
     answer: saleListText(sales, siteUrl),
@@ -186,7 +192,7 @@ export async function shortlistAnswer(
   if (!needs || !request) return needsMissingText(siteUrl);
 
   const ranking = isPurchase(needs)
-    ? await rankPurchase(needs, siteUrl)
+    ? await rankPurchase(ownerId, needs, siteUrl)
     : await rankRentals(ownerId, needs, siteUrl);
   if (!ranking) return notLoadedText;
   const { answer, ranked, homeIds, unavailable } = ranking;

@@ -51,6 +51,7 @@ export function FactsForm({
   districts,
   submitLabel,
   saving = false,
+  header,
   message,
   check,
   onSubmit,
@@ -60,6 +61,7 @@ export function FactsForm({
   districts: string[];
   submitLabel: string;
   saving?: boolean;
+  header?: ReactNode;
   message?: ReactNode;
   check: (facts: Facts) => Problem | undefined;
   onSubmit: (facts: Facts) => void;
@@ -137,6 +139,7 @@ export function FactsForm({
 
   return (
     <form ref={form} onSubmit={send} className="space-y-4">
+      {header}
       <Field id="rent" label="Alquiler al mes" error={errorOf("rent")}>
         <Select
           {...bind("rentCurrency")}

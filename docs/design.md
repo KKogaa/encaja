@@ -24,10 +24,9 @@ How everything looks is in the [design system](design-system.md).
   over. A monthly amount to buy, or a total price to rent, gets one question and no search.
 - **Buying hides** rooms and the rental equipment (furnished, fridge, washing machine); pets stay. The homes are on
   `/opciones` (see "Homes for sale") and cost the same credits as rentals.
-- **Rentals only, for now:** comparing and pasted adverts say so to a buying search, show no rental and
-  charge nothing.
+- **Rentals only, for now:** comparing says so to a buying search, shows no rental and charges nothing.
 - **Connected assistant (#181):** it sends rentals unless it asks for `compra`. Homes for sale say "Precio total",
-  come only from a source that allows assistants and cost the same list as rentals.
+  come from the renter's own adverts and from sources that allow assistants, and cost the same list as rentals.
 
 ### Start: built, `/`
 
@@ -67,6 +66,11 @@ How everything looks is in the [design system](design-system.md).
   washing machine share one "Equipamiento" row; what isn't stated shares one "no indicado" line.
 - **By hand and corrections:** one form, in place of the paste box, for typing a listing (rent, currency and
   district are required) or correcting one before or after saving. Corrected facts are named as such.
+- **Built (#182):** a pasted advert can be for rent or for sale. A sale is reviewed with "En venta" and its
+  total price, never as a monthly rent. By hand, "Alquiler" or "Venta" comes first, on "Venta" for a buying
+  search.
+- **Rent or sale (#182):** when an advert offers both, or doesn't say what its price is, ask with the two
+  prices side by side ("precio total", "al mes"). Nothing is saved until one is picked.
 - **Likely duplicate:** same district and bedrooms, area and rent each within 5%. Before saving, ask "merge or
   keep both", with the saved one in one line. Merging keeps one listing and fills what it lacked. With any of
   those facts missing, nothing is asked.

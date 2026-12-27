@@ -277,6 +277,24 @@ describe("a search to buy", () => {
     expect(readShared).not.toHaveBeenCalled();
   });
 
+  it("ranks the renter's own sales with the others and no one else's", async () => {
+    const saved = {
+      facts: { ...sale.facts, district: "Lince" },
+      providedByRenter: [],
+      source: "pasted",
+      permission: "none",
+      sourceUrl: null,
+    };
+    fake.insert("saleListing", { ...saved, id: "mine", ownerId: "renter" });
+    fake.insert("saleListing", { ...saved, id: "theirs", ownerId: "other" });
+
+    const opened = await openOwnShortlist("renter", true);
+
+    const shown = JSON.stringify(opened);
+    expect(shown).toContain('"id":"mine"');
+    expect(shown).not.toContain("theirs");
+  });
+
   it("charges nothing when the homes for sale can't be read", async () => {
     readSales.mockResolvedValue({
       homes: [],

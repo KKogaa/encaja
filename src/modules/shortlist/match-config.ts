@@ -4,6 +4,7 @@ export const matchConfig = {
   openReasons: 3,
   fewMatches: 3,
   maintenanceAllowanceShare: 0.25,
+  maxBrowserSales: 100,
   photoPatienceMs: 4_000,
   homesPerPhotoRead: 50,
   photosPerHome: 50,

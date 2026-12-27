@@ -19,8 +19,10 @@ function Homes({ result }: { result: SaleShortlistResult["result"] }) {
       return (
         <>
           <p>
-            Mostramos solo los avisos en venta que hemos recibido de nuestras
-            fuentes; esta lista no incluye toda la oferta del mercado.
+            {result.matches.every(({ listing }) => listing.sharedBy)
+              ? "Mostramos solo los avisos en venta que hemos recibido de nuestras fuentes;"
+              : "Mostramos tus avisos y los que hemos recibido de nuestras fuentes;"}{" "}
+            esta lista no incluye toda la oferta del mercado.
           </p>
           <ol className="space-y-2.5 md:space-y-3">
             {result.matches.map((match, position) => (

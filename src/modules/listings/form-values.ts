@@ -3,7 +3,7 @@ import { byFeature, type Feature } from "@/modules/needs/labels";
 import { asRoomFacts } from "./home-kind";
 import { factsSchema, type Facts, type Money } from "./schema";
 
-type YesNo = "" | "yes" | "no";
+export type YesNo = "" | "yes" | "no";
 export type HomeKindChoice = "" | "whole_home" | "private_room" | "shared_room";
 
 export type FormValues = {
@@ -21,7 +21,7 @@ export type Problem = { problem: string; field?: keyof Facts };
 
 const dotDecimalPattern = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
 
-function toNumberOrNaN(text: string): number | null {
+export function toNumberOrNaN(text: string): number | null {
   const typed = text.trim();
   if (!typed) return null;
   return dotDecimalPattern.test(typed)
@@ -29,16 +29,16 @@ function toNumberOrNaN(text: string): number | null {
     : NaN;
 }
 
-function toMoney(text: string, currency: "" | Currency) {
+export function toMoney(text: string, currency: "" | Currency) {
   const amount = toNumberOrNaN(text);
   return amount === null ? null : { amount, currency: currency || null };
 }
 
-function toBoolean(choice: YesNo): boolean | null {
+export function toBoolean(choice: YesNo): boolean | null {
   return choice ? choice === "yes" : null;
 }
 
-function toYesNo(stated: boolean | null = null): YesNo {
+export function toYesNo(stated: boolean | null = null): YesNo {
   if (stated === null) return "";
   return stated ? "yes" : "no";
 }
@@ -76,7 +76,7 @@ export function parseFormValues(
   };
 }
 
-function amountOf(money: Money | null): string {
+export function amountOf(money: Money | null): string {
   return money?.amount.toString() ?? "";
 }
 

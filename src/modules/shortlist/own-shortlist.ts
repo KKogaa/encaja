@@ -7,7 +7,7 @@ import {
 import type { Credits } from "@/modules/credits/schema";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { getOwnListings } from "@/modules/listings/data";
+import { getOwnListings, getOwnSaleListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { isPurchase, type Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
@@ -83,7 +83,11 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
   const isFree = (status: string) =>
     status !== "ranked" || credits.paid.includes(requestFor(needs.needs));
   if (isPurchase(needs.needs)) {
-    const { sales, salesUnavailable } = await rankSalesFor(needs.needs, "paid");
+    const { sales, salesUnavailable } = await rankSalesFor(
+      needs.needs,
+      "paid",
+      await getOwnSaleListings(ownerId),
+    );
     return {
       ...page,
       shortlist: undefined,

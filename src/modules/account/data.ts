@@ -34,5 +34,6 @@ export async function deleteAccountData(ownerId: string): Promise<void> {
     await db.visit.deleteMany({ where: { ownerId } });
     await db.search.deleteMany({ where: { ownerId } });
     await db.listing.deleteMany({ where: { ownerId } });
+    await db.saleListing.deleteMany({ where: { ownerId } });
   });
 }

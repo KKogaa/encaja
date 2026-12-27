@@ -7,7 +7,6 @@ import { ErrorNotice } from "@/components/notice";
 
 import { useState, useSyncExternalStore } from "react";
 import type { Stored, StoredText } from "@/lib/browser-storage";
-import { RentOnlyNotice } from "@/modules/needs/rent-only-notice";
 import { isPurchase } from "@/modules/needs/schema";
 import { parseStoredNeeds } from "@/modules/needs/storage";
 import { useStoredText } from "@/modules/needs/use-stored-text";
@@ -20,6 +19,19 @@ import type { Problem } from "./form-values";
 import { factRows, providedNote } from "./fact-rows";
 import { ListingFacts } from "./listing-facts";
 import { PasteForm, type Reader } from "./paste-form";
+import { PasteQuestion } from "./paste-question";
+import type { Found, Question } from "./reading";
+import type { SaleFacts } from "./sale-facts";
+import { SaleFactsForm } from "./sale-facts-form";
+import {
+  correctSaleFacts,
+  saleListingSchema,
+  typedSaleListing,
+  type SaleCorrection,
+  type SaleListing,
+  type SavedSaleListing,
+} from "./sale-listing";
+import { SaleListingCard } from "./sale-listing-card";
 import { SavedListings } from "./saved-listings";
 import {
   listingSchema,
@@ -32,11 +44,17 @@ import {
 } from "./schema";
 import {
   forgetStoredListings,
+  forgetStoredSaleListings,
   listingsIn,
   parseStoredListings,
+  parseStoredSaleListings,
   readStoredListings,
+  readStoredSaleListings,
   replaceStoredListingIfUnchanged,
+  replaceStoredSaleListingIfUnchanged,
+  saleListingsIn,
   storeListing,
+  storeSaleListing,
 } from "./storage";
 
 const subscribeToNothing = () => () => {};
@@ -46,10 +64,62 @@ export type AccountListings = {
   save: (listings: ListingToSave[]) => Promise<void>;
   correct: (correction: Correction) => Promise<boolean>;
   merge: (merge: Merge) => Promise<boolean>;
+  sales: {
+    listings: SavedSaleListing[];
+    save: (listings: SaleListing[]) => Promise<void>;
+    correct: (correction: SaleCorrection) => Promise<boolean>;
+  };
 };
 
 type Target = { position: number; listing: Listing; id?: string };
-type Editing = "new" | "draft" | Target;
+type SaleTarget = { position: number; sale: SaleListing; id?: string };
+type Editing = "new" | "draft" | "sale-draft" | Target | SaleTarget;
+type Operation = "rent" | "sale";
+
+function saleRefusal(listing: SaleListing) {
+  const issue = saleListingSchema.safeParse(listing).error?.issues[0];
+  return (
+    issue && {
+      problem: issue.message,
+      field: issue.path[1] as keyof SaleFacts,
+    }
+  );
+}
+
+function OperationChoice({
+  value,
+  onChange,
+}: {
+  value: Operation;
+  onChange: (value: Operation) => void;
+}) {
+  const choices = [
+    { value: "rent", label: "Alquiler" },
+    { value: "sale", label: "Venta" },
+  ] as const;
+  return (
+    <fieldset>
+      <legend className="font-bold">Este aviso es de</legend>
+      <div className="flex gap-6">
+        {choices.map((choice) => (
+          <label
+            key={choice.value}
+            className="flex min-h-12 cursor-pointer items-center gap-3"
+          >
+            <input
+              type="radio"
+              name="operation"
+              checked={value === choice.value}
+              onChange={() => onChange(choice.value)}
+              className="size-5 shrink-0"
+            />
+            <span>{choice.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 function refusal(listing: Listing): Problem | undefined {
   const issue = listingSchema.safeParse(listing).error?.issues[0];
@@ -80,11 +150,15 @@ const notices: Record<Notice, string> = {
 
 function Workspace({
   stored,
+  storedSales,
+  buys,
   account,
   reader,
   districts,
 }: {
   stored: Stored<Listing[]>;
+  storedSales: Stored<SaleListing[]>;
+  buys: boolean;
   account?: AccountListings;
   reader: Reader;
   districts: string[];
@@ -92,10 +166,17 @@ function Workspace({
   const [inBrowser, setInBrowser] = useState(listingsIn(stored));
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Listing>();
+  const [saleDraft, setSaleDraft] = useState<SaleListing>();
+  const [question, setQuestion] = useState<Question>();
+  const [inBrowserSales, setInBrowserSales] = useState(
+    saleListingsIn(storedSales),
+  );
+  const [operation, setOperation] = useState<Operation>();
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [editing, setEditing] = useState<Editing>();
   const listings = account ? account.listings : inBrowser;
+  const sales = account ? account.sales.listings : inBrowserSales;
   const duplicate = draft && duplicatePosition(listings, draft);
 
   async function keepInAccount(save: () => Promise<void>): Promise<boolean> {
@@ -123,6 +204,48 @@ function Workspace({
   function discardDraft() {
     setText("");
     setDraft(undefined);
+    setSaleDraft(undefined);
+    setQuestion(undefined);
+  }
+
+  function show(found: Found) {
+    setNotice(undefined);
+    if (found.status === "read") return setDraft(found.listing);
+    if (found.status === "read_sale") return setSaleDraft(found.listing);
+    setQuestion(found);
+  }
+
+  function keepSale(listing: SaleListing, done: () => void) {
+    if (account) {
+      void keepInAccount(() => account.sales.save([listing])).then(
+        (kept) => kept && done(),
+      );
+      return;
+    }
+    const kept = storeSaleListing(listing);
+    setNotice(kept ? "saved" : "browser_blocked");
+    if (!kept) return;
+    setInBrowserSales(kept);
+    done();
+  }
+
+  async function saveSaleCorrection(target: SaleTarget, facts: SaleFacts) {
+    const { id, sale, position } = target;
+    if (account && id) {
+      const { answered } = await replaceInAccount(
+        () => account.sales.correct({ id, before: sale.facts, facts }),
+        "changed",
+      );
+      if (answered) setEditing(undefined);
+      return;
+    }
+    const after = correctSaleFacts(sale, facts);
+    const outcome = replaceStoredSaleListingIfUnchanged(position, sale, after);
+    setInBrowserSales(
+      saleListingsIn(parseStoredSaleListings(readStoredSaleListings())),
+    );
+    setNotice(outcome);
+    if (outcome !== "browser_blocked") setEditing(undefined);
   }
 
   async function saveDraft(listing: Listing) {
@@ -217,6 +340,8 @@ function Workspace({
   function closeDraft() {
     setNotice(undefined);
     setDraft(undefined);
+    setSaleDraft(undefined);
+    setQuestion(undefined);
   }
 
   function open(next?: Editing) {
@@ -224,16 +349,25 @@ function Workspace({
     setEditing(next);
   }
 
-  async function moveToAccount(save: AccountListings["save"]) {
+  async function moveToAccount(account: AccountListings) {
     const listings = listingsIn(parseStoredListings(readStoredListings()));
-    const visits = visitsIn(readStoredVisits());
-    const answered = listings.map((listing, position) => ({
-      ...listing,
-      visit: visits[position],
-    }));
-    if (!(await keepInAccount(() => save(answered)))) return;
-    forgetStoredListings();
-    setInBrowser([]);
+    if (listings.length > 0) {
+      const visits = visitsIn(readStoredVisits());
+      const answered = listings.map((listing, position) => ({
+        ...listing,
+        visit: visits[position],
+      }));
+      if (!(await keepInAccount(() => account.save(answered)))) return;
+      forgetStoredListings();
+      setInBrowser([]);
+    }
+    const forSale = saleListingsIn(
+      parseStoredSaleListings(readStoredSaleListings()),
+    );
+    if (forSale.length === 0) return;
+    if (!(await keepInAccount(() => account.sales.save(forSale)))) return;
+    forgetStoredSaleListings();
+    setInBrowserSales([]);
   }
 
   const succeeded = notice === "saved" || notice === "merged";
@@ -253,13 +387,60 @@ function Workspace({
   };
 
   if (editing === "new") {
+    const typing = operation ?? (buys ? "sale" : "rent");
+    const header = <OperationChoice value={typing} onChange={setOperation} />;
     return (
       <section aria-label="Datos del aviso">
-        <FactsForm
+        {typing === "sale" ? (
+          <SaleFactsForm
+            {...form}
+            header={header}
+            submitLabel="Guardar"
+            check={(facts) => saleRefusal(typedSaleListing(facts))}
+            onSubmit={(facts) =>
+              keepSale(typedSaleListing(facts), () => setEditing(undefined))
+            }
+          />
+        ) : (
+          <FactsForm
+            {...form}
+            header={header}
+            submitLabel="Guardar"
+            check={(facts) => refusal(typedListing(facts))}
+            onSubmit={saveTyped}
+          />
+        )}
+      </section>
+    );
+  }
+
+  if (editing === "sale-draft" && saleDraft) {
+    return (
+      <section aria-label="Datos del aviso">
+        <SaleFactsForm
           {...form}
+          initial={saleDraft.facts}
+          submitLabel="Listo"
+          check={(facts) => saleRefusal(correctSaleFacts(saleDraft, facts))}
+          onSubmit={(facts) => {
+            setSaleDraft(correctSaleFacts(saleDraft, facts));
+            open();
+          }}
+        />
+      </section>
+    );
+  }
+
+  if (typeof editing === "object" && "sale" in editing) {
+    const { sale } = editing;
+    return (
+      <section aria-label="Datos del aviso">
+        <SaleFactsForm
+          {...form}
+          initial={sale.facts}
           submitLabel="Guardar"
-          check={(facts) => refusal(typedListing(facts))}
-          onSubmit={saveTyped}
+          check={(facts) => saleRefusal(correctSaleFacts(sale, facts))}
+          onSubmit={(facts) => saveSaleCorrection(editing, facts)}
         />
       </section>
     );
@@ -293,6 +474,57 @@ function Workspace({
           check={(facts) => refusal(correctFacts(listing, facts))}
           onSubmit={(facts) => saveCorrection(editing, facts)}
         />
+      </section>
+    );
+  }
+
+  if (question) {
+    return (
+      <PasteQuestion
+        question={question}
+        text={text}
+        onSale={() => {
+          setSaleDraft(question.sale);
+          setQuestion(undefined);
+        }}
+        onRental={() => {
+          setDraft(question.rental);
+          setQuestion(undefined);
+        }}
+        onChangeText={closeDraft}
+      />
+    );
+  }
+
+  if (saleDraft) {
+    return (
+      <section aria-label="Datos del aviso" className="space-y-4">
+        <p role="status">Revisa y guarda.</p>
+        <SaleListingCard listing={saleDraft} />
+        {message}
+        <div className="space-y-2">
+          <div className={actionsClass}>
+            <Button
+              type="button"
+              disabled={saving}
+              onClick={() => keepSale(saleDraft, discardDraft)}
+            >
+              Guardar
+            </Button>
+          </div>
+          <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-6">
+            <TextButton
+              type="button"
+              disabled={saving}
+              onClick={() => open("sale-draft")}
+            >
+              Corregir datos
+            </TextButton>
+            <TextButton type="button" disabled={saving} onClick={closeDraft}>
+              Cambiar el texto
+            </TextButton>
+          </div>
+        </div>
       </section>
     );
   }
@@ -376,21 +608,31 @@ function Workspace({
             setNotice(undefined);
             setText(value);
           }}
-          onRead={(listing) => {
-            setNotice(undefined);
-            setDraft(listing);
-          }}
+          onRead={show}
         />
-        <TextButton type="button" onClick={() => open("new")}>
+        <TextButton
+          type="button"
+          onClick={() => {
+            setOperation(undefined);
+            open("new");
+          }}
+        >
           ¿Sin texto? Llénalo a mano
         </TextButton>
       </div>
-      {stored.status === "unreadable" && (
+      {(stored.status === "unreadable" ||
+        storedSales.status === "unreadable") && (
         <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
       )}
       {message}
       <SavedListings
         listings={listings}
+        sales={sales}
+        onCorrectSale={(position) => {
+          const saved = account?.sales.listings[position];
+          const sale = saved ?? inBrowserSales[position];
+          if (sale) open({ position, sale, id: saved?.id });
+        }}
         onCorrect={(position) => {
           const saved = account?.listings[position];
           const listing = saved ?? inBrowser[position];
@@ -400,13 +642,14 @@ function Workspace({
           account ? "En tu cuenta. Solo tú los ves." : "Solo en este navegador."
         }
       />
-      {account && inBrowser.length > 0 && (
+      {account && inBrowser.length + inBrowserSales.length > 0 && (
         <TextButton
           type="button"
           disabled={saving}
-          onClick={() => moveToAccount(account.save)}
+          onClick={() => moveToAccount(account)}
         >
-          Pasar a tu cuenta los avisos de este navegador ({inBrowser.length})
+          Pasar a tu cuenta los avisos de este navegador (
+          {inBrowser.length + inBrowserSales.length})
         </TextButton>
       )}
     </div>
@@ -436,21 +679,18 @@ export function AddListing({
     readStoredListings,
     () => undefined,
   );
-  if (stored === undefined) return <p role="status">Cargando…</p>;
-  if (account ? accountBuys : searchesToBuy(inBrowser))
-    return (
-      <RentOnlyNotice
-        title="Pegar avisos propios funciona por ahora solo para alquileres."
-        detail="Para no mezclar precios de venta y alquiler, no procesamos este aviso ni cobramos nada."
-        link={{
-          href: "/necesidades?editar=1",
-          label: "Cambiar a alquiler en necesidades",
-        }}
-      />
-    );
+  const storedSales = useSyncExternalStore(
+    subscribeToNothing,
+    readStoredSaleListings,
+    () => undefined,
+  );
+  if (stored === undefined || storedSales === undefined)
+    return <p role="status">Cargando…</p>;
   return (
     <Workspace
       stored={parseStoredListings(stored)}
+      storedSales={parseStoredSaleListings(storedSales)}
+      buys={account ? accountBuys === true : searchesToBuy(inBrowser)}
       account={account}
       reader={reader}
       districts={districts}
