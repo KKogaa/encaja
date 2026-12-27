@@ -103,6 +103,8 @@ function occupantsValue(
   return null;
 }
 
+export const tenantLabel = "A quién se alquila";
+
 export function tenantConditionText(
   preference: Facts["tenantPreference"],
 ): string | undefined {
@@ -154,7 +156,7 @@ export function roomFactEntries(facts: Facts): {
     ...(facts.tenantPreference === "indistinto"
       ? [
           {
-            label: "A quién se alquila",
+            label: tenantLabel,
             keyName: "a quién se alquila",
             value: "Indistinto",
           },

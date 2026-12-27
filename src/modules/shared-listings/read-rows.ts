@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { listingLink } from "@/modules/listings/links";
+import { asRoomFacts } from "@/modules/listings/home-kind";
 import { factsSchema, type Facts } from "@/modules/listings/schema";
 import { currencySchema } from "@/modules/needs/schema";
 import { redactContacts } from "@/server/ai/redact";
@@ -22,9 +23,26 @@ export const columns = [
   "amoblado",
   "refrigeradora",
   "lavadora",
+  "tipo",
+  "bano",
+  "servicios_incluidos",
+  "estadia_minima_meses",
+  "ocupantes_maximo",
+  "convivientes",
+  "para_quien",
 ] as const;
 
 type Column = (typeof columns)[number];
+
+const homeKinds = {
+  entero: "whole_home",
+  cuarto_privado: "private_room",
+  cuarto_compartido: "shared_room",
+  compartido: "shared_unclear",
+};
+const bathrooms = { privado: "private", compartido: "shared" };
+const bills = { todos: "all", algunos: "some", ninguno: "none" };
+const tenants = factsSchema.shape.tenantPreference.unwrap().unwrap().options;
 
 function optional<T extends z.ZodType>(schema: T) {
   return z.preprocess((cell) => cell || null, schema.nullable());
@@ -54,6 +72,26 @@ function yesOrNo(column: Column) {
     .toLowerCase()
     .pipe(z.enum(["si", "no"], { error: `${column}: escribe si o no.` }))
     .transform((cell) => cell === "si");
+}
+
+function oneOf(column: Column, names: readonly string[]) {
+  return z
+    .string()
+    .toLowerCase()
+    .pipe(z.enum(names, { error: `${column}: usa ${names.join(", ")}.` }));
+}
+
+function codeOf(column: Column, codes: Record<string, string>) {
+  return oneOf(column, Object.keys(codes)).transform((name) => codes[name]);
+}
+
+function count(column: Column, { min }: { min: number }) {
+  const error = `${column}: escribe un número entero, ${min} o más.`;
+  return z
+    .string()
+    .regex(/^\d+$/, { error })
+    .transform(Number)
+    .pipe(z.int({ error }).min(min, { error }));
 }
 
 function withoutContacts(text: string): boolean {
@@ -107,6 +145,13 @@ const rowSchema = z.object({
   amoblado: optional(yesOrNo("amoblado")),
   refrigeradora: optional(yesOrNo("refrigeradora")),
   lavadora: optional(yesOrNo("lavadora")),
+  tipo: optional(codeOf("tipo", homeKinds)),
+  bano: optional(codeOf("bano", bathrooms)),
+  servicios_incluidos: optional(codeOf("servicios_incluidos", bills)),
+  estadia_minima_meses: optional(count("estadia_minima_meses", { min: 1 })),
+  ocupantes_maximo: optional(count("ocupantes_maximo", { min: 1 })),
+  convivientes: optional(count("convivientes", { min: 0 })),
+  para_quien: optional(oneOf("para_quien", tenants)),
 });
 
 type Cells = z.infer<typeof rowSchema>;
@@ -131,6 +176,13 @@ function toFacts(cells: Cells, officialName: (name: string) => string) {
     furnished: cells.amoblado,
     fridge: cells.refrigeradora,
     washingMachine: cells.lavadora,
+    homeKind: cells.tipo,
+    bathroom: cells.bano,
+    billsIncluded: cells.servicios_incluidos,
+    minimumStayMonths: cells.estadia_minima_meses,
+    maxOccupants: cells.ocupantes_maximo,
+    currentHousemates: cells.convivientes,
+    tenantPreference: cells.para_quien,
   });
 }
 
@@ -158,7 +210,11 @@ function readRow(
   const facts = toFacts(cells.data, officialName);
   if (!facts.success) return rejected(facts.error.issues);
   if (isEmpty(facts.data)) return { message: "La fila no tiene ningún dato." };
-  return { code: cells.data.codigo, facts: facts.data, url: cells.data.enlace };
+  return {
+    code: cells.data.codigo,
+    facts: asRoomFacts(facts.data),
+    url: cells.data.enlace,
+  };
 }
 
 export type Rows =

@@ -3,6 +3,9 @@ import {
   equipmentText,
   moneyRow,
   notStated,
+  roomFactEntries,
+  tenantConditionText,
+  tenantLabel,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
@@ -56,10 +59,57 @@ function detail({ listing }: Match, label: string): Fact {
   return found ?? verdicts.unknown;
 }
 
+const notApplicable: Fact = {
+  value: "no aplica",
+  missing: true,
+};
+
 function bedroomsDetail(home: Match): Fact {
-  if (isRoom(home.listing.facts.homeKind))
-    return { value: "no aplica", missing: true };
+  if (isRoom(home.listing.facts.homeKind)) return notApplicable;
   return detail(home, "Dormitorios");
+}
+
+const sharedHomeLabels = ["Baño", "Personas en el depa"];
+const applianceLabels = equipment
+  .filter((thing) => thing !== "furnished")
+  .map((thing) => featureLabels[thing]);
+
+function roomDetail({ listing: { facts } }: Match, label: string): Fact {
+  const value = roomFactEntries(facts).find(
+    (entry) => entry.label === label,
+  )?.value;
+  if (value) return { value, missing: false };
+  return facts.homeKind === "whole_home" && sharedHomeLabels.includes(label)
+    ? notApplicable
+    : verdicts.unknown;
+}
+
+function tenantDetail(home: Match): Fact {
+  const condition = tenantConditionText(home.listing.facts.tenantPreference);
+  return condition
+    ? { value: `El aviso pide: ${condition}`, missing: false }
+    : roomDetail(home, tenantLabel);
+}
+
+function roomSubjects(needs: Needs, homes: Match[]): Subject[] {
+  const room = homes.find(({ listing }) => isRoom(listing.facts.homeKind));
+  if (!room) return [];
+  const inOtherRows = [
+    tenantLabel,
+    ...applianceLabels,
+    ...features
+      .filter((feature) => needs[feature])
+      .map((feature) => featureLabels[feature]),
+  ];
+  return [
+    ...roomFactEntries(room.listing.facts)
+      .filter(({ label }) => !inOtherRows.includes(label))
+      .map(({ label }) => ({
+        label,
+        fact: (home: Match) => roomDetail(home, label),
+      })),
+    { label: tenantLabel, fact: tenantDetail },
+  ];
 }
 
 function equipmentLine({ listing }: Match, thing: Equipment): Cell {
@@ -141,6 +191,7 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
           },
         ]
       : []),
+    ...roomSubjects(needs, homes),
   ];
 }
 

@@ -408,14 +408,14 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
 - **Needs form:** "Qué buscas" is the first row of the card, above the column headings, with three radios: "Depa
   entero", "Habitación", "Cualquiera". They wrap on a phone and share a line on desktop. "Habitación" hides
   "Dormitorios" and "Área". "Cualquiera" keeps them, with "Solo cuenta para depas enteros." on "Dormitorios" and
-  "No se usa si buscas cualquiera." on "Área" (ADR 0033).
+  "No se usa si buscas cualquiera." on "Área" (ADR 0035).
 - **Understood:** a sentence above the needs, with the kind in bold: "Buscas **un depa entero**.", "Buscas **una
   habitación**." or "Buscas **un depa entero o una habitación**."
 - **Title of a home:** the kind and the district, in place of the district alone: "Habitación privada en San Isidro".
   The size stays the same and it may take two lines.
 - **Kind not stated:** the title says "Tipo por confirmar en Miraflores". When a whole home is wanted, the `wait` notice
   says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado". In a search for either,
-  the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0033). Homes from
+  the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0035). Homes from
   `encaja_homes_v1` are whole homes, because that view leaves rooms out: they say "Depa entero".
 - **Facts of a room:** "Servicios incluidos", "Baño" ("Privado" or "Compartido"), "Amoblado", "Refrigeradora", "Lavadora",
   "Mascotas", "Estadía mínima" and "Personas en el depa", one fact row each in "Ver más datos". What isn't stated joins the shared
@@ -430,9 +430,11 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
   "Habitación privada", "Habitación compartida" and "No sé", in two columns on desktop. For a room, the hint "Área: la de
   la habitación, no la del depa." goes below and "Dormitorios" is hidden.
 - **Comparison:** the column name is the kind, with the district below in `muted` 14. A room's "Dormitorios" reads "no
-  aplica", in the look of "no indicado".
+  aplica", in the look of "no indicado". With a room among the homes, the facts of a room get a row each, after the
+  others, plus "A quién se alquila" with "El aviso pide: solo mujeres". A need that already has a row isn't repeated.
+  A whole home's "Baño" and "Personas en el depa" read "no aplica" unless its listing states them.
 - **Still open / follow-ups (filled with existing patterns in E3):** correcting room-only facts in `/avisos` form
-  (stored values are preserved on edit), 4 or 5 homes on a phone in the comparison table, and room-only comparison rows (E4).
+  (stored values are preserved on edit), and 4 or 5 homes on a phone in the comparison table.
   `shared_unclear` displays "Tipo por confirmar"; `billsIncluded` shows "Sí" / "Algunos" / "No"; `"indistinto"` shows in
   "Ver más datos" as "A quién se alquila: Indistinto"; `currentHousemates` and `maxOccupants` share "Personas en el depa"
   (e.g. "2 (máximo 3)"); "few" is `matchConfig.fewMatches` (3).
