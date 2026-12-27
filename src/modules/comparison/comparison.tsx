@@ -1,7 +1,6 @@
 "use client";
 
-import { RentOnlyNotice } from "@/modules/needs/rent-only-notice";
-import { isPurchase } from "@/modules/needs/schema";
+import { isPurchase, type PurchaseNeeds } from "@/modules/needs/schema";
 import { useStoredText } from "@/modules/needs/use-stored-text";
 import { Button } from "@/components/button";
 import { CheckRow, Hint } from "@/components/field";
@@ -27,7 +26,6 @@ import {
 import { resultPrice, type Credits } from "@/modules/credits/schema";
 import type { District } from "@/modules/districts/schema";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
-import { listingTitle } from "@/modules/listings/saved-listings";
 import type { SavedListing } from "@/modules/listings/schema";
 import {
   numberedListings,
@@ -48,15 +46,25 @@ import { NeedsMissing, NextStep } from "@/modules/shortlist/needs-gate";
 import type { SharedSelection } from "@/modules/shortlist/rank-listings";
 import { RateNote } from "@/modules/shortlist/rate-note";
 import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
+import type { SalesSelection } from "@/modules/shortlist/own-sales";
 import {
   compareHomes,
   comparisonRequest,
+  compareSales,
+  rentalNeeds,
   sharedInOptions,
   type ComparedHomes,
 } from "./compare-homes";
 import { compareLimits } from "./compare-rows";
 import { ComparisonTable } from "./comparison-table";
-import type { Opening } from "./own-comparison";
+import type { Opening, OwnSales } from "./own-comparison";
+import {
+  buyingGroups,
+  mixedMessage,
+  rentalHomes,
+  type PickerGroup,
+  type PickerHome,
+} from "./picker-homes";
 
 const subscribeToNothing = () => () => {};
 
@@ -69,6 +77,7 @@ export type Account = {
   homes: RankedListing[];
   credits: Credits;
   extractoUnavailable: boolean;
+  sales?: OwnSales;
   compare: (input: { ids: string[]; pay: boolean }) => Promise<Opening>;
 };
 type Action = {
@@ -78,23 +87,64 @@ type Action = {
   offer?: ReactNode;
 };
 
-function goneMessage(ids: string[], homes: RankedListing[]): string {
-  const names = ids.map((id) => {
-    const home = homes.find((candidate) => candidate.id === id);
-    return home ? listingTitle(home.facts) : id;
-  });
+type GroupsFor = (chosen: string[]) => PickerGroup[];
+type SelectSales = (needs: PurchaseNeeds) => Promise<SalesSelection>;
+
+function goneMessage(ids: string[], homes: PickerHome[]): string {
+  const names = ids.map(
+    (id) => homes.find((home) => home.id === id)?.title ?? id,
+  );
   const verb = names.length === 1 ? "puede" : "pueden";
   return `Ya no se ${verb} comparar: ${names.join(", ")}. No se cobró nada.`;
 }
 
+function Group({
+  group: { heading, blocked, homes },
+  selected,
+  onToggle,
+}: {
+  group: PickerGroup;
+  selected: string[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <>
+      {heading && <h2 className="pb-1 pt-3 text-lg">{heading}</h2>}
+      {blocked && (
+        <p role="status" className="pb-2 text-sm">
+          {blocked}
+        </p>
+      )}
+      <ul className="divide-y divide-line border-t border-line">
+        {homes.map(({ id, title, detail }) => (
+          <li key={id} className={blocked && "text-muted"}>
+            <CheckRow
+              checked={selected.includes(id)}
+              disabled={blocked !== undefined && !selected.includes(id)}
+              onChange={() => onToggle(id)}
+            >
+              <span className="block py-1.5">
+                <span className="block">{title}</span>
+                {detail && (
+                  <span className="block text-sm text-muted">{detail}</span>
+                )}
+              </span>
+            </CheckRow>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function Picker({
-  homes,
+  groupsFor,
   picked,
   actionFor,
   problem,
   onCompare,
 }: {
-  homes: RankedListing[];
+  groupsFor: GroupsFor;
   picked: string[];
   actionFor: (ids: string[]) => Action;
   problem: string | undefined;
@@ -103,7 +153,9 @@ function Picker({
   const [chosen, setChosen] = useState(picked);
   const [refused, setRefused] = useState(false);
   const { min, max } = compareLimits;
-  const available = new Set(homes.map(({ id }) => id));
+  const available = new Set(
+    groupsFor([]).flatMap(({ homes }) => homes.map(({ id }) => id)),
+  );
   const selected = chosen.filter((id) => available.has(id));
   const { label, note, disabled, offer } = actionFor(selected);
 
@@ -129,28 +181,14 @@ function Picker({
         <p aria-hidden="true" className="py-2 font-bold">
           Elige avisos
         </p>
-        <ul className="divide-y divide-line border-t border-line">
-          {homes.map((home) => {
-            const id = home.id ?? "";
-            return (
-              <li key={id}>
-                <CheckRow
-                  checked={selected.includes(id)}
-                  onChange={() => toggle(id)}
-                >
-                  <span className="block py-1.5">
-                    <span className="block">{listingTitle(home.facts)}</span>
-                    {home.sharedBy !== undefined && (
-                      <span className="block text-sm text-muted">
-                        Compartido por {home.sharedBy}
-                      </span>
-                    )}
-                  </span>
-                </CheckRow>
-              </li>
-            );
-          })}
-        </ul>
+        {groupsFor(selected).map((group) => (
+          <Group
+            key={group.heading ?? "all"}
+            group={group}
+            selected={selected}
+            onToggle={toggle}
+          />
+        ))}
       </fieldset>
       <div className="sticky bottom-0 -mx-5 space-y-2 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-5.5">
         {refused && (
@@ -170,8 +208,22 @@ function Picker({
   );
 }
 
+const noRentals = (
+  <>
+    <p>Aún no tienes avisos.</p>
+    <NextStep href="/avisos" label="Agregar un aviso" />
+  </>
+);
+const noBuyingHomes = (
+  <p>
+    Aún no tienes avisos para comparar. Aquí aparecen los avisos en venta de tus
+    opciones.
+  </p>
+);
+
 function Compared({
-  homes,
+  empty = noRentals,
+  groupsFor,
   homesMissing,
   shown,
   actionFor,
@@ -179,7 +231,8 @@ function Compared({
   onCompare,
   onBack,
 }: {
-  homes: RankedListing[];
+  empty?: ReactNode;
+  groupsFor: GroupsFor;
   homesMissing: boolean;
   shown: ComparedHomes | undefined;
   actionFor: (ids: string[]) => Action;
@@ -195,22 +248,21 @@ function Compared({
         <TextButton type="button" onClick={onBack}>
           Elegir otros
         </TextButton>
-        <ComparisonTable needs={shown.needs} homes={shown.homes} />
+        <ComparisonTable compared={shown} />
         <RateNote rate={shown.rate} />
       </>
     );
   return (
     <>
       {homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>}
-      {homes.length === 0 ? (
+      {groupsFor([]).every(({ homes }) => homes.length === 0) ? (
         <>
           {problem && <ErrorNotice>{problem}</ErrorNotice>}
-          <p>Aún no tienes avisos.</p>
-          <NextStep href="/avisos" label="Agregar un aviso" />
+          {empty}
         </>
       ) : (
         <Picker
-          homes={homes}
+          groupsFor={groupsFor}
           picked={picked}
           actionFor={actionFor}
           problem={problem}
@@ -236,7 +288,7 @@ function FreeComparison({
   const [ids, setIds] = useState<string[]>();
   return (
     <Compared
-      homes={homes}
+      groupsFor={() => [{ homes: rentalHomes(homes) }]}
       homesMissing={homesMissing}
       shown={ids && compareHomes({ ...search, listings: homes }, ids)}
       actionFor={() => ({ label: "Comparar" })}
@@ -251,6 +303,7 @@ function FreeComparison({
 
 function PaidComparison({
   homes,
+  sales,
   credits: { balance, priceFrom, paid },
   extractoUnavailable,
   compare,
@@ -259,9 +312,16 @@ function PaidComparison({
   const [comparing, setComparing] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [goneIds, setGoneIds] = useState<string[]>([]);
-  const available = homes.filter(
+  const rentals = homes.filter(
     ({ id }) => id === undefined || !goneIds.includes(id),
   );
+  const saleHomes = sales?.homes.filter(
+    ({ listing }) => !goneIds.includes(listing.id),
+  );
+  const groupsFor: GroupsFor = (chosen) =>
+    saleHomes
+      ? buyingGroups(saleHomes, rentals, chosen)
+      : [{ homes: rentalHomes(rentals) }];
 
   function isPaid(ids: string[]) {
     return paid.includes(comparisonRequest(ids));
@@ -302,8 +362,10 @@ function PaidComparison({
       const opening = await compare({ ids, pay: !isPaid(ids) });
       if (opening.status === "homes_unavailable")
         return setProblem(homesNotLoadedUncharged);
+      if (opening.status === "mixed") return setProblem(mixedMessage);
       if (opening.status === "homes_gone") {
-        setProblem(goneMessage(opening.ids, available));
+        const offered = groupsFor([]).flatMap(({ homes }) => homes);
+        setProblem(goneMessage(opening.ids, offered));
         setGoneIds((known) => [...known, ...opening.ids]);
         return;
       }
@@ -322,7 +384,8 @@ function PaidComparison({
 
   return (
     <Compared
-      homes={available}
+      empty={sales && noBuyingHomes}
+      groupsFor={groupsFor}
       homesMissing={extractoUnavailable}
       shown={shown}
       actionFor={actionFor}
@@ -385,11 +448,75 @@ function FreeWithShared({
   );
 }
 
-function BuyingNotice() {
+function FreeBuying({
+  needs,
+  own,
+  selectSales,
+  districts,
+  rate,
+}: Setup & {
+  needs: PurchaseNeeds;
+  own: SavedListing[];
+  selectSales?: SelectSales;
+}) {
+  const [ask] = useState(() => selectSales);
+  const [initial] = useState(needs);
+  const [loaded, setLoaded] = useState<{
+    sales: OwnSales;
+    missing: boolean;
+  }>();
+  const [ids, setIds] = useState<string[]>();
+
+  useEffect(() => {
+    let active = true;
+    const none: OwnSales = { rate: "not_needed", homes: [] };
+    const asked = ask ? ask(initial) : Promise.resolve(undefined);
+    asked.then(
+      (selection) => {
+        if (!active) return;
+        const result = selection?.sales.result;
+        setLoaded({
+          sales:
+            selection && result?.status === "ranked"
+              ? { rate: selection.sales.rate, homes: result.matches }
+              : none,
+          missing: selection?.salesUnavailable ?? false,
+        });
+      },
+      (cause) => {
+        console.warn("Homes for sale cannot be loaded", cause);
+        if (active) setLoaded({ sales: none, missing: true });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [ask, initial]);
+
+  if (!loaded) return <ComparisonSkeleton />;
+  const { sales, missing } = loaded;
+  const rentals = own.toReversed();
+  const forSale = new Set(sales.homes.map(({ listing }) => listing.id));
+
+  function shown(chosen: string[]): ComparedHomes {
+    if (chosen.every((id) => forSale.has(id)))
+      return compareSales({ needs, ...sales }, chosen);
+    const search = { needs: rentalNeeds(needs), districts, rate };
+    return compareHomes({ ...search, listings: rentals }, chosen);
+  }
+
   return (
-    <RentOnlyNotice
-      title="Comparar funciona por ahora solo para alquileres."
-      detail="No mostramos viviendas en alquiler ni cobramos nada por esta búsqueda de compra."
+    <Compared
+      empty={noBuyingHomes}
+      groupsFor={(chosen) => buyingGroups(sales.homes, rentals, chosen)}
+      homesMissing={missing}
+      shown={ids && shown(ids)}
+      actionFor={() => ({ label: "Comparar" })}
+      onCompare={(chosen) => {
+        setIds(chosen);
+        window.scrollTo(0, 0);
+      }}
+      onBack={() => setIds(undefined)}
     />
   );
 }
@@ -398,20 +525,30 @@ function FromStored({
   needs,
   listings,
   selectShared,
+  selectSales,
   ...setup
 }: Setup & {
   needs: StoredNeeds;
   listings: Stored<SavedListing[]>;
   selectShared?: SelectShared;
+  selectSales?: SelectSales;
 }) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
   const search = needs.needs;
-  if (isPurchase(search)) return <BuyingNotice />;
   if (listings.status === "unreadable")
     return (
       <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
     );
   const own = listings.status === "saved" ? listings.value : [];
+  if (isPurchase(search))
+    return (
+      <FreeBuying
+        {...setup}
+        needs={search}
+        own={own}
+        selectSales={selectSales}
+      />
+    );
   if (!selectShared)
     return (
       <FreeComparison
@@ -454,7 +591,9 @@ export function ComparisonSkeleton() {
   );
 }
 
-function FromBrowser(setup: Setup & { selectShared?: SelectShared }) {
+function FromBrowser(
+  setup: Setup & { selectShared?: SelectShared; selectSales?: SelectSales },
+) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
     readStoredText,
@@ -478,15 +617,19 @@ function FromBrowser(setup: Setup & { selectShared?: SelectShared }) {
 
 function FromAccount({ needs, ...account }: Account) {
   if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
-  if (isPurchase(needs.needs)) return <BuyingNotice />;
   return <PaidComparison {...account} />;
 }
 
 export function Comparison({
   account,
   selectShared,
+  selectSales,
   ...setup
-}: Setup & { account?: Account; selectShared?: SelectShared }) {
+}: Setup & {
+  account?: Account;
+  selectShared?: SelectShared;
+  selectSales?: SelectSales;
+}) {
   const inBrowser = useStoredText();
   const search =
     account?.needs ??
@@ -497,7 +640,11 @@ export function Comparison({
       {account ? (
         <FromAccount {...account} />
       ) : (
-        <FromBrowser {...setup} selectShared={selectShared} />
+        <FromBrowser
+          {...setup}
+          selectShared={selectShared}
+          selectSales={selectSales}
+        />
       )}
       <TextLink href="/opciones" layout="centered">
         {buys ? "Volver a mis opciones en venta" : "Volver a mis opciones"}

@@ -11,31 +11,47 @@ import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getOwnListings } from "@/modules/listings/data";
 import { getOwnNeeds } from "@/modules/needs/data";
-import { isPurchase } from "@/modules/needs/schema";
+import { isPurchase, type PurchaseNeeds } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { photosFor } from "@/modules/shortlist/home-photos";
+import { isSaleHomeId, saleSearch } from "@/modules/shortlist/own-sales";
 import { homesFor, requestFor } from "@/modules/shortlist/own-shortlist";
+import { assessSales, rankSales } from "@/modules/shortlist/rank-sales";
+import type {
+  SaleMatch,
+  SaleShortlistResult,
+} from "@/modules/shortlist/sale-schema";
 import type { RankedListing } from "@/modules/shortlist/schema";
 import { isExtractoHome, isSharedHome } from "@/modules/shortlist/shared-home";
 import {
   compareHomes,
   comparisonRequest,
+  compareSales,
   idsIn,
+  rentalNeeds,
   sharedInOptions,
   type ComparedHomes,
+  type ComparedRentals,
 } from "./compare-homes";
 import { compareLimits } from "./compare-rows";
 
 export type Opening =
   | Delivery<ComparedHomes>
   | { status: "homes_gone"; ids: string[] }
-  | { status: "homes_unavailable" };
+  | { status: "homes_unavailable" }
+  | { status: "mixed" };
+
+export type OwnSales = {
+  rate: SaleShortlistResult["rate"];
+  homes: SaleMatch[];
+};
 
 export type OwnComparison = {
   needs: StoredNeeds;
   homes: RankedListing[];
   credits: Credits;
   extractoUnavailable: boolean;
+  sales?: OwnSales;
 };
 
 const requestSchema = z.strictObject({
@@ -72,8 +88,8 @@ function missingStatus(
 }
 
 async function compareWithPhotos(
-  compared: ComparedHomes,
-): Promise<ComparedHomes> {
+  compared: ComparedRentals,
+): Promise<ComparedRentals> {
   const addPhotos = await photosFor(
     compared.homes.map(({ listing }) => listing),
   );
@@ -112,6 +128,33 @@ function pickerHomes(
   ];
 }
 
+async function buyingHomes(
+  ownerId: string,
+  needs: PurchaseNeeds,
+  paidOptions: boolean,
+  comparedIds: string[],
+) {
+  const [own, { search, salesUnavailable }] = await Promise.all([
+    getOwnListings(ownerId),
+    saleSearch(needs, "paid"),
+  ]);
+  const { rate, homes } = assessSales(search);
+  const { result } = rankSales(search);
+  const options =
+    paidOptions && result.status === "ranked" ? result.matches : [];
+  const compared = homes.filter(({ listing }) =>
+    comparedIds.includes(listing.id),
+  );
+  const offered = new Map(
+    [...options, ...compared].map((home) => [home.listing.id, home]),
+  );
+  return {
+    homes: own.toReversed(),
+    sales: { rate, homes: [...offered.values()] },
+    extractoUnavailable: salesUnavailable,
+  };
+}
+
 export async function getOwnComparison(
   ownerId: string,
 ): Promise<OwnComparison> {
@@ -120,15 +163,24 @@ export async function getOwnComparison(
     getCredits(ownerId, "comparison"),
     getCredits(ownerId, "shortlist"),
   ]);
-  if (needs.status !== "saved" || isPurchase(needs.needs))
+  if (needs.status !== "saved")
     return { needs, homes: [], credits, extractoUnavailable: false };
+  const comparedIds = credits.paid.flatMap(idsIn);
+  const paidOptions = shortlistCredits.paid.includes(requestFor(needs.needs));
+  if (isPurchase(needs.needs)) {
+    const found = await buyingHomes(
+      ownerId,
+      needs.needs,
+      paidOptions,
+      comparedIds,
+    );
+    return { needs, credits, ...found };
+  }
   const [{ homes, extractoUnavailable }, districts, rate] = await Promise.all([
     homesFor(ownerId, "paid", true),
     listDistricts(),
     latestExchangeRate(),
   ]);
-  const paidOptions = shortlistCredits.paid.includes(requestFor(needs.needs));
-  const comparedIds = credits.paid.flatMap(idsIn);
   return {
     needs,
     homes: pickerHomes(homes, paidOptions, comparedIds, {
@@ -141,11 +193,39 @@ export async function getOwnComparison(
   };
 }
 
+async function openSales(
+  ownerId: string,
+  ids: string[],
+  pay: boolean,
+): Promise<Opening> {
+  const stored = await getOwnNeeds(ownerId);
+  if (stored.status !== "saved" || !isPurchase(stored.needs))
+    return { status: "no_match" };
+  const { search, salesUnavailable } = await saleSearch(stored.needs, "paid");
+  if (salesUnavailable) return { status: "homes_unavailable" };
+  const compared = compareSales(
+    { needs: search.needs, ...assessSales(search) },
+    ids,
+  );
+  if (compared.homes.length < ids.length) {
+    const known = new Set(compared.homes.map(({ listing }) => listing.id));
+    return { status: "homes_gone", ids: ids.filter((id) => !known.has(id)) };
+  }
+  return deliverResult(
+    ownerId,
+    { kind: "comparison", request: comparisonRequest(ids), pay },
+    async () => compared,
+  );
+}
+
 export async function openOwnComparison(
   ownerId: string,
   input: unknown,
 ): Promise<Opening> {
   const { ids, pay } = requestSchema.parse(input);
+  const sales = ids.filter(isSaleHomeId).length;
+  if (sales > 0 && sales < ids.length) return { status: "mixed" };
+  if (sales > 0) return openSales(ownerId, ids, pay);
   const [stored, { homes, extractoUnavailable }, districts, rate] =
     await Promise.all([
       getOwnNeeds(ownerId),
@@ -159,10 +239,12 @@ export async function openOwnComparison(
     extractoUnavailable,
   );
   if (refused) return refused;
-  if (stored.status !== "saved" || isPurchase(stored.needs))
-    return { status: "no_match" };
+  if (stored.status !== "saved") return { status: "no_match" };
+  const needs = isPurchase(stored.needs)
+    ? rentalNeeds(stored.needs)
+    : stored.needs;
   const compared = compareHomes(
-    { needs: stored.needs, listings: homes, districts, rate },
+    { needs, listings: homes, districts, rate },
     ids,
   );
   return deliverResult(

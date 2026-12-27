@@ -492,7 +492,7 @@ export function useChat({
     chosenOperationRef.current = chosenOperation;
   }, [chosenOperation]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     creditsRef.current = credits;
   }, [credits]);
 

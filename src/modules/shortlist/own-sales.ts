@@ -65,11 +65,11 @@ function ownSaleHome({ id, facts, source }: SavedSaleListing): SaleHome {
   return { id, facts, source: { url: source.url } };
 }
 
-export async function rankSalesFor(
+export async function saleSearch(
   needs: PurchaseNeeds,
   use: SharedUse,
   own: SavedSaleListing[] = [],
-): Promise<SalesSelection> {
+) {
   const [{ homes, salesUnavailable }, districts, rate] = await Promise.all([
     activeSaleHomes(use),
     listDistricts(),
@@ -79,13 +79,22 @@ export async function rankSalesFor(
   const slugs = districts
     .map(({ slug }) => slug)
     .filter((slug) => chosen.has(slug));
-  const sales = rankSales({
+  const search = {
     needs: { ...needs, districts: { ...needs.districts, slugs } },
     listings: [...own.map(ownSaleHome), ...homes],
     districts,
     rate,
-  });
-  return { sales, salesUnavailable };
+  };
+  return { search, salesUnavailable };
+}
+
+export async function rankSalesFor(
+  needs: PurchaseNeeds,
+  use: SharedUse,
+  own: SavedSaleListing[] = [],
+): Promise<SalesSelection> {
+  const { search, salesUnavailable } = await saleSearch(needs, use, own);
+  return { sales: rankSales(search), salesUnavailable };
 }
 
 export async function openSalesFor(

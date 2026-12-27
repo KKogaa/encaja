@@ -24,7 +24,8 @@ How everything looks is in the [design system](design-system.md).
   over. A monthly amount to buy, or a total price to rent, gets one question and no search.
 - **Buying hides** rooms and the rental equipment (furnished, fridge, washing machine); pets stay. The homes are on
   `/opciones` (see "Homes for sale") and cost the same credits as rentals.
-- **Rentals only, for now:** comparing says so to a buying search, shows no rental and charges nothing.
+- **Sales** can be pasted (#182), compared (#179, see "Compare") and alerted about. Saved sale adverts don't
+  join the comparison yet.
 - **Connected assistant (#181):** it sends rentals unless it asks for `compra`. Homes for sale say "Precio total",
   come from the renter's own adverts and from sources that allow assistants, and cost the same list as rentals.
 
@@ -145,6 +146,12 @@ How everything looks is in the [design system](design-system.md).
 - **Built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
 - **Built (#90):** each column is named by its kind, with the district below, in place of the district alone. The facts of
   a room (bathroom, bills, minimum stay, who lives there, who it is rented to) have rows only when one of the homes is a room.
+- **Built (#179), a search to buy:** the picker has two groups, "En venta" (sales from paid options and previously paid
+  comparisons; without an account, the ranked matches) and "En alquiler" (own saved adverts). Choosing from one turns the
+  other off and says why; a mixed request sent anyway is refused and charges nothing. A table of sales is tagged
+  "En venta" and always shows the total price, the price per m² naming total or built area, the maintenance apart, both
+  areas and the age, with "no indicado" for what the advert doesn't say. Under it, one line says taxes and notary costs
+  are not included. Rentals compared under a search to buy are not judged on their rent.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner, "Compartido por" inside the table.
 

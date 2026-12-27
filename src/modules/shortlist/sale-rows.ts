@@ -140,10 +140,12 @@ const asks: Ask[] = [
   },
 ];
 
+export function saleKindLabel(propertyType: SaleFacts["propertyType"]): string {
+  return propertyType ? propertyTypeLabels[propertyType] : "Tipo por confirmar";
+}
+
 export function saleTitle({ propertyType, district }: SaleFacts): string {
-  const kind = propertyType
-    ? propertyTypeLabels[propertyType]
-    : "Tipo por confirmar";
+  const kind = saleKindLabel(propertyType);
   return district ? `${kind} en ${district}` : `${kind}, distrito no indicado`;
 }
 

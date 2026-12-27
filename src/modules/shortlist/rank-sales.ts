@@ -357,14 +357,13 @@ export type SaleSearch = {
   limit?: number;
 };
 
-export function rankSales({
+export function assessSales({
   needs,
   listings,
   districts,
   rate,
   now = new Date(),
-  limit = maxMatches,
-}: SaleSearch): SaleShortlistResult {
+}: SaleSearch): { rate: SaleShortlistResult["rate"]; homes: SaleMatch[] } {
   const findDistrict = districtFinder(districts);
   const officialName = officialNamer(districts);
   const { currency } = needs.budget;
@@ -394,7 +393,12 @@ export function rankSales({
     };
   });
   const converts = listings.some(({ facts }) => saleNeedsRate(facts, currency));
-  const usedRate = converts ? (rate ?? "unavailable") : "not_needed";
+  return { rate: converts ? (rate ?? "unavailable") : "not_needed", homes };
+}
+
+export function rankSales(search: SaleSearch): SaleShortlistResult {
+  const { limit = maxMatches } = search;
+  const { rate: usedRate, homes } = assessSales(search);
   const matches = homes
     .filter(
       (home) => !saleNeedKeySchema.options.some((need) => breaks(home, need)),

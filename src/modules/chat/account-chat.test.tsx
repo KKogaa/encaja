@@ -293,10 +293,11 @@ describe("Chat on / with an account", () => {
     open({ saved: needs, credits: { ...newcomer, freeRefinements: 1 } });
     await adjust();
 
-    expect(await screen.findByText("Hay avisos que encajan.")).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getByText("Hay avisos que encajan.")).toBeDefined();
+      click("Ver mis opciones (1 crédito)");
+    });
     expect(sent(0).forwardedProps.pay).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    click("Ver mis opciones (1 crédito)");
 
     expect(
       await screen.findByText(

@@ -6,7 +6,10 @@ import { Comparison } from "@/modules/comparison/comparison";
 import { getOwnComparison } from "@/modules/comparison/own-comparison";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { selectSharedAction } from "@/modules/shortlist/actions";
+import {
+  selectSalesAction,
+  selectSharedAction,
+} from "@/modules/shortlist/actions";
 import { optionalUser } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Compara · encaja" };
@@ -30,6 +33,7 @@ export default async function ComparePage() {
       <Comparison
         account={account}
         selectShared={account ? undefined : selectSharedAction}
+        selectSales={account ? undefined : selectSalesAction}
         districts={districts}
         rate={rate}
       />
