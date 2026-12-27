@@ -1,17 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import {
-  CheckRow,
-  FieldError,
-  Hint,
-  Input,
-  Select,
-  invalid,
-} from "@/components/field";
-import { ErrorNotice } from "@/components/notice";
-import { matchesDistrict } from "@/modules/districts/find-district";
+import type { ComponentProps, ReactNode } from "react";
+import { FieldError, Hint, Input, Select, invalid } from "@/components/field";
+import { Segmented } from "@/components/segmented";
 import type { DistrictsState } from "@/modules/districts/use-districts";
+import { DistrictPicker } from "./district-picker";
 import {
   currencyLabels,
   equipment,
@@ -25,6 +18,7 @@ import {
 } from "./labels";
 import type { DraftNeeds } from "./reading";
 import {
+  askedKindSchema,
   operationSchema,
   type AskedKind,
   type Currency,
@@ -47,27 +41,16 @@ export function OperationField({
   onChange: (operation: Operation) => void;
 }) {
   return (
-    <fieldset className="pb-2">
-      <legend className="float-left font-bold">¿Qué operación buscas?</legend>
-      <div className="clear-both flex flex-wrap gap-x-4 md:gap-x-7">
-        {operationSchema.options.map((operation) => (
-          <label
-            key={operation}
-            className="flex min-h-12 cursor-pointer items-center gap-3"
-          >
-            <input
-              type="radio"
-              name="operation"
-              value={operation}
-              checked={value === operation}
-              onChange={() => onChange(operation)}
-              className="size-5 shrink-0"
-            />
-            <span>{operationLabels[operation]}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <Segmented
+      legend="¿Qué operación buscas?"
+      name="operation"
+      options={operationSchema.options.map((operation) => ({
+        value: operation,
+        label: operationLabels[operation],
+      }))}
+      value={value}
+      onChange={(next) => onChange(operationSchema.parse(next))}
+    />
   );
 }
 
@@ -79,33 +62,18 @@ export function HomeKindField({
   onChange: (kind: AskedKind) => void;
 }) {
   return (
-    <fieldset className="pb-2">
-      <legend className="float-left font-bold">Qué buscas</legend>
-      <div className="clear-both flex flex-wrap gap-x-4 md:gap-x-7">
-        {kindChoices.map((choice) => (
-          <label
-            key={choice.value}
-            className="flex min-h-12 cursor-pointer items-center gap-3"
-          >
-            <input
-              type="radio"
-              name="homeKind"
-              value={choice.value}
-              checked={value === choice.value}
-              onChange={() => onChange(choice.value)}
-              className="size-5 shrink-0"
-            />
-            <span>{choice.label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    // "Depa entero" stays on one line on a phone.
+    <div className="[&_label]:px-1">
+      <Segmented
+        legend="Qué buscas"
+        name="homeKind"
+        options={kindChoices}
+        value={value}
+        onChange={(next) => onChange(askedKindSchema.parse(next))}
+      />
+    </div>
   );
 }
-
-const rowColumns =
-  "grid grid-cols-[minmax(0,1fr)_repeat(3,4.25rem)] items-center";
-const columns = `${rowColumns} gap-y-2`;
 
 type Choice = Priority | "";
 
@@ -115,83 +83,51 @@ const choiceLabels: Record<Choice, string> = {
   must: priorityLabels.must,
 };
 
-const choices: Choice[] = ["", "nice", "must"];
+const asOption = (value: Choice) => ({ value, label: choiceLabels[value] });
+const optionalChoices = (["", "nice", "must"] as const).map(asOption);
+const requiredChoices = (["nice", "must"] as const).map(asOption);
 
-export function ColumnHeadings({ title }: { title?: string }) {
-  return (
-    <div aria-hidden className={`${columns} text-center text-sm`}>
-      <span className="text-left text-base font-bold">{title}</span>
-      {choices.map((choice) => (
-        <span key={choice}>{choiceLabels[choice]}</span>
-      ))}
-    </div>
-  );
-}
-
-function ChoiceRadio({
-  name,
-  label,
-  choice,
-  selected,
-  className,
-}: {
-  name: string;
-  label: string;
-  choice: Choice;
-  selected: Choice;
-  className: string;
-}) {
-  return (
-    <label
-      className={`flex min-h-12 cursor-pointer items-center justify-center ${className}`}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={choice}
-        aria-label={`${label}: ${choiceLabels[choice]}`}
-        defaultChecked={choice === selected}
-        className="size-5"
-      />
-    </label>
-  );
-}
-
-function NeedRow({
+/** The name of a need, with its importance below it, or at its right on desktop. */
+function Importance({
   name,
   label,
   selected,
   required = false,
-  children,
+  light = false,
 }: {
   name: string;
   label: string;
   selected: Choice;
   required?: boolean;
-  children?: ReactNode;
+  light?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className={`${columns} py-3`}>
-      <span
-        className={`font-bold ${required ? "" : "max-[390px]:col-span-full"}`}
-      >
+    <div className="space-y-2.5 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0">
+      <p aria-hidden className={light ? "" : "font-bold"}>
         {label}
-      </span>
-      {choices.map((choice) =>
-        required && !choice ? (
-          <span key={choice} />
-        ) : (
-          <ChoiceRadio
-            key={choice}
-            name={name}
-            label={label}
-            choice={choice}
-            selected={selected}
-            className={choice ? "" : "max-[390px]:col-start-2"}
-          />
-        ),
-      )}
-      {children && <div className="col-span-full">{children}</div>}
+      </p>
+      <div
+        className={`[&_legend]:sr-only ${required ? "md:w-63.25" : "md:w-95"}`}
+      >
+        <Segmented
+          legend={label}
+          name={name}
+          options={required ? requiredChoices : optionalChoices}
+          defaultValue={selected}
+        />
+      </div>
+    </div>
+  );
+}
+
+function NeedRow({
+  children,
+  ...importance
+}: ComponentProps<typeof Importance> & { children?: ReactNode }) {
+  return (
+    <div className="space-y-2.5 py-4 last:pb-0">
+      <Importance {...importance} />
+      {children}
     </div>
   );
 }
@@ -203,7 +139,7 @@ const budgetTexts: Record<
   rent: {
     label: "Presupuesto",
     input: "Presupuesto máximo",
-    note: "al mes, con mantenimiento",
+    note: "Al mes, con mantenimiento.",
     currency: "PEN",
   },
   buy: {
@@ -231,11 +167,12 @@ export function BudgetField({
       selected={budget?.priority ?? "must"}
       required
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex gap-2.5">
         <Select
           name="currency"
           aria-label="Moneda"
           defaultValue={budget?.currency ?? texts.currency}
+          className="w-23"
         >
           {Object.entries(currencyLabels).map(([value, label]) => (
             <option key={value} value={value}>
@@ -248,112 +185,13 @@ export function BudgetField({
           aria-label={texts.input}
           inputMode="numeric"
           defaultValue={budget?.amount}
-          className="w-28"
+          className="w-45 min-w-0"
           {...invalid("budget-error", error)}
         />
-        <span className="text-sm text-muted">{texts.note}</span>
       </div>
       <FieldError id="budget-error" error={error} />
+      <Hint>{texts.note}</Hint>
     </NeedRow>
-  );
-}
-
-const searchableThreshold = 8;
-
-function DistrictChoices({
-  state,
-  selected,
-  error,
-}: {
-  state: DistrictsState;
-  selected: string[];
-  error?: string;
-}) {
-  const [query, setQuery] = useState("");
-  const [chosen, setChosen] = useState(() => new Set(selected));
-
-  if (state.status === "loading")
-    return <p role="status">Cargando distritos…</p>;
-  if (state.status === "error")
-    return (
-      <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
-    );
-
-  const searchable = state.districts.length > searchableThreshold;
-  const visible = state.districts.filter(
-    (district) =>
-      !searchable ||
-      chosen.has(district.slug) ||
-      matchesDistrict(district, query),
-  );
-  const chosenNames = state.districts
-    .filter(({ slug }) => chosen.has(slug))
-    .map(({ name }) => name);
-  const toggle = (slug: string, checked: boolean) => {
-    setChosen((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(slug);
-      else next.delete(slug);
-      return next;
-    });
-  };
-
-  return (
-    <div className="space-y-2">
-      {searchable && (
-        <>
-          <Input
-            type="search"
-            aria-label="Buscar distrito"
-            placeholder="Buscar distrito (ej. San Borja)"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            className="w-full"
-          />
-          {chosenNames.length > 0 && (
-            <Hint>
-              Elegidos ({chosenNames.length}):{" "}
-              <strong className="text-foreground">
-                {chosenNames.join(", ")}
-              </strong>
-            </Hint>
-          )}
-        </>
-      )}
-      <div
-        className={`${
-          searchable
-            ? "grid max-h-60 grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-4 overflow-y-auto border-t border-line"
-            : "flex flex-wrap gap-x-4"
-        } ${error ? "rounded-control border-2 border-danger px-3" : ""}`}
-      >
-        {state.districts.map((district) => {
-          const { slug, name } = district;
-          const hidden =
-            searchable &&
-            !chosen.has(slug) &&
-            !matchesDistrict(district, query);
-          return (
-            <div key={slug} className={hidden ? "hidden" : undefined}>
-              <CheckRow
-                name="districts"
-                value={slug}
-                checked={chosen.has(slug)}
-                onChange={(event) => toggle(slug, event.target.checked)}
-                {...invalid("districts-error", error)}
-              >
-                {name}
-              </CheckRow>
-            </div>
-          );
-        })}
-        {searchable && visible.length === 0 && (
-          <Hint className="col-span-full py-3">
-            Ningún distrito coincide con «{query.trim()}».
-          </Hint>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -373,12 +211,11 @@ export function DistrictsField({
       selected={districts?.priority ?? "must"}
       required
     >
-      <DistrictChoices
+      <DistrictPicker
         state={state}
         selected={districts?.slugs ?? []}
         error={error}
       />
-      <FieldError id="districts-error" error={error} />
     </NeedRow>
   );
 }
@@ -409,38 +246,12 @@ export function MinimumField({
         placeholder="Mínimo"
         inputMode="numeric"
         defaultValue={need?.min}
-        className="w-28"
+        className="block w-28"
         {...invalid(`${name}-error`, error)}
       />
-      {hint && <Hint>{hint}</Hint>}
       <FieldError id={`${name}-error`} error={error} />
+      {hint && <Hint>{hint}</Hint>}
     </NeedRow>
-  );
-}
-
-function EquipmentRow({
-  name,
-  label,
-  selected,
-}: {
-  name: string;
-  label: string;
-  selected: Choice;
-}) {
-  return (
-    <div role="group" aria-label={label} className={rowColumns}>
-      <span className="max-[374px]:col-span-full">{label}</span>
-      {choices.map((choice) => (
-        <ChoiceRadio
-          key={choice}
-          name={name}
-          label={label}
-          choice={choice}
-          selected={selected}
-          className={choice ? "" : "max-[374px]:col-start-2"}
-        />
-      ))}
-    </div>
   );
 }
 
@@ -465,10 +276,14 @@ export function FeatureFields({
           <NeedRow key={feature} {...field(feature)} />
         ))}
       {operation === "rent" && (
-        <div role="group" aria-label={equipmentLabel} className="py-3">
-          <ColumnHeadings title={equipmentLabel} />
+        <div
+          role="group"
+          aria-label={equipmentLabel}
+          className="space-y-2.5 py-4 last:pb-0"
+        >
+          <p className="font-bold">{equipmentLabel}</p>
           {equipment.map((thing) => (
-            <EquipmentRow key={thing} {...field(thing)} />
+            <Importance key={thing} {...field(thing)} light />
           ))}
         </div>
       )}
