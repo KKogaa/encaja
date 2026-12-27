@@ -121,7 +121,7 @@ describe("openOwnComparison", () => {
       },
     });
     expect(await getBalance("renter")).toBe(2);
-    expect(readShared).toHaveBeenCalledWith({ use: "paid" });
+    expect(readShared).toHaveBeenCalledWith({ use: "paid", rooms: true });
   });
 
   it("refuses a gone shared home without charging or reserving", async () => {
@@ -150,7 +150,7 @@ describe("openOwnComparison", () => {
         pay: true,
       }),
     ).toEqual({ status: "homes_gone", ids: ["test-agency/A"] });
-    expect(readShared).toHaveBeenCalledWith({ use: "paid" });
+    expect(readShared).toHaveBeenCalledWith({ use: "paid", rooms: true });
     expect(await getBalance("renter")).toBe(3);
   });
 

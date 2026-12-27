@@ -428,6 +428,31 @@ describe("NeedsForm", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("hides bedrooms and area for room searches and hints them for either", async () => {
+    await openForm();
+    expect(screen.getByLabelText("Dormitorios, mínimo")).toBeDefined();
+    expect(screen.getByLabelText("Área (m²), mínimo")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Habitación" }));
+    expect(screen.queryByLabelText("Dormitorios, mínimo")).toBeNull();
+    expect(screen.queryByLabelText("Área (m²), mínimo")).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Cualquiera" }));
+    expect(screen.getByLabelText("Dormitorios, mínimo")).toBeDefined();
+    expect(screen.getByText("Solo cuenta para depas enteros.")).toBeDefined();
+    expect(screen.getByText("No se usa si buscas cualquiera.")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Habitación" }));
+    type("Presupuesto máximo", "1200");
+    choose("Miraflores");
+    save();
+
+    expect(screen.getByText("una habitación").tagName).toBe("STRONG");
+    expect(
+      JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? "{}"),
+    ).toMatchObject({ homeKind: "room" });
+  });
+
   it("filters a long district list by name or alias and keeps checked districts when saving", async () => {
     vi.stubGlobal(
       "fetch",

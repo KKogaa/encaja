@@ -7,6 +7,7 @@ import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
 import {
   assessListings,
+  ofAskedKind,
   possibleMatches,
 } from "@/modules/shortlist/rank-listings";
 import type { SharedHome } from "@/modules/shortlist/schema";
@@ -37,7 +38,10 @@ async function findNewHomes(
   if (stored.status !== "saved") return null;
   const { needs } = stored;
   const sent = await sentHomeIds(ownerId);
-  const listings = homes.filter((home) => !sent.has(home.id));
+  const listings = ofAskedKind(
+    needs,
+    homes.filter((home) => !sent.has(home.id)),
+  );
   const assessed = assessListings({ needs, listings, districts, rate });
   const homeIds = possibleMatches(assessed.homes)
     .filter(meetsEveryMust)

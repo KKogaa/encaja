@@ -1,17 +1,35 @@
 import { formatMoney } from "@/modules/listings/fact-rows";
+import type { Needs } from "@/modules/needs/schema";
 import { missingFromCost } from "./explain-match";
 import { matchConfig } from "./match-config";
 import { checksForOrder, rankFacts, type RankFacts } from "./rank-listings";
 import type { Check, Match, NeedKey } from "./schema";
 
 const allowancePercent = matchConfig.maintenanceAllowanceShare * 100;
-
-export const orderExplanation = [
+const orderLead = [
   "Primero, los que tienen menos de lo obligatorio por confirmar.",
   "Después, los que cumplen más de lo deseable.",
   "Entre iguales, el más barato.",
+];
+
+export const orderExplanation = [
+  ...orderLead,
   `Si falta el mantenimiento pero el alquiler deja libre al menos el ${allowancePercent} % de tu máximo, lo ordenamos como si el mantenimiento costara eso.`,
 ].join(" ");
+
+export function orderExplanationFor(homeKind?: Needs["homeKind"]): string {
+  if (homeKind === "room")
+    return [
+      ...orderLead,
+      "Si falta el mantenimiento, lo ordenamos usando solo el alquiler.",
+    ].join(" ");
+  if (homeKind === "either")
+    return [
+      ...orderLead,
+      `Si falta el mantenimiento, en depas enteros que dejan libre al menos el ${allowancePercent} % de tu máximo lo ordenamos con ese margen; en habitaciones usamos solo el alquiler.`,
+    ].join(" ");
+  return orderExplanation;
+}
 
 type Ranked = { match: Match; place: number; facts: RankFacts };
 type Phrase = (match: Match) => string;
@@ -95,8 +113,11 @@ function hasMustToConfirm({ checks }: Match): boolean {
   );
 }
 
-function meetsAll({ checks }: Match): boolean {
-  return checks.every(({ outcome }) => outcome === "met");
+function meetsAll({ checks, wishesCountedAsMet }: Match): boolean {
+  return (
+    wishesCountedAsMet === undefined &&
+    checks.every(({ outcome }) => outcome === "met")
+  );
 }
 
 function firstMeetingAll({ match }: Ranked, others: Ranked[]): string {

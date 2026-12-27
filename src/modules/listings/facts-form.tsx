@@ -21,9 +21,18 @@ import {
   formValues,
   parseFormValues,
   type FormValues,
+  type HomeKindChoice,
   type Problem,
 } from "./form-values";
+import { homeKindLabels, isRoom } from "./home-kind";
 import type { Facts } from "./schema";
+
+const kindChoices: { value: HomeKindChoice; label: string }[] = [
+  { value: "whole_home", label: homeKindLabels.whole_home },
+  { value: "private_room", label: homeKindLabels.private_room },
+  { value: "shared_room", label: homeKindLabels.shared_room },
+  { value: "", label: "No sé" },
+];
 
 export const actionsClass = "flex flex-col gap-2 md:flex-row md:items-center";
 
@@ -67,6 +76,11 @@ export function FactsForm({
     current && !districts.includes(current)
       ? [current, ...districts]
       : districts;
+
+  const chosenKind =
+    values.homeKind ||
+    (initial?.homeKind === "shared_unclear" ? "shared_unclear" : null);
+  const room = isRoom(chosenKind);
 
   function bind(name: keyof FormValues) {
     return {
@@ -131,6 +145,35 @@ export function FactsForm({
         </Select>
       </Field>
       <Hint className="pt-2">Si no lo sabes, déjalo vacío.</Hint>
+      <fieldset>
+        <legend className="font-bold">Qué se alquila</legend>
+        <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
+          {kindChoices.map(({ value, label }) => (
+            <label
+              key={value || "unknown"}
+              className="flex min-h-12 cursor-pointer items-center gap-3"
+            >
+              <input
+                type="radio"
+                name="homeKind"
+                value={value}
+                checked={values.homeKind === value}
+                onChange={() => {
+                  setProblem(undefined);
+                  setValues({ ...values, homeKind: value });
+                }}
+                className="size-5 shrink-0"
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+        {room && (
+          <Hint className="pt-4">
+            Área: la de la habitación, no la del depa.
+          </Hint>
+        )}
+      </fieldset>
       <Field
         id="maintenance"
         label="Mantenimiento"
@@ -140,6 +183,9 @@ export function FactsForm({
           {...bind("maintenanceCurrency")}
           {...marked("maintenance")}
           aria-label="Moneda del mantenimiento"
+          className={
+            values.maintenanceCurrency === "included" ? "w-full" : undefined
+          }
         >
           <option value="">Moneda</option>
           {currencies}
@@ -152,9 +198,11 @@ export function FactsForm({
         <Field id="areaM2" label="Área (m²)" error={errorOf("areaM2")}>
           {number("areaM2", "decimal")}
         </Field>
-        <Field id="bedrooms" label="Dormitorios" error={errorOf("bedrooms")}>
-          {number("bedrooms", "numeric", "0 = mono")}
-        </Field>
+        {!room && (
+          <Field id="bedrooms" label="Dormitorios" error={errorOf("bedrooms")}>
+            {number("bedrooms", "numeric", "0 = mono")}
+          </Field>
+        )}
         {features.map((feature) => (
           <Field key={feature} id={feature} label={featureLabels[feature]}>
             <Select {...bind(feature)} className="w-full">

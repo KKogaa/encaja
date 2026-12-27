@@ -1,5 +1,6 @@
 import { districtFinder } from "@/modules/districts/find-district";
 import type { District } from "@/modules/districts/schema";
+import { withKind } from "@/modules/needs/home-kind";
 import type { Feature } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import type { AdjustRequest, NeedChange } from "./adjust-request";
@@ -174,13 +175,18 @@ export function applyRequest(
   covered: District[],
   stepShare: number,
 ): { needs: Needs; notes: string[] } {
+  const kindNotes =
+    request.homeKind === "room" && needs.bedrooms
+      ? ["Quitamos el mínimo de dormitorios porque buscas una habitación."]
+      : [];
+  const start = request.homeKind ? withKind(needs, request.homeKind) : needs;
   const applied = request.changes.reduce<{ needs: Needs; notes: string[] }>(
     (done, change) => {
       const step = applyChange(done.needs, change, covered, stepShare);
       const notes = step.note ? [...done.notes, step.note] : done.notes;
       return { needs: step.needs, notes };
     },
-    { needs, notes: [] },
+    { needs: start, notes: kindNotes },
   );
   return {
     needs: applied.needs,

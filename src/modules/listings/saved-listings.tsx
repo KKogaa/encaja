@@ -7,14 +7,15 @@ import {
   formatMoney,
   providedNote,
 } from "./fact-rows";
+import { homeTitle, isRoom } from "./home-kind";
 import { ListingFacts } from "./listing-facts";
 import type { Facts, Listing } from "./schema";
 
-export function listingTitle({ district, rent }: Facts): string {
-  return [
-    district ?? "Distrito no indicado",
-    rent ? formatMoney(rent) : "alquiler no indicado",
-  ].join(" · ");
+export function listingTitle({ district, rent, homeKind }: Facts): string {
+  const place = isRoom(homeKind)
+    ? homeTitle(homeKind, district)
+    : (district ?? "Distrito no indicado");
+  return [place, rent ? formatMoney(rent) : "alquiler no indicado"].join(" · ");
 }
 
 export function SavedListings({

@@ -240,6 +240,7 @@ describe("Shortlist paid with credits", () => {
         ],
         near: [],
         other: [],
+        homeKind: null,
       },
     });
     const { rerender } = render(page({ balance: 1 }));
@@ -273,6 +274,7 @@ describe("Shortlist paid with credits", () => {
         ],
         near: [],
         other: [],
+        homeKind: null,
       },
     });
     const { rerender } = render(page({ balance: 2 }, ranked(2000, 2900)));

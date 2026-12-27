@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { currencySchema, prioritySchema, type Needs } from "./schema";
+import {
+  askedKindSchema,
+  currencySchema,
+  prioritySchema,
+  type Needs,
+} from "./schema";
 
 export function describeRequestSchema(maxTextLength: number) {
   return z.strictObject({
@@ -22,6 +27,7 @@ const minimum = z
 /** What the model returns; null means the renter did not state it. */
 export const answerSchema = z.object({
   question: z.string().nullable(),
+  homeKind: askedKindSchema.nullable(),
   budget: z
     .object({
       maxMonthly: z.int().positive(),

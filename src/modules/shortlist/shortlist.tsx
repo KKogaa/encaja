@@ -77,6 +77,7 @@ function Result({
   result,
   previous,
   currency,
+  askedKind,
   explain,
   answers,
   charges,
@@ -84,6 +85,7 @@ function Result({
   result: ShortlistResult["result"];
   previous: Match[] | undefined;
   currency: Currency;
+  askedKind?: Needs["homeKind"];
   explain: Explain;
   answers: Answers;
   charges: boolean;
@@ -115,6 +117,7 @@ function Result({
           currency={currency}
           explain={explain}
           answers={answers}
+          askedKind={askedKind}
         />
       );
   }
@@ -237,6 +240,7 @@ function Ranked({
             result={shortlist.result}
             previous={previous}
             currency={needs.budget.currency}
+            askedKind={needs.homeKind}
             explain={explain}
             answers={answers}
             charges={payment !== undefined}

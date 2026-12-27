@@ -400,14 +400,15 @@ row and moves into it. Another appliance is one more line in the group, never a 
 - **Not drawn yet:** the facts read from a pasted listing, 4 or 5 homes on a phone, and the fridge or washing machine of a
   room.
 
-### Rooms, picked, not built (#90)
+### Rooms, built (#90)
 
 The kind of home is said in words, in the title. The words are "Depa entero", "Habitación privada", "Habitación
 compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" also means two bedrooms.
 
 - **Needs form:** "Qué buscas" is the first row of the card, above the column headings, with three radios: "Depa
   entero", "Habitación", "Cualquiera". They wrap on a phone and share a line on desktop. "Habitación" hides
-  "Dormitorios" and "Área". "Cualquiera" keeps them, each with the hint "Solo cuenta para depas enteros."
+  "Dormitorios" and "Área". "Cualquiera" keeps them, with "Solo cuenta para depas enteros." on "Dormitorios" and
+  "No se usa si buscas cualquiera." on "Área" (ADR 0033).
 - **Understood:** a sentence above the needs, with the kind in bold: "Buscas **un depa entero**.", "Buscas **una
   habitación**." or "Buscas **un depa entero o una habitación**."
 - **Title of a home:** the kind and the district, in place of the district alone: "Habitación privada en San Isidro".
@@ -430,10 +431,11 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
   la habitación, no la del depa." goes below and "Dormitorios" is hidden.
 - **Comparison:** the column name is the kind, with the district below in `muted` 14. A room's "Dormitorios" reads "no
   aplica", in the look of "no indicado".
-- **Not drawn yet:** the title of a shared home that doesn't say which kind of room it is (`shared_unclear`), some or no
-  bills included, a room open to anyone ("indistinto"), the most people allowed beside those living there, correcting the
-  facts only a room has, the chat's words for a search for either with few or no results, and 4 or 5 homes on a phone.
-  How many results are "a few" isn't decided either.
+- **Still open / follow-ups (filled with existing patterns in E3):** correcting room-only facts in `/avisos` form
+  (stored values are preserved on edit), 4 or 5 homes on a phone in the comparison table, and room-only comparison rows (E4).
+  `shared_unclear` displays "Tipo por confirmar"; `billsIncluded` shows "Sí" / "Algunos" / "No"; `"indistinto"` shows in
+  "Ver más datos" as "A quién se alquila: Indistinto"; `currentHousemates` and `maxOccupants` share "Personas en el depa"
+  (e.g. "2 (máximo 3)"); "few" is `matchConfig.fewMatches` (3).
 
 ### Sticky action bar
 

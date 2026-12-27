@@ -26,6 +26,7 @@ function home(id: string, facts: Partial<Facts>): Listing & { id: string } {
     id,
     facts: {
       ...nothingStated,
+      homeKind: "whole_home",
       rent: { amount: 1800, currency: "PEN" },
       maintenance: "included",
       bedrooms: 2,
@@ -243,5 +244,130 @@ describe("the photo in the tile", () => {
 
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByText("Ver detalles")).toBeDefined();
+  });
+});
+
+describe("room labels and facts", () => {
+  it("labels all four kinds and shows advertiser condition and room facts", () => {
+    const privateRoom = home("priv", {
+      homeKind: "private_room",
+      district: "San Isidro",
+      rent: { amount: 950, currency: "PEN" },
+      bedrooms: null,
+      bathroom: "private",
+      billsIncluded: "all",
+      furnished: true,
+      petsAllowed: false,
+      minimumStayMonths: 6,
+      currentHousemates: 2,
+      maxOccupants: 3,
+      tenantPreference: "solo mujeres",
+    });
+    const sharedRoom = home("shr", {
+      homeKind: "shared_room",
+      district: "Lince",
+      rent: { amount: 600, currency: "PEN" },
+      maintenance: null,
+      bedrooms: null,
+      bathroom: "shared",
+      furnished: null,
+      petsAllowed: null,
+    });
+    const unclear = home("unc", {
+      homeKind: null,
+      district: "Miraflores",
+      rent: { amount: 1300, currency: "PEN" },
+    });
+    const whole = home("wh", {
+      homeKind: "whole_home",
+      district: "Jesús María",
+      rent: { amount: 2350, currency: "PEN" },
+    });
+    const eitherNeeds: Needs = {
+      budget: { maxMonthly: 2400, currency: "PEN", priority: "must" },
+      districts: {
+        slugs: ["san-isidro", "lince", "miraflores", "jesus-maria"],
+        priority: "must",
+      },
+      homeKind: "either",
+    };
+    const { result } = rankListings({
+      needs: eitherNeeds,
+      listings: [privateRoom, sharedRoom, unclear, whole],
+      districts: [
+        { slug: "san-isidro", name: "San Isidro" },
+        { slug: "lince", name: "Lince" },
+        { slug: "miraflores", name: "Miraflores" },
+        { slug: "jesus-maria", name: "Jesús María" },
+      ],
+      rate: null,
+    });
+    if (result.status !== "ranked") throw new Error("expected ranked");
+
+    render(
+      <Matches
+        matches={result.matches}
+        currency="PEN"
+        askedKind="either"
+        explain={never}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toEqual(
+      expect.arrayContaining([
+        "Habitación privada en San Isidro",
+        "Habitación compartida en Lince",
+        "Tipo por confirmar en Miraflores",
+        "Depa entero en Jesús María",
+      ]),
+    );
+    expect(screen.getByText("solo mujeres").tagName).toBe("STRONG");
+    expect(
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          node.textContent === "El aviso pide: solo mujeres.",
+      ),
+    ).toBeDefined();
+    expect(screen.getByText("6 meses")).toBeDefined();
+    expect(screen.getByText("2 (máximo 3)")).toBeDefined();
+    expect(screen.getByText("Privado")).toBeDefined();
+    expect(screen.getByText(/Depa entero o habitación, área/)).toBeDefined();
+    expect(
+      screen.queryByText("Por confirmar: si es un depa entero"),
+    ).toBeNull();
+  });
+
+  it("shows kind confirmation notice for unknown kind in a whole-home search", () => {
+    const unclear = home("unc", { homeKind: null, district: "Miraflores" });
+    const wholeNeeds: Needs = {
+      budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
+      districts: { slugs: ["miraflores"], priority: "must" },
+    };
+    const { result } = rankListings({
+      needs: wholeNeeds,
+      listings: [unclear],
+      districts: [{ slug: "miraflores", name: "Miraflores" }],
+      rate: null,
+    });
+    if (result.status !== "ranked") throw new Error("expected ranked");
+
+    render(
+      <Matches
+        matches={result.matches}
+        currency="PEN"
+        askedKind={undefined}
+        explain={never}
+      />,
+    );
+
+    expect(
+      screen.getByText("Por confirmar: si es un depa entero"),
+    ).toBeDefined();
+    expect(
+      screen.getByText("Depa entero (obligatorio): no indicado"),
+    ).toBeDefined();
   });
 });

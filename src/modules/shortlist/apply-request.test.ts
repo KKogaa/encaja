@@ -29,7 +29,7 @@ function change(part: Partial<NeedChange> & Pick<NeedChange, "need">) {
 function apply(request: Partial<AdjustRequest>, from = needs) {
   return applyRequest(
     from,
-    { changes: [], near: [], other: [], ...request },
+    { homeKind: null, changes: [], near: [], other: [], ...request },
     districts,
     0.1,
   );
@@ -168,5 +168,26 @@ describe("applyRequest", () => {
       "No podemos juzgar la cercanía («el parque Kennedy»): de cada aviso solo sabemos el distrito.",
       "No podemos usar: vista al mar.",
     ]);
+  });
+
+  it("drops bedrooms and explains it when switching to a room search", () => {
+    const withBedrooms: Needs = {
+      ...needs,
+      bedrooms: { min: 2, priority: "must" },
+    };
+    const toRoom = apply({ homeKind: "room" }, withBedrooms);
+    expect(toRoom.needs.homeKind).toBe("room");
+    expect(toRoom.needs.bedrooms).toBeUndefined();
+    expect(toRoom.notes).toEqual([
+      "Quitamos el mínimo de dormitorios porque buscas una habitación.",
+    ]);
+
+    const toWhole = apply({ homeKind: "whole_home" }, toRoom.needs);
+    expect(toWhole.needs.homeKind).toBeUndefined();
+    expect(toWhole.notes).toEqual([]);
+
+    const toEither = apply({ homeKind: "either" }, withBedrooms);
+    expect(toEither.needs.homeKind).toBe("either");
+    expect(toEither.needs.bedrooms).toEqual({ min: 2, priority: "must" });
   });
 });

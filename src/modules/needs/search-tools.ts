@@ -44,6 +44,7 @@ const { shape } = answerSchema;
 
 const questionWithAnyFields = answerSchema.extend({
   question: questionSchema,
+  homeKind: shape.homeKind.prefault(null),
   budget: shape.budget.prefault(null),
   districts: shape.districts.prefault(null),
   bedrooms: shape.bedrooms.prefault(null),

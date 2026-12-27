@@ -17,11 +17,12 @@ import {
   ColumnHeadings,
   DistrictsField,
   FeatureFields,
+  HomeKindField,
   MinimumField,
 } from "./need-fields";
 import { NeedsSummary } from "./needs-summary";
 import { readNeedsForm, type FieldErrors } from "./read-needs-form";
-import type { Needs } from "./schema";
+import type { AskedKind, Needs } from "./schema";
 import {
   forgetStoredNeeds,
   parseStoredNeeds,
@@ -79,6 +80,11 @@ function Editor({
   const entries = keptReading
     ? keptReading.reading?.draft
     : (saved ?? draft ?? described?.reading?.draft);
+  const [homeKind, setHomeKind] = useState<AskedKind>(
+    entries?.homeKind ?? "whole_home",
+  );
+  const eitherHint =
+    homeKind === "either" ? "Solo cuenta para depas enteros." : undefined;
 
   function showSaved(needs: Needs) {
     forgetDescribed(account?.mark);
@@ -139,6 +145,7 @@ function Editor({
         </ErrorNotice>
       )}
       <Card className="divide-y divide-line">
+        <HomeKindField value={homeKind} onChange={setHomeKind} />
         <ColumnHeadings />
         <BudgetField budget={entries?.budget} error={errors.budget} />
         <DistrictsField
@@ -146,18 +153,28 @@ function Editor({
           districts={entries?.districts}
           error={errors.districts}
         />
-        <MinimumField
-          name="bedrooms"
-          label="Dormitorios"
-          need={entries?.bedrooms}
-          error={errors.bedrooms}
-        />
-        <MinimumField
-          name="areaM2"
-          label="Área (m²)"
-          need={entries?.areaM2}
-          error={errors.areaM2}
-        />
+        {homeKind !== "room" && (
+          <MinimumField
+            name="bedrooms"
+            label="Dormitorios"
+            need={entries?.bedrooms}
+            hint={eitherHint}
+            error={errors.bedrooms}
+          />
+        )}
+        {homeKind !== "room" && (
+          <MinimumField
+            name="areaM2"
+            label="Área (m²)"
+            need={entries?.areaM2}
+            hint={
+              homeKind === "either"
+                ? "No se usa si buscas cualquiera."
+                : undefined
+            }
+            error={errors.areaM2}
+          />
+        )}
         <FeatureFields needs={entries} />
       </Card>
       {failure && <ErrorNotice>{failure}</ErrorNotice>}

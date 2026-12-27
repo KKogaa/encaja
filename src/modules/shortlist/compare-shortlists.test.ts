@@ -52,7 +52,7 @@ describe("changedNeeds", () => {
       {
         label: "Tipo de alquiler",
         before: "depa entero",
-        after: "cuarto o depa compartido",
+        after: "habitación",
       },
     ]);
   });

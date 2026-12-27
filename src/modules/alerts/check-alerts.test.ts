@@ -23,7 +23,7 @@ const needs = {
   districts: { slugs: ["lince"], priority: "must" },
 };
 
-function home(code: string) {
+function home(code: string, homeKind: string | null = "whole_home") {
   return {
     sourceId: "partner",
     code,
@@ -32,8 +32,9 @@ function home(code: string) {
       rent: { amount: 1500, currency: "PEN" },
       maintenance: "included",
       areaM2: null,
-      bedrooms: 2,
+      bedrooms: homeKind === "whole_home" || homeKind === null ? 2 : null,
       district: "Lince",
+      homeKind,
     },
     source: { name: "Partner" },
     lastSeenAt: null,
@@ -42,7 +43,7 @@ function home(code: string) {
 
 function share(codes: string[], extractoUnavailable = false) {
   listings.mockResolvedValue({
-    listings: codes.map(home),
+    listings: codes.map((code) => home(code)),
     extractoUnavailable,
   });
 }
@@ -112,5 +113,31 @@ describe("match alerts", () => {
 
     expect(await checkAlerts()).toEqual(checked("sent", "sent"));
     expect(listings).toHaveBeenCalledExactlyOnceWith({ use: "paid" });
+  });
+
+  it("never charges for a whole home in a room search or a room in a whole-home search", async () => {
+    fake.insert("alertSetting", { ownerId: "room-seeker", monthlyCredits: 1 });
+    fake.insert("search", {
+      ownerId: "room-seeker",
+      needs: { ...needs, homeKind: "room" },
+    });
+    listings.mockResolvedValue({
+      listings: [home("whole")],
+      extractoUnavailable: false,
+    });
+
+    expect(await checkAlerts()).toEqual(checked("sent", "no_match"));
+    expect(await getBalance("room-seeker")).toBe(3);
+
+    fake.reset();
+    fake.insert("alertSetting", { ownerId: "home-seeker", monthlyCredits: 1 });
+    fake.insert("search", { ownerId: "home-seeker", needs });
+    listings.mockResolvedValue({
+      listings: [home("room", "private_room")],
+      extractoUnavailable: false,
+    });
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(await getBalance("home-seeker")).toBe(3);
   });
 });

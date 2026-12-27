@@ -103,6 +103,7 @@ function adjust() {
 const cheaper: Adjuster["read"] = async () => ({
   status: "read",
   request: {
+    homeKind: null,
     changes: [
       {
         need: "budget",

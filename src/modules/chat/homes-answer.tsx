@@ -1,12 +1,18 @@
-import type { ComponentProps } from "react";
+import { useId, type ComponentProps } from "react";
 import { ButtonLink } from "@/components/button";
-import { TextLink } from "@/components/link";
+import { linkClass, TextLink } from "@/components/link";
+import type { District } from "@/modules/districts/schema";
+import { formatMoney } from "@/modules/listings/fact-rows";
+import type { Needs } from "@/modules/needs/schema";
+import { matchConfig } from "@/modules/shortlist/match-config";
 import { Matches } from "@/modules/shortlist/matches";
-import { orderExplanation } from "@/modules/shortlist/rank-reason";
+import { orderExplanationFor } from "@/modules/shortlist/rank-reason";
 import { RateNote } from "@/modules/shortlist/rate-note";
+import type { Alternatives } from "@/modules/shortlist/schema";
+import { formatDistricts } from "./missing-needs";
 import type { SelectionState } from "./use-chat";
 
-function OrderBlock() {
+function OrderBlock({ homeKind }: { homeKind?: Needs["homeKind"] }) {
   return (
     <section
       aria-labelledby="chat-order"
@@ -18,22 +24,158 @@ function OrderBlock() {
       >
         Cómo los ordenamos
       </h2>
-      <p>{orderExplanation}</p>
+      <p>{orderExplanationFor(homeKind)}</p>
+    </section>
+  );
+}
+
+type Suggestion = { label: string; detail: string; prompt: string };
+
+function countLine(count: number, ceiling: string): string {
+  return `${count} ${count === 1 ? "aviso" : "avisos"} hasta ${ceiling}`;
+}
+
+function buildSuggestions(
+  needs: Needs,
+  alternatives: Alternatives | undefined,
+  districts: District[],
+): Suggestion[] {
+  if (!needs.homeKind || !alternatives) return [];
+  const names = new Map(districts.map(({ slug, name }) => [slug, name]));
+  const { currency, maxMonthly } = needs.budget;
+  const ceiling = formatMoney({ amount: maxMonthly, currency });
+  const rows: Suggestion[] = alternatives.districts.map(({ slug, homes }) => {
+    const name = names.get(slug) ?? slug;
+    return {
+      label:
+        needs.homeKind === "room"
+          ? `Habitaciones en ${name}`
+          : `Opciones en ${name}`,
+      detail: countLine(homes, ceiling),
+      prompt: `Busca también en ${name}`,
+    };
+  });
+  if (needs.homeKind !== "room") return rows;
+  const chosen = formatDistricts(
+    districts.filter(({ slug }) => needs.districts.slugs.includes(slug)),
+  );
+  const label = chosen ? `Depas enteros en ${chosen}` : "Depas enteros";
+  if (alternatives.wholeHomes > 0) {
+    return [
+      ...rows,
+      {
+        label,
+        detail: countLine(alternatives.wholeHomes, ceiling),
+        prompt: "Busca también departamentos enteros",
+      },
+    ];
+  }
+  if (alternatives.wholeHomesFrom !== undefined) {
+    const from = formatMoney({
+      amount: Math.round(alternatives.wholeHomesFrom),
+      currency,
+    });
+    return [
+      ...rows,
+      {
+        label,
+        detail: `Desde ${from}: pasan tu máximo`,
+        prompt: "Busca también departamentos enteros",
+      },
+    ];
+  }
+  return rows;
+}
+
+function AlternativesCard({
+  title,
+  suggestions,
+  onSuggest,
+}: {
+  title: string;
+  suggestions: Suggestion[];
+  onSuggest?: (text: string) => void;
+}) {
+  const id = useId();
+  if (suggestions.length === 0) return null;
+  return (
+    <section
+      aria-label={title}
+      className="w-full max-w-[520px] rounded-card bg-card px-4 py-2 md:px-5.5"
+    >
+      <h2 className="py-2 font-sans text-base font-bold tracking-normal">
+        {title}
+      </h2>
+      <ul className="divide-y divide-line border-t border-line">
+        {suggestions.map(({ label, detail, prompt }, index) => (
+          <li key={label}>
+            {onSuggest ? (
+              <button
+                type="button"
+                aria-labelledby={`${id}${index}`}
+                aria-describedby={`${id}${index}-detail`}
+                className="block min-h-14 w-full cursor-pointer py-2.5 text-left"
+                onClick={() => onSuggest(prompt)}
+              >
+                <span id={`${id}${index}`} className={linkClass}>
+                  {label}
+                </span>
+                <span
+                  id={`${id}${index}-detail`}
+                  className="mt-1 block text-sm text-muted"
+                >
+                  {detail}
+                </span>
+              </button>
+            ) : (
+              <p className="min-h-14 py-2.5">
+                <span className="font-semibold text-primary">{label}</span>
+                <span className="mt-1 block text-sm text-muted">{detail}</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 export function HomesAnswer({
   selection,
+  districts,
   previous,
   explain,
   answers,
-}: { selection: SelectionState } & Pick<
-  ComponentProps<typeof Matches>,
-  "previous" | "explain" | "answers"
->) {
+  onSuggest,
+}: {
+  selection: SelectionState;
+  districts: District[];
+  onSuggest?: (text: string) => void;
+} & Pick<ComponentProps<typeof Matches>, "previous" | "explain" | "answers">) {
   const { shortlist, needs } = selection;
-  if (shortlist?.result.status === "no_listings")
+  const result = shortlist?.result;
+  const suggestions = buildSuggestions(
+    needs,
+    shortlist?.alternatives,
+    districts,
+  );
+  if (result?.status === "nothing_fits")
+    return (
+      <AlternativesCard
+        title="También puedes ver"
+        suggestions={suggestions}
+        onSuggest={onSuggest}
+      />
+    );
+  if (result?.status === "no_listings" && suggestions.length > 0)
+    return (
+      <AlternativesCard
+        title="También puedes ver"
+        suggestions={suggestions}
+        onSuggest={onSuggest}
+      />
+    );
+  if (result?.status === "no_listings")
     return (
       <ButtonLink
         href="/avisos"
@@ -44,21 +186,33 @@ export function HomesAnswer({
         Agregar un aviso
       </ButtonLink>
     );
-  if (shortlist?.result.status !== "ranked") return null;
+  if (result?.status !== "ranked") return null;
 
-  const { matches } = shortlist.result;
+  const { matches } = result;
+  const isFew =
+    needs.homeKind !== undefined && matches.length < matchConfig.fewMatches;
   return (
     <>
-      {matches.length > 1 && <OrderBlock />}
+      {matches.length > 1 && <OrderBlock homeKind={needs.homeKind} />}
       <Matches
         matches={matches}
         previous={previous}
         currency={needs.budget.currency}
+        askedKind={needs.homeKind}
         explain={explain}
         answers={answers}
         openReasons
       />
-      {shortlist.rate !== "unavailable" && <RateNote rate={shortlist.rate} />}
+      {isFew && (
+        <AlternativesCard
+          title="Para ver más"
+          suggestions={suggestions}
+          onSuggest={onSuggest}
+        />
+      )}
+      {shortlist?.rate !== "unavailable" && shortlist && (
+        <RateNote rate={shortlist.rate} />
+      )}
       <TextLink href="/opciones" layout="standalone" className="self-start">
         Comparar o agregar avisos
       </TextLink>

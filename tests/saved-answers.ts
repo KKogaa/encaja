@@ -2,6 +2,7 @@ import type { Answer } from "@/modules/needs/reading";
 
 const nothingStated: Answer = {
   question: null,
+  homeKind: null,
   budget: null,
   districts: null,
   bedrooms: null,

@@ -4,8 +4,10 @@ import { asRoomFacts } from "./home-kind";
 import { factsSchema, type Facts, type Money } from "./schema";
 
 type YesNo = "" | "yes" | "no";
+export type HomeKindChoice = "" | "whole_home" | "private_room" | "shared_room";
 
 export type FormValues = {
+  homeKind: HomeKindChoice;
   rent: string;
   rentCurrency: "" | Currency;
   maintenance: string;
@@ -41,12 +43,21 @@ function toYesNo(stated: boolean | null = null): YesNo {
   return stated ? "yes" : "no";
 }
 
+function toHomeKind(
+  choice: HomeKindChoice,
+  initial?: Facts,
+): Facts["homeKind"] {
+  if (choice) return choice;
+  return initial?.homeKind === "shared_unclear" ? "shared_unclear" : null;
+}
+
 export function parseFormValues(
   values: FormValues,
   initial?: Facts,
 ): { facts: Facts } | Problem {
   const parsed = factsSchema.safeParse({
     ...initial,
+    homeKind: toHomeKind(values.homeKind, initial),
     rent: toMoney(values.rent, values.rentCurrency),
     maintenance:
       values.maintenanceCurrency === "included"
@@ -72,10 +83,21 @@ function amountOf(money: Money | null): string {
   return money?.amount.toString() ?? "";
 }
 
+function choiceFromKind(kind: Facts["homeKind"] | undefined): HomeKindChoice {
+  if (
+    kind === "whole_home" ||
+    kind === "private_room" ||
+    kind === "shared_room"
+  )
+    return kind;
+  return "";
+}
+
 export function formValues(facts?: Facts): FormValues {
   const maintenance = facts?.maintenance ?? null;
   const fee = maintenance === "included" ? null : maintenance;
   return {
+    homeKind: choiceFromKind(facts?.homeKind),
     rent: amountOf(facts?.rent ?? null),
     rentCurrency: facts?.rent?.currency ?? "",
     maintenance: amountOf(fee),

@@ -20,6 +20,7 @@ function home(facts: Partial<Facts> = {}): Listing {
   return {
     facts: {
       ...nothingStated,
+      homeKind: "whole_home",
       rent: { amount: 2000, currency: "PEN" },
       maintenance: "included",
       areaM2: 60,

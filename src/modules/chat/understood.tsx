@@ -3,7 +3,11 @@ import { TextLink } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
 import { priorityLabels } from "@/modules/needs/labels";
-import { rows, type Row } from "@/modules/needs/needs-summary";
+import {
+  rows,
+  SearchedKindLine,
+  type Row,
+} from "@/modules/needs/needs-summary";
 import {
   prioritySchema,
   type Needs,
@@ -86,6 +90,7 @@ export function Understood({
           Corregir en el formulario
         </TextLink>
       </div>
+      <SearchedKindLine homeKind={understood.draft.homeKind} />
       <NeedGroups needs={understood.draft} districts={districts} />
       {understood.uncovered.length > 0 && (
         <WaitNotice role="status">
@@ -113,6 +118,7 @@ export function SavedNeedsCard({
       <h2 className="font-sans text-base font-bold tracking-normal">
         Lo que buscas
       </h2>
+      <SearchedKindLine homeKind={needs.homeKind} />
       <NeedGroups needs={needs} districts={districts} />
     </Card>
   );

@@ -3,11 +3,14 @@ import {
   featureRows,
   formatMoney,
   moneyRow,
+  notStated,
+  roomFactEntries,
   type FactRow,
 } from "@/modules/listings/fact-rows";
+import { isRoom } from "@/modules/listings/home-kind";
 import type { Facts, Money } from "@/modules/listings/schema";
 import { features } from "@/modules/needs/labels";
-import type { Currency } from "@/modules/needs/schema";
+import type { Currency, Needs } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import type { Match, MonthlyCost } from "./schema";
 
@@ -40,19 +43,87 @@ export function matchRows(
   return [costRow(cost), ...pricesNotInCost(listing.facts, currency)];
 }
 
-export function otherRows(match: Match, currency: Currency): FactRow[] {
+function roomOtherRows(
+  match: Match,
+  currency: Currency,
+  shown: Set<string>,
+): FactRow[] {
+  const { facts } = match.listing;
+  const checked = new Set(match.checks.map(({ need }) => need));
+  const top: FactRow[] = [
+    moneyRow("Alquiler", facts.rent),
+    ...detailRows(facts),
+  ].filter(({ label }) => !shown.has(label));
+  const statedTop = top.filter(({ missing }) => !missing);
+  const missingTop = top
+    .filter(({ missing }) => missing)
+    .map(({ label }) => label.toLowerCase());
+  const entries = roomFactEntries(facts);
+  const statedRoom: FactRow[] = entries
+    .filter((entry) => entry.value !== null && !shown.has(entry.label))
+    .map(({ label, value }) => ({
+      label,
+      value: value!,
+      missing: false,
+    }));
+  const missingRoom = entries
+    .filter((entry) => entry.value === null && !shown.has(entry.label))
+    .map(({ keyName }) => keyName);
+  const extraFeatures = (["balcony", "parking"] as const).filter(
+    (feature) => !checked.has(feature) && facts[feature] !== null,
+  );
+  const missing = [...missingTop, ...missingRoom];
+  const unstatedRow: FactRow[] =
+    missing.length > 0
+      ? [
+          {
+            label: `${missing[0]!.charAt(0).toUpperCase()}${missing[0]!.slice(1)}${missing.length > 1 ? `, ${missing.slice(1).join(", ")}` : ""}`,
+            value: notStated,
+            missing: true,
+          },
+        ]
+      : [];
+  return [
+    ...statedTop,
+    ...statedRoom,
+    ...featureRows(facts, extraFeatures),
+    ...unstatedRow,
+  ];
+}
+
+function withUnclearKindRow(
+  rows: FactRow[],
+  facts: Facts,
+  askedKind: Needs["homeKind"],
+): FactRow[] {
+  if (askedKind !== "either" || facts.homeKind !== null) return rows;
+  const stated = rows.filter(({ missing }) => !missing);
+  const missingNames = rows
+    .filter(({ missing }) => missing)
+    .map(({ label }) => `${label.charAt(0).toLowerCase()}${label.slice(1)}`);
+  const label = ["Depa entero o habitación", ...missingNames].join(", ");
+  return [...stated, { label, value: notStated, missing: true }];
+}
+
+export function otherRows(
+  match: Match,
+  currency: Currency,
+  askedKind?: Needs["homeKind"],
+): FactRow[] {
   const { facts } = match.listing;
   const shown = new Set([
     ...matchRows(match, currency).map(({ label }) => label),
     ...match.checks.map(({ need }) => needLabels[need]),
   ]);
+  if (isRoom(facts.homeKind)) return roomOtherRows(match, currency, shown);
   const others = features.filter(
     (feature) => !match.checks.some(({ need }) => need === feature),
   );
-  return [
+  const rows = [
     ...[moneyRow("Alquiler", facts.rent), ...detailRows(facts)].filter(
       ({ label }) => !shown.has(label),
     ),
     ...featureRows(facts, others),
   ];
+  return withUnclearKindRow(rows, facts, askedKind);
 }

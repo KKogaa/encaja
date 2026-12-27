@@ -95,6 +95,7 @@ export const matchSchema = z.object({
 
 export const alternativesSchema = z.object({
   wholeHomes: z.int().min(0),
+  wholeHomesFrom: z.number().positive().optional(),
   districts: z.array(z.object({ slug: z.string(), homes: z.int().positive() })),
 });
 

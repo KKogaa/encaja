@@ -4,7 +4,11 @@ import type { Facts, Listing } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { matchConfig } from "./match-config";
 import { rankListings } from "./rank-listings";
-import { orderExplanation, rankReasons } from "./rank-reason";
+import {
+  orderExplanation,
+  orderExplanationFor,
+  rankReasons,
+} from "./rank-reason";
 
 const districts = [
   { slug: "lince", name: "Lince" },
@@ -369,5 +373,26 @@ describe("the order explanation", () => {
         "Va al final: falta confirmar cuánto cuesta al mes (mantenimiento no indicado).",
       ],
     });
+  });
+
+  it("describes rooms without the maintenance allowance and avoids claiming everything was met", () => {
+    expect(orderExplanationFor("room")).toBe(
+      [
+        "Primero, los que tienen menos de lo obligatorio por confirmar.",
+        "Después, los que cumplen más de lo deseable.",
+        "Entre iguales, el más barato.",
+        "Si falta el mantenimiento, lo ordenamos usando solo el alquiler.",
+      ].join(" "),
+    );
+    expect(orderExplanationFor("either")).toContain(
+      "en habitaciones usamos solo el alquiler.",
+    );
+    expect(orderExplanationFor(undefined)).toBe(orderExplanation);
+
+    const result = texts(
+      { homeKind: "either", bedrooms: { min: 2, ...nice } },
+      [home(950, { homeKind: "private_room", bedrooms: null })],
+    );
+    expect(result).toEqual(["Cumple lo obligatorio."]);
   });
 });

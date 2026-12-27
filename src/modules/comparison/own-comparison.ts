@@ -52,7 +52,7 @@ async function readHomes(
 ): Promise<{ homes: RankedListing[]; extractoUnavailable: boolean }> {
   if (!ids.some(isSharedHome))
     return { homes: await getOwnListings(ownerId), extractoUnavailable: false };
-  return homesFor(ownerId, "paid");
+  return homesFor(ownerId, "paid", true);
 }
 
 function missingStatus(
@@ -122,7 +122,7 @@ export async function getOwnComparison(
   if (needs.status !== "saved")
     return { needs, homes: [], credits, extractoUnavailable: false };
   const [{ homes, extractoUnavailable }, districts, rate] = await Promise.all([
-    homesFor(ownerId, "paid"),
+    homesFor(ownerId, "paid", true),
     listDistricts(),
     latestExchangeRate(),
   ]);
