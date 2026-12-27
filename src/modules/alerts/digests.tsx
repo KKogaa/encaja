@@ -3,35 +3,45 @@ import { Hint } from "@/components/field";
 import { disclosureClass } from "@/components/link";
 import { formatDay } from "@/modules/purchases/labels";
 import { MatchItem } from "@/modules/shortlist/match-item";
+import { SaleMatchItem } from "@/modules/shortlist/sale-match-item";
 import { RateNote } from "@/modules/shortlist/rate-note";
-import { maxMatches, type Match } from "@/modules/shortlist/schema";
-import type { Currency } from "@/modules/needs/schema";
+import { maxMatches } from "@/modules/shortlist/schema";
 import { hiddenHomes } from "./labels";
 import type { Digest } from "./schema";
 
 function Homes({
-  matches,
-  currency,
-  start,
+  digest,
+  from,
+  to,
 }: {
-  matches: Match[];
-  currency: Currency;
-  start: number;
+  digest: Digest;
+  from: number;
+  to?: number;
 }) {
-  return (
-    <ol className="space-y-2.5 md:space-y-3">
-      {matches.map((match, index) => (
-        <MatchItem
-          key={match.listing.id}
-          match={match}
-          currency={currency}
-          explaining={false}
-          question={null}
-          number={start + index}
-        />
-      ))}
-    </ol>
-  );
+  const items =
+    digest.operation === "buy"
+      ? digest.matches
+          .slice(from, to)
+          .map((match, index) => (
+            <SaleMatchItem
+              key={match.listing.id}
+              match={match}
+              number={from + index + 1}
+            />
+          ))
+      : digest.matches
+          .slice(from, to)
+          .map((match, index) => (
+            <MatchItem
+              key={match.listing.id}
+              match={match}
+              currency={digest.currency}
+              explaining={false}
+              question={null}
+              number={from + index + 1}
+            />
+          ));
+  return <ol className="space-y-2.5 md:space-y-3">{items}</ol>;
 }
 
 function DateHeading({ children }: { children: ReactNode }) {
@@ -39,21 +49,15 @@ function DateHeading({ children }: { children: ReactNode }) {
 }
 
 function DigestHomes({ digest }: { digest: Digest }) {
-  const { matches, currency, hidden, rate } = digest;
-  const rest = matches.slice(maxMatches);
+  const { matches, hidden, rate } = digest;
+  const rest = matches.length - maxMatches;
   return (
     <>
-      {matches.length > 0 && (
-        <Homes
-          matches={matches.slice(0, maxMatches)}
-          currency={currency}
-          start={1}
-        />
-      )}
-      {rest.length > 0 && (
+      {matches.length > 0 && <Homes digest={digest} from={0} to={maxMatches} />}
+      {rest > 0 && (
         <details>
-          <summary className={disclosureClass}>Ver {rest.length} más</summary>
-          <Homes matches={rest} currency={currency} start={maxMatches + 1} />
+          <summary className={disclosureClass}>Ver {rest} más</summary>
+          <Homes digest={digest} from={maxMatches} />
         </details>
       )}
       {hidden > 0 && <Hint>{hiddenHomes(hidden)}</Hint>}

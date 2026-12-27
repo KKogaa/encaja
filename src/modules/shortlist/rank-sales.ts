@@ -354,6 +354,7 @@ export type SaleSearch = {
   districts: District[];
   rate: ExchangeRate | null;
   now?: Date;
+  limit?: number;
 };
 
 export function rankSales({
@@ -362,6 +363,7 @@ export function rankSales({
   districts,
   rate,
   now = new Date(),
+  limit = maxMatches,
 }: SaleSearch): SaleShortlistResult {
   const findDistrict = districtFinder(districts);
   const officialName = officialNamer(districts);
@@ -398,7 +400,7 @@ export function rankSales({
       (home) => !saleNeedKeySchema.options.some((need) => breaks(home, need)),
     )
     .toSorted(compareSaleMatches)
-    .slice(0, maxMatches);
+    .slice(0, limit);
   if (matches.length > 0)
     return { rate: usedRate, result: { status: "ranked", matches } };
 
