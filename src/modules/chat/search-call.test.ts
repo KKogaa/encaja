@@ -444,6 +444,7 @@ describe("changing a search", () => {
   it.each([
     ["sube el máximo a 160 mil", "USD"],
     ["sube el máximo a 160 mil soles", "PEN"],
+    ["hasta 160 mil más o menos", "USD"],
   ])("keeps the currency unless one is named: %s", async (text, currency) => {
     readsTotal(160000);
 
@@ -455,27 +456,36 @@ describe("changing a search", () => {
     });
   });
 
-  it.each(["10 mil más", "sube el máximo en 10 mil"])(
-    "doesn't take an amount to add as the new total: %s",
+  it.each([
+    "10 mil más",
+    "sube el máximo en 10 mil",
+    "sube 10 mil el máximo",
+    "súbele 10 mil",
+  ])("doesn't take an amount to add as the new total: %s", async (text) => {
+    readsTotal(10000);
+
+    const events = await change(text);
+
+    expect(resultIn(events)?.result).toEqual({ status: "unchanged" });
+  });
+
+  async function sentForRental(text: string) {
+    modelReplies([{ text: "" }]);
+    await signedOut({ text, intent: "change", state: { needs } });
+    return String(fetched.mock.calls[0]?.[1]?.body);
+  }
+
+  it.each(["que tenga ventanas grandes", "cerca a un centro de compras"])(
+    "adjusts a rental, not reading a wish to buy: %s",
     async (text) => {
-      readsTotal(10000);
-
-      const events = await change(text);
-
-      expect(resultIn(events)?.result).toEqual({ status: "unchanged" });
+      expect(await sentForRental(text)).toContain('"changes"');
     },
   );
 
-  it("doesn't take windows as a wish to buy", async () => {
-    modelReplies([{ text: "" }]);
-
-    await signedOut({
-      text: "que tenga ventanas grandes",
-      intent: "change",
-      state: { needs },
-    });
-
-    const sent = String(fetched.mock.calls[0]?.[1]?.body);
-    expect(sent).toContain('"changes"');
-  });
+  it.each(["mejor quiero comprarme un depa", "uno que esté a la venta"])(
+    "reads a wish to buy from scratch: %s",
+    async (text) => {
+      expect(await sentForRental(text)).not.toContain('"changes"');
+    },
+  );
 });

@@ -278,10 +278,10 @@ function withoutBudget(draft: DraftNeeds): DraftNeeds {
 }
 
 const buyingWords =
-  /\b(comprar?|compro|compramos|en venta|adquirir|adquiero)\b/i;
+  /\b(compra(r(me|nos|lo|la)?|ndo|mos)?|compro|(a la|en|de) venta|adquirir(lo|la)?|adquiero)\b/i;
 const currencyWords = /soles|s\/|d[oó]lar|usd|\$/i;
 const relativeAmount =
-  /\d\s*(mil|k)?\s*(d[oó]lares|soles)?\s+(más|menos)(?![a-záéíóú])|\b(sube|baja|aumenta|reduce)\b[^\d]*\ben\s+(US\$|S\/|\$)?\s*\d/i;
+  /\d\s*(mil|k)?\s*(d[oó]lares|soles)?\s+(más(?!\s+o\s+menos)|menos)(?![a-záéíóú])|\b(s[uú]be|b[aá]ja|aumenta|reduce)(le|lo)?(\s+[^\d]*\ben)?\s+(US\$|S\/|\$)?\s*\d/i;
 
 function statedChange(
   draft: DraftNeeds,
