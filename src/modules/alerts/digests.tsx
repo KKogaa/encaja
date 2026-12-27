@@ -59,13 +59,13 @@ function Disclosure({
   children: ReactNode;
 }) {
   return (
-    <details className="group/more">
+    <details>
       <summary
         className={buttonClass({
           kind: "quiet",
           size: "small",
           className:
-            "list-none group-open/more:mb-3 group-open/more:[&_svg]:rotate-180 [&::-webkit-details-marker]:hidden",
+            "list-none [details[open]>&]:mb-3 [details[open]>&>svg]:rotate-180 [&::-webkit-details-marker]:hidden",
         })}
       >
         {label}
