@@ -84,20 +84,21 @@ describe("pnpm sources photos", () => {
 });
 
 describe("pnpm sources import", () => {
-  it("refuses extracto, whose homes are read from Turso", async () => {
-    permit("extracto");
+  it.each(["extracto", "extracto-sales"])(
+    "refuses %s, whose homes are read from Turso",
+    async (id) => {
+      permit(id);
 
-    expect(
-      await runSourcesCommand(["import", "extracto", "homes.csv"]),
-    ).toEqual({
-      ok: false,
-      lines: [
-        'Los avisos de "extracto" se leen de Turso.',
-        "No se importó nada.",
-      ],
-    });
-    expect(fake.rows("sharedListing")).toEqual([]);
-  });
+      expect(await runSourcesCommand(["import", id, "homes.csv"])).toEqual({
+        ok: false,
+        lines: [
+          `Los avisos de "${id}" se leen de Turso.`,
+          "No se importó nada.",
+        ],
+      });
+      expect(fake.rows("sharedListing")).toEqual([]);
+    },
+  );
 
   it("still loads and lists the homes of another source", async () => {
     permit("test-agency");

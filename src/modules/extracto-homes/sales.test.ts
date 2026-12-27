@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { LibsqlError } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { extractoSalesSourceId } from "@/modules/shared-listings/schema";
 import { fakeDb } from "../../../tests/fake-db";
 import { readExtractoSales } from "./data";
-import { extractoSalesSourceId, getActiveExtractoSales } from "./sales";
+import { getActiveExtractoSales } from "./sales";
 
 const client = vi.hoisted(() => ({
   create: vi.fn(),

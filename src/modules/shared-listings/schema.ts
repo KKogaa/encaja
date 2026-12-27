@@ -32,6 +32,7 @@ export const sourceRecordSchema = z.object({
 export type SourceRecord = z.infer<typeof sourceRecordSchema>;
 
 export const extractoSourceId = "extracto";
+export const extractoSalesSourceId = "extracto-sales";
 
 export type ImportedListing = {
   code: string;

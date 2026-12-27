@@ -86,7 +86,7 @@ Turn them on only when every site's owner allows photos. They also need `EXTRACT
 for up to an hour. After `off`, `withdraw` or the end date, no new photo is served, but copies already kept can be seen
 for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not "Invalidate") the tag `fotos`, or `foto-<code>` for one home.
 
-`pnpm sources import extracto` is refused. If you imported a CSV from extracto under another id, its homes would
+`pnpm sources import extracto` and `pnpm sources import extracto-sales` are refused. If you imported a CSV from extracto under another id, its homes would
 show twice: hide them with `pnpm sources withdraw <id>`. Nothing is deleted.
 
 ## 3. End a permission
