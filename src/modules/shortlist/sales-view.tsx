@@ -92,7 +92,11 @@ export function SalesHere({
     <div className="space-y-3.5">
       <SaleResult {...selection.sales} />
       {selectProjects && (
-        <ProjectsHere needs={asked} selectProjects={selectProjects} />
+        <ProjectsHere
+          needs={asked}
+          selectProjects={selectProjects}
+          homesRate={selection.sales.rate}
+        />
       )}
       <ChangeNeeds />
     </div>
@@ -127,7 +131,11 @@ export function AccountSales({
       )}
       {sales && <SaleResult {...sales} />}
       {selectProjects && (
-        <ProjectsHere needs={needs} selectProjects={selectProjects} />
+        <ProjectsHere
+          needs={needs}
+          selectProjects={selectProjects}
+          homesRate={sales?.rate}
+        />
       )}
       <ChangeNeeds />
     </div>

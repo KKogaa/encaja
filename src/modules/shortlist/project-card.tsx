@@ -48,11 +48,12 @@ function PriceFrom({ match }: { match: ProjectMatch }) {
           </div>
         )}
       </dl>
-      <p className="text-sm text-muted">
-        Impuestos y gastos notariales pueden ir aparte.
-      </p>
     </div>
   );
+}
+
+function bedroomCount(count: number): string {
+  return count === 0 ? "Monoambiente" : String(count);
 }
 
 function Ranges({ match }: { match: ProjectMatch }) {
@@ -60,7 +61,7 @@ function Ranges({ match }: { match: ProjectMatch }) {
   const rows = [
     ["Etapa", stage && stageLooks[stage].label],
     ["Área", areaM2 && `${formatRange(areaM2, formatArea)} m²`],
-    ["Dormitorios", bedrooms && formatRange(bedrooms)],
+    ["Dormitorios", bedrooms && formatRange(bedrooms, bedroomCount)],
   ] as const;
   return (
     <dl className="mt-0.5 mb-2.5 grid grid-cols-[1.35fr_1.1fr_1fr] border-y border-line @min-[46rem]:max-w-136 @min-[46rem]:grid-cols-3">

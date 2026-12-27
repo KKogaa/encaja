@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/notice";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
 import { ProjectCard } from "./project-card";
+import type { ProjectList } from "./project-matches";
 import type { ProjectSelection } from "./project-search";
 import { RateNote } from "./rate-note";
 
@@ -13,7 +14,14 @@ export type SelectProjects = (
 
 const heading = "Proyectos nuevos";
 
-export function Projects({ selection }: { selection: ProjectSelection }) {
+export function Projects({
+  selection,
+  homesRate = "not_needed",
+}: {
+  selection: ProjectSelection;
+  /** The homes above already say which rate they converted with. */
+  homesRate?: ProjectList["rate"];
+}) {
   if (selection.status === "off") return null;
   if (selection.status === "unavailable")
     return (
@@ -31,7 +39,7 @@ export function Projects({ selection }: { selection: ProjectSelection }) {
         <h2>{heading}</h2>
         <p>
           Aquí el precio es el de la unidad más barata, por eso van aparte y sin
-          número de orden.
+          número de orden. Impuestos y gastos notariales pueden ir aparte.
         </p>
       </div>
       <ul className="space-y-2.5 md:space-y-3">
@@ -39,7 +47,7 @@ export function Projects({ selection }: { selection: ProjectSelection }) {
           <ProjectCard key={match.project.id} match={match} />
         ))}
       </ul>
-      <RateNote rate={selection.rate} />
+      {homesRate === "not_needed" && <RateNote rate={selection.rate} />}
     </section>
   );
 }
@@ -48,9 +56,11 @@ export function Projects({ selection }: { selection: ProjectSelection }) {
 export function ProjectsHere({
   needs,
   selectProjects,
+  homesRate,
 }: {
   needs: PurchaseNeeds;
   selectProjects: SelectProjects;
+  homesRate?: ProjectList["rate"];
 }) {
   const [ask] = useState(() => selectProjects);
   const [asked] = useState(needs);
@@ -62,5 +72,5 @@ export function ProjectsHere({
     );
   }, [ask, asked]);
 
-  return selection ? <Projects selection={selection} /> : null;
+  return selection && <Projects selection={selection} homesRate={homesRate} />;
 }

@@ -157,7 +157,9 @@ function knownTexts(
   }
   if (bedrooms && needs.bedrooms)
     texts.push(
-      `Tiene unidades de ${formatRange(bedrooms)} ${bedroomNoun(bedrooms.max)}. Buscas ${needs.bedrooms.min} o más.`,
+      bedrooms.max === 0
+        ? `Solo tiene monoambientes. Buscas ${needs.bedrooms.min} ${bedroomNoun(needs.bedrooms.min)} o más.`
+        : `Tiene unidades de ${formatRange(bedrooms, (count) => (count === 0 ? "monoambiente" : String(count)))} ${bedroomNoun(bedrooms.max)}. Buscas ${needs.bedrooms.min} o más.`,
     );
   if (areaM2 && needs.areaM2)
     texts.push(

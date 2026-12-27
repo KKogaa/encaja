@@ -120,7 +120,8 @@ How everything looks is in the [design system](design-system.md).
 ### New projects: built (#183), below the homes for sale, on `/opciones`
 
 - **Why apart:** a project's price is the cheapest unit and its facts are ranges, so it is never ranked
-  against single homes. The section is called "Proyectos nuevos", says so, and has no rank numbers.
+  against single homes. The section is called "Proyectos nuevos", says so, and has no rank numbers. It says
+  once, not on each card, that taxes and notary costs may be extra.
 - **Matters most:** the price after "desde" (never one unit's total, never "al mes"), the stage, the area and
   bedroom ranges and the district. A missing range reads "no indicado". The tile shows the stage: lines only
   ("En planos"), half laid ("En construcción"), laid ("Entrega inmediata").
