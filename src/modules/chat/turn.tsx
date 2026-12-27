@@ -569,7 +569,7 @@ export function Turn({
               size="small"
               compact
               icon="pencil"
-              className="-ml-3 text-on-wait hover:bg-on-wait/12 active:bg-on-wait/20"
+              className="-ml-3 text-on-wait! not-disabled:hover:bg-on-wait/12! not-disabled:active:bg-on-wait/20!"
               onClick={onFillForm}
             >
               Llenar el formulario

@@ -18,6 +18,18 @@ export function StartFloor({
   const originClass = still
     ? ""
     : "translate-x-[5rem] translate-y-[4.125rem] md:translate-x-[15rem] md:translate-y-[5.25rem] md:group-has-[[data-conversation]]:translate-y-[3.125rem]";
+  const looseProps = still
+    ? lifted
+    : {
+        className:
+          "loose-tile md:group-has-[[data-conversation]]:animate-none! md:group-has-[[data-conversation]]:transform-none!",
+      };
+  const shadowProps = still
+    ? { opacity: 0.45 }
+    : {
+        className:
+          "loose-shadow md:group-has-[[data-conversation]]:animate-none! md:group-has-[[data-conversation]]:opacity-0!",
+      };
   return (
     <svg aria-hidden="true" className={className}>
       <svg x="50%" y={still ? 40 : 0} overflow="visible">
@@ -52,10 +64,7 @@ export function StartFloor({
             height="80"
             fill="#0b2b24"
           />
-          <g
-            data-loose-tile
-            {...(still ? lifted : { className: "loose-tile" })}
-          >
+          <g data-loose-tile {...looseProps}>
             <g transform="scale(.8) translate(-50 -50)">
               <rect
                 x="-3"
@@ -63,7 +72,7 @@ export function StartFloor({
                 width="108"
                 height="106"
                 fill="#0b2b24"
-                {...(still ? { opacity: 0.45 } : { className: "loose-shadow" })}
+                {...shadowProps}
               />
               <TileArt motif="petal" colors={loose} />
               <path d="M0 0H100V100H0Z" fill="none" {...joint} />
