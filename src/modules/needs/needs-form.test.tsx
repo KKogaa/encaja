@@ -34,6 +34,7 @@ describe("NeedsForm", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -153,6 +154,7 @@ describe("NeedsForm", () => {
       inBrowser();
       const account = {
         credits,
+        mark: "account-mark",
         stored: {
           status: "saved" as const,
           needs: {
@@ -173,6 +175,7 @@ describe("NeedsForm", () => {
       inBrowser();
       const account = {
         credits,
+        mark: "account-mark",
         stored: { status: "empty" as const },
         save: vi.fn(),
       };
@@ -211,6 +214,7 @@ describe("NeedsForm", () => {
       async (has, use) => {
         const account = {
           credits: { ...credits, ...has },
+          mark: "account-mark",
           stored: { status: "empty" as const },
           save: vi.fn(),
         };
@@ -231,6 +235,7 @@ describe("NeedsForm", () => {
     it("says it is saving and blocks a second save", async () => {
       const account = {
         credits,
+        mark: "account-mark",
         stored: { status: "empty" as const },
         save: vi.fn(() => new Promise<void>(() => {})),
       };
@@ -250,6 +255,7 @@ describe("NeedsForm", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       const account = {
         credits,
+        mark: "account-mark",
         stored: { status: "empty" as const },
         save: vi.fn().mockRejectedValue(new Error("down")),
       };
@@ -310,6 +316,104 @@ describe("NeedsForm", () => {
     expect(screen.getByLabelText("Presupuesto máximo")).toHaveProperty(
       "value",
       "",
+    );
+  });
+
+  it("fills the form from what was described, which can be edited before saving", async () => {
+    window.sessionStorage.setItem(
+      "encaja:described:v1",
+      JSON.stringify({
+        text: "2 cuartos en Miraflores, máximo 2500",
+        reading: {
+          status: "read",
+          draft: {
+            budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+            districts: { slugs: ["miraflores"], priority: "must" },
+            bedrooms: { min: 2, priority: "must" },
+          },
+          uncovered: ["Barranco"],
+          ignored: [],
+        },
+      }),
+    );
+    await openForm();
+
+    expect(window.localStorage.length).toBe(0);
+    expect(
+      screen.getByText("2 cuartos en Miraflores, máximo 2500"),
+    ).toBeDefined();
+    expect(screen.getByText("Aún no cubrimos: Barranco.")).toBeDefined();
+    type("Presupuesto máximo", "2600");
+    save();
+
+    expect(listed("Obligatorio")).toEqual([
+      "Hasta S/ 2,600 al mes",
+      "Miraflores",
+      "Dormitorios: 2 o más",
+    ]);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it("never replaces saved needs with a kept reading", async () => {
+    window.localStorage.setItem(
+      "encaja:needs:v1",
+      JSON.stringify({
+        budget: { maxMonthly: 2500, currency: "PEN", priority: "must" },
+        districts: { slugs: ["miraflores"], priority: "must" },
+      }),
+    );
+    window.sessionStorage.setItem(
+      "encaja:described:v1",
+      JSON.stringify({
+        text: "3 cuartos",
+        reading: {
+          status: "read",
+          draft: { bedrooms: { min: 3, priority: "must" } },
+          uncovered: [],
+          ignored: [],
+        },
+      }),
+    );
+    render(<NeedsForm />);
+    await screen.findByText("Miraflores");
+
+    expect(listed("Obligatorio")).toEqual([
+      "Hasta S/ 2,500 al mes",
+      "Miraflores",
+    ]);
+    expect(screen.queryByText("3 cuartos")).toBeNull();
+  });
+
+  it("links to the first page when nothing was described", async () => {
+    await openForm();
+
+    expect(
+      screen
+        .getByRole("link", { name: "Descríbelo con tus palabras" })
+        .getAttribute("href"),
+    ).toBe("/");
+  });
+
+  it("asks an account to fill the form again when the browser's needs cannot be read", async () => {
+    window.localStorage.setItem("encaja:needs:v1", "{");
+    render(
+      <NeedsForm
+        account={{
+          mark: "account-mark",
+          stored: { status: "empty" },
+          credits: {
+            balance: 0,
+            freeRefinements: 0,
+            refinementsPerCredit: 3,
+            paid: [],
+          },
+          save: vi.fn(),
+        }}
+      />,
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "No pudimos leer lo guardado. Llénalo de nuevo.",
     );
   });
 

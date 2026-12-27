@@ -1,35 +1,29 @@
-import { creditCount, refinementCount } from "@/modules/credits/labels";
+import { creditCount, listCount } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 
 export function listCost(
   article: "Una" | "La",
-  includedChanges: number,
+  listsPerCredit: number,
 ): string {
-  const includes = includedChanges
-    ? ` e incluye ${refinementCount(includedChanges)}`
-    : "";
-  return `${article} lista nueva cuesta ${creditCount(resultPrice)}${includes}.`;
+  const price = creditCount(resultPrice);
+  if (listsPerCredit === 1) return `${article} lista nueva cuesta ${price}.`;
+  return `${price} ${resultPrice === 1 ? "paga" : "pagan"} ${listCount(listsPerCredit)} nuevas.`;
 }
 
 const paidIsFree = "Ver lo ya pagado es gratis.";
 
-const cannotSpend =
-  "No puede gastar créditos. Puede ver lo ya pagado y usar tus ajustes gratis.";
+const cannotSpendOne =
+  "No puede gastar créditos. Puede ver lo ya pagado y usar las listas que le queden.";
+
+const cannotSpendMany =
+  "No pueden gastar créditos. Pueden ver lo ya pagado y usar las listas que queden.";
 
 export function dailySpendingText(
-  includedChanges: number,
+  listsPerCredit: number,
   dailyLimit: number,
+  multiple = false,
 ): string {
-  if (dailyLimit < resultPrice) return cannotSpend;
-  return `${listCost("Una", includedChanges)} ${paidIsFree}`;
-}
-
-export function beforeConnectingText(
-  includedChanges: number,
-  dailyLimit: number,
-): string {
-  const terms = dailySpendingText(includedChanges, dailyLimit);
   if (dailyLimit < resultPrice)
-    return `${listCost("Una", includedChanges)} ${terms}`;
-  return `${terms} Podrá gastar hasta ${creditCount(dailyLimit)} al día.`;
+    return multiple ? cannotSpendMany : cannotSpendOne;
+  return `${listCost("Una", listsPerCredit)} ${paidIsFree}`;
 }

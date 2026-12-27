@@ -1,93 +1,161 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
-import { Button } from "@/components/button";
-import { Hint, Label, Textarea } from "@/components/field";
-import { TextLink } from "@/components/link";
+import { TextButton, TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
+import type { Needs } from "@/modules/needs/schema";
 import type { Explain } from "@/modules/shortlist/matches";
-import { Turn } from "./turn";
-import { useChat } from "./use-chat";
+import { Composer } from "./composer";
+import type { ChatCredits } from "./contract";
+import { EmptyOpening, Greeting, NeedsOpening } from "./opening";
+import { answerLineId, CollapsedTurn, Turn, type AccountTurn } from "./turn";
+import { useChat, type RunPhase, type SelectionState } from "./use-chat";
+
+export type ChatAccount = AccountTurn & {
+  mark: string;
+  credits: ChatCredits;
+  paid: boolean;
+};
+
+const placeholders = {
+  empty: "Ej.: 2 cuartos en Lince, S/ 2500",
+  needs: "O escribe qué cambiar: más barato",
+  question: "Escribe tu respuesta",
+  answered: "Menos área, pero más barato",
+  nothingFits: "Más presupuesto",
+};
+
+function placeholderFor(
+  phase: RunPhase | undefined,
+  shown: Needs | undefined,
+  lastSelection: SelectionState | undefined,
+): string {
+  if (phase?.status === "question") return placeholders.question;
+  if (!shown) return placeholders.empty;
+  if (!phase) return placeholders.needs;
+  return lastSelection?.shortlist?.result.status === "nothing_fits"
+    ? placeholders.nothingFits
+    : placeholders.answered;
+}
 
 export function Chat({
-  initialText = "",
+  initialDraft,
+  savedNeeds,
+  needsToSave,
+  account,
   maxTextLength,
   districts,
   explain,
-  onTalking,
 }: {
-  initialText?: string;
+  initialDraft?: string;
+  savedNeeds?: Needs;
+  needsToSave?: Needs;
+  account?: ChatAccount;
   maxTextLength: number;
   districts: District[];
   explain: Explain;
-  onTalking?: () => void;
 }) {
   const router = useRouter();
   const chat = useChat({
-    initialText,
+    initialDraft,
+    savedNeeds,
+    hasNeedsToSave: needsToSave !== undefined,
+    account,
     districts,
-    onIncomplete: () => router.push("/necesidades"),
+    onAccountChange: router.refresh,
   });
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!chat.text.trim()) return;
-    onTalking?.();
-    chat.send();
-  }
-
-  if (chat.talking) {
-    return (
-      <section
-        data-conversation=""
-        role="region"
-        aria-label="Búsqueda de opciones"
-        className="mx-auto flex w-full max-w-[860px] flex-col gap-3 px-5 pt-4 pb-6 md:gap-3.5 md:px-8 md:pt-8 md:pb-7"
-      >
-        <Turn
-          text={chat.text}
-          asked={chat.asked}
-          understood={chat.understood}
-          phase={chat.phase}
-          districts={districts}
-          explain={explain}
-          maxTextLength={maxTextLength}
-          onAnswer={chat.answer}
-          onRetry={chat.retry}
-          onFillForm={chat.keepForForm}
-        />
-      </section>
-    );
-  }
+  const { current, credits } = chat;
+  const phase = current?.phase;
+  const unsaved =
+    chat.hasSavedNeeds || chat.startingOver ? undefined : needsToSave;
+  const openingNeeds = chat.savedNeeds ?? unsaved;
+  const firstTurn = chat.history[0] ?? current;
+  const costInThread = current
+    ? phase?.status === "refused"
+    : openingNeeds === undefined;
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="description">Cuéntalo con tus palabras</Label>
-        <Textarea
-          id="description"
-          aria-describedby="description-hint"
-          value={chat.text}
-          onChange={(event) => chat.setText(event.target.value)}
-          maxLength={maxTextLength}
-          rows={4}
-          placeholder="2 cuartos en Lince, máximo 2500, ojalá con balcón"
-        />
-        <Hint id="description-hint">Una IA en EE. UU. leerá tu texto.</Hint>
-      </div>
-      <div className="flex flex-col gap-2 md:items-start">
-        <Button type="submit" disabled={!chat.text.trim()}>
-          Ver mis opciones
-        </Button>
-        <TextLink
-          href="/necesidades"
-          layout="centered"
-          onClick={chat.keepForForm}
-        >
-          Llenar el formulario
-        </TextLink>
-      </div>
-    </form>
+    <div
+      data-conversation={current ? "" : undefined}
+      className="flex flex-1 flex-col"
+    >
+      <section
+        role="region"
+        aria-label="Búsqueda de opciones"
+        className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-2.5 px-5 pt-4 pb-6 md:gap-3 md:px-8 md:pt-7 md:pb-8"
+      >
+        {firstTurn && <Greeting again={firstTurn.intent !== "describe"} />}
+        {!current && openingNeeds && (
+          <NeedsOpening
+            needs={openingNeeds}
+            toSave={unsaved !== undefined}
+            districts={districts}
+            credits={credits}
+            onOpenHomes={chat.openHomes}
+          />
+        )}
+        {!current && !openingNeeds && (
+          <EmptyOpening districts={districts} credits={credits} />
+        )}
+        {chat.history.map((turn) => (
+          <CollapsedTurn key={turn.id} turn={turn} />
+        ))}
+        {current && (
+          <Turn
+            key={current.id}
+            turn={current}
+            fallbackSelection={chat.lastSelection}
+            hasSavedNeeds={chat.hasSavedNeeds}
+            districts={districts}
+            explain={explain}
+            account={account}
+            credits={credits}
+            onRetry={chat.retry}
+            onOpenHomes={chat.openHomes}
+            onUndo={chat.undo}
+            onFillForm={chat.keepForForm}
+          />
+        )}
+        <div className="flex flex-wrap items-center gap-x-5">
+          {!current && openingNeeds && (
+            <TextLink href="/necesidades" layout="standalone">
+              Cambiar lo que necesito
+            </TextLink>
+          )}
+          {current || openingNeeds ? (
+            <TextButton type="button" onClick={chat.startOver}>
+              Empezar de nuevo
+            </TextButton>
+          ) : (
+            <TextLink
+              href={
+                chat.hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades"
+              }
+              layout="standalone"
+              onClick={chat.keepForForm}
+            >
+              Llenar el formulario
+            </TextLink>
+          )}
+          <TextLink href="/creditos" layout="standalone">
+            Cuánto cuesta
+          </TextLink>
+        </div>
+      </section>
+      <Composer
+        value={chat.draft}
+        onChange={chat.write}
+        onSubmit={chat.submit}
+        maxTextLength={maxTextLength}
+        placeholder={placeholderFor(phase, chat.savedNeeds, chat.lastSelection)}
+        busy={phase?.status === "working"}
+        credits={costInThread ? undefined : credits}
+        question={
+          phase?.status === "question"
+            ? { id: phase.interruptId, textId: answerLineId }
+            : undefined
+        }
+      />
+    </div>
   );
 }

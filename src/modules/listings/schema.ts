@@ -16,7 +16,11 @@ function moneyOf(error: string) {
 const maintenanceError = "El mantenimiento debe ser un número mayor que 0.";
 const bedroomsError = "Los dormitorios van en número entero: 0 o más.";
 
-const yesNoOrNotStated = z.boolean().nullable().default(null);
+function orNotStated<Schema extends z.ZodType>(schema: Schema) {
+  return schema.nullable().default(null);
+}
+
+const yesNoOrNotStated = orNotStated(z.boolean());
 
 export const factsSchema = z.object({
   rent: moneyOf("El alquiler debe ser un número mayor que 0.").nullable(),
@@ -35,6 +39,27 @@ export const factsSchema = z.object({
   parking: yesNoOrNotStated,
   petsAllowed: yesNoOrNotStated,
   furnished: yesNoOrNotStated,
+  fridge: yesNoOrNotStated,
+  washingMachine: yesNoOrNotStated,
+  homeKind: orNotStated(
+    z.enum(["whole_home", "private_room", "shared_room", "shared_unclear"]),
+  ),
+  bathroom: orNotStated(z.enum(["private", "shared"])),
+  billsIncluded: orNotStated(z.enum(["all", "some", "none"])),
+  minimumStayMonths: orNotStated(z.int().positive()),
+  maxOccupants: orNotStated(z.int().positive()),
+  currentHousemates: orNotStated(z.int().nonnegative()),
+  tenantPreference: orNotStated(
+    z.enum([
+      "mujeres",
+      "solo mujeres",
+      "hombres",
+      "solo hombres",
+      "estudiantes",
+      "solo estudiantes",
+      "indistinto",
+    ]),
+  ),
 });
 
 export const sourceUrlSchema = z.url({ protocol: /^https?$/ }).max(2048);

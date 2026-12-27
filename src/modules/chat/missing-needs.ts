@@ -12,7 +12,7 @@ export function missingNeeds(draft: Partial<Needs>): MissingNeed[] {
 
 const listFormat = new Intl.ListFormat("es-PE", { type: "conjunction" });
 
-function formatDistricts(covered: District[]): string {
+export function formatDistricts(covered: District[]): string {
   const names = covered.map(({ name }) => name);
   return listFormat.format(names);
 }

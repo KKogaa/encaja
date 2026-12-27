@@ -7,7 +7,8 @@ How everything looks is in the [design system](design-system.md).
 ## Promises
 
 - **A must-have is never silently broken.** A home known to break one is not in the shortlist. A home that
-  might is marked "por confirmar", with the must-have named.
+  might is marked "por confirmar", with the must-have named. The exception is the district: a shared home with no
+  known district is not in the shortlist (ADR 0032).
 - **A missing fact is shown as missing.** It reads "no indicado". It is never guessed or counted as zero.
 - **People pay only for useful results.** No match or a failure costs nothing, and the screen says so.
 
@@ -15,13 +16,22 @@ How everything looks is in the [design system](design-system.md).
 
 ### Start: built, `/`
 
-- **Matters most:** signed out without saved needs, saying what you need in one text box and seeing, in the
-  same place, the homes that fit best and why. What we understood shows above them, with a link to correct it
-  in the form. Signed in, or with saved needs, the page stays as before until the next stories.
-- **Conversation:** only the answer shows needs and homes; at most one question per message, then the form.
-  It isn't saved: after a reload the page shows the saved needs.
-- **Leave out:** feature lists, a tour, anything about credits, avatars, typing dots, greetings and any
-  sentence written by the model.
+- **Matters most:** anyone recognises a chat at once. encaja greets, the person writes at the bottom, and the
+  answer shows in the thread: what we understood, with a link to correct it in the form, how we order the homes, and
+  the homes that fit best, each with its first photo if we may show it, why it is in its place and its reasons open. Another message adjusts the list.
+- **First view:** the greeting says what to write, what comes back and the districts we cover. With saved
+  needs it shows them, "Ver mis opciones", "Cambiar lo que necesito" and "Empezar de nuevo". Signed in, it works the
+  same with the account's needs; those already paid for open their homes at once.
+- **Paying:** signed in, one line in the greeting or under the message box says what the next list will use: a free
+  adjustment or credits, and the balance. The answer says so when a credit was used. If the cost changed, it shows the
+  new one and waits.
+- **Conversation:** only the latest answer shows needs and homes; earlier ones are one line. At most one
+  question per message, then the form. It isn't saved: after a reload the page shows the saved needs.
+- **Picked, not built (#90):** what we understood starts with what is looked for: a whole home, a room or either. In a
+  search that accepts rooms, with few or no results, one card offers the same kind in other districts, or whole homes in the same one. It appears only then.
+- **Leave out:** feature lists, a tour, pack prices, example messages to tap, avatars of people, typing dots and any
+  sentence written by the model; code writes the greeting too. One quiet link, "Cuánto cuesta", says where the
+  prices are.
 
 ### Needs: built, `/necesidades`
 
@@ -29,6 +39,10 @@ How everything looks is in the [design system](design-system.md).
   here with the form filled from what was read. Without one, the form links to `/`. Both end in the same saved list.
 - **Paying:** saving is free. In an account, one line under the button says what seeing the new list will use: a free
   adjustment or credits.
+- **Picked, not built (#150):** furnished, fridge and washing machine are one group, "Equipamiento", at the end. It
+  replaces the furnished row.
+- **Picked, not built (#90):** the first question is what is looked for: a whole home, a room or either. A room hides
+  bedrooms and area.
 - **Leave out:** the text box, a chat history, the form and the saved list together.
 
 ### Add a listing: built, `/avisos`
@@ -41,14 +55,19 @@ How everything looks is in the [design system](design-system.md).
 - **Likely duplicate:** same district and bedrooms, area and rent each within 5%. Before saving, ask "merge or
   keep both", with the saved one in one line. Merging keeps one listing and fills what it lacked. With any of
   those facts missing, nothing is asked.
+- **Picked, not built (#150):** in the form, furnished, fridge and washing machine go together under "Equipamiento",
+  in place of the furnished field.
+- **Picked, not built (#90):** the form asks what is rented: a whole home, a private room, a shared room or not known. For
+  a room it doesn't ask for bedrooms, and the area is the room's.
 - **Leave out:** the pasted text once it is read, photos, contact details. Entering facts by hand is a link,
   not a second form on the page.
 
 ### Shortlist: built, `/opciones`
 
 - **Matters most:** which home to visit first. The start page shows the same list after a message; comparing,
-  own listings and alerts stay here. Up to 5 homes in order, each with its monthly cost, district,
-  main reason and anything "por confirmar". Shared
+  own listings and alerts stay here. Up to 5 homes in order, each with its first photo if we may show it, its
+  monthly cost, district, main reason and anything "por confirmar". A home without a photo shows its tile and
+  doesn't say that something is missing; a photo never changes the order or the price. Shared
   listings are ranked with the renter's own and say "Compartido por" and the source, with "Visto por última vez
   el" and the date on the same line when the home wasn't seen in the last 2 days. When some shared homes couldn't
   be read, one error notice above the list says so, and "No se cobró nada." if a paid result wasn't delivered. A cost without maintenance says it is incomplete; a converted one
@@ -59,32 +78,46 @@ How everything looks is in the [design system](design-system.md).
   changed is listed, a must-have marked "obligatorio", with homes that left and why, and one way to undo. A
   home that moved says where it was. Proximity and anything no listing states gets "no podemos juzgar".
 - **Order:** fewest must-haves to confirm, most nice-to-haves met, fewest nice-to-haves broken, complete
-  cost before incomplete, lowest monthly cost.
+  cost before incomplete, lowest monthly cost. A home whose maintenance isn't stated and whose rent leaves at least
+  `maintenanceAllowanceShare` of the maximum free is ordered as if its maintenance cost that share; its total is still "por confirmar".
 - **Paying:** in an account, one button with its cost shows the homes, with what it includes and the balance below. It stays
   paid for those needs, with the free adjustments set in the config. The adjust box says how many are left or, with none,
   what a new list costs. Signed out, it is free and shows no cost.
+- **Picked, not built (#90):** each home's title says its kind before the district, in place of the district alone. A
+  kind the listing doesn't state reads "Tipo por confirmar".
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
-### Why a home fits: built, inside `/opciones`
+### Why a home fits: built, inside `/opciones` and `/`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
   link, and, for the renter's own listings, one question: would you visit it? It opens under the home in the shortlist, in place of its main
   reason and its "por confirmar" line.
+- **In the chat** it is open from the start: why the home is in its place, what to confirm, up to three reasons and what
+  you give up. "Ver detalles" opens the rest.
+- **All its photos** open with the details, right under the link that counts them, and any of them opens full screen.
+  The photo in the tile opens full screen too.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.
+- **Picked, not built (#150):** one reason covers furnished, fridge and washing machine, and one row in "Ver más datos",
+  in place of the furnished reason and row.
+- **Picked, not built (#90):** for a room, "Ver más datos" has the facts of a room and none about the whole home's bedrooms
+  or area. Who it is for shows as the advertiser's condition, never as a question to the person.
 - **Leave out:** claims without a stored fact, facts that no need or tradeoff uses (behind "ver más"), an
   introduction that repeats the shortlist.
 
 ### Compare: built, `/comparar`
 
-- **Matters most:** what is different between 2 to 5 homes, picked from every saved listing. Must-haves that are broken or unconfirmed come
+- **Matters most:** what is different between 2 to 5 homes, picked from own listings and shared homes from the options. In the picker, a shared home says "Compartido por" and the source on a second line. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
-- **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so.
+- **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
+- **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
+- **Picked, not built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
+- **Picked, not built (#90):** each column is named by its kind, with the district below, in place of the district alone.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
-  table, a declared winner.
+  table, a declared winner, "Compartido por" inside the table.
 
-### Credits: built, inside `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`
+### Credits: built, inside `/`, `/opciones`, `/comparar`, `/cuenta`, `/creditos` and `/compras/[id]`
 
 - **Matters most:** the balance, and what an action costs before it is spent. When buying, the full price with
   taxes. A pending payment comes first; on `/creditos`, a failed one too.
@@ -97,17 +130,21 @@ How everything looks is in the [design system](design-system.md).
 - **Purchases:** the purchase page says if it is pending, failed or paid, and is the receipt. A pending
   purchase updates itself and tells the person not to pay twice. The receipt says where it was paid, and
   how when the provider says so.
-- **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount.
+- **History:** one closed line on `/cuenta`. Each change is one line with its reason, date and amount. Assistant
+  shortlist charges read "Búsqueda de tu asistente".
 - **Refunds:** the purchase page says if one is in process, done or failed.
 - **Reversed payments:** the purchase page and "Mis compras" say so. The page adds that the remaining credits
   were removed.
-- **Leave out:** the balance on every screen, discounts with a countdown, prompts to buy during free actions,
+- **Before running out:** `/creditos` is public and linked on the start page and in every footer. Signed out, it says what a
+  credit pays (including, when assistant access is on, that 1 credit pays 10 assistant lists), what is free, the credits a new account gets and the packs, with a button to sign in.
+- **Leave out:** the balance where nothing can be spent, discounts with a countdown, prompts to buy during free actions,
   badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   History and receipts open on request.
 
 ### Alerts: built, `/alertas`, only when they are turned on
 
-- **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order. Before turning
+- **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order and with the same
+  photo. Only the first 50 homes on the page can have one; the rest show their tile. Before turning
   alerts on, what one costs, the most they can spend in a month and the balance. Once on, what they spent this month.
 - **What stops them comes first:** no credits, the month's limit, or no must-have at all.
 - **Homes that couldn't be read:** one error notice for the page, however many alerts include them.
@@ -117,30 +154,44 @@ How everything looks is in the [design system](design-system.md).
 
 ### Terms and complaints book: built as drafts, `/terminos` and `/reclamos`, linked in the footer once there is a seller
 
-- **Matters most:** who sells, what a credit pays for, and one button to send a complaint.
+- **Matters most:** who sells, what a credit pays for, and one button to send a complaint. What a credit pays for uses the same sentence as `/creditos`.
 - **Leave out:** legal text nobody reviewed, a form that stores identity documents.
+
+### Connect an assistant: built, `/conectar`, only when assistant access is on
+
+- **Matters most:** adding encaja to Claude or ChatGPT, with what it costs said first. Claude takes one button.
+  ChatGPT takes the address, one button and steps that open on request.
+- **Public:** signed out, it says the limit a new connection starts with and that an account is needed. Signed
+  in, it shows the person's daily limit and a link to change it.
+- **On a phone:** one line says to set up ChatGPT from a computer.
+- **Getting there:** from 800 wide, "Agregar a Claude o ChatGPT" is an outlined button first in the top bar,
+  signed in or out. Below that the bar doesn't change; a phone button is not decided.
+- **Leave out:** other assistants, a key to copy, what was asked from the assistant.
 
 ### Account: built, `/cuenta`
 
 - **Matters most:** deleting your account and data, with a clear confirmation. The credit balance is one line.
 - **Signed out:** one sentence and "Ingresar", and you stay on the page after signing in. The same on alerts,
   buying credits and a purchase. When accounts are off, only a sentence saying so.
-- **AI assistant** (only when it is turned on): one button to connect. Then the address and the key, shown
-  once, the expiry date, how much it can spend a day and one link to disconnect. It adds a section and
-  replaces nothing. Before connecting and beside the daily limit, what a new list costs and that seeing paid ones is
-  free. Its answers say the cost and the balance before spending.
-- **Leave out:** setup guides for each assistant, a list of what it asked for, a profile, statistics, settings nobody asked for.
+- **AI assistant** (only when it is turned on): the "Tus asistentes de IA" section lists each connected assistant with
+  its self-declared name (as plain text) beside its client host, when it was last used, and "Desconectar". Disconnected
+  rows stay with "Permitir de nuevo". With none connected, it shows one sentence and one link to `/conectar`, with no
+  empty list. The shared daily spending limit is always shown here, with what a credit pays in assistant lists and that
+  seeing paid ones is free; with two or more assistants its label notes it applies to all of them together. There is no
+  key to copy.
+- **Leave out:** setup guides for each assistant (they are on `/conectar`), a list of what it asked for, a profile, statistics, settings nobody asked for.
 
 ## Rules
 
 1. **Phone first.** Design at 390x844, then check desktop. With usual content, a screen is at most two phone
-   screens long.
+   screens long. An answer in the chat may be longer, because it shows the reasons of each home.
 2. **Whatever needs the person comes first:** a question, an error or a fact to confirm, visible without
    scrolling.
 3. **One main action** per screen. Others look secondary.
-4. **Each fact appears once** per screen. No summary of what is already visible.
+4. **Each fact appears once** per screen. No summary of what is already visible. In the chat, the sentence that says
+   why a home is in its place may repeat a fact below it.
 5. **Short, plain Spanish.** A label or one sentence, no paragraphs. If a screen needs instructions, simplify
    the screen.
 6. **Details stay hidden until asked for,** except a broken or unconfirmed must-have, a missing fact that
-   affects the result, and a cost.
+   affects the result, a cost, and, in the chat, why each home fits.
 7. **Adding means removing.** An interface story says what it replaces or removes, or that it is a new screen.

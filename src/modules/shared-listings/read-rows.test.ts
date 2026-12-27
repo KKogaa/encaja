@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { nothingStated } from "@/modules/listings/correct-facts";
 import { readRows } from "./read-rows";
 
 const header =
   "codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito";
-
-const noFeatures = {
-  balcony: null,
-  parking: null,
-  petsAllowed: null,
-  furnished: null,
-};
 
 function read(...rows: string[]) {
   const result = readRows([header, ...rows].join("\r\n"), (name) => name);
@@ -30,24 +24,24 @@ describe("readRows", () => {
         code: "A-1",
         url: "https://agencia.example/a-1",
         facts: {
+          ...nothingStated,
           rent: { amount: 2500, currency: "PEN" },
           maintenance: "included",
           areaM2: 70.5,
           bedrooms: 2,
           district: "Lince",
-          ...noFeatures,
         },
       },
       {
         code: "A-2",
         url: null,
         facts: {
+          ...nothingStated,
           rent: { amount: 900, currency: "USD" },
           maintenance: { amount: 300, currency: "PEN" },
           areaM2: null,
           bedrooms: 0,
           district: "Jesús María",
-          ...noFeatures,
         },
       },
     ]);
@@ -57,21 +51,18 @@ describe("readRows", () => {
     const { listings } = read("A-1,,2500,,,,,,");
 
     expect(listings[0]?.facts).toEqual({
+      ...nothingStated,
       rent: { amount: 2500, currency: null },
-      maintenance: null,
-      areaM2: null,
-      bedrooms: null,
-      district: null,
-      ...noFeatures,
     });
   });
 
   it("reads the optional yes or no columns", () => {
     const result = readRows(
       [
-        "codigo,alquiler,balcon,estacionamiento,mascotas,amoblado",
-        "A,2500,si,NO,,no",
-        "B,2500,,,solo gatos,",
+        "codigo,alquiler,balcon,estacionamiento,mascotas,amoblado,refrigeradora,lavadora",
+        "A,2500,si,NO,,no,si,NO",
+        "B,2500,,,solo gatos,,,",
+        "C,2500,,,,,tal vez,",
       ].join("\n"),
       (name) => name,
     );
@@ -85,10 +76,33 @@ describe("readRows", () => {
             parking: false,
             petsAllowed: null,
             furnished: false,
+            fridge: true,
+            washingMachine: false,
           },
         },
       ],
-      errors: [{ row: 3, message: "mascotas: escribe si o no." }],
+      errors: [
+        { row: 3, message: "mascotas: escribe si o no." },
+        { row: 4, message: "refrigeradora: escribe si o no." },
+      ],
+      ignoredColumns: [],
+    });
+  });
+
+  it("leaves refrigeradora and lavadora unknown when the file omits them", () => {
+    const result = readRows(
+      ["codigo,alquiler,balcon", "A,2500,si"].join("\n"),
+      (name) => name,
+    );
+
+    expect(result).toMatchObject({
+      listings: [
+        {
+          code: "A",
+          facts: { balcony: true, fridge: null, washingMachine: null },
+        },
+      ],
+      errors: [],
       ignoredColumns: [],
     });
   });

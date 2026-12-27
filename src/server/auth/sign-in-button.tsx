@@ -4,7 +4,15 @@ import { SignInButton } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/button";
 
-export function SignIn({ inHeader = false }: { inHeader?: boolean }) {
+export function SignIn({
+  inHeader = false,
+  label = "Ingresar",
+  stretch = false,
+}: {
+  inHeader?: boolean;
+  label?: string;
+  stretch?: boolean;
+}) {
   const here = usePathname();
   return (
     <SignInButton
@@ -13,9 +21,11 @@ export function SignIn({ inHeader = false }: { inHeader?: boolean }) {
       signUpForceRedirectUrl={here}
     >
       {inHeader ? (
-        <button type="button">Ingresar</button>
+        <button type="button">{label}</button>
       ) : (
-        <Button type="button">Ingresar</Button>
+        <Button type="button" stretch={stretch}>
+          {label}
+        </Button>
       )}
     </SignInButton>
   );

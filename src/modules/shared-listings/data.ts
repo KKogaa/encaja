@@ -2,7 +2,16 @@ import "server-only";
 import type { ListingSource } from "@/generated/prisma/client";
 import { listDistricts } from "@/modules/districts/data";
 import { officialNamer } from "@/modules/districts/find-district";
-import { readExtractoHomes } from "@/modules/extracto-homes/data";
+import { photoHosts } from "@/modules/extracto-homes/config";
+import {
+  readExtractoHomes,
+  readExtractoRooms,
+} from "@/modules/extracto-homes/data";
+import {
+  readHomePhotos,
+  type HomePhotos,
+} from "@/modules/extracto-homes/photos";
+import { loggableKind } from "@/modules/extracto-homes/read-view";
 import { factsSchema } from "@/modules/listings/schema";
 import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
@@ -58,16 +67,24 @@ export async function getPermission(
   return (await listingSource.count({ where: { id } })) ? "ended" : "none";
 }
 
-export async function setExpiry(
+async function changeActive(
   id: string,
-  expiresOn: string,
+  data: Partial<ListingSource>,
 ): Promise<"set" | "none" | "ended"> {
   const { count } = await getDb().listingSource.updateMany({
     where: { id, ...activeSource() },
-    data: { expiresOn: new Date(expiresOn) },
+    data,
   });
   if (count) return "set";
   return (await getPermission(id)) === "none" ? "none" : "ended";
+}
+
+export async function setExpiry(id: string, expiresOn: string) {
+  return changeActive(id, { expiresOn: new Date(expiresOn) });
+}
+
+export async function setPhotos(id: string, allowPhotos: boolean) {
+  return changeActive(id, { allowPhotos });
 }
 
 export async function withdrawSource(
@@ -138,20 +155,24 @@ async function storedListings(
   );
 }
 
-async function extractoListings(use: SharedUse): Promise<SharedListings> {
+async function extractoListings(
+  use: SharedUse,
+  rooms: boolean,
+): Promise<SharedListings> {
   const permission = await getDb().listingSource.findFirst({
     where: { id: extractoSourceId, ...activeSource(), ...allowedFor[use] },
   });
   if (!permission) return { listings: [], extractoUnavailable: false };
-  const read = await readExtractoHomes();
-  if (read.status !== "read")
-    return {
-      listings: [],
-      extractoUnavailable: read.status === "unavailable",
-    };
+  const reads = await Promise.all([
+    readExtractoHomes(),
+    ...(rooms ? [readExtractoRooms()] : []),
+  ]);
+  const homes = reads.flatMap((read) =>
+    read.status === "read" ? read.homes : [],
+  );
   const officialName = officialNamer(await listDistricts());
   const source = describeSource(permission);
-  const listings = read.homes.map(({ facts, ...home }) => ({
+  const listings = homes.map(({ facts, ...home }) => ({
     ...home,
     sourceId: extractoSourceId,
     facts: {
@@ -161,15 +182,35 @@ async function extractoListings(use: SharedUse): Promise<SharedListings> {
     importedAt: null,
     source,
   }));
-  return { listings, extractoUnavailable: false };
+  return {
+    listings,
+    extractoUnavailable: reads.some(({ status }) => status === "unavailable"),
+  };
+}
+
+export async function getExtractoPhotos(codes: string[]): Promise<HomePhotos> {
+  const hosts = photoHosts();
+  if (!hosts.length) return { status: "off" };
+  try {
+    const allowed = await getDb().listingSource.count({
+      where: { id: extractoSourceId, allowPhotos: true, ...activeSource() },
+    });
+    if (!allowed) return { status: "off" };
+  } catch (error) {
+    console.error(`Photo permission unavailable: ${loggableKind(error)}`);
+    return { status: "unavailable" };
+  }
+  return readHomePhotos(codes, hosts);
 }
 
 export async function getActiveSharedListings({
   use,
   sourceId,
+  rooms = false,
 }: {
   use: SharedUse;
   sourceId?: string;
+  rooms?: boolean;
 }): Promise<SharedListings> {
   if (sourceId)
     return {
@@ -178,7 +219,7 @@ export async function getActiveSharedListings({
     };
   const [stored, extracto] = await Promise.all([
     storedListings(use, undefined),
-    extractoListings(use),
+    extractoListings(use, rooms),
   ]);
   return { ...extracto, listings: [...stored, ...extracto.listings] };
 }

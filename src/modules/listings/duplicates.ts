@@ -1,3 +1,4 @@
+import { isRoom } from "./home-kind";
 import { factKeySchema, factsSchema, type Facts, type Listing } from "./schema";
 
 const percentTolerance = 5;
@@ -10,6 +11,7 @@ function isClose(first: number, second: number): boolean {
 
 function isLikelyDuplicate(first: Facts, second: Facts): boolean {
   const { rent, areaM2, bedrooms, district } = first;
+  if (isRoom(first.homeKind) || isRoom(second.homeKind)) return false;
   if (!district || bedrooms === null || areaM2 === null) return false;
   if (!rent?.currency || second.areaM2 === null) return false;
   if (rent.currency !== second.rent?.currency) return false;

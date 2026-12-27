@@ -21,6 +21,16 @@ export function sharedHome({
   };
 }
 
+const extractoPrefix = `${extractoSourceId}/`;
+
+export function isSharedHome(id: string): boolean {
+  return id.includes("/");
+}
+
 export function isExtractoHome(id: string): boolean {
-  return id.startsWith(`${extractoSourceId}/`);
+  return id.startsWith(extractoPrefix);
+}
+
+export function extractoCode(id = ""): string | undefined {
+  return isExtractoHome(id) ? id.slice(extractoPrefix.length) : undefined;
 }

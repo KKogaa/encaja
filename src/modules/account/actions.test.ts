@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import { deleteAccountAction } from "./actions";
 
@@ -31,12 +32,27 @@ beforeEach(() => {
 });
 
 describe("deleteAccountAction", () => {
-  it("empties every account table of the signed-in renter only", async () => {
+  it("empties every account table of the signed-in renter only and writes the mark", async () => {
     await deleteAccountAction();
 
     expect(tables.length).toBeGreaterThan(0);
     expect(owners()).toEqual(tables.map(() => ["kept"]));
+    expect(fake.rows("deletedAccount")).toMatchObject([
+      { mark: accountMark("gone") },
+    ]);
+    expect(JSON.stringify(fake.rows("deletedAccount"))).not.toContain('"gone"');
     expect(deleteUser).toHaveBeenCalledExactlyOnceWith("gone");
+  });
+
+  it("can run twice when a previous Clerk deletion failed", async () => {
+    deleteUser.mockRejectedValueOnce(new Error("clerk"));
+
+    await expect(deleteAccountAction()).rejects.toThrow("clerk");
+    await deleteAccountAction();
+
+    expect(owners()).toEqual(tables.map(() => ["kept"]));
+    expect(fake.rows("deletedAccount")).toHaveLength(1);
+    expect(deleteUser).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the sign-in account when the rows can't be removed", async () => {
@@ -44,6 +60,7 @@ describe("deleteAccountAction", () => {
     vi.spyOn(db, "$transaction").mockRejectedValueOnce(new Error("database"));
 
     await expect(deleteAccountAction()).rejects.toThrow("database");
+    expect(fake.rows("deletedAccount")).toEqual([]);
     expect(deleteUser).not.toHaveBeenCalled();
   });
 
@@ -52,6 +69,7 @@ describe("deleteAccountAction", () => {
 
     await expect(deleteAccountAction()).rejects.toThrow("Authentication");
     expect(owners()).toEqual(tables.map(() => ["gone", "kept"]));
+    expect(fake.rows("deletedAccount")).toEqual([]);
     expect(deleteUser).not.toHaveBeenCalled();
   });
 });

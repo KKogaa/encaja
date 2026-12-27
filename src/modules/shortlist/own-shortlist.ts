@@ -14,6 +14,8 @@ import type { Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import type { SharedUse } from "@/modules/shared-listings/schema";
+import { findAlternatives } from "./alternatives";
+import { shortlistWithPhotos } from "./home-photos";
 import { rankListings } from "./rank-listings";
 import type { RankedListing, ShortlistResult } from "./schema";
 import { sharedHome } from "./shared-home";
@@ -27,7 +29,9 @@ export type OwnShortlist = {
 };
 
 export type Opening =
-  Delivery<ShortlistResult> | { status: "homes_unavailable" };
+  | Exclude<Delivery<ShortlistResult>, { status: "no_match" }>
+  | { status: "no_match"; shortlist: ShortlistResult }
+  | { status: "homes_unavailable" };
 
 export function requestFor({ districts, ...needs }: Needs): string {
   const slugs = districts.slugs.toSorted();
@@ -41,10 +45,11 @@ type OwnUse = Exclude<SharedUse, "free">;
 export async function homesFor(
   ownerId: string,
   use: OwnUse,
+  rooms?: boolean,
 ): Promise<{ homes: RankedListing[]; extractoUnavailable: boolean }> {
   const [own, { listings, extractoUnavailable }] = await Promise.all([
     getOwnListings(ownerId),
-    getActiveSharedListings({ use }),
+    getActiveSharedListings({ use, rooms }),
   ]);
   return { homes: [...own, ...listings.map(sharedHome)], extractoUnavailable };
 }
@@ -55,11 +60,15 @@ export async function rankOwn(
   use: OwnUse = "paid",
 ): Promise<{ shortlist: ShortlistResult; extractoUnavailable: boolean }> {
   const [{ homes, extractoUnavailable }, districts, rate] = await Promise.all([
-    homesFor(ownerId, use),
+    homesFor(ownerId, use, needs.homeKind !== undefined),
     listDistricts(),
     latestExchangeRate(),
   ]);
-  const shortlist = rankListings({ needs, listings: homes, districts, rate });
+  const search = { needs, listings: homes, districts, rate };
+  const shortlist = {
+    ...rankListings(search),
+    alternatives: findAlternatives(search),
+  };
   return { shortlist, extractoUnavailable };
 }
 
@@ -81,23 +90,42 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
     credits.paid.includes(requestFor(needs.needs));
   return {
     ...page,
-    shortlist: free ? shortlist : undefined,
+    shortlist: free ? await shortlistWithPhotos(shortlist) : undefined,
     extractoUnavailable,
   };
+}
+
+export async function openShortlistFor(
+  ownerId: string,
+  needs: Needs,
+  pay: boolean,
+  onlyIfPaid = false,
+  signal?: AbortSignal,
+): Promise<Opening> {
+  const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
+  if (extractoUnavailable) return { status: "homes_unavailable" };
+  if (shortlist.result.status !== "ranked")
+    return { status: "no_match", shortlist };
+  if (onlyIfPaid) {
+    const { paid } = await getCredits(ownerId, "shortlist");
+    if (!paid.includes(requestFor(needs))) return { status: "needs_credit" };
+  }
+  const delivery = await deliverResult(
+    ownerId,
+    { kind: "shortlist", request: requestFor(needs), pay },
+    async () => {
+      signal?.throwIfAborted();
+      return shortlist;
+    },
+  );
+  return delivery.status === "no_match" ? { ...delivery, shortlist } : delivery;
 }
 
 export async function openOwnShortlist(
   ownerId: string,
   pay: boolean,
-): Promise<Opening> {
+): Promise<Opening | { status: "no_match" }> {
   const stored = await getOwnNeeds(ownerId);
   if (stored.status !== "saved") return { status: "no_match" };
-  const { needs } = stored;
-  const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
-  if (extractoUnavailable) return { status: "homes_unavailable" };
-  return deliverResult(
-    ownerId,
-    { kind: "shortlist", request: requestFor(needs), pay },
-    async () => (shortlist.result.status === "ranked" ? shortlist : null),
-  );
+  return openShortlistFor(ownerId, stored.needs, pay);
 }

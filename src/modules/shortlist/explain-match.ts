@@ -78,7 +78,7 @@ function factText({ need, outcome }: Check, subject: Subject): string | null {
   }
 }
 
-function missingFromCost({ rent, maintenance }: Facts): string {
+export function missingFromCost({ rent, maintenance }: Facts): string {
   if (rent === null) return `alquiler ${notStated}`;
   if (rent.currency === null) return "moneda del alquiler no indicada";
   if (maintenance === null) return `mantenimiento ${notStated}`;

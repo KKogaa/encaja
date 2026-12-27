@@ -3,15 +3,14 @@ import { creditsConfig } from "@/modules/credits/config";
 import {
   assistantRefusal,
   deliverResult,
-  getBalance,
   getCredits,
+  hasOpened,
   type Charge,
   type LimitedCall,
 } from "@/modules/credits/data";
 import { refusals } from "@/modules/credits/labels";
 import type { Refusal } from "@/modules/credits/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
-import { lowestPrice } from "@/modules/purchases/config";
 import { rankOwn, requestFor } from "@/modules/shortlist/own-shortlist";
 import type { ShortlistResult } from "@/modules/shortlist/schema";
 import { getDb } from "@/server/db";
@@ -26,6 +25,7 @@ import {
   savedText,
   shortlistText,
   uncharged,
+  type Funds,
 } from "./shortlist-text";
 import {
   findSavedResult,
@@ -34,6 +34,8 @@ import {
   saveResult,
   type SavedResult,
 } from "./spending";
+
+const kind = "assistant_shortlist";
 
 export type Payment = { operationId: string | undefined };
 
@@ -71,25 +73,28 @@ async function savedAnswer(
   }
 }
 
+async function fundsOf(ownerId: string): Promise<Funds> {
+  const [{ balance, freeRefinements }, dailyLimit] = await Promise.all([
+    getCredits(ownerId, kind),
+    getDailyLimit(ownerId),
+  ]);
+  const limited = await assistantRefusal(getDb(), ownerId, dailyLimit);
+  return {
+    balance,
+    dailyLimit,
+    limitUsed: limited === "daily_limit",
+    listsLeft: freeRefinements,
+    listsPerCredit: creditsConfig().assistantLists,
+  };
+}
+
 async function refusedText(
   refusal: Refusal,
   ownerId: string,
   siteUrl: string,
 ): Promise<string> {
   if (refusal === "busy" || refusal === "alert_limit") return refusals[refusal];
-  const balance = await getBalance(ownerId);
-  const dailyLimit = await getDailyLimit(ownerId);
-  const limited = await assistantRefusal(getDb(), ownerId, dailyLimit);
-  return mustPayText(
-    {
-      balance,
-      dailyLimit,
-      limitUsed: limited === "daily_limit",
-      includedChanges: creditsConfig().refinements.shortlist,
-      priceFrom: lowestPrice(),
-    },
-    siteUrl,
-  );
+  return mustPayText(await fundsOf(ownerId), siteUrl);
 }
 
 async function spentText(
@@ -97,12 +102,12 @@ async function spentText(
   charge: Charge | undefined,
 ): Promise<string> {
   if (!charge) return alreadyPaidText;
-  return chargeText(charge, await getCredits(ownerId, "shortlist"));
-}
-
-async function hasPaid(ownerId: string, request: string): Promise<boolean> {
-  const { paid } = await getCredits(ownerId, "shortlist");
-  return paid.includes(request);
+  const { balance, freeRefinements } = await getCredits(ownerId, kind);
+  return chargeText(charge, {
+    balance,
+    listsLeft: freeRefinements,
+    listsPerCredit: creditsConfig().assistantLists,
+  });
 }
 
 export async function shortlistAnswer(
@@ -129,11 +134,15 @@ export async function shortlistAnswer(
   const unranked = `${answer}\n\n${uncharged}`;
   if (extractoUnavailable) {
     if (!ranked) return partialText(unranked);
-    return (await hasPaid(ownerId, request))
+    return (await hasOpened(ownerId, kind, request))
       ? partialText(`${alreadyPaidText}\n\n${answer}`)
       : notLoadedText;
   }
   if (!ranked) return unranked;
+  if (!payment)
+    return (await hasOpened(ownerId, kind, request))
+      ? `${alreadyPaidText}\n\n${answer}`
+      : mustPayText(await fundsOf(ownerId), siteUrl);
   const fresh = {
     answer,
     homeIds: shownHomeIds(shortlist),
@@ -141,9 +150,9 @@ export async function shortlistAnswer(
   };
   const delivery = await deliverResult<SavedResult>(
     ownerId,
-    { kind: "shortlist", request, pay: payment !== undefined },
+    { kind, request, pay: true },
     async () => fresh,
-    payment && paidCall(ownerId, payment, request),
+    paidCall(ownerId, payment, request),
   );
   switch (delivery.status) {
     case "delivered":

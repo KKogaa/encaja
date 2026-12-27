@@ -11,6 +11,12 @@ describe("needsSchema", () => {
     expect(needsSchema.parse(required)).toEqual(required);
   });
 
+  it.each(["room", "either"])("accepts a search for %s", (homeKind) => {
+    const needs = { ...required, homeKind };
+
+    expect(needsSchema.parse(needs)).toEqual(needs);
+  });
+
   it.each([
     ["no budget", { districts: required.districts }],
     [
@@ -18,6 +24,7 @@ describe("needsSchema", () => {
       { ...required, districts: { slugs: [], priority: "must" } },
     ],
     ["a need without priority", { ...required, balcony: {} }],
+    ["a stored whole home", { ...required, homeKind: "whole_home" }],
     ["an unknown need", { ...required, pool: { priority: "nice" } }],
   ])("rejects %s", (_, value) => {
     expect(needsSchema.safeParse(value).success).toBe(false);

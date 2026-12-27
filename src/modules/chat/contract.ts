@@ -1,11 +1,24 @@
 import { z } from "zod";
 import { exchangeRateSchema } from "@/modules/exchange-rate/schema";
 import { needsSchema } from "@/modules/needs/schema";
-import { leftOutSchema, sharedHomeSchema } from "@/modules/shortlist/schema";
+import {
+  alternativesSchema,
+  leftOutSchema,
+  sharedHomeSchema,
+  shortlistSchema,
+} from "@/modules/shortlist/schema";
 
 export const chatPath = "/api/chat";
-export const chatContract = 1;
+export const chatContract = 5;
 export const protocolVersion = "1.0";
+
+export const chatIntentSchema = z.enum([
+  "describe",
+  "change",
+  "show",
+  "restore",
+]);
+export type ChatIntent = z.infer<typeof chatIntentSchema>;
 
 const messageSchema = z.object({
   role: z.string().min(1),
@@ -37,10 +50,19 @@ export function chatRequestSchema(
   return z.object({
     threadId: idSchema,
     runId: idSchema,
-    messages: z.array(messageSchema).min(1).max(maxMessages),
+    messages: z.array(messageSchema).max(maxMessages),
     resume: resumeSchema(maxTextLength, maxIdLength).optional(),
+    state: z
+      .object({
+        needs: needsSchema.optional(),
+      })
+      .optional(),
     forwardedProps: z.object({
       contract: z.literal(chatContract),
+      intent: chatIntentSchema.optional(),
+      account: idSchema.optional(),
+      pay: z.boolean().optional(),
+      retry: z.boolean().optional(),
     }),
   });
 }
@@ -82,29 +104,68 @@ const chatResultSchema = z.discriminatedUnion("status", [
     missing: z.array(missingNeedSchema).min(1),
   }),
   z.object({
+    status: z.literal("unchanged"),
+  }),
+  z.object({
     status: z.literal("selection"),
     needs: needsSchema,
-    homes: z.array(
-      sharedHomeSchema.extend({ lastSeenAt: z.coerce.date().optional() }),
-    ),
+    homes: z.array(sharedHomeSchema),
     leftOut: leftOutSchema,
     extractoUnavailable: z.boolean(),
     rate: exchangeRateSchema.nullable(),
+    alternatives: alternativesSchema.optional(),
+  }),
+  z.object({
+    status: z.literal("shortlist"),
+    needs: needsSchema,
+    shortlist: shortlistSchema,
+    charge: z.enum(["credit", "refinement"]).optional(),
+  }),
+  z.object({
+    status: z.literal("nothing"),
+    needs: needsSchema,
+    shortlist: shortlistSchema,
+  }),
+  z.object({
+    status: z.literal("homes_unavailable"),
+    needs: needsSchema,
+  }),
+  z.object({
+    status: z.literal("refused"),
+    needs: needsSchema,
+    reason: z.enum([
+      "needs_credit",
+      "no_credits",
+      "daily_limit",
+      "alert_limit",
+      "busy",
+    ]),
   }),
 ]);
 
+const chatCreditsSchema = z.object({
+  balance: z.int().min(0),
+  priceFrom: z.number().optional(),
+  freeRefinements: z.int().min(0),
+  refinementsPerCredit: z.int().min(0),
+});
+
 export const chatStateSchema = z.object({
   understood: understoodSchema.optional(),
+  notes: z.array(z.string()).optional(),
   result: chatResultSchema.optional(),
+  credits: chatCreditsSchema.optional(),
 });
 
 export type UnderstoodState = z.infer<typeof understoodSchema>;
 export type ChatResult = z.infer<typeof chatResultSchema>;
+export type ChatCredits = z.infer<typeof chatCreditsSchema>;
 export type ChatState = z.infer<typeof chatStateSchema>;
 export type ChatErrorCode =
   | "unsupported_media_type"
   | "too_large"
   | "invalid_request"
   | "reload"
+  | "signed_out"
   | "limited"
   | "failed";

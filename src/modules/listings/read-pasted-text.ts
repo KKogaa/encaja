@@ -3,6 +3,7 @@ import { listDistricts } from "@/modules/districts/data";
 import { districtFinder } from "@/modules/districts/find-district";
 import { askModel } from "@/server/ai/ask-model";
 import { readingConfig } from "@/server/ai/reading-config";
+import { nothingStated } from "./correct-facts";
 import { separateLinks } from "./links";
 import {
   answerSchema,
@@ -61,7 +62,7 @@ export async function readPastedText(input: unknown): Promise<PastedReading> {
   return {
     status: "read",
     listing: {
-      facts: await withOfficialDistrict(facts),
+      facts: await withOfficialDistrict({ ...nothingStated, ...facts }),
       providedByRenter: [],
       source: { kind: "pasted", permission: "none", url },
     },

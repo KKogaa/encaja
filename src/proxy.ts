@@ -8,5 +8,8 @@ export default isClerkConfigured()
 
 export const config = {
   // Missing files render the root layout, which reads the session, so they are matched too.
-  matcher: ["/((?!_next/static|_next/image).*)", "/__clerk/:path*"],
+  matcher: [
+    "/((?!_next/static|_next/image|fotos/|api/mcp$|\\.well-known/oauth-protected-resource/api/mcp$).*)",
+    "/__clerk/:path*",
+  ],
 };

@@ -4,23 +4,30 @@ import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
+import { findAlternatives } from "./alternatives";
+import { photosFor } from "./home-photos";
 import { selectSharedHomes, type SharedSelection } from "./rank-listings";
+import type { Alternatives } from "./schema";
 import { sharedHome } from "./shared-home";
 
 export type SharedSearchResult = SharedSelection & {
   extractoUnavailable: boolean;
   rate: ExchangeRate | null;
+  alternatives?: Alternatives;
 };
 
 export async function selectShared(needs: Needs): Promise<SharedSearchResult> {
   const [shared, districts, rate] = await Promise.all([
-    getActiveSharedListings({ use: "free" }),
+    getActiveSharedListings({
+      use: "free",
+      rooms: needs.homeKind !== undefined,
+    }),
     listDistricts(),
     latestExchangeRate(),
   ]);
   const chosen = new Set(needs.districts.slugs);
   const covered = districts.filter(({ slug }) => chosen.has(slug));
-  const selection = selectSharedHomes({
+  const search = {
     // Each home is checked against this list, so its length can't be the caller's.
     needs: {
       ...needs,
@@ -32,10 +39,15 @@ export async function selectShared(needs: Needs): Promise<SharedSearchResult> {
     listings: shared.listings.map(sharedHome),
     districts,
     rate,
-  });
+  };
+  const selection = selectSharedHomes(search);
+  const alternatives = findAlternatives(search);
+  const addPhotos = await photosFor(selection.homes);
   return {
-    ...selection,
+    homes: selection.homes.map((home) => addPhotos(home)),
+    leftOut: selection.leftOut,
     extractoUnavailable: shared.extractoUnavailable,
     rate,
+    alternatives,
   };
 }

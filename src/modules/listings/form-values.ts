@@ -1,5 +1,6 @@
 import type { Currency } from "@/modules/needs/schema";
 import type { Feature } from "@/modules/needs/labels";
+import { asRoomFacts } from "./home-kind";
 import { factsSchema, type Facts, type Money } from "./schema";
 
 type YesNo = "" | "yes" | "no";
@@ -42,8 +43,10 @@ function toYesNo(stated: boolean | null = null): YesNo {
 
 export function parseFormValues(
   values: FormValues,
+  initial?: Facts,
 ): { facts: Facts } | Problem {
   const parsed = factsSchema.safeParse({
+    ...initial,
     rent: toMoney(values.rent, values.rentCurrency),
     maintenance:
       values.maintenanceCurrency === "included"
@@ -57,7 +60,7 @@ export function parseFormValues(
     petsAllowed: toBoolean(values.petsAllowed),
     furnished: toBoolean(values.furnished),
   });
-  if (parsed.success) return { facts: parsed.data };
+  if (parsed.success) return { facts: asRoomFacts(parsed.data) };
   const [issue] = parsed.error.issues;
   return {
     problem: String(issue?.message),

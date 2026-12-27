@@ -1,3 +1,13 @@
 export const matchConfig = {
   unconfirmedAfterDays: 2,
+  openReasons: 3,
+  maintenanceAllowanceShare: 0.25,
+  photoPatienceMs: 4_000,
+  homesPerPhotoRead: 50,
+  photosPerHome: 50,
+  photoScrollSettleMs: 80,
+  widePhoto: {
+    screen: "(min-width: 768px) and (min-height: 600px)",
+    width: 960,
+  },
 };

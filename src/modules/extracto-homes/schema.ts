@@ -26,14 +26,30 @@ const viewRow = z.object({
   parking: flag,
   pets_allowed: flag,
   furnished: flag,
+  fridge: flag,
+  washing_machine: flag,
   last_seen_at: z.iso.datetime(),
 });
 
-type ViewRow = z.infer<typeof viewRow>;
+const roomFacts = factsSchema.shape;
 
-export const viewColumns = viewRow.keyof().options;
+const roomRow = viewRow.omit({ bedrooms: true }).extend({
+  rental_unit: z.enum(["private_room", "shared_room", "unknown"]),
+  bathroom_type: roomFacts.bathroom,
+  bills_included: roomFacts.billsIncluded,
+  minimum_stay_months: roomFacts.minimumStayMonths,
+  max_occupants: roomFacts.maxOccupants,
+  current_housemates: roomFacts.currentHousemates,
+  tenant_preference: roomFacts.tenantPreference,
+});
 
-function toMaintenance(row: ViewRow) {
+type CommonRow = Omit<z.infer<typeof viewRow>, "bedrooms">;
+type RoomRow = z.infer<typeof roomRow>;
+
+export const homeColumns = viewRow.keyof().options;
+export const roomColumns = roomRow.keyof().options;
+
+function toMaintenance(row: CommonRow) {
   if (row.maintenance_included === 1) return "included";
   if (row.maintenance_amount === null) return null;
   return {
@@ -42,7 +58,7 @@ function toMaintenance(row: ViewRow) {
   };
 }
 
-function toFacts(row: ViewRow) {
+function commonFacts(row: CommonRow) {
   return {
     rent:
       row.rent_amount === null
@@ -50,12 +66,28 @@ function toFacts(row: ViewRow) {
         : { amount: row.rent_amount, currency: row.rent_currency },
     maintenance: toMaintenance(row),
     areaM2: row.area_m2,
-    bedrooms: row.bedrooms,
     district: row.district?.trim() || null,
     balcony: yesOrNo(row.balcony),
     parking: yesOrNo(row.parking),
     petsAllowed: yesOrNo(row.pets_allowed),
     furnished: yesOrNo(row.furnished),
+    fridge: yesOrNo(row.fridge),
+    washingMachine: yesOrNo(row.washing_machine),
+  };
+}
+
+function toRoomFacts(row: RoomRow) {
+  return {
+    ...commonFacts(row),
+    homeKind:
+      row.rental_unit === "unknown" ? "shared_unclear" : row.rental_unit,
+    bedrooms: null,
+    bathroom: row.bathroom_type,
+    billsIncluded: row.bills_included,
+    minimumStayMonths: row.minimum_stay_months,
+    maxOccupants: row.max_occupants,
+    currentHousemates: row.current_housemates,
+    tenantPreference: row.tenant_preference,
   };
 }
 
@@ -66,18 +98,32 @@ export type ExtractoHome = {
   lastSeenAt: Date;
 };
 
-export const extractoHomeSchema = viewRow.transform(
-  (row, context): ExtractoHome => {
-    const facts = factsSchema.safeParse(toFacts(row));
-    if (!facts.success) {
-      context.addIssue({ code: "custom", message: "Unacceptable facts" });
-      return z.NEVER;
-    }
-    return {
-      code: row.code,
-      facts: facts.data,
-      url: row.url === null ? null : listingLink(row.url),
-      lastSeenAt: new Date(row.last_seen_at),
-    };
-  },
+function toHome(
+  row: CommonRow,
+  stated: unknown,
+  context: z.RefinementCtx,
+): ExtractoHome {
+  const facts = factsSchema.safeParse(stated);
+  if (!facts.success) {
+    context.addIssue({ code: "custom", message: "Unacceptable facts" });
+    return z.NEVER;
+  }
+  return {
+    code: row.code,
+    facts: facts.data,
+    url: row.url === null ? null : listingLink(row.url),
+    lastSeenAt: new Date(row.last_seen_at),
+  };
+}
+
+export const extractoHomeSchema = viewRow.transform((row, context) =>
+  toHome(
+    row,
+    { ...commonFacts(row), homeKind: "whole_home", bedrooms: row.bedrooms },
+    context,
+  ),
+);
+
+export const extractoRoomSchema = roomRow.transform((row, context) =>
+  toHome(row, toRoomFacts(row), context),
 );

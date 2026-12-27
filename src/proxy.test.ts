@@ -3,10 +3,30 @@ import { describe, expect, it } from "vitest";
 import { config } from "./proxy";
 
 describe("proxy matcher", () => {
-  it.each(["/", "/cuenta", "/api/searches/1", "/favicon.ico", "/missing.png"])(
-    "covers %s, which can render the signed-in header",
+  it.each([
+    "/",
+    "/cuenta",
+    "/api/searches/1",
+    "/api/mcp/x",
+    "/.well-known/oauth-protected-resource/api/mcp/x",
+    "/api/mcp-other",
+    "/favicon.ico",
+    "/missing.png",
+  ])("covers %s, which can render the signed-in header", (url) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
+  });
+
+  it.each(["/fotos/home-1/0123456789abcdef/320", "/fotos/missing"])(
+    "leaves out %s, because a session cookie would stop Vercel from caching it",
     (url) => {
-      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
+      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
+    },
+  );
+
+  it.each(["/api/mcp", "/.well-known/oauth-protected-resource/api/mcp"])(
+    "leaves out %s, because it verifies OAuth tokens itself",
+    (url) => {
+      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
     },
   );
 });

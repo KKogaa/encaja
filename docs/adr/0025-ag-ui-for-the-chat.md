@@ -1,6 +1,6 @@
 # 0025. AG-UI events for the chat, with only its core package
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR 0027](0027-the-model-runs-the-chats-search-through-a-tool.md)
 - **Date:** 2026-12-26
 - **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 

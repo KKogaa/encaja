@@ -28,17 +28,27 @@ vi.mock("@/server/db", () => ({ getDb: mocks.readData }));
 vi.mock("@/modules/alerts/config", () => ({
   alertsConfig: () => ({ enabled: true }),
 }));
+vi.mock("@/modules/assistant/config", () => ({
+  assistantConfig: () => ({ enabled: false }),
+}));
 vi.mock("@/modules/purchases/config", () => ({
-  packsOnSale: () => [],
-  seller: () => undefined,
+  packsOnSale: () => [{ credits: 10, priceInCentimos: 1250 }],
+  paymentSite: () => "Mercado Pago",
+  seller: () => ({
+    name: "Vendedor Inventado S.A.C.",
+    ruc: "20000000001",
+    address: "Calle Falsa 123",
+    email: "ventas@example.com",
+  }),
 }));
 
 const pages = [
-  ["/cuenta", "Ingresa para ver tu cuenta.", () => AccountPage()],
-  ["/alertas", "Ingresa para recibir alertas.", () => AlertsPage()],
+  ["/cuenta", "Ingresa para ver tu cuenta.", "Ingresar", () => AccountPage()],
+  ["/alertas", "Ingresa para recibir alertas.", "Ingresar", () => AlertsPage()],
   [
     "/creditos",
-    "Ingresa para comprar créditos.",
+    "Sin cuenta, la lista y la comparación son gratis.",
+    "Ingresar para comprar",
     () =>
       CreditsPage({
         params: Promise.resolve({}),
@@ -48,6 +58,7 @@ const pages = [
   [
     "/compras/[id]",
     "Ingresa para ver tu compra.",
+    "Ingresar",
     () =>
       PurchasePage({
         params: Promise.resolve({ id: "purchase_1" }),
@@ -61,7 +72,7 @@ function setKeys(value: string) {
   vi.stubEnv("CLERK_SECRET_KEY", value);
 }
 
-describe.each(pages)("%s signed out", (_path, invitation, page) => {
+describe.each(pages)("%s signed out", (_path, invitation, button, page) => {
   beforeEach(() => {
     mocks.openSignIn.mockReset();
     mocks.readData.mockReset();
@@ -71,8 +82,8 @@ describe.each(pages)("%s signed out", (_path, invitation, page) => {
     setKeys("set");
     render(await page());
 
-    screen.getByText(invitation);
-    screen.getByRole("button", { name: "Ingresar" }).click();
+    screen.getByText(new RegExp(invitation));
+    screen.getByRole("button", { name: button }).click();
     expect(mocks.openSignIn).toHaveBeenCalledExactlyOnceWith({
       mode: "modal",
       forceRedirectUrl: "/here",
@@ -86,8 +97,7 @@ describe.each(pages)("%s signed out", (_path, invitation, page) => {
     render(await page());
 
     screen.getByText("Las cuentas aún no están disponibles.");
-    expect(screen.queryByText(invitation)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Ingresar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: button })).toBeNull();
     expect(mocks.readData).not.toHaveBeenCalled();
   });
 });

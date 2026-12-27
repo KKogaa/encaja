@@ -11,14 +11,26 @@ import { startWorkers, type Helper } from "./workers";
 
 type Seed = {
   starting?: number;
+  assistantUsed?: number;
+  assistantSpentToday?: true;
   purchase?: "pending" | "paid";
   refund?: true;
   chargeback?: true;
 };
-type Outcome = { balance: number; delivered: number; refunds: number };
+type Outcome = {
+  balance: number;
+  delivered: number;
+  refunds: number;
+  charges: number;
+  newCharges: number;
+  siteCharges: number;
+  assistantCharges: number;
+  results: number;
+};
 type Case = {
   name: string;
   action: Action;
+  callsPerProcess?: number;
   seed: Seed;
   isRight: (outcome: Outcome) => boolean;
 };
@@ -45,6 +57,81 @@ const cases: Case[] = [
     action: "repeatRequest",
     seed: { starting: 3 },
     isRight: ({ balance }) => balance === 2,
+  },
+  {
+    name: "two tabs that open the same list",
+    action: "openSameList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, charges, results }) =>
+      balance === 2 && delivered === 2 && charges === 1 && results === 1,
+  },
+  {
+    name: "two tabs that open different lists",
+    action: "openOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, charges, results }) =>
+      balance === 2 && delivered === 2 && charges === 1 && results === 2,
+  },
+  {
+    name: "two tabs that open different lists with one credit",
+    action: "openOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 1 },
+    isRight: ({ balance, delivered, charges, results }) =>
+      balance === 0 && delivered === 2 && charges === 1 && results === 2,
+  },
+  {
+    name: "two assistant calls with 1 list left and balance 0",
+    action: "openAssistantOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 0, assistantUsed: 9 },
+    isRight: ({ balance, delivered, newCharges, results }) =>
+      balance === 0 && delivered === 1 && newCharges === 0 && results === 10,
+  },
+  {
+    name: "two assistant calls with 1 list left and balance 1",
+    action: "openAssistantOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 1, assistantUsed: 9 },
+    isRight: ({ balance, delivered, newCharges }) =>
+      balance === 0 && delivered === 2 && newCharges === 1,
+  },
+  {
+    name: "two assistant calls with 1 list left and today's limit spent",
+    action: "openAssistantOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 5, assistantUsed: 9, assistantSpentToday: true },
+    isRight: ({ balance, delivered, newCharges }) =>
+      balance === 5 && delivered === 1 && newCharges === 0,
+  },
+  {
+    name: "two assistant calls for different needs with none left",
+    action: "openAssistantOtherList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, newCharges, results }) =>
+      balance === 2 && delivered === 2 && newCharges === 1 && results === 2,
+  },
+  {
+    name: "two assistant calls for the same needs with none left",
+    action: "openAssistantSameList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, newCharges, results }) =>
+      balance === 2 && delivered === 2 && newCharges === 1 && results === 1,
+  },
+  {
+    name: "the site and the assistant open the same needs",
+    action: "openSiteAndAssistantSameList",
+    callsPerProcess: 1,
+    seed: { starting: 3 },
+    isRight: ({ balance, delivered, siteCharges, assistantCharges }) =>
+      balance >= 0 &&
+      delivered === 2 &&
+      siteCharges <= 1 &&
+      assistantCharges <= 1,
   },
   {
     name: "starting credits",
@@ -100,12 +187,49 @@ const env = {
 };
 let owners = 0;
 
-async function seedOwner({ starting, purchase, refund, chargeback }: Seed) {
+async function seedOwner({
+  starting,
+  assistantUsed,
+  assistantSpentToday,
+  purchase,
+  refund,
+  chargeback,
+}: Seed) {
   const db = getDb();
   const ownerId = `renter-${++owners}`;
+  const seededCharges = (assistantUsed ? 1 : 0) + (assistantSpentToday ? 1 : 0);
   if (starting !== undefined)
     await db.creditEntry.create({
-      data: { ownerId, key: "starting", amount: starting },
+      data: { ownerId, key: "starting", amount: starting + seededCharges },
+    });
+  if (assistantUsed) {
+    const yesterday = new Date(Date.now() - 48 * 60 * 60_000);
+    await db.creditEntry.create({
+      data: {
+        ownerId,
+        key: "shortlist:assistant:seeded",
+        amount: -1,
+        byAssistant: true,
+        createdAt: yesterday,
+        results: {
+          create: Array.from({ length: assistantUsed }, (_, index) => ({
+            ownerId,
+            kind: "assistant_shortlist",
+            request: `seeded-${index}`,
+            createdAt: yesterday,
+          })),
+        },
+      },
+    });
+  }
+  if (assistantSpentToday)
+    await db.creditEntry.create({
+      data: {
+        ownerId,
+        key: "shortlist:assistant:today",
+        amount: -1,
+        byAssistant: true,
+      },
     });
   if (!purchase) return { ownerId, purchaseId: "" };
   const { id } = await db.purchase.create({
@@ -136,14 +260,32 @@ const isDelivered = (answer: Answer) =>
 
 type Workers = ReturnType<typeof startWorkers>;
 
-async function runRound(workers: Workers, { action, seed, isRight }: Case) {
+async function runRound(
+  workers: Workers,
+  { action, callsPerProcess, seed, isRight }: Case,
+) {
   const target = await seedOwner(seed);
-  const answers = await workers.runTogether(action, target);
-  const { purchaseId } = target;
+  const seededCharges =
+    (seed.assistantUsed ? 1 : 0) + (seed.assistantSpentToday ? 1 : 0);
+  const answers = await workers.runTogether(action, target, callsPerProcess);
+  const { ownerId, purchaseId } = target;
+  const db = getDb();
+  const charges = await db.creditEntry.count({
+    where: { ownerId, amount: { lt: 0 } },
+  });
   const outcome = {
-    balance: await getBalance(target.ownerId),
+    balance: await getBalance(ownerId),
     delivered: answers.filter(isDelivered).length,
-    refunds: await getDb().refund.count({ where: { purchaseId } }),
+    refunds: await db.refund.count({ where: { purchaseId } }),
+    charges,
+    newCharges: charges - seededCharges,
+    siteCharges: await db.creditEntry.count({
+      where: { ownerId, amount: { lt: 0 }, byAssistant: false },
+    }),
+    assistantCharges: await db.creditEntry.count({
+      where: { ownerId, amount: { lt: 0 }, byAssistant: true },
+    }),
+    results: await db.creditResult.count({ where: { ownerId } }),
   };
   return {
     isRight: isRight(outcome),
@@ -154,15 +296,15 @@ async function runRound(workers: Workers, { action, seed, isRight }: Case) {
 }
 
 async function runCase(workers: Workers, tested: Case) {
-  const tally = { wrongBalances: 0, failedCalls: 0, errors: new Set<string>() };
+  const tally = { wrongRounds: 0, failedCalls: 0, errors: new Set<string>() };
   for (let round = 0; round < rounds; round++) {
     const { isRight, errors } = await runRound(workers, tested);
-    tally.wrongBalances += isRight ? 0 : 1;
+    tally.wrongRounds += isRight ? 0 : 1;
     tally.failedCalls += errors.length;
     errors.forEach((error) => tally.errors.add(error));
   }
   console.log(
-    `${tested.name}: ${tally.wrongBalances} wrong balances in ${rounds} rounds, ${tally.failedCalls} failed calls`,
+    `${tested.name}: ${tally.wrongRounds} wrong rounds of ${rounds}, ${tally.failedCalls} failed calls`,
   );
   return tally;
 }
@@ -195,7 +337,7 @@ describe("two processes that write money at once", () => {
 
   it.each(cases)("keep the balance right: $name", async (tested) => {
     expect(await run(tested)).toEqual({
-      wrongBalances: 0,
+      wrongRounds: 0,
       failedCalls: 0,
       errors: new Set(),
     });
@@ -206,7 +348,7 @@ describe("control without a transaction", () => {
   const run = withWorkers("no-transaction");
 
   it("sees a wrong balance", async () => {
-    expect((await run(lastCredit)).wrongBalances).toBeGreaterThan(0);
+    expect((await run(lastCredit)).wrongRounds).toBeGreaterThan(0);
   });
 });
 

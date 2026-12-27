@@ -1,0 +1,247 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { photoRules } from "@/modules/extracto-homes/config";
+import { nothingStated } from "@/modules/listings/correct-facts";
+import type { Facts, Listing } from "@/modules/listings/schema";
+import type { Needs } from "@/modules/needs/schema";
+import nextConfig from "../../../next.config";
+import { matchConfig } from "./match-config";
+import { Matches, type Explain } from "./matches";
+import { rankListings } from "./rank-listings";
+import type { Importance, RankedListing, SharedHome } from "./schema";
+
+const must = { priority: "must" } as const;
+const nice = { priority: "nice" } as const;
+const needs: Needs = {
+  budget: { maxMonthly: 3000, currency: "PEN", ...must },
+  districts: { slugs: ["lince"], ...must },
+  bedrooms: { min: 2, ...must },
+  petsAllowed: must,
+  balcony: nice,
+};
+const complete: Partial<Facts> = { petsAllowed: true, balcony: true };
+
+function home(id: string, facts: Partial<Facts>): Listing & { id: string } {
+  return {
+    id,
+    facts: {
+      ...nothingStated,
+      rent: { amount: 1800, currency: "PEN" },
+      maintenance: "included",
+      bedrooms: 2,
+      district: "Lince",
+      ...facts,
+    },
+    providedByRenter: [],
+    source: { kind: "pasted", permission: "none", url: null },
+  };
+}
+
+const best = home("best", complete);
+const withoutBalcony = home("without-balcony", {
+  petsAllowed: true,
+  balcony: false,
+});
+const toConfirm = home("to-confirm", { balcony: true });
+
+function show(
+  listings: RankedListing[],
+  explain: Explain,
+  openReasons: boolean | undefined = true,
+) {
+  const { result } = rankListings({
+    needs,
+    listings,
+    districts: [{ slug: "lince", name: "Lince" }],
+    rate: null,
+  });
+  if (result.status !== "ranked") throw new Error(result.status);
+  render(
+    <Matches
+      matches={result.matches}
+      currency="PEN"
+      explain={explain}
+      openReasons={openReasons}
+    />,
+  );
+}
+
+function cards() {
+  return within(screen.getAllByRole("list")[0]!)
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => heading.closest("li")!);
+}
+
+function openTexts(card: HTMLElement) {
+  const hidden = card.querySelector("details")!;
+  return [...card.querySelectorAll("h3, h3 + ul > li")]
+    .filter((element) => !hidden.contains(element))
+    .map(({ textContent }) => textContent);
+}
+
+const never: Explain = () => new Promise(() => {});
+
+describe("homes with open reasons", () => {
+  it("shows why each home is there and in that place, at most three reasons", () => {
+    show([best, withoutBalcony, toConfirm], never);
+
+    const [first, second, third] = cards();
+    expect(first!.textContent).toContain(
+      "Es el único de la lista que cumple todo lo que pediste.",
+    );
+    expect(openTexts(first!)).toHaveLength(4);
+    expect(openTexts(first!)[0]).toBe("Por qué encaja");
+    expect(second!.textContent).toContain(
+      "Cumple lo obligatorio, pero no tiene balcón.",
+    );
+    expect(openTexts(second!)).toContain("Lo que cedes");
+    expect(openTexts(second!)).not.toContain("Por confirmar");
+    expect(third!.textContent).toContain(
+      "Va al final: falta confirmar si acepta mascotas.",
+    );
+    expect(openTexts(third!)[0]).toBe("Por confirmar");
+    expect(openTexts(third!)).not.toContain("Lo que cedes");
+  });
+
+  it("keeps the other reasons in the details", () => {
+    show([best], never);
+
+    const details = cards()[0]!.querySelector("details")!;
+    const others = within(details).getByRole("heading", {
+      name: "Más razones",
+      hidden: true,
+    });
+    expect(others.nextElementSibling?.children).toHaveLength(2);
+  });
+
+  it("gives no place to the only home", () => {
+    show([best], never);
+
+    expect(screen.queryByText(/Es el único de la lista/)).toBeNull();
+    expect(openTexts(cards()[0]!)).toContain("Por qué encaja");
+  });
+
+  it("puts the main reason first when the order arrives", async () => {
+    let answer: (homes: Importance[]) => void = () => {};
+    show([best], () => new Promise((resolve) => (answer = resolve)));
+    const before = openTexts(cards()[0]!);
+
+    await act(async () =>
+      answer([{ rank: 1, tradeoffs: [], reasons: ["balcony"] }]),
+    );
+
+    const after = openTexts(cards()[0]!);
+    expect(before[1]).not.toBe("Tiene balcón");
+    expect(after[1]).toBe("Tiene balcón");
+    expect(after).toHaveLength(before.length);
+  });
+
+  it("keeps everything on screen when the order fails", async () => {
+    const explain = vi.fn<Explain>().mockRejectedValue(new Error("failed"));
+    show([best, toConfirm], explain);
+    const before = cards().map(({ textContent }) => textContent);
+
+    await act(async () => {});
+
+    expect(explain).toHaveBeenCalledOnce();
+    expect(cards().map(({ textContent }) => textContent)).toEqual(before);
+    expect(before.join()).not.toContain("…");
+  });
+});
+
+it("shows only the main reason without open reasons", async () => {
+  show([best, toConfirm], async () => [], false);
+  await act(async () => {});
+
+  expect(cards().flatMap(openTexts)).toEqual([]);
+  expect(screen.queryByText(/Es el único de la lista|Va al final/)).toBeNull();
+  expect(screen.queryByText("Más razones")).toBeNull();
+});
+
+describe("the photo in the tile", () => {
+  const tileOf = (card: HTMLElement) => card.querySelector("svg");
+
+  function shared(total: number): SharedHome {
+    return {
+      id: "extracto/home1",
+      facts: best.facts,
+      source: { url: null },
+      sharedBy: "Inmobiliaria de Prueba",
+      photos: {
+        first: "/fotos/home1/0123456789abcdef",
+        total,
+        rest: Array.from(
+          { length: total - 1 },
+          (_, index) => `/fotos/home1/${String(index).padStart(16, "0")}`,
+        ),
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("says which home it is, loads near the screen and only from encaja", () => {
+    show([shared(12)], never);
+
+    const photo = screen.getByRole("img", { name: "Foto del aviso 1, Lince" });
+    const addresses = photo
+      .getAttribute("srcset")!
+      .split(", ")
+      .map((candidate) => candidate.split(" ")[0]);
+    expect(photo.getAttribute("loading")).toBe("lazy");
+    expect(
+      addresses.every((address) =>
+        /^\/fotos\/home1\/0123456789abcdef\/\d+$/.test(address!),
+      ),
+    ).toBe(true);
+    expect(tileOf(cards()[0]!)).not.toBeNull();
+  });
+
+  it("asks only for widths of at most 60 KB", () => {
+    const { imageSizes = [], deviceSizes = [] } = nextConfig.images!;
+    const weights = [...imageSizes, ...deviceSizes].map(
+      (width) => photoRules.sizes.get(`${width}`)?.bytes,
+    );
+
+    expect(weights).toEqual([60_000, 60_000]);
+  });
+
+  it.each([
+    [1, "Ver detalles y foto"],
+    [12, "Ver detalles y 12 fotos"],
+  ])("counts %i in the link to the details", (total, label) => {
+    show([shared(total)], never);
+
+    expect(screen.getByText(label).tagName).toBe("SUMMARY");
+  });
+
+  it("leaves the tile and no text when the photo fails", () => {
+    show([shared(12)], never);
+
+    fireEvent.error(screen.getByRole("img"));
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(tileOf(cards()[0]!)).not.toBeNull();
+  });
+
+  it("uncovers the tile when the photo takes too long", () => {
+    vi.useFakeTimers();
+    show([shared(12)], never);
+    const isCovered = () => screen.getByRole("img").matches(".bg-line");
+    expect(isCovered()).toBe(true);
+
+    act(() => vi.advanceTimersByTime(matchConfig.photoPatienceMs));
+
+    expect(isCovered()).toBe(false);
+  });
+
+  it("shows a home without photos as before", () => {
+    show([best], never);
+
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText("Ver detalles")).toBeDefined();
+  });
+});

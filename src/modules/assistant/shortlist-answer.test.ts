@@ -1,19 +1,22 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getBalance } from "@/modules/credits/data";
+import { deliverResult, getBalance, getCredits } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
+import { requestFor, rankOwn } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
-import { shortlistAnswer } from "./shortlist-answer";
+import { shortlistAnswer, type Payment } from "./shortlist-answer";
 
 const fake = fakeDb();
-const readShared = vi.hoisted(() => vi.fn());
-const packs = vi.hoisted(() => vi.fn<() => number | undefined>());
-vi.mock("@/modules/purchases/config", () => ({ lowestPrice: packs }));
+const { readShared, readPhotos } = vi.hoisted(() => ({
+  readShared: vi.fn(),
+  readPhotos: vi.fn(),
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: readShared,
+  getExtractoPhotos: readPhotos,
 }));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
@@ -51,15 +54,13 @@ const siteUrl = "https://example.com";
 const notLoaded =
   "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos.";
 const pay = { operationId: "operation-1" };
-const ask = (payment?: typeof pay) =>
-  shortlistAnswer("renter", siteUrl, payment);
+const ask = (payment?: Payment) => shortlistAnswer("renter", siteUrl, payment);
 
 beforeEach(() => {
   fake.reset();
   fake.insert("search", { ownerId: "renter", needs });
   fake.insert("assistantLimit", { ownerId: "renter", dailyCredits: 5 });
   readShared.mockReset();
-  packs.mockReset();
   share([home("test-agency"), home("extracto")]);
 });
 
@@ -69,12 +70,30 @@ describe("shortlistAnswer", () => {
 
     expect(answer).toContain("2. Lince");
     expect(answer).toMatch(
-      /^Se cobró 1 crédito\. Incluye 3 ajustes\. Te quedan 2 créditos\./,
+      /^Se cobró 1 crédito, que paga 10 listas\. Te quedan 9 listas\. Te quedan 2 créditos\./,
     );
     expect(await getBalance("renter")).toBe(2);
     expect(await ask(pay)).toContain("Resultado guardado el");
     expect(await getBalance("renter")).toBe(2);
-    expect(readShared).toHaveBeenCalledWith({ use: "assistant" });
+    expect(readShared).toHaveBeenCalledWith({
+      use: "assistant",
+      rooms: false,
+    });
+    expect(readPhotos).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["private_room", "1. Lince\nHabitación privada\n"],
+    ["shared_room", "1. Lince\nHabitación compartida\n"],
+    ["shared_unclear", "1. Lince\nTipo por confirmar\n"],
+    [null, "1. Lince\nTipo por confirmar\n"],
+    ["whole_home", "1. Lince\nCompartido por"],
+  ])("says what is rented when it is %s", async (homeKind, text) => {
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "either" };
+    const shared = home("extracto");
+    share([{ ...shared, facts: { ...shared.facts, homeKind } }]);
+
+    expect(await ask(pay)).toContain(text);
   });
 
   it.each([
@@ -130,23 +149,62 @@ describe("shortlistAnswer", () => {
     },
   );
 
-  const must =
-    "Hay avisos que encajan. La lista nueva cuesta 1 crédito e incluye 3 ajustes.";
+  it("reads extracto once for a saved answer during an outage", async () => {
+    await ask(pay);
+    share([home("test-agency")], true);
+    readShared.mockClear();
+
+    await ask(pay);
+
+    expect(readShared).toHaveBeenCalledOnce();
+  });
+
+  it("shows a saved answer with a room, and reads the rooms only for it", async () => {
+    const readings = () => readShared.mock.calls.map(([{ rooms }]) => rooms);
+    readShared.mockImplementation(async ({ rooms }) => ({
+      listings: rooms
+        ? [home("test-agency"), home("extracto")]
+        : [home("test-agency")],
+      extractoUnavailable: false,
+    }));
+    await ask(pay);
+    readShared.mockClear();
+    await ask(pay);
+    expect(readings()).toEqual([false]);
+
+    fake.rows("search")[0]!.needs = { ...needs, homeKind: "either" };
+    const room = { operationId: "operation-2" };
+    await ask(room);
+    readShared.mockClear();
+
+    const answer = await ask(room);
+
+    expect(answer).toContain("Resultado guardado el");
+    expect(answer).toContain("2. Lince");
+    expect(readings()).toEqual([false, true]);
+  });
+
+  const must = "Hay avisos que encajan. 1 crédito paga 10 listas nuevas.";
   const options = "https://example.com/opciones";
-  const spend = (amount: number, byAssistant?: true) =>
+  const spend = (amount: number, byAssistant?: true, key = "spent") =>
     fake.insert("creditEntry", {
       ownerId: "renter",
-      key: "spent",
+      key,
       amount,
       byAssistant,
     });
   const dailyLimit = (dailyCredits: number) =>
     (fake.rows("assistantLimit")[0]!.dailyCredits = dailyCredits);
 
-  it("says the cost and the balance before the list is opened", async () => {
-    expect(await ask()).toBe(
+  it("says the cost, balance and no homes before the list is opened", async () => {
+    const answer = await ask();
+
+    expect(answer).toBe(
       `${must} Te quedan 3 créditos. Pregunta antes de abrirla con abrir_opciones, o ábrela en ${options}`,
     );
+    expect(answer).not.toContain("Lince");
+    expect(answer).not.toContain("S/");
+    expect(answer).not.toContain("Aviso original:");
   });
 
   describe.each([
@@ -179,40 +237,178 @@ describe("shortlistAnswer", () => {
     });
   });
 
-  it("offers to buy when packs are on sale", async () => {
-    packs.mockReturnValue(990);
+  it("never shows pack prices or a link to /creditos when out of credits or limited", async () => {
     await getBalance("renter");
     spend(-3);
 
-    expect(await ask()).toBe(
-      `${must} No tienes créditos. Puedes comprar desde S/ 9.90 en https://example.com/creditos`,
-    );
+    const outOfCredits = await ask();
+    expect(outOfCredits).toBe(`${must} No tienes créditos.`);
+    expect(outOfCredits).not.toContain("/creditos");
+    expect(outOfCredits).not.toContain("S/");
+
+    spend(2, undefined, "refunded");
+    dailyLimit(1);
+    spend(-1, true, "assistant-spent");
+
+    const limited = await ask();
+    expect(limited).not.toContain("/creditos");
+    expect(limited).not.toContain("S/");
+    expect(limited).toContain("/opciones");
+    expect(limited).toContain("/cuenta");
   });
 
-  it("tells an included change from a list already paid", async () => {
+  const budget = (maxMonthly: number) =>
+    (fake.rows("search")[0]!.needs = {
+      ...needs,
+      budget: { ...needs.budget, maxMonthly },
+    });
+  const open = (operation: number) =>
+    ask({ operationId: `operation-${operation}` });
+  const payOnSite = () =>
+    deliverResult(
+      "renter",
+      { kind: "shortlist", request: requestFor(needs), pay: true },
+      async () => "site",
+    );
+
+  it("tells a list left from a list already paid", async () => {
     await ask(pay);
     expect(await ask()).toMatch(/^Gratis: ya pagaste esta lista\./);
 
-    fake.rows("search")[0]!.needs = {
-      ...needs,
-      budget: { ...needs.budget, maxMonthly: 2500 },
-    };
+    budget(2500);
 
-    expect(await ask()).toMatch(
-      /^Gratis: usó 1 ajuste\. Te quedan 2 ajustes gratis\./,
+    expect(await ask()).toBe(
+      `Hay avisos que encajan. Abrirla usa 1 de tus 9 listas, sin cobrar créditos. Te quedan 2 créditos. Pregunta antes de abrirla con abrir_opciones, o ábrela con el precio del sitio en ${options}`,
+    );
+    expect(await open(2)).toMatch(
+      /^Gratis: usó 1 lista\. Te quedan 8 listas\./,
     );
     expect(await getBalance("renter")).toBe(2);
 
-    const prices = async (maxMonthly: number) => {
-      fake.rows("search")[0]!.needs = {
-        ...needs,
-        budget: { ...needs.budget, maxMonthly },
-      };
-      return ask();
-    };
-    await prices(2600);
+    for (const operation of [3, 4, 5, 6, 7, 8, 9]) {
+      budget(2500 + operation);
+      await open(operation);
+    }
+    budget(2600);
+    expect(await ask()).toContain("Abrirla usa tu última lista");
 
-    expect(await prices(2700)).toMatch(/^Gratis: usó tu último ajuste\./);
+    expect(await open(10)).toMatch(/^Gratis: usó tu última lista\./);
+    budget(2700);
+    expect(await open(11)).toMatch(/^Se cobró 1 crédito/);
+    expect(await getBalance("renter")).toBe(1);
+  });
+
+  it.each([
+    ["no balance", () => spend(-2)],
+    ["today's limit used", () => dailyLimit(1)],
+  ])("uses a list left with %s", async (_, block) => {
+    await ask(pay);
+    block();
+    budget(2500);
+    const balance = await getBalance("renter");
+
+    expect(await open(2)).toMatch(/^Gratis: usó 1 lista\./);
+    expect(await getBalance("renter")).toBe(balance);
+  });
+
+  it("uses nothing for a list paid on the site", async () => {
+    await payOnSite();
+
+    expect(await ask()).toMatch(
+      /^Gratis: ya pagaste esta lista\.\n\n1\. Lince/,
+    );
+    expect(await ask(pay)).toMatch(/^Gratis: ya pagaste esta lista\./);
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("leaves the site's included changes alone", async () => {
+    await payOnSite();
+    budget(2500);
+
+    expect(await ask(pay)).toMatch(/^Se cobró 1 crédito/);
+    expect(await getCredits("renter", "shortlist")).toMatchObject({
+      freeRefinements: 3,
+      paid: [requestFor(needs)],
+    });
+  });
+
+  it("returns the saved answer for the same needs without id_operacion", async () => {
+    await ask({ operationId: undefined });
+
+    expect(await ask({ operationId: undefined })).toContain(
+      "Resultado guardado el",
+    );
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("only looks at a list that isn't open", async () => {
+    await ask();
+
+    expect(fake.rows("creditEntry")).toMatchObject([{ key: "starting" }]);
+    expect(fake.rows("creditResult")).toEqual([]);
+    expect(fake.rows("creditReservation")).toEqual([]);
+    expect(fake.rows("assistantResult")).toEqual([]);
+  });
+
+  it("uses nothing when the ranking fails", async () => {
+    readShared.mockRejectedValue(new Error("down"));
+
+    await expect(ask(pay)).rejects.toThrow("down");
+    expect(await getBalance("renter")).toBe(3);
+    expect(fake.rows("creditResult")).toEqual([]);
+  });
+
+  it("says no credits are left when the opening spends the last credit", async () => {
+    await getBalance("renter");
+    spend(-2);
+
+    expect(await ask(pay)).toMatch(
+      /^Se cobró 1 crédito, que paga 10 listas\. Te quedan 9 listas\. No tienes créditos\./,
+    );
+  });
+
+  it("matches the site order and marks missing facts", async () => {
+    fake.rows("search")[0]!.needs = {
+      ...needs,
+      petsAllowed: { priority: "must" },
+    };
+    const confirmed = {
+      ...home("test-agency", 2200),
+      code: "C1",
+      facts: { ...home("test-agency", 2200).facts, petsAllowed: true },
+    };
+    const unknown = {
+      ...home("test-agency", 2000),
+      code: "U1",
+      facts: { ...home("test-agency", 2000).facts, petsAllowed: null },
+    };
+    share([unknown, confirmed]);
+
+    const { shortlist } = await rankOwn(
+      "renter",
+      fake.rows("search")[0]!.needs as Needs,
+      "assistant",
+    );
+    const answer = await ask(pay);
+
+    expect(shortlist.result.status).toBe("ranked");
+    if (shortlist.result.status === "ranked") {
+      expect(shortlist.result.matches).toHaveLength(2);
+      expect(answer).toContain("1. Lince");
+      expect(answer).toContain("2. Lince");
+      expect(answer).toMatch(/Por confirmar|no indicado/i);
+      const [firstPrice, secondPrice] = shortlist.result.matches.map((match) =>
+        match.listing.facts.rent?.amount.toLocaleString("es-PE", {
+          maximumFractionDigits: 0,
+        }),
+      );
+      expect(firstPrice).toBeDefined();
+      expect(secondPrice).toBeDefined();
+      expect(firstPrice).not.toBe(secondPrice);
+      expect(answer.indexOf(firstPrice!)).toBeLessThan(
+        answer.indexOf(secondPrice!),
+      );
+    }
   });
 
   it("says nothing was charged when nothing fits", async () => {

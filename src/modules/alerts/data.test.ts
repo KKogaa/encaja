@@ -5,7 +5,10 @@ import { fakeDb } from "../../../tests/fake-db";
 import { getOwnAlerts } from "./data";
 
 const fake = fakeDb();
-const listings = vi.hoisted(() => vi.fn());
+const { listings, readPhotos } = vi.hoisted(() => ({
+  listings: vi.fn(),
+  readPhotos: vi.fn(),
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/districts/data", () => ({
@@ -16,6 +19,7 @@ vi.mock("@/modules/exchange-rate/data", () => ({
 }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: listings,
+  getExtractoPhotos: readPhotos,
 }));
 
 const needs = {
@@ -69,6 +73,73 @@ describe("getOwnAlerts", () => {
       });
 
     expect(await getOwnAlerts("other")).toMatchObject({ spent: 1, balance: 3 });
+  });
+
+  it("reads the photos of every alert's homes at once", async () => {
+    fake.insert("alertDigest", {
+      ownerId: "renter",
+      needs,
+      homes: { create: [{ ownerId: "renter", homeId: "extracto/y" }] },
+    });
+    listings.mockResolvedValue({
+      listings: ["x", "y"].map((code) => ({
+        ...partnerHome,
+        sourceId: "extracto",
+        code,
+      })),
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({
+      status: "read",
+      photos: [{ code: "y", position: 1, id: "0123456789abcdef" }],
+    });
+
+    const { digests } = await getOwnAlerts("renter");
+
+    const shown = digests.flatMap(({ matches }) =>
+      matches.map(({ listing }) => listing),
+    );
+    expect(shown).toHaveLength(2);
+    expect(shown).toContainEqual(
+      expect.objectContaining({
+        id: "extracto/y",
+        photos: { first: "/fotos/y/0123456789abcdef", total: 1 },
+      }),
+    );
+    expect(shown.filter((home) => "photos" in home)).toHaveLength(1);
+    expect(readPhotos).toHaveBeenCalledOnce();
+  });
+
+  it("reads the photos of the first 50 homes and still shows the others", async () => {
+    const codes = Array.from({ length: 60 }, (_, index) => `home-${index}`);
+    fake.insert("alertDigest", {
+      ownerId: "long",
+      needs,
+      homes: {
+        create: codes.map((code) => ({
+          ownerId: "long",
+          homeId: `extracto/${code}`,
+        })),
+      },
+    });
+    listings.mockResolvedValue({
+      listings: codes.map((code) => ({
+        ...partnerHome,
+        sourceId: "extracto",
+        code,
+      })),
+      extractoUnavailable: false,
+    });
+    readPhotos.mockClear().mockResolvedValue({ status: "read", photos: [] });
+
+    const { digests } = await getOwnAlerts("long");
+
+    const shown = digests.flatMap(({ matches }) =>
+      matches.map(({ listing }) => listing.id),
+    );
+    expect(shown).toHaveLength(60);
+    const [[read]] = readPhotos.mock.calls as [[string[]]];
+    expect(read.map((code) => `extracto/${code}`)).toEqual(shown.slice(0, 50));
   });
 
   it.each([

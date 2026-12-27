@@ -32,6 +32,7 @@ import { useStoredText } from "./use-stored-text";
 
 /** A signed-in renter's search, kept in their account instead of the browser. */
 export type AccountSearch = {
+  mark: string;
   stored: StoredNeeds;
   credits: Credits;
   save: (needs: Needs) => Promise<void>;
@@ -69,7 +70,7 @@ function Editor({
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
   }, [errors]);
-  const [kept] = useState(readDescribed);
+  const [kept] = useState(() => readDescribed(account?.mark));
   const districts = useDistricts();
   const keptReading = edit && kept?.reading ? kept : undefined;
   const takesDescription =
@@ -80,7 +81,7 @@ function Editor({
     : (saved ?? draft ?? described?.reading?.draft);
 
   function showSaved(needs: Needs) {
-    forgetDescribed();
+    forgetDescribed(account?.mark);
     setErrors({});
     setFailure(undefined);
     setSaved(needs);

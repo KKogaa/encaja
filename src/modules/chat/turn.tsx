@@ -1,105 +1,319 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/button";
-import { Input } from "@/components/field";
-import { TextLink } from "@/components/link";
-import { ErrorNotice, WaitNotice, waitClass } from "@/components/notice";
+import { Hint } from "@/components/field";
+import { TextButton, TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
-import { homesNotLoaded } from "@/modules/shared-listings/labels";
-import { LoadingHomes } from "@/modules/shortlist/loading-homes";
-import { Matches, type Explain } from "@/modules/shortlist/matches";
+import { notOnSale } from "@/modules/credits/buy-credits";
+import {
+  costText,
+  creditCount,
+  failed,
+  noCredits,
+  refusals,
+} from "@/modules/credits/labels";
+import { resultPrice, type Refusal } from "@/modules/credits/schema";
+import { creditsPath } from "@/modules/purchases/schema";
+import {
+  homesNotLoaded,
+  homesNotLoadedUncharged,
+} from "@/modules/shared-listings/labels";
+import { AdjustmentSummary } from "@/modules/shortlist/adjustment-summary";
+import type { ShortlistComparison } from "@/modules/shortlist/compare-shortlists";
+import type { Explain } from "@/modules/shortlist/matches";
 import { RateNote } from "@/modules/shortlist/rate-note";
 import { mostExcluding } from "@/modules/shortlist/result-text";
 import {
+  readStoredVisits,
   storeVisit,
   visitsIn,
-  readStoredVisits,
 } from "@/modules/visits/storage";
-import type { Visit } from "@/modules/visits/schema";
-import type { UnderstoodState } from "./contract";
+import type { Visit, VisitAnswer, Visits } from "@/modules/visits/schema";
+import { Bubble, EncajaMessage, VisitorMessage } from "./bubble";
+import type { ChatCredits } from "./contract";
+import { CostHint, lacksCredit, nothingPaid, showOptionsLabel } from "./cost";
+import { HomesAnswer } from "./homes-answer";
 import { incompleteMessage } from "./missing-needs";
-import { Understood } from "./understood";
-import type { RunPhase } from "./use-chat";
+import { NeedGroups, Understood } from "./understood";
+import {
+  isStopped,
+  nothingChanged,
+  selectionLine,
+  sessionEnded,
+  someFit,
+  workingLine,
+  type ActiveTurn,
+  type RunPhase,
+  type SelectionState,
+  type TurnSummary,
+} from "./use-chat";
 
-function Message({ text }: { text: string }) {
+export type AccountTurn = {
+  visits: Visits;
+  saveVisit: (answer: VisitAnswer) => Promise<void>;
+  signIn?: ReactNode;
+};
+
+type FormWay = { formHref: string; onFillForm: () => void };
+
+export const answerLineId = "chat-answer";
+
+export function CollapsedTurn({ turn }: { turn: TurnSummary }) {
   return (
-    <p className="max-w-[85%] self-end rounded-card bg-card px-3.5 py-2.5 md:max-w-[60%]">
-      <span className="sr-only">Tú: </span>
-      {text}
-    </p>
+    <>
+      {turn.text && <VisitorMessage text={turn.text} />}
+      {turn.asked && (
+        <>
+          <EncajaMessage>
+            <Bubble tone="past">{turn.asked.question}</Bubble>
+          </EncajaMessage>
+          <VisitorMessage text={turn.asked.answer} />
+        </>
+      )}
+      <EncajaMessage continues={!turn.text && !turn.asked}>
+        <Bubble tone="past">{turn.line}</Bubble>
+      </EncajaMessage>
+    </>
   );
 }
 
-function AnswerLine({ text }: { text: string }) {
-  return (
-    <p role="status" className="font-semibold">
-      {text}
-    </p>
-  );
+function owesCredit(reason: Refusal): boolean {
+  return reason === "needs_credit" || reason === "no_credits";
 }
 
-function UnderstoodSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="space-y-3 rounded-card bg-card p-4 md:p-5.5"
-    >
-      <div className="h-4.5 w-28 rounded bg-line" />
-      <div className="h-4 w-60 max-w-full rounded bg-line" />
-      <div className="h-4 w-38 max-w-full rounded bg-line" />
-    </div>
-  );
-}
-
-function QuestionForm({
-  question,
-  maxTextLength,
-  onAnswer,
-  onFillForm,
-}: {
-  question: string;
-  maxTextLength: number;
-  onAnswer: (reply: string) => void;
-  onFillForm: () => void;
-}) {
-  const [reply, setReply] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [question]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!reply.trim()) return;
-    onAnswer(reply);
+function answerLine(
+  phase: RunPhase,
+): { text: string | undefined; asks?: boolean } | undefined {
+  switch (phase.status) {
+    case "working":
+      return { text: workingLine(phase.stage) };
+    case "question":
+      return { text: phase.question, asks: true };
+    case "incomplete":
+      return { text: incompleteMessage(phase.missing), asks: true };
+    case "unchanged":
+      return { text: nothingChanged };
+    case "selection":
+      return { text: selectionLine(phase.selection) };
+    case "refused":
+      return { text: owesCredit(phase.reason) ? someFit : undefined };
+    default:
+      return undefined;
   }
+}
 
+function RetryButton({ onRetry }: { onRetry: () => void }) {
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <div className="space-y-2">
-        <label htmlFor="chat-question" className={`block ${waitClass}`}>
-          {question}
-        </label>
-        <Input
-          ref={inputRef}
-          id="chat-question"
-          value={reply}
-          onChange={(event) => setReply(event.target.value)}
-          maxLength={maxTextLength}
-          className="w-full"
-        />
-      </div>
-      <div className="flex flex-col gap-2 md:items-start">
-        <Button type="submit" disabled={!reply.trim()}>
-          Ver mis opciones
+    <Button
+      type="button"
+      kind="secondary"
+      compact
+      className="self-start"
+      onClick={onRetry}
+    >
+      Reintentar
+    </Button>
+  );
+}
+
+function FormLink({ formHref, onFillForm }: FormWay) {
+  return (
+    <TextLink
+      href={formHref}
+      layout="standalone"
+      className="self-start"
+      onClick={onFillForm}
+    >
+      Llenar el formulario
+    </TextLink>
+  );
+}
+
+function Refused({
+  reason,
+  credits,
+  onRetry,
+  onOpenHomes,
+}: {
+  reason: Refusal;
+  credits: ChatCredits;
+  onRetry: () => void;
+  onOpenHomes: () => void;
+}) {
+  if (!owesCredit(reason))
+    return (
+      <>
+        <Bubble tone="error" role="alert">
+          {refusals[reason]}
+        </Bubble>
+        <RetryButton onRetry={onRetry} />
+      </>
+    );
+  if (!lacksCredit(credits))
+    return (
+      <>
+        <Button
+          type="button"
+          kind="secondary"
+          compact
+          className="self-start"
+          onClick={onOpenHomes}
+        >
+          {showOptionsLabel(credits)}
         </Button>
-        <TextLink href="/necesidades" layout="centered" onClick={onFillForm}>
-          Llenar el formulario
-        </TextLink>
-      </div>
-    </form>
+        <CostHint credits={credits} firstList />
+      </>
+    );
+  const { priceFrom, refinementsPerCredit } = credits;
+  return (
+    <>
+      <Bubble tone="wait" role="status">
+        {priceFrom === undefined
+          ? `${noCredits} ${notOnSale}`
+          : `Te falta ${creditCount(resultPrice)} para verlos.`}
+      </Bubble>
+      {priceFrom !== undefined && (
+        <ButtonLink
+          href={creditsPath()}
+          kind="secondary"
+          compact
+          className="self-start"
+        >
+          Comprar créditos
+        </ButtonLink>
+      )}
+      <Hint>
+        {costText("Una lista cuesta", refinementsPerCredit)} {nothingPaid}
+      </Hint>
+    </>
+  );
+}
+
+function failedText(
+  stage: "read" | "search",
+  turn: ActiveTurn,
+  inAccount: boolean,
+): string {
+  if (stage === "search")
+    return inAccount ? failed : "No se pudo. Inténtalo otra vez.";
+  return turn.intent === "change"
+    ? "No pudimos leerlo. Inténtalo otra vez."
+    : "No pudimos leerlo.";
+}
+
+function Stopped({
+  turn,
+  account,
+  onRetry,
+  ...formWay
+}: {
+  turn: ActiveTurn;
+  account?: AccountTurn;
+  onRetry: () => void;
+} & FormWay) {
+  const { phase } = turn;
+  switch (phase.status) {
+    case "homes_unavailable":
+      return (
+        <>
+          <Bubble tone="error" role="alert">
+            {homesNotLoadedUncharged}
+          </Bubble>
+          <RetryButton onRetry={onRetry} />
+        </>
+      );
+    case "signed_out":
+      return (
+        <>
+          <Bubble tone="wait" role="alert">
+            {sessionEnded} Vuelve a ingresar.
+          </Bubble>
+          {account?.signIn}
+          <TextButton type="button" className="self-start" onClick={onRetry}>
+            Reintentar
+          </TextButton>
+        </>
+      );
+    case "failed":
+      return (
+        <>
+          <Bubble tone="error" role="alert">
+            {failedText(phase.stage, turn, account !== undefined)}
+          </Bubble>
+          <RetryButton onRetry={onRetry} />
+          <FormLink {...formWay} />
+        </>
+      );
+    case "limited":
+      return (
+        <>
+          <Bubble tone="wait" role="alert">
+            Hiciste muchos pedidos seguidos. Espera un momento e inténtalo otra
+            vez.
+          </Bubble>
+          <RetryButton onRetry={onRetry} />
+          <FormLink {...formWay} />
+        </>
+      );
+    case "reload":
+      return (
+        <>
+          <Bubble tone="wait" role="alert">
+            Actualizamos encaja. Recarga la página: tu texto se conserva.
+          </Bubble>
+          <Button
+            type="button"
+            kind="secondary"
+            compact
+            className="self-start"
+            onClick={() => window.location.reload()}
+          >
+            Recargar
+          </Button>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+function SelectionNotices({ selection }: { selection: SelectionState }) {
+  const { shortlist } = selection;
+  return (
+    <>
+      {selection.extractoUnavailable && (
+        <Bubble tone="error" role="alert">
+          {homesNotLoaded}
+        </Bubble>
+      )}
+      {selection.saveFailed && (
+        <Bubble tone="error" role="alert">
+          Tu navegador no permite guardar.
+        </Bubble>
+      )}
+      {selection.ownUnreadable && (
+        <Bubble tone="error" role="alert">
+          No pudimos leer los avisos de este navegador.
+        </Bubble>
+      )}
+      {shortlist?.rate === "unavailable" && <RateNote rate={shortlist.rate} />}
+      {shortlist?.result.status === "nothing_fits" && (
+        <Bubble role="status">{mostExcluding(shortlist.result)}</Bubble>
+      )}
+    </>
+  );
+}
+
+function UnchangedNotes({ notes }: { notes: string[] }) {
+  return (
+    <Bubble as="div" tone="wait" role="status" aria-label="Qué cambió">
+      {notes.length > 0 ? (
+        notes.map((note) => <p key={note}>{note}</p>)
+      ) : (
+        <p>No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²».</p>
+      )}
+    </Bubble>
   );
 }
 
@@ -108,242 +322,220 @@ async function keepInBrowser(listingId: string, visit: Visit) {
     throw new Error("The browser does not allow saving");
 }
 
-function resultLine(
-  phase: Extract<RunPhase, { status: "selection" }>,
-): string | undefined {
-  const result = phase.shortlist?.result;
-  if (!result) return undefined;
-  if (result.status === "no_listings") return "Aún no tienes avisos.";
-  if (result.status === "nothing_fits") return "Ningún aviso encaja.";
-  return result.matches.length === 1
-    ? "Solo este aviso encaja."
-    : `Estos ${result.matches.length} avisos encajan mejor.`;
+function visitAnswers(account: AccountTurn | undefined) {
+  if (!account)
+    return { saved: visitsIn(readStoredVisits() ?? null), save: keepInBrowser };
+  return {
+    saved: account.visits,
+    save: (listingId: string, visit: Visit) =>
+      account.saveVisit({ listingId, ...visit }),
+  };
+}
+
+function AllNeedsDetails({
+  draft,
+  districts,
+}: {
+  draft: ActiveTurn["understood"] extends undefined
+    ? never
+    : NonNullable<ActiveTurn["understood"]>["draft"];
+  districts: District[];
+}) {
+  return (
+    <details className="open:w-full">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-semibold text-primary underline decoration-[1.5px] underline-offset-4 hover:decoration-[2.5px] [&::-webkit-details-marker]:hidden">
+        Ver todo lo que pediste
+      </summary>
+      <div className="mt-2 space-y-2 border-t border-line pt-2.5">
+        <NeedGroups needs={draft} districts={districts} />
+      </div>
+    </details>
+  );
+}
+
+function WhatChanged({
+  understood,
+  comparison,
+  notes,
+  districts,
+  editHref,
+  onUndo,
+}: {
+  understood: ActiveTurn["understood"];
+  comparison?: ShortlistComparison;
+  notes: string[];
+  districts: District[];
+  editHref: string;
+  onUndo: () => Promise<void>;
+}) {
+  if (comparison)
+    return (
+      <AdjustmentSummary
+        changed={comparison.changed}
+        notes={notes}
+        dropped={comparison.dropped}
+        sameOrder={comparison.sameOrder}
+        undo={onUndo}
+        details={
+          understood && (
+            <AllNeedsDetails draft={understood.draft} districts={districts} />
+          )
+        }
+      />
+    );
+  if (!understood) return null;
+  return (
+    <Understood
+      understood={understood}
+      districts={districts}
+      editHref={editHref}
+    />
+  );
 }
 
 export function Turn({
-  text,
-  asked,
-  understood,
-  phase,
+  turn,
+  fallbackSelection,
+  hasSavedNeeds,
   districts,
   explain,
-  maxTextLength,
-  onAnswer,
+  account,
+  credits,
   onRetry,
+  onOpenHomes,
+  onUndo,
   onFillForm,
 }: {
-  text: string;
-  asked?: { question: string; answer: string };
-  understood?: UnderstoodState;
-  phase: RunPhase;
+  turn: ActiveTurn;
+  fallbackSelection?: SelectionState;
+  hasSavedNeeds: boolean;
   districts: District[];
   explain: Explain;
-  maxTextLength: number;
-  onAnswer: (reply: string) => void;
+  account?: AccountTurn;
+  credits?: ChatCredits;
   onRetry: () => void;
+  onOpenHomes: () => void;
+  onUndo: () => Promise<void>;
   onFillForm: () => void;
 }) {
-  const answers = {
-    saved: visitsIn(readStoredVisits() ?? null),
-    save: keepInBrowser,
-  };
-  const editHref =
-    phase.status === "selection" ? "/necesidades?editar=1" : "/necesidades";
+  const { phase, understood, asked } = turn;
+  const answers = visitAnswers(account);
+  const line = answerLine(phase);
+  const formHref = hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades";
+  const formWay = { formHref, onFillForm };
+  const settled =
+    phase.status === "selection" || phase.status === "refused"
+      ? phase
+      : undefined;
+  const reading =
+    phase.status === "incomplete" ||
+    (phase.status === "working" && turn.intent !== "change")
+      ? understood
+      : undefined;
+  const scrollTo =
+    phase.status === "selection" &&
+    phase.selection.shortlist?.result.status === "ranked"
+      ? "start"
+      : "nearest";
+  const showsEarlierHomes =
+    turn.intent === "change" &&
+    (phase.status === "question" ||
+      phase.status === "unchanged" ||
+      isStopped(phase));
 
   return (
-    <div className="flex flex-col gap-3 md:gap-3.5">
-      <Message text={text} />
-
-      {asked && (
-        <>
-          <p className="text-muted">{asked.question}</p>
-          <Message text={asked.answer} />
-        </>
-      )}
-
-      {phase.status === "working" && (
-        <>
-          <AnswerLine
-            text={
-              phase.stage === "search"
-                ? "Buscando avisos…"
-                : "Leyendo lo que escribiste…"
-            }
-          />
-          {phase.slow && (
-            <WaitNotice role="status" className="space-y-1">
-              <p>Está tardando más de lo normal.</p>
-              <TextLink
-                href="/necesidades"
-                layout="standalone"
-                className="text-inherit"
-                onClick={onFillForm}
-              >
-                Llenar el formulario
-              </TextLink>
-            </WaitNotice>
-          )}
-          {understood ? (
-            <Understood
-              understood={understood}
-              districts={districts}
-              editHref={editHref}
-              onEdit={onFillForm}
-            />
-          ) : (
-            <UnderstoodSkeleton />
-          )}
-          <LoadingHomes />
-        </>
-      )}
-
-      {phase.status === "question" && (
-        <QuestionForm
-          question={phase.question}
-          maxTextLength={maxTextLength}
-          onAnswer={onAnswer}
-          onFillForm={onFillForm}
+    <>
+      {turn.text && (
+        <VisitorMessage
+          text={turn.text}
+          scrollTo={asked ? undefined : scrollTo}
         />
       )}
-
-      {phase.status === "incomplete" && (
+      {asked && (
         <>
-          <WaitNotice role="status">
-            {incompleteMessage(phase.missing)}
-          </WaitNotice>
-          {understood && (
+          <EncajaMessage>
+            <Bubble tone="past">{asked.question}</Bubble>
+          </EncajaMessage>
+          <VisitorMessage text={asked.answer} scrollTo={scrollTo} />
+        </>
+      )}
+      <EncajaMessage continues={!turn.text && !asked}>
+        {reading && (
+          <div className="w-full max-w-[520px]">
             <Understood
-              understood={understood}
+              understood={reading}
               districts={districts}
-              editHref="/necesidades"
+              editHref={formHref}
               onEdit={onFillForm}
             />
-          )}
-          <ButtonLink href="/necesidades" onClick={onFillForm}>
-            Llenar el formulario
-          </ButtonLink>
-        </>
-      )}
-
-      {phase.status === "selection" && (
-        <>
-          {resultLine(phase) && <AnswerLine text={resultLine(phase)!} />}
-          {phase.extractoUnavailable && (
-            <ErrorNotice>{homesNotLoaded}</ErrorNotice>
-          )}
-          {phase.saveFailed && (
-            <ErrorNotice>Tu navegador no permite guardar.</ErrorNotice>
-          )}
-          {phase.ownUnreadable && (
-            <ErrorNotice>
-              No pudimos leer los avisos de este navegador.
-            </ErrorNotice>
-          )}
-          {phase.shortlist?.rate === "unavailable" && (
-            <RateNote rate={phase.shortlist.rate} />
-          )}
-          {phase.shortlist?.result.status === "nothing_fits" && (
-            <WaitNotice role="status">
-              {mostExcluding(phase.shortlist.result)}
-            </WaitNotice>
-          )}
-          {understood && (
-            <Understood
-              understood={understood}
-              districts={districts}
-              editHref={editHref}
-            />
-          )}
-          {phase.shortlist?.result.status === "ranked" && (
-            <>
-              <Matches
-                matches={phase.shortlist.result.matches}
-                currency={phase.needs.budget.currency}
-                explain={explain}
-                answers={answers}
-              />
-              {phase.shortlist.rate !== "unavailable" && (
-                <RateNote rate={phase.shortlist.rate} />
-              )}
-              <TextLink href="/opciones" layout="centered">
-                Comparar o agregar avisos
-              </TextLink>
-            </>
-          )}
-          {phase.shortlist?.result.status === "no_listings" && (
-            <TextLink href="/avisos" layout="centered">
-              Agregar un aviso
-            </TextLink>
-          )}
-        </>
-      )}
-
-      {phase.status === "failed" && (
-        <>
-          <ErrorNotice>
-            {phase.stage === "read"
-              ? "No pudimos leerlo."
-              : "No se pudo. Inténtalo otra vez."}
-          </ErrorNotice>
-          <div className="flex flex-col gap-2 md:items-start">
-            {phase.stage === "read" ? (
-              <>
-                <ButtonLink href="/necesidades" onClick={onFillForm}>
-                  Llenar el formulario
-                </ButtonLink>
-                <Button type="button" kind="secondary" onClick={onRetry}>
-                  Reintentar
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button type="button" onClick={onRetry}>
-                  Reintentar
-                </Button>
-                <TextLink
-                  href="/necesidades"
-                  layout="centered"
-                  onClick={onFillForm}
-                >
-                  Llenar el formulario
-                </TextLink>
-              </>
-            )}
           </div>
-        </>
-      )}
-
-      {phase.status === "limited" && (
-        <>
-          <WaitNotice role="alert">
-            Hiciste muchos pedidos seguidos. Espera un momento e inténtalo otra
-            vez.
-          </WaitNotice>
-          <div className="flex flex-col gap-2 md:items-start">
-            <Button type="button" onClick={onRetry}>
-              Reintentar
-            </Button>
+        )}
+        {settled && (
+          <div className="w-full max-w-[520px] empty:hidden">
+            <WhatChanged
+              understood={understood}
+              comparison={settled.comparison}
+              notes={settled.notes}
+              districts={districts}
+              editHref="/necesidades?editar=1"
+              onUndo={onUndo}
+            />
+          </div>
+        )}
+        {line?.text && (
+          <Bubble
+            key="line"
+            id={answerLineId}
+            role="status"
+            tone={line.asks ? "wait" : "plain"}
+            className="font-semibold"
+          >
+            {line.text}
+          </Bubble>
+        )}
+        {phase.status === "working" && phase.slow && (
+          <Bubble as="div" tone="wait" role="status">
+            <p>Está tardando más de lo normal.</p>
             <TextLink
-              href="/necesidades"
-              layout="centered"
+              href={formHref}
+              layout="standalone"
+              className="text-inherit"
               onClick={onFillForm}
             >
               Llenar el formulario
             </TextLink>
-          </div>
-        </>
-      )}
-
-      {phase.status === "reload" && (
-        <>
-          <WaitNotice role="alert">
-            Actualizamos encaja. Recarga la página: tu texto se conserva.
-          </WaitNotice>
-          <Button type="button" onClick={() => window.location.reload()}>
-            Recargar
-          </Button>
-        </>
-      )}
-    </div>
+          </Bubble>
+        )}
+        {phase.status === "incomplete" && <FormLink {...formWay} />}
+        {phase.status === "unchanged" && <UnchangedNotes notes={phase.notes} />}
+        {phase.status === "refused" && credits && (
+          <Refused
+            reason={phase.reason}
+            credits={credits}
+            onRetry={onRetry}
+            onOpenHomes={onOpenHomes}
+          />
+        )}
+        <Stopped turn={turn} account={account} onRetry={onRetry} {...formWay} />
+        {phase.status === "selection" && (
+          <>
+            <SelectionNotices selection={phase.selection} />
+            <HomesAnswer
+              selection={phase.selection}
+              previous={phase.comparison?.previous}
+              explain={explain}
+              answers={answers}
+            />
+          </>
+        )}
+        {showsEarlierHomes && fallbackSelection && (
+          <HomesAnswer
+            selection={fallbackSelection}
+            explain={explain}
+            answers={answers}
+          />
+        )}
+      </EncajaMessage>
+    </>
   );
 }

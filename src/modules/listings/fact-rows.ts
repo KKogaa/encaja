@@ -25,6 +25,15 @@ const factNames: Record<FactKey, string> = {
   parking: "estacionamiento",
   petsAllowed: "mascotas",
   furnished: "amoblado",
+  fridge: "refrigeradora",
+  washingMachine: "lavadora",
+  homeKind: "tipo de alquiler",
+  bathroom: "baño",
+  billsIncluded: "servicios incluidos",
+  minimumStayMonths: "estadía mínima",
+  maxOccupants: "máximo de ocupantes",
+  currentHousemates: "personas que ya viven ahí",
+  tenantPreference: "a quién se alquila",
 };
 
 export function providedNote({
