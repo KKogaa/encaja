@@ -19,13 +19,12 @@ export type Place = {
 };
 
 export const menuRowClass =
-  "flex min-h-13 w-full cursor-pointer items-center gap-3.5 rounded-control px-3 text-[1.0625rem] font-semibold hover:bg-tint aria-[current=page]:bg-tint-strong [&>svg]:text-primary";
+  "flex min-h-13 w-full cursor-pointer items-center gap-3.5 rounded-control px-3 text-[1.0625rem] font-semibold transition-colors duration-[120ms] hover:bg-tint motion-reduce:transition-none aria-[current=page]:bg-tint-strong [&>svg]:text-primary";
 
 const menuId = "phone-menu";
 const fullBar = "(width >= 56.25rem)";
 
-function pageBehind(menuButton: HTMLElement | null): Element[] {
-  const header = menuButton?.closest("header");
+function pageBehind(header: Element | null | undefined): Element[] {
   return Array.from(header?.parentElement?.children ?? []).filter(
     (part) => part !== header && !part.hasAttribute("inert"),
   );
@@ -57,18 +56,27 @@ export function PhoneMenu({
 
   useEffect(() => {
     if (!isOpen) return;
-    const behind = pageBehind(button.current);
+    const header = button.current?.closest("header");
+    const behind = pageBehind(header);
     behind.forEach((part) => part.setAttribute("inert", ""));
     sheet.current?.querySelector("a")?.focus();
 
     function closeOnEscape({ key }: KeyboardEvent) {
       if (key === "Escape") close();
     }
+    function closeOutside({ target }: Event) {
+      const isInside = [button, sheet].some(({ current }) =>
+        current?.contains(target as Node),
+      );
+      if (!isInside) close();
+    }
     const wide = window.matchMedia?.(fullBar);
+    header?.addEventListener("click", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
     wide?.addEventListener("change", close);
     return () => {
       behind.forEach((part) => part.removeAttribute("inert"));
+      header?.removeEventListener("click", closeOutside);
       document.removeEventListener("keydown", closeOnEscape);
       wide?.removeEventListener("change", close);
     };
@@ -93,7 +101,6 @@ export function PhoneMenu({
         <>
           <div
             data-scrim
-            onClick={close}
             className="absolute inset-x-0 top-full h-dvh bg-scrim bar:hidden"
           />
           <nav

@@ -65,7 +65,7 @@ export function SiteHeader({
                   key={href}
                   href={href}
                   aria-current={currentOn(path, href)}
-                  className="relative flex min-h-11 items-center rounded-control px-2.5 font-semibold after:absolute after:inset-x-2.5 after:bottom-1.25 after:h-0.75 after:rounded-xs not-aria-[current=page]:hover:bg-on-band/12 aria-[current=page]:bg-on-band/17 aria-[current=page]:after:bg-focus"
+                  className="relative flex min-h-11 items-center rounded-control px-2.5 font-semibold transition-colors duration-[120ms] motion-reduce:transition-none after:absolute after:inset-x-2.5 after:bottom-1.25 after:h-0.75 after:rounded-xs not-aria-[current=page]:hover:bg-on-band/12 aria-[current=page]:bg-on-band/17 aria-[current=page]:after:bg-focus"
                 >
                   {label}
                 </Link>

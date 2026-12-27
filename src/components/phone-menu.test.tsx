@@ -93,6 +93,10 @@ describe("PhoneMenu", () => {
       "a tap outside",
       () => fireEvent.click(document.querySelector("[data-scrim]")!),
     ],
+    [
+      "a tap on the bar",
+      () => fireEvent.click(screen.getByRole("link", { name: "Mi cuenta" })),
+    ],
     ["its button", () => fireEvent.click(screen.getByLabelText("Cerrar menú"))],
     [
       "the row of the current page",

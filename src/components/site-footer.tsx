@@ -20,7 +20,7 @@ export function SiteFooter() {
   return (
     <footer>
       <FooterFloor />
-      <div className="relative mx-auto w-[calc(100%-2.5rem)] max-w-[53.75rem] space-y-2 rounded-t-card bg-background pt-4 pb-6 md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-5 md:space-y-0 md:pt-3.5 md:pb-5 [[data-footer-floor]+&]:px-5 md:[[data-footer-floor]+&]:px-8">
+      <div className="relative mx-auto w-[calc(100%-2.5rem)] md:w-[calc(100%-4rem)] max-w-[53.75rem] space-y-2 rounded-t-card bg-background pt-4 pb-6 md:flex md:flex-wrap md:items-center md:justify-between md:gap-x-5 md:space-y-0 md:pt-3.5 md:pb-5 [[data-footer-floor]+&]:px-5 md:[[data-footer-floor]+&]:px-8">
         <nav
           aria-label="Pie de página"
           className="grid grid-cols-[auto_auto] gap-x-5 md:flex md:gap-x-6"
