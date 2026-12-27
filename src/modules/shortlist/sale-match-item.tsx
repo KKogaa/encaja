@@ -1,7 +1,8 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
-import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
+import { SourceLink } from "@/modules/listings/listing-facts";
 import { MortgageEstimate } from "@/modules/mortgage/mortgage-estimate";
 import {
+  AdvertFacts,
   Amount,
   Claims,
   hiddenWhenOpen,
@@ -134,7 +135,8 @@ function SaleDetails({ match }: { match: SaleMatch }) {
   const { url } = listing.source;
   const { tradeoffs, reasons } = explanation;
   const questions = sellerQuestions(match);
-  const rows = [...saleSizeRows(listing.facts), ...saleOtherRows(match)];
+  const size = saleSizeRows(listing.facts);
+  const others = saleOtherRows(match);
   return (
     <HomeDetails label={detailsLabel(questions.length)}>
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
@@ -151,11 +153,8 @@ function SaleDetails({ match }: { match: SaleMatch }) {
             </>
           }
           facts={
-            rows.length > 0 && (
-              <section>
-                <h3>Datos del aviso</h3>
-                <ListingFacts rows={rows} />
-              </section>
+            size.length + others.length > 0 && (
+              <AdvertFacts asked={size} others={others} />
             )
           }
         />

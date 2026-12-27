@@ -1,14 +1,13 @@
-import { buttonClass } from "@/components/button";
-import { Icon } from "@/components/icon";
 import {
   tenantConditionText,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { homeTitle, isRoom } from "@/modules/listings/home-kind";
-import { ListingFacts, SourceLink } from "@/modules/listings/listing-facts";
+import { SourceLink } from "@/modules/listings/listing-facts";
 import type { Currency, Needs } from "@/modules/needs/schema";
 import type { ReactNode } from "react";
 import {
+  AdvertFacts,
   Amount,
   Claims,
   hiddenWhenOpen,
@@ -95,37 +94,6 @@ function detailsLabel(photos: number): string {
     : `Ver detalles y ${photos} fotos`;
 }
 
-function AdvertFacts({
-  asked,
-  others,
-}: {
-  asked: FactRow[];
-  others: FactRow[];
-}) {
-  return (
-    <section>
-      <h3>Datos del aviso</h3>
-      <ListingFacts rows={asked} />
-      {others.length > 0 && (
-        <details className="group/more flex flex-col">
-          <summary
-            className={buttonClass({
-              kind: "quiet",
-              size: "small",
-              className:
-                "list-none [&::-webkit-details-marker]:hidden group-open/more:[&_svg]:rotate-180",
-            })}
-          >
-            Ver más datos
-            <Icon name="chevron-down" />
-          </summary>
-          <ListingFacts rows={others} />
-        </details>
-      )}
-    </section>
-  );
-}
-
 function Details({
   match,
   gallery,
@@ -144,9 +112,9 @@ function Details({
   const { listing, explanation } = match;
   const { url } = listing.source;
   const asked = askedRows(match);
-  const shown = new Set(asked.map(({ label }) => label));
   const others = otherRows(match, currency, askedKind).filter(
-    ({ label }) => !shown.has(label),
+    ({ label, value }) =>
+      !asked.some((row) => row.label === label && row.value === value),
   );
   const condition = isRoom(listing.facts.homeKind)
     ? tenantConditionText(listing.facts.tenantPreference)

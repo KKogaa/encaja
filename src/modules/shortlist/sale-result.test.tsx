@@ -86,6 +86,18 @@ describe("homes for sale", () => {
     expect(card().textContent).not.toMatch(/Dormitorios\d/);
   });
 
+  it("keeps the other facts under their own button", () => {
+    show([{}]);
+    const [size, others] = card()
+      .textContent!.split("Datos del aviso")[1]!
+      .split("Ver más datos");
+
+    expect(size).toContain("Área total85 m²");
+    expect(size).not.toContain("Estado");
+    expect(others).toContain("EstadoDe segunda");
+    expect(others).not.toContain("Área total");
+  });
+
   it("offers a mortgage estimate only when the total price is known", () => {
     show([{ salePrice: null }]);
     expect(screen.queryByText("Cuota mensual referencial")).toBeNull();

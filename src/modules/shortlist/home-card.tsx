@@ -2,7 +2,8 @@ import { buttonClass } from "@/components/button";
 import { Hint } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { TileRows, type TileLaid } from "@/components/tile";
-import { formatMoney } from "@/modules/listings/fact-rows";
+import { formatMoney, type FactRow } from "@/modules/listings/fact-rows";
+import { ListingFacts } from "@/modules/listings/listing-facts";
 import type { Money } from "@/modules/listings/schema";
 import type { ReactNode } from "react";
 import { TilePhoto } from "./photo-gallery";
@@ -215,5 +216,36 @@ export function WhyColumns({
       <div className="flex flex-col gap-4 empty:hidden">{claims}</div>
       {facts}
     </div>
+  );
+}
+
+export function AdvertFacts({
+  asked,
+  others,
+}: {
+  asked: FactRow[];
+  others: FactRow[];
+}) {
+  return (
+    <section>
+      <h3>Datos del aviso</h3>
+      <ListingFacts rows={asked} />
+      {others.length > 0 && (
+        <details className="group/more flex flex-col">
+          <summary
+            className={buttonClass({
+              kind: "quiet",
+              size: "small",
+              className:
+                "list-none [&::-webkit-details-marker]:hidden group-open/more:[&_svg]:rotate-180",
+            })}
+          >
+            Ver más datos
+            <Icon name="chevron-down" />
+          </summary>
+          <ListingFacts rows={others} />
+        </details>
+      )}
+    </section>
   );
 }

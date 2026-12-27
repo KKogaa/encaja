@@ -49,9 +49,10 @@ function show(
   listings: RankedListing[],
   explain: Explain,
   openReasons: boolean | undefined = true,
+  wanted: Needs = needs,
 ) {
   const { result } = rankListings({
-    needs,
+    needs: wanted,
     listings,
     districts: [{ slug: "lince", name: "Lince" }],
     rate: null,
@@ -128,6 +129,24 @@ describe("homes with open reasons", () => {
     }
     expect(others).toContain("Estacionamiento");
     expect(asked).not.toContain("Estacionamiento");
+  });
+
+  it("keeps the equipment the person did not ask for", () => {
+    const equipped = home("equipped", {
+      ...complete,
+      furnished: true,
+      fridge: true,
+      washingMachine: false,
+    });
+    show([equipped], never, true, { ...needs, furnished: nice });
+
+    const [asked, others] = cards()[0]!
+      .querySelector("details")!
+      .textContent!.split("Datos del aviso")[1]!
+      .split("Ver más datos");
+    expect(asked).toMatch(/Equipamiento.*moblado/);
+    expect(others).toMatch(/refrigeradora/i);
+    expect(others).toMatch(/lavadora/i);
   });
 
   it("gives no place to the only home", () => {
