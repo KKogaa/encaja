@@ -8,7 +8,7 @@ import {
   RefundInProcess,
 } from "./own-purchases";
 import { BeforePaying } from "./before-paying";
-import { PurchaseDetails } from "./purchase-details";
+import { PurchaseDetails, PurchaseIntro } from "./purchase-details";
 import { PurchaseTitle } from "./purchase-updates";
 import type { Packs, Purchase, PurchaseStatus, Seller } from "./schema";
 
@@ -54,6 +54,7 @@ function details(
   return (
     <>
       <PurchaseTitle status={shown.status} />
+      <PurchaseIntro purchase={shown} balance={others.balance ?? 13} />
       <PurchaseDetails
         purchase={shown}
         balance={13}
@@ -281,9 +282,10 @@ describe("PurchaseDetails", () => {
     render(details(paid));
 
     expect(screen.getByRole("heading").textContent).toBe("Compra completada");
-    expect(
-      screen.getByText("Agregamos 10 créditos. Ahora tienes 13."),
-    ).toBeTruthy();
+    const sentence = screen.getByText(
+      "Agregamos 10 créditos. Ahora tienes 13.",
+    );
+    expect(sentence.closest("[aria-live=polite]")).toBeTruthy();
     const values = screen
       .getAllByRole("definition")
       .map(({ textContent }) => textContent);
