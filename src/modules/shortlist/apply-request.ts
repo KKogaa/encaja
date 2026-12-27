@@ -2,59 +2,106 @@ import { districtFinder } from "@/modules/districts/find-district";
 import type { District } from "@/modules/districts/schema";
 import { withKind } from "@/modules/needs/home-kind";
 import type { Feature } from "@/modules/needs/labels";
-import type { Needs } from "@/modules/needs/schema";
-import type { AdjustRequest, NeedChange } from "./adjust-request";
+import type {
+  Currency,
+  Needs,
+  Priority,
+  PurchaseNeeds,
+} from "@/modules/needs/schema";
+import type {
+  AdjustRequest,
+  NeedChange,
+  PurchaseAdjustRequest,
+  PurchaseNeedChange,
+} from "./adjust-request";
 
-type Step = { needs: Needs; note?: string };
+type AnyChange = NeedChange | PurchaseNeedChange;
+type Step<T> = { needs: T; note?: string };
 type Minimum = "areaM2" | "bedrooms";
+type SharedNeeds = Pick<Needs, "districts" | "areaM2" | "bedrooms"> &
+  Partial<Record<Feature, { priority: Priority }>>;
 
 const directions = { lower: -1, higher: 1 };
 
-function direction({ action }: NeedChange): number {
+function direction({ action }: AnyChange): number {
   return action === "lower" || action === "higher" ? directions[action] : 0;
 }
 
 function budgetTarget(
-  budget: Needs["budget"],
-  change: NeedChange,
+  currentAmount: number,
+  currency: Currency,
+  change: AnyChange,
   stepShare: number,
 ): number | { note: string } {
-  const { maxMonthly, currency } = budget;
   const way = direction(change);
   if (change.value === null) {
-    if (!way) return maxMonthly;
-    const moved = maxMonthly * (1 + way * stepShare);
+    if (!way) return currentAmount;
+    const moved = currentAmount * (1 + way * stepShare);
     return Math.max(Math.round(moved / 10) * 10, 10);
   }
   if (!way) return change.value;
   if (change.currency && change.currency !== currency)
     return { note: "Dinos el nuevo máximo en la moneda de tu presupuesto." };
-  return maxMonthly + way * change.value;
+  return currentAmount + way * change.value;
+}
+
+function nextBudget(
+  currentAmount: number,
+  currency: Currency,
+  priority: Priority,
+  change: AnyChange,
+  stepShare: number,
+):
+  | { amount: number; currency: Currency; priority: Priority }
+  | { note: string } {
+  if (change.action === "remove")
+    return { note: "El presupuesto es necesario: dinos un monto máximo." };
+  const target = budgetTarget(currentAmount, currency, change, stepShare);
+  if (typeof target !== "number") return target;
+  if (target <= 0) return { note: "Con esa rebaja no queda presupuesto." };
+  const stated = change.value !== null && !direction(change);
+  return {
+    amount: target,
+    currency: (stated && change.currency) || currency,
+    priority: change.priority ?? priority,
+  };
 }
 
 function changeBudget(
   needs: Needs,
   change: NeedChange,
   stepShare: number,
-): Step {
-  if (change.action === "remove")
-    return {
-      needs,
-      note: "El presupuesto es necesario: dinos un monto máximo.",
-    };
-  const { budget } = needs;
-  const target = budgetTarget(budget, change, stepShare);
-  if (typeof target !== "number") return { needs, ...target };
-  if (target <= 0)
-    return { needs, note: "Con esa rebaja no queda presupuesto." };
-  const stated = change.value !== null && !direction(change);
+): Step<Needs> {
+  const { maxMonthly, currency, priority } = needs.budget;
+  const next = nextBudget(maxMonthly, currency, priority, change, stepShare);
+  if ("note" in next) return { needs, note: next.note };
   return {
     needs: {
       ...needs,
       budget: {
-        maxMonthly: target,
-        currency: (stated && change.currency) || budget.currency,
-        priority: change.priority ?? budget.priority,
+        maxMonthly: next.amount,
+        currency: next.currency,
+        priority: next.priority,
+      },
+    },
+  };
+}
+
+function changePurchaseBudget(
+  needs: PurchaseNeeds,
+  change: PurchaseNeedChange,
+  stepShare: number,
+): Step<PurchaseNeeds> {
+  const { maxTotal, currency, priority } = needs.budget;
+  const next = nextBudget(maxTotal, currency, priority, change, stepShare);
+  if ("note" in next) return { needs, note: next.note };
+  return {
+    needs: {
+      ...needs,
+      budget: {
+        maxTotal: next.amount,
+        currency: next.currency,
+        priority: next.priority,
       },
     },
   };
@@ -74,12 +121,12 @@ const minimums = {
   },
 };
 
-function changeMinimum(
-  needs: Needs,
+function changeMinimum<T extends SharedNeeds>(
+  needs: T,
   need: Minimum,
-  change: NeedChange,
+  change: AnyChange,
   stepShare: number,
-): Step {
+): Step<T> {
   if (change.action === "remove")
     return { needs: { ...needs, [need]: undefined } };
   const stated = needs[need];
@@ -100,7 +147,11 @@ function changeMinimum(
   return { needs: { ...needs, [need]: { min, priority } } };
 }
 
-function changeFeature(needs: Needs, need: Feature, change: NeedChange): Step {
+function changeFeature<T extends SharedNeeds>(
+  needs: T,
+  need: Feature,
+  change: AnyChange,
+): Step<T> {
   if (change.action === "remove")
     return { needs: { ...needs, [need]: undefined } };
   const priority = change.priority ?? needs[need]?.priority ?? "must";
@@ -118,11 +169,11 @@ const districtSlugs: Record<
   lower: (current) => current,
 };
 
-function changeDistricts(
-  needs: Needs,
-  change: NeedChange,
+function changeDistricts<T extends SharedNeeds>(
+  needs: T,
+  change: AnyChange,
   covered: District[],
-): Step {
+): Step<T> {
   const findDistrict = districtFinder(covered);
   const named = change.districts.flatMap(
     (name) => findDistrict(name)?.slug ?? [],
@@ -141,26 +192,29 @@ function changeDistricts(
   };
 }
 
-function applyChange(
-  needs: Needs,
-  change: NeedChange,
+function applySharedChange<T extends SharedNeeds>(
+  needs: T,
+  change: AnyChange,
   covered: District[],
   stepShare: number,
-): Step {
+): Step<T> {
   switch (change.need) {
-    case "budget":
-      return changeBudget(needs, change, stepShare);
     case "districts":
       return changeDistricts(needs, change, covered);
     case "areaM2":
     case "bedrooms":
       return changeMinimum(needs, change.need, change, stepShare);
+    case "budget":
+      return { needs };
     default:
       return changeFeature(needs, change.need, change);
   }
 }
 
-function unusable({ near, other }: AdjustRequest): string[] {
+function unusable({
+  near,
+  other,
+}: Pick<AdjustRequest, "near" | "other">): string[] {
   const proximity = near.map(
     (place) =>
       `No podemos juzgar la cercanía («${place}»): de cada aviso solo sabemos el distrito.`,
@@ -182,11 +236,40 @@ export function applyRequest(
   const start = request.homeKind ? withKind(needs, request.homeKind) : needs;
   const applied = request.changes.reduce<{ needs: Needs; notes: string[] }>(
     (done, change) => {
-      const step = applyChange(done.needs, change, covered, stepShare);
+      const step =
+        change.need === "budget"
+          ? changeBudget(done.needs, change, stepShare)
+          : applySharedChange(done.needs, change, covered, stepShare);
       const notes = step.note ? [...done.notes, step.note] : done.notes;
       return { needs: step.needs, notes };
     },
     { needs: start, notes: kindNotes },
+  );
+  return {
+    needs: applied.needs,
+    notes: [...applied.notes, ...unusable(request)],
+  };
+}
+
+export function applyPurchaseRequest(
+  needs: PurchaseNeeds,
+  request: PurchaseAdjustRequest,
+  covered: District[],
+  stepShare: number,
+): { needs: PurchaseNeeds; notes: string[] } {
+  const applied = request.changes.reduce<{
+    needs: PurchaseNeeds;
+    notes: string[];
+  }>(
+    (done, change) => {
+      const step =
+        change.need === "budget"
+          ? changePurchaseBudget(done.needs, change, stepShare)
+          : applySharedChange(done.needs, change, covered, stepShare);
+      const notes = step.note ? [...done.notes, step.note] : done.notes;
+      return { needs: step.needs, notes };
+    },
+    { needs, notes: [] },
   );
   return {
     needs: applied.needs,

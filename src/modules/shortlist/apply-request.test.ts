@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Needs } from "@/modules/needs/schema";
-import type { AdjustRequest, NeedChange } from "./adjust-request";
-import { applyRequest } from "./apply-request";
+import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
+import type {
+  AdjustRequest,
+  NeedChange,
+  PurchaseAdjustRequest,
+  PurchaseNeedChange,
+} from "./adjust-request";
+import { applyPurchaseRequest, applyRequest } from "./apply-request";
 
 const needs: Needs = {
   budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
@@ -202,5 +207,150 @@ describe("applyRequest", () => {
     const toEither = apply({ homeKind: "either" }, withBedrooms);
     expect(toEither.needs.homeKind).toBe("either");
     expect(toEither.needs.bedrooms).toEqual({ min: 2, priority: "must" });
+  });
+});
+
+describe("applyPurchaseRequest", () => {
+  const purchase: PurchaseNeeds = {
+    operation: "buy",
+    budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+    districts: { slugs: ["lince"], priority: "must" },
+    areaM2: { min: 70, priority: "must" },
+    bedrooms: { min: 2, priority: "nice" },
+    balcony: { priority: "nice" },
+  };
+
+  function purchaseChange(
+    part: Partial<PurchaseNeedChange> & Pick<PurchaseNeedChange, "need">,
+  ): PurchaseNeedChange {
+    return {
+      action: "set",
+      value: null,
+      currency: null,
+      priority: null,
+      districts: [],
+      ...part,
+    };
+  }
+
+  function applyPurchase(
+    request: Partial<PurchaseAdjustRequest>,
+    from = purchase,
+  ) {
+    return applyPurchaseRequest(
+      from,
+      {
+        operation: null,
+        budgetPeriod: null,
+        changes: [],
+        near: [],
+        other: [],
+        ...request,
+      },
+      districts,
+      0.1,
+    );
+  }
+
+  it("raises and lowers the total price by a stated amount", () => {
+    const raised = applyPurchase({
+      changes: [
+        purchaseChange({ need: "budget", action: "higher", value: 10000 }),
+      ],
+    });
+    expect(raised.needs.budget).toEqual({
+      maxTotal: 160000,
+      currency: "USD",
+      priority: "must",
+    });
+    expect(raised.notes).toEqual([]);
+
+    const lowered = applyPurchase({
+      changes: [
+        purchaseChange({ need: "budget", action: "lower", value: 20000 }),
+      ],
+    });
+    expect(lowered.needs.budget.maxTotal).toBe(130000);
+  });
+
+  it("moves the total price by the step share when no amount is given", () => {
+    const { needs: next } = applyPurchase({
+      changes: [purchaseChange({ need: "budget", action: "higher" })],
+    });
+
+    expect(next.budget.maxTotal).toBe(165000);
+  });
+
+  it("keeps the saved currency unless a set names another one", () => {
+    const same = applyPurchase({
+      changes: [purchaseChange({ need: "budget", value: 160000 })],
+    });
+    expect(same.needs.budget).toEqual({
+      maxTotal: 160000,
+      currency: "USD",
+      priority: "must",
+    });
+
+    const switched = applyPurchase({
+      changes: [
+        purchaseChange({ need: "budget", value: 500000, currency: "PEN" }),
+      ],
+    });
+    expect(switched.needs.budget).toEqual({
+      maxTotal: 500000,
+      currency: "PEN",
+      priority: "must",
+    });
+  });
+
+  it.each([
+    [
+      purchaseChange({
+        need: "budget",
+        action: "higher",
+        value: 10000,
+        currency: "PEN",
+      }),
+      "en la moneda de tu presupuesto",
+    ],
+    [
+      purchaseChange({ need: "budget", action: "lower", value: 150000 }),
+      "no queda",
+    ],
+    [
+      purchaseChange({ need: "budget", action: "remove" }),
+      "presupuesto es necesario",
+    ],
+  ])("refuses an invalid purchase budget change", (asked, reason) => {
+    const { needs: next, notes } = applyPurchase({ changes: [asked] });
+
+    expect(next).toEqual(purchase);
+    expect(notes.join()).toContain(reason);
+  });
+
+  it("updates districts, features, minimums and unusable notes", () => {
+    const { needs: next, notes } = applyPurchase({
+      changes: [
+        purchaseChange({ need: "balcony", action: "remove" }),
+        purchaseChange({ need: "petsAllowed", action: "add" }),
+        purchaseChange({
+          need: "districts",
+          action: "add",
+          districts: ["Miraflores"],
+        }),
+        purchaseChange({ need: "bedrooms", action: "higher", value: 1 }),
+      ],
+      near: ["un parque"],
+      other: ["amoblado"],
+    });
+
+    expect(next.balcony).toBeUndefined();
+    expect(next.petsAllowed).toEqual({ priority: "must" });
+    expect(next.districts.slugs).toEqual(["lince", "miraflores"]);
+    expect(next.bedrooms?.min).toBe(3);
+    expect(notes).toEqual([
+      "No podemos juzgar la cercanía («un parque»): de cada aviso solo sabemos el distrito.",
+      "No podemos usar: amoblado.",
+    ]);
   });
 });
