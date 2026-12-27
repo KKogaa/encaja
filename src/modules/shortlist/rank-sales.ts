@@ -95,6 +95,18 @@ export function computePricePerM2(
   };
 }
 
+export function formatArea(areaM2: number): string {
+  return areaM2.toLocaleString("es-PE");
+}
+
+export function formatPerM2Amount({
+  amount,
+  currency,
+}: Extract<PricePerM2, { status: "known" }>): string {
+  const rounded = Math.round(amount);
+  return formatMoney({ amount: rounded > 0 ? rounded : amount, currency });
+}
+
 function formatPricePerM2(pricePerM2: PricePerM2): string {
   if (pricePerM2.status === "unknown") {
     const missing =
@@ -103,10 +115,8 @@ function formatPricePerM2(pricePerM2: PricePerM2): string {
         : "falta el precio";
     return `Precio por m²: ${notStated} (${missing})`;
   }
-  const rounded = Math.round(pricePerM2.amount);
-  const shown = rounded > 0 ? rounded : pricePerM2.amount;
-  const price = formatMoney({ amount: shown, currency: pricePerM2.currency });
-  const area = pricePerM2.areaM2.toLocaleString("es-PE");
+  const price = formatPerM2Amount(pricePerM2);
+  const area = formatArea(pricePerM2.areaM2);
   return `${price} por m² (${areaKindLabels[pricePerM2.areaKind]}: ${area} m²)`;
 }
 
@@ -216,7 +226,7 @@ function bedroomsText(needs: PurchaseNeeds, facts: SaleFacts): string | null {
 function areaText(needs: PurchaseNeeds, facts: SaleFacts): string | null {
   const area = chooseArea(facts);
   if (!area || !needs.areaM2) return null;
-  const shown = area.areaM2.toLocaleString("es-PE");
+  const shown = formatArea(area.areaM2);
   return `Tiene ${shown} m² de ${areaKindLabels[area.areaKind]} (pediste ${needs.areaM2.min} o más)`;
 }
 

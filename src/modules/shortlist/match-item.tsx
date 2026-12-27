@@ -33,9 +33,9 @@ const claimLooks = {
   reason: { box: "", mark: "before:bg-primary" },
 };
 
-type DisplayedClaim = { key: string; text: string };
+type DisplayedClaim = { key: string; text: ReactNode };
 
-function Claims({
+export function Claims({
   kind,
   title,
   claims,
@@ -233,8 +233,7 @@ function Money({ cost, prices }: { cost: MonthlyCost; prices: FactRow[] }) {
   );
 }
 
-function unconfirmedSince(seen: Date | undefined): string | undefined {
-  if (!seen || Date.now() - seen.getTime() <= unconfirmedAfterMs) return;
+export function seenDay(seen: Date): string {
   const day = seen.toLocaleDateString("es-PE", {
     day: "numeric",
     month: "short",
@@ -243,8 +242,18 @@ function unconfirmedSince(seen: Date | undefined): string | undefined {
   return day.replace(/\.$/, "");
 }
 
-function SharedBy({ name, lastSeenAt }: { name: string; lastSeenAt?: Date }) {
-  const day = unconfirmedSince(lastSeenAt);
+function unconfirmedSince(seen: Date | undefined): string | undefined {
+  if (!seen || Date.now() - seen.getTime() <= unconfirmedAfterMs) return;
+  return seenDay(seen);
+}
+
+export function SharedBy({
+  name,
+  seenOn: day,
+}: {
+  name: string;
+  seenOn?: string;
+}) {
   const clip = day
     ? ""
     : "truncate group-has-[details[data-why][open]]:whitespace-normal @min-[46rem]:whitespace-normal";
@@ -263,7 +272,7 @@ function SharedBy({ name, lastSeenAt }: { name: string; lastSeenAt?: Date }) {
   );
 }
 
-function HomeTile({
+export function HomeTile({
   id,
   number,
   gallery,
@@ -381,7 +390,7 @@ export function MatchItem({
             {listing.sharedBy !== undefined && (
               <SharedBy
                 name={listing.sharedBy}
-                lastSeenAt={listing.lastSeenAt}
+                seenOn={unconfirmedSince(listing.lastSeenAt)}
               />
             )}
             {moved && <p className="text-sm font-semibold">{moved}</p>}
