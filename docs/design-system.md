@@ -213,6 +213,11 @@ from 800). It is a title, not a landing hero, and leaves the screen with the fir
 A home card takes its wide layout only where its own column has room (736), so in the
 chat beside the floor it keeps the phone layout on most screens.
 
+**Project stage.** A new project's home tile keeps its motif and colourway and shows how much is laid: every
+cell ("Entrega inmediata", or no stage stated), the second and third of the four ("En construcción"), or none
+("En planos"). A cell not yet laid is cream `#f3efe0` with the motif's lines in `#17594a`. The stage is also
+written on the card.
+
 Tiles appear on the start page, on homes and in the logo. Not as page backgrounds, dividers, icons or empty
 states.
 

@@ -1,7 +1,7 @@
 import { Hint } from "@/components/field";
 import { disclosureClass } from "@/components/link";
 import { waitClass } from "@/components/notice";
-import { Tile } from "@/components/tile";
+import { Tile, type TileLaid } from "@/components/tile";
 import type { ReactNode } from "react";
 import {
   formatMoney,
@@ -276,14 +276,16 @@ export function HomeTile({
   id,
   number,
   gallery,
+  laid,
 }: {
   id: string;
   number?: number;
   gallery?: Gallery;
+  laid?: TileLaid;
 }) {
   return (
     <div className="absolute top-0 left-0 size-22 overflow-hidden rounded-br-card @min-[46rem]:h-full @min-[46rem]:w-38 @min-[46rem]:rounded-br-none @min-[46rem]:group-has-[details[data-why][open]]:h-38 @min-[46rem]:group-has-[details[data-why][open]]:rounded-br-card">
-      <Tile id={id} className="size-full" />
+      <Tile id={id} laid={laid} className="size-full" />
       {gallery && <TilePhoto key={gallery.addresses[0]} gallery={gallery} />}
       {number !== undefined && (
         <span className="pointer-events-none absolute top-0 left-0 z-[2] flex size-7 items-center justify-center rounded-br-control bg-card font-display text-lg font-bold @min-[46rem]:size-9.5 @min-[46rem]:text-[1.4375rem]">
