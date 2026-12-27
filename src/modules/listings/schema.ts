@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { byFeature } from "@/modules/needs/labels";
 import { currencySchema } from "@/modules/needs/schema";
 import { visitSchema } from "@/modules/visits/schema";
 
@@ -35,12 +36,7 @@ export const factsSchema = z.object({
     .nonnegative({ error: bedroomsError })
     .nullable(),
   district: z.string().min(1).max(60).nullable(),
-  balcony: yesNoOrNotStated,
-  parking: yesNoOrNotStated,
-  petsAllowed: yesNoOrNotStated,
-  furnished: yesNoOrNotStated,
-  fridge: yesNoOrNotStated,
-  washingMachine: yesNoOrNotStated,
+  ...byFeature(() => yesNoOrNotStated),
   homeKind: orNotStated(
     z.enum(["whole_home", "private_room", "shared_room", "shared_unclear"]),
   ),

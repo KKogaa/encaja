@@ -31,7 +31,8 @@ Report only what the text states; use null for everything else. Never estimate o
 - areaM2 is the rented unit's area: for a room, the room's own area only, never the whole home's. Prefer the roofed area when there are several.
 - For a whole home, "cuartos", "habitaciones" and "dormitorios" are bedrooms. A studio ("monoambiente") has 0. Do not count a service room. For a room, bedrooms is null.
 - district is the official name of a Lima district (for example "Jesús María"), only when the text names it.
-- balcony, parking ("cochera", "estacionamiento"), petsAllowed ("mascotas") and furnished ("amoblado") are true only when the text clearly says yes and false only when it clearly says no. A condition, an option, an extra cost or a partial answer is null: "solo gatos", "mascotas previa consulta", "cochera opcional por S/ 200", "semiamoblado".
+- balcony, parking ("cochera", "estacionamiento"), petsAllowed ("mascotas"), furnished ("amoblado"), fridge ("refrigeradora", "refri") and washingMachine ("lavadora") are true only when the text clearly says yes and false only when it clearly says no. A condition, an option, an extra cost or a partial answer is null: "solo gatos", "mascotas previa consulta", "cochera opcional por S/ 200", "semiamoblado".
+- fridge and washingMachine are null unless the text names that appliance itself. "amoblado", "equipado", "línea blanca", a space or connection for one ("espacio para refrigeradora", "conexión para lavadora"), a laundry room ("lavandería", "cuarto de lavado") and a machine the building shares state neither.
 - If the text mentions several homes, read only the main one.`;
 
 function reject(reason: Rejection): PastedReading {

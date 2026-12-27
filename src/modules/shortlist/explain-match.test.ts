@@ -140,11 +140,61 @@ describe("claims from stored facts", () => {
     ["parking", "Tiene estacionamiento", "No tiene estacionamiento"],
     ["petsAllowed", "Acepta mascotas", "No acepta mascotas"],
     ["furnished", "Está amoblado", "No está amoblado"],
+    ["fridge", "Tiene refrigeradora", "No tiene refrigeradora"],
+    ["washingMachine", "Tiene lavadora", "No tiene lavadora"],
   ] as const)("says whether the home has %s", (feature, yes, no) => {
     const wish = { [feature]: { priority: "nice" } };
 
     expect(texts(explain({ [feature]: true }, wish).reasons)).toContain(yes);
     expect(texts(explain({ [feature]: false }, wish).tradeoffs)).toEqual([no]);
+  });
+
+  const wished = {
+    furnished: { priority: "nice" },
+    fridge: { priority: "nice" },
+    washingMachine: { priority: "nice" },
+  } as const;
+
+  it.each([
+    [
+      { furnished: true, fridge: true, washingMachine: true },
+      "reasons",
+      "Está amoblado, con refrigeradora y lavadora",
+    ],
+    [
+      { fridge: true, washingMachine: true },
+      "reasons",
+      "Tiene refrigeradora y lavadora",
+    ],
+    [
+      { furnished: false, fridge: false, washingMachine: false },
+      "tradeoffs",
+      "No está amoblado ni tiene refrigeradora ni lavadora",
+    ],
+    [
+      { fridge: false, washingMachine: false },
+      "tradeoffs",
+      "No tiene refrigeradora ni lavadora",
+    ],
+    [{ fridge: true }, "unknowns", "Amoblado, lavadora: no indicado"],
+  ] as const)("says the equipment %j in one sentence", (facts, kind, text) => {
+    expect(texts(explain(facts, wished)[kind]).at(-1)).toBe(text);
+  });
+
+  it("gives each must-have appliance to confirm its own sentence", () => {
+    const { unknowns } = explain(
+      { furnished: true },
+      {
+        furnished: { priority: "must" },
+        fridge: { priority: "must" },
+        washingMachine: { priority: "must" },
+      },
+    );
+
+    expect(texts(unknowns)).toEqual([
+      "Refrigeradora (obligatorio): no indicado",
+      "Lavadora (obligatorio): no indicado",
+    ]);
   });
 
   it("removes a claim without a stored fact", () => {
@@ -185,6 +235,21 @@ describe("what the model finds important", () => {
       "districts",
       "budget",
     ]);
+  });
+
+  it("moves the equipment sentence for any thing it covers", () => {
+    const { reasons } = byImportance(
+      explain(
+        { furnished: true, washingMachine: true },
+        {
+          furnished: { priority: "nice" },
+          washingMachine: { priority: "nice" },
+        },
+      ),
+      { rank: 1, reasons: ["washingMachine"], tradeoffs: [] },
+    );
+
+    expect(reasons[0]?.text).toBe("Está amoblado, con lavadora");
   });
 
   it("adds no claim that the stored facts do not back", () => {

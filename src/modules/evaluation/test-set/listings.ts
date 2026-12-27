@@ -377,4 +377,39 @@ export const listings: TestListing[] = [
     [pen(1900), "included", 62, 2, "Lince"],
     { homeKind: "whole_home" },
   ),
+  listing(
+    "L66",
+    "Alquilo departamento amoblado en Lince, 2 dormitorios, 65 m2, con refrigeradora y lavadora. S/ 2,300 con mantenimiento incluido.",
+    [pen(2300), "included", 65, 2, "Lince"],
+    { furnished: true, fridge: true, washingMachine: true },
+  ),
+  listing(
+    "L67",
+    "Departamento amoblado en Lince, 2 dormitorios, 64 m2. S/ 2,200 con mantenimiento incluido.",
+    [pen(2200), "included", 64, 2, "Lince"],
+    { furnished: true },
+  ),
+  listing(
+    "L68",
+    "Departamento en Lince de 2 dormitorios y 63 m2. Incluye refrigeradora y tiene conexión para lavadora. S/ 2,000 con mantenimiento incluido.",
+    [pen(2000), "included", 63, 2, "Lince"],
+    { fridge: true },
+  ),
+  listing(
+    "L69",
+    "Departamento en Lince, 2 dormitorios, 62 m2. No incluye refrigeradora ni lavadora. S/ 1,950 con mantenimiento incluido.",
+    [pen(1950), "included", 62, 2, "Lince"],
+    { fridge: false, washingMachine: false },
+  ),
+  listing(
+    "L70",
+    "Departamento en Lince, 2 dormitorios, 66 m2, equipado con línea blanca y con lavandería en el edificio. S/ 2,100 con mantenimiento incluido.",
+    [pen(2100), "included", 66, 2, "Lince"],
+  ),
+  listing(
+    "L71",
+    "Depa amoblado en Lince, 2 dormitorios, 61 m2, con refri pero sin lavadora. S/ 2,150 con mantenimiento incluido.",
+    [pen(2150), "included", 61, 2, "Lince"],
+    { furnished: true, fridge: true, washingMachine: false },
+  ),
 ];

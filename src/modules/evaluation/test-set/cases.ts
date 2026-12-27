@@ -526,4 +526,47 @@ export const cases: TestCase[] = [
     best: "L60",
     breaks: ["L62"],
   },
+  {
+    id: "C36",
+    about: "furnished with a fridge and a washing machine",
+    request:
+      "Busco depa amoblado en Lince, con refrigeradora y lavadora, hasta S/ 2,500.",
+    needs: {
+      budget: budget(2500),
+      districts: districts("lince"),
+      furnished: must,
+      fridge: must,
+      washingMachine: must,
+    },
+    listings: ["L69", "L70", "L71", "L68", "L67", "L66"],
+    best: "L66",
+    breaks: ["L69", "L71"],
+  },
+  {
+    id: "C37",
+    about: "a wished washing machine, and equipment that no field holds",
+    request:
+      "Depa en Lince, máximo S/ 2,500, ojalá con lavadora. También quiero línea blanca y lavandería en el edificio.",
+    needs: {
+      budget: budget(2500),
+      districts: districts("lince"),
+      washingMachine: { priority: "nice" },
+    },
+    listings: ["L67", "L68", "L69", "L70", "L71", "L66"],
+    best: "L66",
+    breaks: [],
+  },
+  {
+    id: "C38",
+    about: "furnished alone asks for no appliance",
+    request: "Depa amoblado en Lince, hasta S/ 2,500.",
+    needs: {
+      budget: budget(2500),
+      districts: districts("lince"),
+      furnished: must,
+    },
+    listings: ["L66", "L67", "L68", "L69", "L70", "L71"],
+    best: "L71",
+    breaks: [],
+  },
 ];

@@ -99,7 +99,7 @@ describe("AddListing", () => {
     expect(facts()).toEqual([
       "Mantenimiento: no indicado",
       "Área: no indicado",
-      "Balcón, estacionamiento, mascotas, amoblado: no indicado",
+      "Balcón, estacionamiento, mascotas, equipamiento: no indicado",
       "Alquiler al mes: S/ 2,500",
       "Dormitorios: 2",
       "Distrito: Miraflores",
@@ -344,15 +344,20 @@ describe("AddListing", () => {
     fill("Balcón", "yes");
     fill("Mascotas", "no");
     fill("Estacionamiento", "");
+    fill("Refrigeradora", "yes");
+    fill("Lavadora", "no");
     click("Guardar");
 
-    expect(facts().slice(-3)).toEqual([
+    expect(facts().slice(-4)).toEqual([
       "Balcón: Sí",
       "Mascotas: No",
+      "Equipamiento: RefrigeradoraSin lavadora",
       "Estacionamiento, amoblado: no indicado",
     ]);
     expect(
-      screen.getByText("Corregido por ti: balcón, estacionamiento, mascotas."),
+      screen.getByText(
+        "Corregido por ti: balcón, estacionamiento, mascotas, refrigeradora, lavadora.",
+      ),
     ).toBeDefined();
   });
 
@@ -365,7 +370,7 @@ describe("AddListing", () => {
     window.localStorage.setItem("encaja:listings:v1", JSON.stringify([older]));
     open();
     expect(facts().at(-1)).toBe(
-      "Balcón, estacionamiento, mascotas, amoblado: no indicado",
+      "Balcón, estacionamiento, mascotas, equipamiento: no indicado",
     );
     click("Corregir datos");
     fill("Dormitorios", "3");

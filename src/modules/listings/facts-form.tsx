@@ -13,8 +13,12 @@ import {
 } from "react";
 import {
   currencyLabels,
+  equipment,
+  equipmentLabel,
   featureLabels,
   features,
+  isEquipment,
+  type Feature,
 } from "@/modules/needs/labels";
 import { currencySchema } from "@/modules/needs/schema";
 import {
@@ -107,6 +111,18 @@ export function FactsForm({
         autoComplete="off"
         className="w-full min-w-0"
       />
+    );
+  }
+
+  function yesNoField(feature: Feature) {
+    return (
+      <Field key={feature} id={feature} label={featureLabels[feature]}>
+        <Select {...bind(feature)} className="w-full">
+          <option value="" />
+          <option value="yes">Sí</option>
+          <option value="no">No</option>
+        </Select>
+      </Field>
     );
   }
 
@@ -203,16 +219,16 @@ export function FactsForm({
             {number("bedrooms", "numeric", "0 = mono")}
           </Field>
         )}
-        {features.map((feature) => (
-          <Field key={feature} id={feature} label={featureLabels[feature]}>
-            <Select {...bind(feature)} className="w-full">
-              <option value="" />
-              <option value="yes">Sí</option>
-              <option value="no">No</option>
-            </Select>
-          </Field>
-        ))}
+        {features.filter((name) => !isEquipment(name)).map(yesNoField)}
       </div>
+      <fieldset className="border-t border-line pt-4">
+        <legend className="float-left mb-3 font-display text-[1.0625rem] font-bold">
+          {equipmentLabel}
+        </legend>
+        <div className="clear-both grid grid-cols-2 gap-4">
+          {equipment.map(yesNoField)}
+        </div>
+      </fieldset>
       {problem
         ? !problem.field && <ErrorNotice>{problem.problem}</ErrorNotice>
         : message}

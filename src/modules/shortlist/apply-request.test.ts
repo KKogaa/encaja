@@ -131,6 +131,19 @@ describe("applyRequest", () => {
     expect(notes).toEqual(["Aún no cubrimos Chosica."]);
   });
 
+  it("adds and drops an appliance without touching the other needs", () => {
+    const added = apply({
+      changes: [change({ need: "washingMachine", action: "add" })],
+    }).needs;
+    expect(added).toEqual({ ...needs, washingMachine: { priority: "must" } });
+
+    const dropped = apply(
+      { changes: [change({ need: "washingMachine", action: "remove" })] },
+      { ...added, fridge: { priority: "nice" } },
+    ).needs;
+    expect(dropped).toEqual({ ...needs, fridge: { priority: "nice" } });
+  });
+
   it.each([
     [change({ need: "budget", action: "remove" }), "presupuesto es necesario"],
     [change({ need: "bedrooms", action: "lower" }), "menos de un dormitorio"],

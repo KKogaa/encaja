@@ -40,7 +40,7 @@ export function ListingFacts({
   return (
     <div className="space-y-3">
       <dl className="divide-y divide-line">
-        {rows.map(({ label, value, detail, missing }) => (
+        {rows.map(({ label, value, lines, detail, missing }) => (
           <div
             key={label}
             className={stacked ? "py-2" : "flex justify-between gap-4 py-2"}
@@ -57,7 +57,13 @@ export function ListingFacts({
                     : "text-right font-semibold"
               }
             >
-              {value}
+              {lines
+                ? lines.map((line) => (
+                    <span key={line} className="block">
+                      {line}
+                    </span>
+                  ))
+                : value}
               {detail && (
                 <span className="block text-sm font-normal text-muted">
                   {detail}

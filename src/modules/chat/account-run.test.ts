@@ -68,6 +68,8 @@ function reading(maxMonthly: number | null) {
     parking: null,
     petsAllowed: null,
     furnished: null,
+    fridge: null,
+    washingMachine: null,
     otherRequirements: [],
   };
 }

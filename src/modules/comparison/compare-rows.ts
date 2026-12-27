@@ -1,11 +1,19 @@
 import {
   detailRows,
+  equipmentText,
   moneyRow,
   notStated,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
-import { featureLabels, features } from "@/modules/needs/labels";
+import {
+  equipment,
+  equipmentLabel,
+  featureLabels,
+  features,
+  isEquipment,
+  type Equipment,
+} from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "@/modules/shortlist/labels";
 import { costRow } from "@/modules/shortlist/match-rows";
@@ -13,20 +21,27 @@ import type { Check, Match, NeedKey } from "@/modules/shortlist/schema";
 
 export const compareLimits = { min: 2, max: 5 };
 
-export type Cell = { value: string; missing: boolean; broken: boolean };
+export type Cell = {
+  value: string;
+  missing: boolean;
+  broken: boolean;
+  parts?: Cell[];
+};
 export type CompareRow = { label: string; cells: Cell[] };
 export type Comparison = { rows: CompareRow[]; same: CompareRow[] };
+
+type Fact = Pick<FactRow, "value" | "missing"> & Pick<Cell, "parts">;
 
 type Subject = {
   label: string;
   need?: NeedKey;
-  fact: (home: Match) => Omit<FactRow, "label">;
+  fact: (home: Match) => Fact;
   alwaysShown?: boolean;
 };
 
 type Ranked = { row: CompareRow; rank: number; hidden: boolean };
 
-const verdicts: Record<Check["outcome"], Omit<FactRow, "label">> = {
+const verdicts: Record<Check["outcome"], Fact> = {
   met: { value: "Cumple", missing: false },
   broken: { value: "No cumple", missing: false },
   unknown: { value: notStated, missing: true },
@@ -36,15 +51,36 @@ function outcomeOf(home: Match, need: NeedKey | undefined) {
   return home.checks.find((check) => check.need === need)?.outcome;
 }
 
-function detail({ listing }: Match, label: string): Omit<FactRow, "label"> {
+function detail({ listing }: Match, label: string): Fact {
   const found = detailRows(listing.facts).find((row) => row.label === label);
   return found ?? verdicts.unknown;
 }
 
-function bedroomsDetail(home: Match): Omit<FactRow, "label"> {
+function bedroomsDetail(home: Match): Fact {
   if (isRoom(home.listing.facts.homeKind))
     return { value: "no aplica", missing: true };
   return detail(home, "Dormitorios");
+}
+
+function equipmentLine({ listing }: Match, thing: Equipment): Cell {
+  const has = listing.facts[thing];
+  return has === null
+    ? {
+        value: `${featureLabels[thing]}: ${notStated}`,
+        missing: true,
+        broken: false,
+      }
+    : { value: equipmentText(thing, has), missing: false, broken: !has };
+}
+
+function equipmentFact(home: Match, things: Equipment[]): Fact {
+  const parts = things.map((thing) => equipmentLine(home, thing));
+  if (parts.every(({ missing }) => missing)) return verdicts.unknown;
+  return {
+    value: parts.map(({ value }) => value).join(", "),
+    missing: parts.some(({ missing }) => missing),
+    parts,
+  };
 }
 
 function subjects(needs: Needs, homes: Match[]): Subject[] {
@@ -53,6 +89,7 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
       const currency = money(home);
       return Boolean(currency) && currency !== needs.budget.currency;
     });
+  const wished = equipment.filter((thing) => needs[thing]?.priority === "nice");
   return [
     {
       label: "Costo al mes",
@@ -87,12 +124,23 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
       fact: (home) => detail(home, "Área"),
     },
     ...features
-      .filter((feature) => needs[feature])
+      .filter(
+        (feature) =>
+          needs[feature] && !(isEquipment(feature) && wished.includes(feature)),
+      )
       .map((feature) => ({
         label: featureLabels[feature],
         need: feature,
         fact: (home: Match) => verdicts[outcomeOf(home, feature) ?? "unknown"],
       })),
+    ...(wished.length > 0
+      ? [
+          {
+            label: equipmentLabel,
+            fact: (home: Match) => equipmentFact(home, wished),
+          },
+        ]
+      : []),
   ];
 }
 
@@ -103,8 +151,7 @@ function compared(
 ): Ranked {
   const outcomes = homes.map((home) => outcomeOf(home, need));
   const cells = homes.map((home, position) => {
-    const { value, missing } = fact(home);
-    return { value, missing, broken: outcomes[position] === "broken" };
+    return { ...fact(home), broken: outcomes[position] === "broken" };
   });
   const must = need !== undefined && needs[need]?.priority === "must";
   const broken = must && outcomes.includes("broken");

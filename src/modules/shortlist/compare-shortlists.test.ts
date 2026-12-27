@@ -57,6 +57,14 @@ describe("changedNeeds", () => {
     ]);
   });
 
+  it("names an appliance added to the search", () => {
+    const after: Needs = { ...needs, washingMachine: { priority: "nice" } };
+
+    expect(changedNeeds(needs, after, districts)).toMatchObject([
+      { label: "Lavadora", after: expect.stringContaining("sí") },
+    ]);
+  });
+
   it("finds no change between equal searches", () => {
     expect(changedNeeds(needs, needs, districts)).toEqual([]);
     expect(changedNeeds(rooms, rooms, districts)).toEqual([]);

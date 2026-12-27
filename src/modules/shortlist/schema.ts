@@ -38,6 +38,7 @@ const claimSchema = z.object({
   need: needKeySchema,
   priority: prioritySchema,
   text: z.string().min(1).max(120),
+  alsoAbout: z.array(needKeySchema).optional(),
 });
 const claimsSchema = z.array(claimSchema).max(needKeySchema.options.length);
 

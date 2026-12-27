@@ -39,7 +39,7 @@ How everything looks is in the [design system](design-system.md).
   here with the form filled from what was read. Without one, the form links to `/`. Both end in the same saved list.
 - **Paying:** saving is free. In an account, one line under the button says what seeing the new list will use: a free
   adjustment or credits.
-- **Picked, not built (#150):** furnished, fridge and washing machine are one group, "Equipamiento", at the end. It
+- **Built (#150):** furnished, fridge and washing machine are one group, "Equipamiento", at the end. It
   replaces the furnished row.
 - **Built (#90):** the first question is what is looked for: a whole home, a room or either. A room hides
   bedrooms and area.
@@ -48,14 +48,14 @@ How everything looks is in the [design system](design-system.md).
 ### Add a listing: built, `/avisos`
 
 - **Matters most:** one box to paste the text. Then the facts we read, with missing ones first. Saved
-  listings are one line each, below the box. Balcony, parking, pets and furnished read "Sí" or "No"; those
-  not stated share one "no indicado" line.
+  listings are one line each, below the box. Balcony, parking and pets read "Sí" or "No", and furnished, fridge and
+  washing machine share one "Equipamiento" row; what isn't stated shares one "no indicado" line.
 - **By hand and corrections:** one form, in place of the paste box, for typing a listing (rent, currency and
   district are required) or correcting one before or after saving. Corrected facts are named as such.
 - **Likely duplicate:** same district and bedrooms, area and rent each within 5%. Before saving, ask "merge or
   keep both", with the saved one in one line. Merging keeps one listing and fills what it lacked. With any of
   those facts missing, nothing is asked.
-- **Picked, not built (#150):** in the form, furnished, fridge and washing machine go together under "Equipamiento",
+- **Built (#150):** in the form, furnished, fridge and washing machine go together under "Equipamiento",
   in place of the furnished field.
 - **Built (#90):** the form asks what is rented: a whole home, a private room, a shared room or not known. For
   a room it doesn't ask for bedrooms, and the area is the room's.
@@ -98,7 +98,7 @@ How everything looks is in the [design system](design-system.md).
   The photo in the tile opens full screen too.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
   was chosen and typed. The answer never changes the ranking.
-- **Picked, not built (#150):** one reason covers furnished, fridge and washing machine, and one row in "Ver más datos",
+- **Built (#150):** one reason covers furnished, fridge and washing machine, and one row in "Ver más datos",
   in place of the furnished reason and row.
 - **Built (#90):** for a room, "Ver más datos" has the facts of a room and none about the whole home's bedrooms
   or area. Who it is for shows as the advertiser's condition, never as a question to the person.
@@ -112,7 +112,7 @@ How everything looks is in the [design system](design-system.md).
   when every home is the same.
 - **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
 - **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
-- **Picked, not built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
+- **Built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
 - **Built (#90):** each column is named by its kind, with the district below, in place of the district alone.
 - **Leave out:** other rows where every home is the same (behind "ver iguales"), a written summary of the
   table, a declared winner, "Compartido por" inside the table.

@@ -79,13 +79,20 @@ function Cost({
   );
 }
 
+const unstatedStyle = "font-normal italic text-muted";
+
 function valueStyle(value: string, unstated: boolean, size: Sizes) {
-  if (unstated) return "font-normal italic text-muted";
+  if (unstated) return unstatedStyle;
   return money.test(value) ? `whitespace-nowrap ${size.amount}` : "";
 }
 
+function partStyle({ missing, broken }: Cell): string {
+  if (missing) return unstatedStyle;
+  return broken ? "font-bold text-danger" : "";
+}
+
 function Value({
-  cell: { value, missing, broken },
+  cell: { value, missing, broken, parts },
   cost,
   size,
   many,
@@ -98,6 +105,19 @@ function Value({
   const unstated = missing && !value.endsWith(incomplete);
   const verdictOnly = broken && value === "No cumple";
   const priced = cost && !unstated;
+  if (parts)
+    return (
+      <td className={`${cellStyle} ${size.cell} ${size.value}`}>
+        {parts.map((part) => (
+          <span
+            key={part.value}
+            className={`block ${size.broken} ${partStyle(part)}`}
+          >
+            {part.value}
+          </span>
+        ))}
+      </td>
+    );
   return (
     <td className={`${cellStyle} ${size.cell} ${size.value}`}>
       {priced && <Cost value={value} size={size} many={many} />}
