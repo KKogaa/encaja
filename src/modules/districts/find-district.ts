@@ -3,7 +3,11 @@ import type { District } from "./schema";
 const aliases: Record<string, string[]> = {
   ate: ["ate vitarte"],
   lima: ["lima cercado", "cercado de lima"],
-  lurigancho: ["lurigancho chosica", "chosica lurigancho"],
+  lurigancho: [
+    "lurigancho chosica",
+    "chosica lurigancho",
+    "chosica (lurigancho)",
+  ],
   "magdalena-del-mar": ["magdalena"],
   "santiago-de-surco": ["surco"],
 };

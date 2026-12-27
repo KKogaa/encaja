@@ -9,12 +9,16 @@ import { districtFinder, officialNamer } from "./find-district";
 
 const covered = [
   { slug: "ate", name: "Ate" },
+  { slug: "brena", name: "Breña" },
   { slug: "lima", name: "Lima" },
   { slug: "lurigancho", name: "Lurigancho" },
   { slug: "magdalena-del-mar", name: "Magdalena del Mar" },
+  { slug: "pachacamac", name: "Pachacámac" },
   { slug: "san-borja", name: "San Borja" },
   { slug: "san-juan-de-lurigancho", name: "San Juan de Lurigancho" },
+  { slug: "santa-maria-del-mar", name: "Santa María del Mar" },
   { slug: "santiago-de-surco", name: "Santiago de Surco" },
+  { slug: "villa-el-salvador", name: "Villa El Salvador" },
 ];
 
 function home(district: string): Listing {
@@ -65,6 +69,11 @@ describe("districtFinder", () => {
     ["Lurigancho-Chosica", "lurigancho", "Lurigancho"],
     ["Lurigancho Chosica", "lurigancho", "Lurigancho"],
     ["Chosica Lurigancho", "lurigancho", "Lurigancho"],
+    ["Chosica (Lurigancho)", "lurigancho", "Lurigancho"],
+    ["Pachacamac", "pachacamac", "Pachacámac"],
+    ["Villa el Salvador", "villa-el-salvador", "Villa El Salvador"],
+    ["Santa Maria Del Mar", "santa-maria-del-mar", "Santa María del Mar"],
+    ["breña", "brena", "Breña"],
     [
       "San Juan de Lurigancho",
       "san-juan-de-lurigancho",
@@ -125,6 +134,7 @@ describe("San Borja and variants through reading and ranking", () => {
     ["Lima Cercado", "Lima"],
     ["Ate Vitarte", "Ate"],
     ["Lurigancho-Chosica", "Chosica Lurigancho"],
+    ["Lurigancho", "Chosica (Lurigancho)"],
   ])(
     "matches %s in needs with %s in a home during ranking",
     (asked, listed) => {
