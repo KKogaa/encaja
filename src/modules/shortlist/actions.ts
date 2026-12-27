@@ -8,6 +8,7 @@ import { needsSchema, purchaseNeedsSchema } from "@/modules/needs/schema";
 import { requireUser } from "@/server/auth";
 import type { AdjustReading } from "./adjust-request";
 import { explainShortlist } from "./explain-shortlist";
+import { matchConfig } from "./match-config";
 import { rankSalesFor, type SalesSelection } from "./own-sales";
 import { openOwnShortlist, type Opening } from "./own-shortlist";
 import type { SharedSelection } from "./rank-listings";
@@ -40,7 +41,9 @@ export async function selectSharedAction(
   return { homes, leftOut, extractoUnavailable };
 }
 
-const browserSalesSchema = z.array(saleListingSchema).max(100);
+const browserSalesSchema = z
+  .array(saleListingSchema)
+  .max(matchConfig.maxBrowserSales);
 
 export async function selectSalesAction(
   input: unknown,

@@ -18,6 +18,7 @@ import {
   readStoredSaleListings,
   saleListingsIn,
 } from "@/modules/listings/storage";
+import { matchConfig } from "./match-config";
 import type { SalesSelection } from "./own-sales";
 import { SaleResult } from "./sale-result";
 import type { SaleShortlistResult } from "./sale-schema";
@@ -62,7 +63,7 @@ export function SalesHere({
   useEffect(() => {
     const pasted = saleListingsIn(
       parseStoredSaleListings(readStoredSaleListings()),
-    ).slice(-100);
+    ).slice(-matchConfig.maxBrowserSales);
     ask(asked, pasted).then(setSelection, () => setFailed(true));
   }, [ask, asked, attempt]);
 

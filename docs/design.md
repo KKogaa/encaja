@@ -26,7 +26,7 @@ How everything looks is in the [design system](design-system.md).
   `/opciones` (see "Homes for sale") and cost the same credits as rentals.
 - **Rentals only, for now:** comparing says so to a buying search, shows no rental and charges nothing.
 - **Connected assistant (#181):** it sends rentals unless it asks for `compra`. Homes for sale say "Precio total",
-  come only from a source that allows assistants and cost the same list as rentals.
+  come from the renter's own adverts and from sources that allow assistants, and cost the same list as rentals.
 
 ### Start: built, `/`
 

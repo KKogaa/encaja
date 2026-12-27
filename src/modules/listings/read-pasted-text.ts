@@ -81,7 +81,11 @@ async function saleListing(answer: Read, source: Source): Promise<SaleListing> {
       salePrice:
         answer.offer === "unclear" ? answer.unlabeledPrice : answer.salePrice,
       maintenance: answer.maintenance,
-      areaM2: answer.totalAreaM2,
+      areaM2:
+        answer.totalAreaM2 ??
+        (answer.offer !== "sale" && answer.builtAreaM2 === null
+          ? answer.areaM2
+          : null),
       builtAreaM2: answer.builtAreaM2,
       ageYears: answer.ageYears,
       saleCondition: answer.saleCondition,
