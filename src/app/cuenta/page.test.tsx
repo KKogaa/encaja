@@ -7,6 +7,10 @@ import { noCredits } from "@/modules/credits/labels";
 import AccountPage from "./page";
 
 const fake = fakeDb();
+vi.mock("@clerk/nextjs", () => ({
+  SignOutButton: ({ children }: { children: import("react").ReactNode }) =>
+    children,
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("@clerk/nextjs/server", () => ({
@@ -56,6 +60,26 @@ it.each([
 
   expect(html.includes("No agregamos créditos.")).toBe(is);
 });
+
+it.each([
+  ["on", true],
+  ["off", false],
+])(
+  "with assistant access %s, offers Salir on the page: %s",
+  async (access, is) => {
+    vi.stubEnv("ASSISTANT_ACCESS", access);
+    vi.stubEnv("ASSISTANT_URL", "https://example.test/api/mcp");
+    vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");
+    vi.stubEnv("CLERK_SECRET_KEY", "set");
+    fake.reset();
+
+    const stream = await renderToReadableStream(await AccountPage());
+    await stream.allReady;
+    const html = await new Response(stream).text();
+
+    expect(html.includes("Salir")).toBe(is);
+  },
+);
 
 it("labels assistant shortlist charges in the balance history", async () => {
   vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "set");

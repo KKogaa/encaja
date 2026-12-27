@@ -22,11 +22,15 @@ beforeEach(() => {
   assistant.enabled = true;
 });
 
-function header() {
+function render() {
   const html = renderToStaticMarkup(
     <RootLayout params={Promise.resolve({})}>{null}</RootLayout>,
   );
-  const page = new DOMParser().parseFromString(html, "text/html");
+  return new DOMParser().parseFromString(html, "text/html");
+}
+
+function header() {
+  const page = render();
   return [...page.querySelectorAll("header nav a")].map((link) => [
     link.textContent,
     link.getAttribute("href"),
@@ -36,9 +40,31 @@ function header() {
 describe("RootLayout", () => {
   it("puts the way to connect an assistant first in the top bar", () => {
     expect(header()).toEqual([
-      ["Agregar a Claude o ChatGPT", "/conectar"],
+      [
+        "Conectar IA: Agregar a Claude o ChatGPTAgregar a Claude o ChatGPT",
+        "/conectar",
+      ],
       ["Mi cuenta", "/cuenta"],
     ]);
+  });
+
+  it("repeats the link below the bar for the narrowest phones", () => {
+    const below = render().querySelector("header > div:last-child a");
+
+    expect(below?.textContent).toBe("Agregar a Claude o ChatGPT");
+    expect(below?.getAttribute("href")).toBe("/conectar");
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])("with access %s, phones leave Salir out of the bar: %s", (on, hidden) => {
+    assistant.enabled = on;
+
+    const signOut = render().querySelector("header nav button");
+
+    expect(signOut?.textContent).toBe("Salir");
+    expect(signOut?.classList.contains("max-md:hidden!")).toBe(hidden);
   });
 
   it("leaves the top bar as it was while access is off", () => {

@@ -224,7 +224,10 @@ these.
 ### Header and footer
 
 Header on `card` with a `line` below, at least 56 tall: logo on the left, account links on the right at 15,
-without underline. Footer in `muted` 14, with the source link always visible.
+without underline. With assistant access on, the first item is an outlined button to `/conectar`: on desktop a
+Secondary button reading "Agregar a Claude o ChatGPT"; on a phone "Conectar IA", 44 tall, 15 bold, 12 at the sides.
+Under 360 it leaves the row for a second one, right-aligned, with the full words, and phones drop "Salir" from the bar
+for a text link beside the "Tu cuenta" title. Footer in `muted` 14, with the source link always visible.
 
 ### Buttons
 
