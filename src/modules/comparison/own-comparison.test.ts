@@ -2,15 +2,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getBalance } from "@/modules/credits/data";
 import { nothingStated } from "@/modules/listings/correct-facts";
-import type { Needs } from "@/modules/needs/schema";
+import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
 import { requestFor } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
 import { getOwnComparison, openOwnComparison } from "./own-comparison";
 
 const fake = fakeDb();
-const { readShared, readPhotos } = vi.hoisted(() => ({
+const { readShared, readPhotos, readSales } = vi.hoisted(() => ({
   readShared: vi.fn(),
   readPhotos: vi.fn(),
+  readSales: vi.fn(),
+}));
+vi.mock("@/modules/extracto-homes/sales", () => ({
+  getActiveExtractoSales: readSales,
 }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
@@ -303,5 +307,130 @@ describe("getOwnComparison", () => {
       "extracto/E1",
       "test-agency/A",
     ]);
+  });
+});
+
+const buying: PurchaseNeeds = {
+  operation: "buy",
+  budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+
+function sale(code: string, amount = 142000) {
+  return {
+    code,
+    facts: {
+      propertyType: "apartment",
+      salePrice: { amount, currency: "USD" },
+      maintenance: null,
+      areaM2: 78,
+      builtAreaM2: null,
+      ageYears: null,
+      saleCondition: null,
+      bedrooms: 3,
+      district: "Lince",
+      balcony: null,
+      parking: null,
+      petsAllowed: null,
+      furnished: null,
+      address: null,
+    },
+    url: null,
+    lastSeenAt: new Date(),
+  };
+}
+
+function sell(homes: object[], salesUnavailable = false) {
+  readSales.mockResolvedValue({
+    homes,
+    salesUnavailable,
+    source: { name: "Inmobiliaria de Prueba" },
+  });
+}
+
+const saleIds = ["extracto-sales/S1", "extracto-sales/S2"];
+
+describe("comparing with a search to buy", () => {
+  beforeEach(() => {
+    fake.reset();
+    fake.insert("search", { ownerId: "buyer", needs: buying });
+    addOwn("buyer", "own-9");
+    addOwn("buyer", "own-8");
+    sell([sale("S1"), sale("S2", 200000)]);
+  });
+
+  it("charges once for homes for sale, one of them over budget", async () => {
+    const first = await openOwnComparison("buyer", {
+      ids: saleIds,
+      pay: true,
+    });
+
+    expect(first).toMatchObject({
+      status: "delivered",
+      charge: "credit",
+      result: {
+        operation: "buy",
+        homes: [
+          { listing: { id: saleIds[0] } },
+          { listing: { id: saleIds[1] } },
+        ],
+      },
+    });
+    expect(await getBalance("buyer")).toBe(2);
+    expect(readSales).toHaveBeenCalledWith({ use: "paid" });
+  });
+
+  it("refuses a sale mixed with a rental without charging", async () => {
+    expect(
+      await openOwnComparison("buyer", {
+        ids: [saleIds[0], "own-9"],
+        pay: true,
+      }),
+    ).toEqual({ status: "mixed" });
+    expect(await getBalance("buyer")).toBe(3);
+  });
+
+  it("refuses a gone or unreadable home for sale without charging", async () => {
+    sell([sale("S1")]);
+    expect(
+      await openOwnComparison("buyer", { ids: saleIds, pay: true }),
+    ).toEqual({ status: "homes_gone", ids: [saleIds[1]] });
+
+    sell([], true);
+    expect(
+      await openOwnComparison("buyer", { ids: saleIds, pay: true }),
+    ).toEqual({ status: "homes_unavailable" });
+    expect(await getBalance("buyer")).toBe(3);
+  });
+
+  it("compares saved rentals", async () => {
+    expect(
+      await openOwnComparison("buyer", {
+        ids: ["own-9", "own-8"],
+        pay: true,
+      }),
+    ).toMatchObject({ status: "delivered", result: { operation: "rent" } });
+  });
+
+  it("offers homes for sale only once their list is paid for", async () => {
+    expect((await getOwnComparison("buyer")).sales?.homes).toEqual([]);
+
+    const entry = fake.insert("creditEntry", {
+      ownerId: "buyer",
+      key: `shortlist:${requestFor(buying)}`,
+      amount: -1,
+    });
+    fake.insert("creditResult", {
+      ownerId: "buyer",
+      kind: "shortlist",
+      request: requestFor(buying),
+      entryId: entry.id,
+    });
+
+    const page = await getOwnComparison("buyer");
+    expect(page.sales?.homes.map(({ listing }) => listing.id)).toEqual([
+      saleIds[0],
+    ]);
+    expect(page.homes.map(({ id }) => id)).toHaveLength(2);
   });
 });

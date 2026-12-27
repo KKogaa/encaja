@@ -2,8 +2,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
-import type { Needs } from "@/modules/needs/schema";
+import type { SaleFacts } from "@/modules/listings/sale-facts";
+import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
+import { rankSales } from "@/modules/shortlist/rank-sales";
 import { nothingLeftOut } from "@/modules/shortlist/rank-listings";
+import type { SaleHome } from "@/modules/shortlist/sale-schema";
 import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
 import { compareHomes } from "./compare-homes";
 import { Comparison, ComparisonSkeleton, type Account } from "./comparison";
@@ -687,21 +690,165 @@ describe("Comparison", () => {
   });
 });
 
-describe("Comparison with a search to buy", () => {
-  it("says it only works for renting and offers no homes", () => {
-    window.localStorage.setItem(
-      "encaja:needs:v1",
-      JSON.stringify({
-        operation: "buy",
-        budget: { maxTotal: 150000, currency: "USD", priority: "must" },
-        districts: { slugs: ["lince"], priority: "must" },
-      }),
-    );
-    render(<Comparison districts={districts} rate={rate} />);
+const buying: PurchaseNeeds = {
+  operation: "buy",
+  budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
 
-    expect(screen.getByRole("status").textContent).toContain(
-      "Comparar funciona por ahora solo para alquileres.",
+function saleHome(code: string, facts: Partial<SaleFacts> = {}): SaleHome {
+  return {
+    id: `extracto-sales/${code}`,
+    facts: {
+      propertyType: "apartment",
+      salePrice: { amount: 142000, currency: "USD" },
+      maintenance: { amount: 320, currency: "PEN" },
+      areaM2: 78,
+      builtAreaM2: null,
+      ageYears: 12,
+      saleCondition: "resale",
+      bedrooms: 3,
+      district: "Lince",
+      balcony: null,
+      parking: true,
+      petsAllowed: null,
+      furnished: null,
+      address: null,
+      ...facts,
+    },
+    source: { url: null },
+    sharedBy: "Inmobiliaria de Prueba",
+  };
+}
+
+const forSale = [
+  saleHome("S1"),
+  saleHome("S2", {
+    salePrice: { amount: 98000, currency: "USD" },
+    maintenance: null,
+    areaM2: null,
+    builtAreaM2: 70,
+    ageYears: null,
+    saleCondition: "new",
+  }),
+];
+
+function sales(homes: SaleHome[] = forSale) {
+  return rankSales({ needs: buying, listings: homes, districts, rate });
+}
+
+function rankedSales() {
+  const { result } = sales();
+  if (result.status !== "ranked") throw new Error("nothing ranked");
+  return result.matches;
+}
+
+function openBuying(listings: Listing[] = []) {
+  window.localStorage.setItem("encaja:needs:v1", JSON.stringify(buying));
+  window.localStorage.setItem("encaja:listings:v1", JSON.stringify(listings));
+  const selectSales = vi
+    .fn()
+    .mockResolvedValue({ sales: sales(), salesUnavailable: false });
+  render(
+    <Comparison districts={districts} rate={rate} selectSales={selectSales} />,
+  );
+}
+
+const box = (name: RegExp) => screen.getByRole("checkbox", { name });
+
+describe("Comparison with a search to buy", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.scrollTo = vi.fn();
+  });
+
+  it("compares homes for sale by total price, area, age and maintenance", async () => {
+    openBuying();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
+    fireEvent.click(box(/98,000/));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+    expect(screen.getByText("En venta")).toBeTruthy();
+    expect(rows()).toEqual([
+      ["Precio total", "US$ 142,000", "US$ 98,000"],
+      ["Precio por m²", "US$ 1,821área total", "US$ 1,400área construida"],
+      ["Mantenimiento al mes", "S/ 320", "no indicado"],
+      ["Área total", "78 m²", "no indicado"],
+      ["Área construida", "no indicado", "70 m²"],
+      ["Antigüedad", "12 años", "De estreno"],
+    ]);
+    expect(
+      screen.getByText(
+        "Los precios no incluyen alcabala ni gastos notariales.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("keeps sales and saved rentals in groups that cannot be mixed", async () => {
+    openBuying([home(), home({ district: "Ate" })]);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
+
+    expect(box(/al mes · Lince/)).toHaveProperty("disabled", true);
+    expect(screen.getByRole("status").textContent).toBe(
+      "No se comparan con una venta. Para elegirlos, quita los que están en venta.",
     );
-    expect(screen.queryByRole("checkbox")).toBeNull();
+
+    fireEvent.click(box(/142,000/));
+    fireEvent.click(box(/al mes · Lince/));
+
+    expect(box(/142,000/)).toHaveProperty("disabled", true);
+    expect(box(/al mes · Ate/)).toHaveProperty("disabled", false);
+    expect(screen.getByRole("status").textContent).toBe(
+      "No se comparan con un alquiler. Para elegirlos, quita los que están en alquiler.",
+    );
+  });
+
+  it("compares saved rentals without judging their rent", async () => {
+    openBuying([home(), home({ district: "Ate" })]);
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: /al mes · Lince/ }),
+    );
+    fireEvent.click(box(/al mes · Ate/));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+    expect(rows()).toContainEqual([
+      "Distrito (obligatorio)",
+      "Cumple",
+      "No cumple",
+    ]);
+    expect(rows()).toContainEqual(["Costo al mes", "S/ 2,000", "S/ 2,000"]);
+    expect(screen.queryByText("En venta")).toBeNull();
+  });
+
+  it("says nothing was charged when the server finds a mix", async () => {
+    const compare = vi.fn().mockResolvedValue({ status: "mixed" });
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        account={{
+          needs: { status: "saved", needs: buying },
+          homes: [],
+          sales: { rate: "not_needed", homes: rankedSales() },
+          credits: {
+            balance: 2,
+            paid: [],
+            freeRefinements: 0,
+            refinementsPerCredit: 0,
+          },
+          extractoUnavailable: false,
+          compare,
+        }}
+      />,
+    );
+    fireEvent.click(box(/142,000/));
+    fireEvent.click(box(/98,000/));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "No se puede comparar una venta con un alquiler. Elige solo ventas o solo alquileres. No se cobró nada.",
+    );
   });
 });

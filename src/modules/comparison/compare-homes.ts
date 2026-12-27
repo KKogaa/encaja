@@ -1,22 +1,78 @@
-import type { Needs } from "@/modules/needs/schema";
+import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
+import type {
+  SaleMatch,
+  SaleShortlistResult,
+} from "@/modules/shortlist/sale-schema";
 import {
   assessListings,
   rankListings,
 } from "@/modules/shortlist/rank-listings";
 import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
 
-export type ComparedHomes = ReturnType<typeof assessListings> & {
+export type ComparedRentals = ReturnType<typeof assessListings> & {
+  operation: "rent";
   needs: Needs;
 };
+
+export type ComparedSales = {
+  operation: "buy";
+  needs: PurchaseNeeds;
+  rate: SaleShortlistResult["rate"];
+  homes: SaleMatch[];
+};
+
+export type ComparedHomes = ComparedRentals | ComparedSales;
 
 type Search = Omit<Parameters<typeof assessListings>[0], "listings"> & {
   listings: RankedListing[];
 };
 
-export function compareHomes(search: Search, ids: string[]): ComparedHomes {
+export function compareHomes(search: Search, ids: string[]): ComparedRentals {
   const byId = new Map(search.listings.map((listing) => [listing.id, listing]));
   const listings = ids.flatMap((id) => byId.get(id) ?? []);
-  return { needs: search.needs, ...assessListings({ ...search, listings }) };
+  return {
+    operation: "rent",
+    needs: search.needs,
+    ...assessListings({ ...search, listings }),
+  };
+}
+
+export function compareSales(
+  { needs, rate, homes }: Omit<ComparedSales, "operation">,
+  ids: string[],
+): ComparedSales {
+  const byId = new Map(homes.map((home) => [home.listing.id, home]));
+  return {
+    operation: "buy",
+    needs,
+    rate,
+    homes: ids.flatMap((id) => byId.get(id) ?? []),
+  };
+}
+
+export function rentalNeeds({
+  districts,
+  bedrooms,
+  areaM2,
+  balcony,
+  parking,
+  petsAllowed,
+  furnished,
+}: PurchaseNeeds): Needs {
+  return {
+    districts,
+    bedrooms,
+    areaM2,
+    balcony,
+    parking,
+    petsAllowed,
+    furnished,
+    budget: {
+      maxMonthly: Number.MAX_SAFE_INTEGER,
+      currency: "PEN",
+      priority: "nice",
+    },
+  };
 }
 
 export function sharedInOptions(search: Search): SharedHome[] {

@@ -49,10 +49,7 @@ function saleHome(
   };
 }
 
-export async function rankSalesFor(
-  needs: PurchaseNeeds,
-  use: SharedUse,
-): Promise<SalesSelection> {
+export async function saleSearch(needs: PurchaseNeeds, use: SharedUse) {
   const [{ homes, salesUnavailable, source }, districts, rate] =
     await Promise.all([
       getActiveExtractoSales({ use }),
@@ -63,13 +60,21 @@ export async function rankSalesFor(
   const slugs = districts
     .map(({ slug }) => slug)
     .filter((slug) => chosen.has(slug));
-  const sales = rankSales({
+  const search = {
     needs: { ...needs, districts: { ...needs.districts, slugs } },
     listings: source ? homes.map((home) => saleHome(home, source.name)) : [],
     districts,
     rate,
-  });
-  return { sales, salesUnavailable };
+  };
+  return { search, salesUnavailable };
+}
+
+export async function rankSalesFor(
+  needs: PurchaseNeeds,
+  use: SharedUse,
+): Promise<SalesSelection> {
+  const { search, salesUnavailable } = await saleSearch(needs, use);
+  return { sales: rankSales(search), salesUnavailable };
 }
 
 export async function openSalesFor(

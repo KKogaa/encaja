@@ -1,0 +1,129 @@
+import { formatMoney } from "@/modules/listings/fact-rows";
+import type { SaleFacts } from "@/modules/listings/sale-facts";
+import { featureLabels } from "@/modules/needs/labels";
+import type { PurchaseNeeds } from "@/modules/needs/schema";
+import { needLabels } from "@/modules/shortlist/labels";
+import { formatArea, formatPerM2Amount } from "@/modules/shortlist/rank-sales";
+import {
+  pricePerM2Value,
+  saleMaintenanceValue,
+} from "@/modules/shortlist/sale-rows";
+import type { SaleMatch, SaleNeedKey } from "@/modules/shortlist/sale-schema";
+import {
+  outcomeOf,
+  rankedRows,
+  verdicts,
+  type Comparison,
+  type Fact,
+  type Subject,
+} from "./compare-rows";
+
+export const totalPriceLabel = "Precio total";
+
+function stated(value: string | null, note?: string): Fact {
+  return value === null
+    ? verdicts.unknown
+    : { value, missing: false, ...(note && { note }) };
+}
+
+function totalPrice({ totalPrice: total, listing }: SaleMatch): Fact {
+  const published = listing.facts.salePrice;
+  if (total.status === "unknown")
+    return stated(published && formatMoney(published), "sin convertir");
+  const converted =
+    published?.currency && published.currency !== total.currency;
+  return stated(
+    formatMoney({
+      amount: Math.round(total.amount),
+      currency: total.currency,
+    }),
+    converted ? `Precio del aviso: ${formatMoney(published)}` : undefined,
+  );
+}
+
+function pricePerM2(match: SaleMatch): Fact {
+  const { pricePerM2: price } = match;
+  if (price.status === "known")
+    return stated(
+      formatPerM2Amount(price),
+      price.areaKind === "total" ? "área total" : "área construida",
+    );
+  const value = pricePerM2Value(match);
+  return value === null ? verdicts.unknown : { value, missing: true };
+}
+
+function area(value: number | null): Fact {
+  return stated(value === null ? null : `${formatArea(value)} m²`);
+}
+
+function age({ ageYears, saleCondition }: SaleFacts): Fact {
+  if (saleCondition === "new") return stated("De estreno");
+  if (ageYears === null) return verdicts.unknown;
+  return stated(ageYears === 1 ? "1 año" : `${ageYears} años`);
+}
+
+function yesNo(value: boolean | null): Fact {
+  return stated(value === null ? null : value ? "Sí" : "No");
+}
+
+function subjects(needs: PurchaseNeeds): Subject<SaleMatch, SaleNeedKey>[] {
+  return [
+    {
+      label: totalPriceLabel,
+      need: "budget",
+      fact: totalPrice,
+      alwaysShown: true,
+    },
+    { label: "Precio por m²", fact: pricePerM2, alwaysShown: true },
+    {
+      label: "Mantenimiento al mes",
+      fact: ({ listing }) => stated(saleMaintenanceValue(listing.facts)),
+      alwaysShown: true,
+    },
+    {
+      label: "Área total",
+      need: "areaM2",
+      fact: ({ listing }) => area(listing.facts.areaM2),
+      alwaysShown: true,
+    },
+    {
+      label: "Área construida",
+      fact: ({ listing }) => area(listing.facts.builtAreaM2),
+      alwaysShown: true,
+    },
+    {
+      label: "Antigüedad",
+      fact: ({ listing }) => age(listing.facts),
+      alwaysShown: true,
+    },
+    {
+      label: needLabels.districts,
+      need: "districts",
+      fact: (home) => verdicts[outcomeOf(home, "districts") ?? "unknown"],
+    },
+    {
+      label: needLabels.bedrooms,
+      need: "bedrooms",
+      fact: ({ listing }) => stated(listing.facts.bedrooms?.toString() ?? null),
+    },
+    {
+      label: featureLabels.parking,
+      need: "parking",
+      fact: ({ listing: { facts } }) => yesNo(facts.parking),
+    },
+    ...(["balcony", "petsAllowed", "furnished"] as const)
+      .filter((feature) => needs[feature])
+      .map((feature) => ({
+        label: featureLabels[feature],
+        need: feature,
+        fact: ({ listing: { facts } }: SaleMatch) => yesNo(facts[feature]),
+      })),
+  ];
+}
+
+export function compareSaleRows(
+  needs: PurchaseNeeds,
+  homes: SaleMatch[],
+): Comparison {
+  return rankedRows(subjects(needs), needs, homes);
+}

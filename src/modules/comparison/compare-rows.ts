@@ -26,6 +26,7 @@ export const compareLimits = { min: 2, max: 5 };
 
 export type Cell = {
   value: string;
+  note?: string;
   missing: boolean;
   broken: boolean;
   parts?: Cell[];
@@ -33,24 +34,36 @@ export type Cell = {
 export type CompareRow = { label: string; cells: Cell[] };
 export type Comparison = { rows: CompareRow[]; same: CompareRow[] };
 
-type Fact = Pick<FactRow, "value" | "missing"> & Pick<Cell, "parts">;
+export type Fact = Pick<FactRow, "value" | "missing"> &
+  Pick<Cell, "parts" | "note">;
 
-type Subject = {
+type Assessed<Need extends string> = {
+  checks: { need: Need; outcome: Check["outcome"] }[];
+};
+
+export type Subject<Home, Need extends string> = {
   label: string;
-  need?: NeedKey;
-  fact: (home: Match) => Fact;
+  need?: Need;
+  fact: (home: Home) => Fact;
   alwaysShown?: boolean;
 };
 
+type Judged<Need extends string> = Partial<
+  Record<Need, { priority: "must" | "nice" }>
+>;
+
 type Ranked = { row: CompareRow; rank: number; hidden: boolean };
 
-const verdicts: Record<Check["outcome"], Fact> = {
+export const verdicts: Record<Check["outcome"], Fact> = {
   met: { value: "Cumple", missing: false },
   broken: { value: "No cumple", missing: false },
   unknown: { value: notStated, missing: true },
 };
 
-function outcomeOf(home: Match, need: NeedKey | undefined) {
+export function outcomeOf<Need extends string>(
+  home: Assessed<Need>,
+  need: Need | undefined,
+) {
   return home.checks.find((check) => check.need === need)?.outcome;
 }
 
@@ -91,7 +104,7 @@ function tenantDetail(home: Match): Fact {
     : roomDetail(home, tenantLabel);
 }
 
-function roomSubjects(needs: Needs, homes: Match[]): Subject[] {
+function roomSubjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
   const room = homes.find(({ listing }) => isRoom(listing.facts.homeKind));
   if (!room) return [];
   const inOtherRows = [
@@ -133,7 +146,7 @@ function equipmentFact(home: Match, things: Equipment[]): Fact {
   };
 }
 
-function subjects(needs: Needs, homes: Match[]): Subject[] {
+function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
   const converted = (money: (home: Match) => string | null | undefined) =>
     homes.some((home) => {
       const currency = money(home);
@@ -195,10 +208,10 @@ function subjects(needs: Needs, homes: Match[]): Subject[] {
   ];
 }
 
-function compared(
-  { label, need, fact, alwaysShown }: Subject,
-  needs: Needs,
-  homes: Match[],
+function compared<Home extends Assessed<Need>, Need extends string>(
+  { label, need, fact, alwaysShown }: Subject<Home, Need>,
+  needs: Judged<Need>,
+  homes: Home[],
 ): Ranked {
   const outcomes = homes.map((home) => outcomeOf(home, need));
   const cells = homes.map((home, position) => {
@@ -223,17 +236,30 @@ function compared(
   };
 }
 
+export function rankedRows<Home extends Assessed<Need>, Need extends string>(
+  subjects: Subject<Home, Need>[],
+  needs: Judged<Need>,
+  homes: Home[],
+): Comparison {
+  const ranked = subjects
+    .map((subject) => compared(subject, needs, homes))
+    .toSorted((a, b) => a.rank - b.rank);
+  const rowsWhere = (hidden: boolean) =>
+    ranked.filter((entry) => entry.hidden === hidden).map(({ row }) => row);
+  return { rows: rowsWhere(false), same: rowsWhere(true) };
+}
+
 export function compareRows(needs: Needs, homes: Match[]): Comparison {
   const rentIsCost = homes.every(
     ({ listing: { facts } }) =>
       facts.maintenance === "included" &&
       facts.rent?.currency === needs.budget.currency,
   );
-  const ranked = subjects(needs, homes)
-    .filter(({ label }) => !(rentIsCost && label === "Alquiler"))
-    .map((subject) => compared(subject, needs, homes))
-    .toSorted((a, b) => a.rank - b.rank);
-  const rowsWhere = (hidden: boolean) =>
-    ranked.filter((entry) => entry.hidden === hidden).map(({ row }) => row);
-  return { rows: rowsWhere(false), same: rowsWhere(true) };
+  return rankedRows(
+    subjects(needs, homes).filter(
+      ({ label }) => !(rentIsCost && label === "Alquiler"),
+    ),
+    needs,
+    homes,
+  );
 }
