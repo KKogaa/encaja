@@ -1,14 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   BusyDiamond,
   Button,
   buttonClass,
   ButtonLink,
 } from "@/components/button";
+import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import { Icon } from "@/components/icon";
+import { ErrorNotice, WaitNotice } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
 import { notOnSale } from "@/modules/credits/buy-credits";
 import {
@@ -154,23 +156,73 @@ function FormLink({
   );
 }
 
+function NoticeBox({
+  tone,
+  flat,
+  role,
+  id,
+  ariaLabel,
+  className = "",
+  children,
+}: {
+  tone: "wait" | "error";
+  flat: boolean;
+  role: "alert" | "status";
+  id?: string;
+  ariaLabel?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  if (!flat)
+    return (
+      <Bubble
+        as="div"
+        tone={tone}
+        role={role}
+        id={id}
+        aria-label={ariaLabel}
+        className={className}
+      >
+        {children}
+      </Bubble>
+    );
+  if (tone === "error")
+    return (
+      <ErrorNotice id={id} aria-label={ariaLabel}>
+        {children}
+      </ErrorNotice>
+    );
+  return (
+    <WaitNotice
+      role={role}
+      id={id}
+      aria-label={ariaLabel}
+      className={className}
+    >
+      {children}
+    </WaitNotice>
+  );
+}
+
 function Refused({
   reason,
   credits,
+  flat,
   onRetry,
   onOpenHomes,
 }: {
   reason: Refusal;
   credits: ChatCredits;
+  flat: boolean;
   onRetry: () => void;
   onOpenHomes: () => void;
 }) {
   if (!owesCredit(reason))
     return (
       <>
-        <Bubble tone="error" role="alert">
+        <NoticeBox tone="error" flat={flat} role="alert">
           {refusals[reason]}
-        </Bubble>
+        </NoticeBox>
         <RetryButton onRetry={onRetry} />
       </>
     );
@@ -192,11 +244,11 @@ function Refused({
   const { priceFrom, refinementsPerCredit } = credits;
   return (
     <>
-      <Bubble tone="wait" role="status">
+      <NoticeBox tone="wait" flat={flat} role="status">
         {priceFrom === undefined
           ? `${noCredits} ${notOnSale}`
           : `Te falta ${creditCount(resultPrice)} para verlos.`}
-      </Bubble>
+      </NoticeBox>
       {priceFrom !== undefined && (
         <ButtonLink
           href={creditsPath()}
@@ -229,11 +281,13 @@ function failedText(
 function Stopped({
   turn,
   account,
+  flat,
   onRetry,
   ...formWay
 }: {
   turn: ActiveTurn;
   account?: AccountTurn;
+  flat: boolean;
   onRetry: () => void;
 } & FormWay) {
   const { phase } = turn;
@@ -241,18 +295,18 @@ function Stopped({
     case "homes_unavailable":
       return (
         <>
-          <Bubble tone="error" role="alert">
+          <NoticeBox tone="error" flat={flat} role="alert">
             {homesNotLoadedUncharged}
-          </Bubble>
+          </NoticeBox>
           <RetryButton onRetry={onRetry} />
         </>
       );
     case "signed_out":
       return (
         <>
-          <Bubble tone="wait" role="alert">
+          <NoticeBox tone="wait" flat={flat} role="alert">
             {sessionEnded} Vuelve a ingresar.
-          </Bubble>
+          </NoticeBox>
           {account?.signIn}
           <Button
             type="button"
@@ -270,9 +324,9 @@ function Stopped({
     case "failed":
       return (
         <>
-          <Bubble tone="error" role="alert">
+          <NoticeBox tone="error" flat={flat} role="alert">
             {failedText(phase.stage, turn, account !== undefined)}
-          </Bubble>
+          </NoticeBox>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <RetryButton onRetry={onRetry} />
             <FormLink {...formWay} />
@@ -282,10 +336,10 @@ function Stopped({
     case "limited":
       return (
         <>
-          <Bubble tone="wait" role="alert">
+          <NoticeBox tone="wait" flat={flat} role="alert">
             Hiciste muchos pedidos seguidos. Espera un momento e inténtalo otra
             vez.
-          </Bubble>
+          </NoticeBox>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <RetryButton onRetry={onRetry} />
             <FormLink {...formWay} />
@@ -295,9 +349,9 @@ function Stopped({
     case "reload":
       return (
         <>
-          <Bubble tone="wait" role="alert">
+          <NoticeBox tone="wait" flat={flat} role="alert">
             Actualizamos encaja. Recarga la página: tu texto se conserva.
-          </Bubble>
+          </NoticeBox>
           <Button
             type="button"
             kind="secondary"
@@ -314,49 +368,55 @@ function Stopped({
   }
 }
 
-function SaveFailed() {
+function SaveFailed({ flat }: { flat: boolean }) {
   return (
-    <Bubble tone="error" role="alert">
+    <NoticeBox tone="error" flat={flat} role="alert">
       Tu navegador no permite guardar.
-    </Bubble>
+    </NoticeBox>
   );
 }
 
-function SelectionNotices({ selection }: { selection: RentalSelection }) {
+function SelectionNotices({
+  selection,
+  flat,
+}: {
+  selection: RentalSelection;
+  flat: boolean;
+}) {
   const { shortlist } = selection;
   return (
     <>
       {selection.extractoUnavailable && (
-        <Bubble tone="error" role="alert">
+        <NoticeBox tone="error" flat={flat} role="alert">
           {homesNotLoaded}
-        </Bubble>
+        </NoticeBox>
       )}
-      {selection.saveFailed && <SaveFailed />}
+      {selection.saveFailed && <SaveFailed flat={flat} />}
       {selection.ownUnreadable && (
-        <Bubble tone="error" role="alert">
+        <NoticeBox tone="error" flat={flat} role="alert">
           No pudimos leer los avisos de este navegador.
-        </Bubble>
+        </NoticeBox>
       )}
       {shortlist?.rate === "unavailable" && <RateNote rate={shortlist.rate} />}
       {shortlist?.result.status === "nothing_fits" &&
         !selection.needs.homeKind && (
-          <Bubble tone="wait" role="status">
+          <NoticeBox tone="wait" flat={flat} role="status">
             {mostExcluding(shortlist.result)}
-          </Bubble>
+          </NoticeBox>
         )}
     </>
   );
 }
 
-function UnchangedNotes({ notes }: { notes: string[] }) {
+function UnchangedNotes({ notes, flat }: { notes: string[]; flat: boolean }) {
   return (
-    <Bubble as="div" tone="wait" role="status" aria-label="Qué cambió">
+    <NoticeBox tone="wait" flat={flat} role="status" ariaLabel="Qué cambió">
       {notes.length > 0 ? (
         notes.map((note) => <p key={note}>{note}</p>)
       ) : (
         <p>No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²».</p>
       )}
-    </Bubble>
+    </NoticeBox>
   );
 }
 
@@ -364,12 +424,13 @@ type HomesProps = Omit<Parameters<typeof HomesAnswer>[0], "selection">;
 
 function Selected({
   selection,
+  flat,
   ...homes
-}: { selection: SelectionState } & HomesProps) {
+}: { selection: SelectionState; flat: boolean } & HomesProps) {
   if (isSaleSelection(selection))
     return (
       <>
-        {selection.saveFailed && <SaveFailed />}
+        {selection.saveFailed && <SaveFailed flat={flat} />}
         <SaleResult {...selection.sales} />
       </>
     );
@@ -461,6 +522,81 @@ function WhatChanged({
   );
 }
 
+function ChangedCard({
+  comparison,
+  notes,
+  undo,
+}: {
+  comparison: ShortlistComparison;
+  notes: string[];
+  undo: () => Promise<void>;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  async function revert() {
+    setFailed(false);
+    try {
+      await undo();
+    } catch (cause) {
+      console.warn("The adjustment cannot be undone", cause);
+      setFailed(true);
+    }
+  }
+
+  if (comparison.changed.length === 0)
+    return (
+      <WaitNotice role="status" aria-label="Qué cambió">
+        {notes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+        <p>
+          {notes.length > 0
+            ? "No cambiamos nada."
+            : "No entendimos qué cambiar. Prueba: «más barato» o «mínimo 70 m²»."}
+        </p>
+      </WaitNotice>
+    );
+
+  return (
+    <Card
+      as="section"
+      aria-label="Qué cambió"
+      role="status"
+      className="flow-root py-3! md:px-4!"
+    >
+      <Button
+        type="button"
+        kind="quiet"
+        size="small"
+        compact
+        className="float-right ml-3 px-1!"
+        onClick={revert}
+      >
+        Deshacer
+      </Button>
+      <div className="space-y-1 py-2">
+        {notes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+        {comparison.changed.map(({ label, before, after }) => (
+          <p key={label}>
+            {label}: {before} → <strong>{after}</strong>
+          </p>
+        ))}
+        {comparison.sameOrder && (
+          <p>Tus opciones quedaron en el mismo orden.</p>
+        )}
+        {comparison.dropped.length > 0 && (
+          <p className="text-muted">
+            Salieron de la lista: {comparison.dropped.join("; ")}.
+          </p>
+        )}
+        {failed && <ErrorNotice>No pudimos deshacer el cambio.</ErrorNotice>}
+      </div>
+    </Card>
+  );
+}
+
 export function Turn({
   turn,
   fallbackSelection,
@@ -469,6 +605,7 @@ export function Turn({
   explain,
   account,
   credits,
+  returning = false,
   onRetry,
   onOpenHomes,
   onUndo,
@@ -482,6 +619,7 @@ export function Turn({
   explain: Explain;
   account?: AccountTurn;
   credits?: ChatCredits;
+  returning?: boolean;
   onRetry: () => void;
   onOpenHomes: () => void;
   onUndo: () => Promise<void>;
@@ -502,17 +640,147 @@ export function Turn({
     (phase.status === "working" && turn.intent !== "change")
       ? understood
       : undefined;
-  const scrollTo =
+  const hasRankedRentals =
     phase.status === "selection" &&
     !isSaleSelection(phase.selection) &&
-    phase.selection.shortlist?.result.status === "ranked"
-      ? "start"
-      : "nearest";
+    phase.selection.shortlist?.result.status === "ranked";
+  const scrollTo = hasRankedRentals ? "start" : "nearest";
   const showsEarlierHomes =
     turn.intent === "change" &&
     (phase.status === "question" ||
       phase.status === "unchanged" ||
       isStopped(phase));
+  const headingInHomes = returning && hasRankedRentals ? line?.text : undefined;
+
+  const response = (
+    <>
+      {!returning && reading && (
+        <div className="w-full max-w-[520px]">
+          <Understood
+            understood={reading}
+            districts={districts}
+            editHref={formHref}
+            onEdit={onFillForm}
+          />
+        </div>
+      )}
+      {settled &&
+        (returning ? (
+          settled.comparison && (
+            <ChangedCard
+              comparison={settled.comparison}
+              notes={settled.notes}
+              undo={onUndo}
+            />
+          )
+        ) : (
+          <div className="w-full max-w-[520px] empty:hidden">
+            <WhatChanged
+              understood={understood}
+              comparison={settled.comparison}
+              notes={settled.notes}
+              districts={districts}
+              editHref="/necesidades?editar=1"
+              onUndo={onUndo}
+            />
+          </div>
+        ))}
+      {line?.text &&
+        !headingInHomes &&
+        (returning ? (
+          line.asks ? (
+            <WaitNotice key="line" id={answerLineId} role="status">
+              {line.text}
+            </WaitNotice>
+          ) : (
+            <p
+              key="line"
+              id={answerLineId}
+              role="status"
+              className={`font-semibold ${phase.status === "working" ? "flex items-center gap-2.5" : ""}`}
+            >
+              {phase.status === "working" && <BusyDiamond />}
+              {line.text}
+            </p>
+          )
+        ) : (
+          <Bubble
+            key="line"
+            id={answerLineId}
+            role="status"
+            tone={line.asks ? "wait" : "plain"}
+            className={`font-semibold ${phase.status === "working" ? "flex items-center gap-2.5" : ""}`}
+          >
+            {phase.status === "working" && <BusyDiamond />}
+            {line.text}
+          </Bubble>
+        ))}
+      {phase.status === "working" && phase.slow && (
+        <NoticeBox tone="wait" flat={returning} role="status">
+          <p>Está tardando más de lo normal.</p>
+          <ButtonLink
+            href={formHref}
+            kind="quiet"
+            size="small"
+            compact
+            icon="pencil"
+            className="-ml-3 text-on-wait! not-disabled:hover:bg-on-wait/12! not-disabled:active:bg-on-wait/20!"
+            onClick={onFillForm}
+          >
+            Llenar el formulario
+          </ButtonLink>
+        </NoticeBox>
+      )}
+      {phase.status === "incomplete" && <FormLink {...formWay} flush />}
+      {phase.status === "unchanged" && (
+        <UnchangedNotes notes={phase.notes} flat={returning} />
+      )}
+      {phase.status === "refused" && credits && (
+        <Refused
+          reason={phase.reason}
+          credits={credits}
+          flat={returning}
+          onRetry={onRetry}
+          onOpenHomes={onOpenHomes}
+        />
+      )}
+      <Stopped
+        turn={turn}
+        account={account}
+        flat={returning}
+        onRetry={onRetry}
+        {...formWay}
+      />
+      {phase.status === "selection" && (
+        <>
+          {!isSaleSelection(phase.selection) && (
+            <SelectionNotices selection={phase.selection} flat={returning} />
+          )}
+          <Selected
+            selection={phase.selection}
+            flat={returning}
+            districts={districts}
+            previous={phase.comparison?.previous}
+            explain={explain}
+            answers={answers}
+            onSuggest={onSuggest}
+            heading={headingInHomes}
+            headingId={headingInHomes ? answerLineId : undefined}
+          />
+        </>
+      )}
+      {showsEarlierHomes && fallbackSelection && (
+        <Selected
+          selection={fallbackSelection}
+          flat={returning}
+          districts={districts}
+          explain={explain}
+          answers={answers}
+          onSuggest={onSuggest}
+        />
+      )}
+    </>
+  );
 
   return (
     <>
@@ -524,99 +792,23 @@ export function Turn({
       )}
       {asked && (
         <>
-          <EncajaMessage>
-            <Bubble tone="past">{asked.question}</Bubble>
-          </EncajaMessage>
+          {returning ? (
+            <WaitNotice role="status">{asked.question}</WaitNotice>
+          ) : (
+            <EncajaMessage>
+              <Bubble tone="past">{asked.question}</Bubble>
+            </EncajaMessage>
+          )}
           <VisitorMessage text={asked.answer} scrollTo={scrollTo} />
         </>
       )}
-      <EncajaMessage continues={!turn.text && !asked}>
-        {reading && (
-          <div className="w-full max-w-[520px]">
-            <Understood
-              understood={reading}
-              districts={districts}
-              editHref={formHref}
-              onEdit={onFillForm}
-            />
-          </div>
-        )}
-        {settled && (
-          <div className="w-full max-w-[520px] empty:hidden">
-            <WhatChanged
-              understood={understood}
-              comparison={settled.comparison}
-              notes={settled.notes}
-              districts={districts}
-              editHref="/necesidades?editar=1"
-              onUndo={onUndo}
-            />
-          </div>
-        )}
-        {line?.text && (
-          <Bubble
-            key="line"
-            id={answerLineId}
-            role="status"
-            tone={line.asks ? "wait" : "plain"}
-            className={`font-semibold ${phase.status === "working" ? "flex items-center gap-2.5" : ""}`}
-          >
-            {phase.status === "working" && <BusyDiamond />}
-            {line.text}
-          </Bubble>
-        )}
-        {phase.status === "working" && phase.slow && (
-          <Bubble as="div" tone="wait" role="status">
-            <p>Está tardando más de lo normal.</p>
-            <ButtonLink
-              href={formHref}
-              kind="quiet"
-              size="small"
-              compact
-              icon="pencil"
-              className="-ml-3 text-on-wait! not-disabled:hover:bg-on-wait/12! not-disabled:active:bg-on-wait/20!"
-              onClick={onFillForm}
-            >
-              Llenar el formulario
-            </ButtonLink>
-          </Bubble>
-        )}
-        {phase.status === "incomplete" && <FormLink {...formWay} flush />}
-        {phase.status === "unchanged" && <UnchangedNotes notes={phase.notes} />}
-        {phase.status === "refused" && credits && (
-          <Refused
-            reason={phase.reason}
-            credits={credits}
-            onRetry={onRetry}
-            onOpenHomes={onOpenHomes}
-          />
-        )}
-        <Stopped turn={turn} account={account} onRetry={onRetry} {...formWay} />
-        {phase.status === "selection" && (
-          <>
-            {!isSaleSelection(phase.selection) && (
-              <SelectionNotices selection={phase.selection} />
-            )}
-            <Selected
-              selection={phase.selection}
-              districts={districts}
-              previous={phase.comparison?.previous}
-              explain={explain}
-              answers={answers}
-              onSuggest={onSuggest}
-            />
-          </>
-        )}
-        {showsEarlierHomes && fallbackSelection && (
-          <Selected
-            selection={fallbackSelection}
-            districts={districts}
-            explain={explain}
-            answers={answers}
-            onSuggest={onSuggest}
-          />
-        )}
-      </EncajaMessage>
+      {returning ? (
+        response
+      ) : (
+        <EncajaMessage continues={!turn.text && !asked}>
+          {response}
+        </EncajaMessage>
+      )}
     </>
   );
 }

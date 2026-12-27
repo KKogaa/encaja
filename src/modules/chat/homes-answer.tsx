@@ -1,5 +1,7 @@
-import { useId, type ComponentProps } from "react";
-import { ButtonLink } from "@/components/button";
+"use client";
+
+import { useId, useState, type ComponentProps } from "react";
+import { buttonClass, ButtonLink } from "@/components/button";
 import { Icon } from "@/components/icon";
 import type { District } from "@/modules/districts/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
@@ -155,11 +157,17 @@ export function HomesAnswer({
   explain,
   answers,
   onSuggest,
+  heading,
+  headingId,
 }: {
   selection: RentalSelection;
   districts: District[];
   onSuggest?: (text: string) => void;
+  heading?: string;
+  headingId?: string;
 } & Pick<ComponentProps<typeof Matches>, "previous" | "explain" | "answers">) {
+  const [orderOpen, setOrderOpen] = useState(false);
+  const orderId = useId();
   const { shortlist, needs } = selection;
   const result = shortlist?.result;
   const suggestions = buildSuggestions(
@@ -201,7 +209,44 @@ export function HomesAnswer({
     needs.homeKind !== undefined && matches.length < matchConfig.fewMatches;
   return (
     <>
-      {matches.length > 1 && <OrderBlock homeKind={needs.homeKind} />}
+      {heading ? (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id={headingId} className="text-[1.1875rem] md:text-[1.375rem]">
+              <span role="status">{heading}</span>
+            </h2>
+            {matches.length > 1 && (
+              <button
+                type="button"
+                data-order=""
+                aria-expanded={orderOpen}
+                aria-controls={orderId}
+                onClick={() => setOrderOpen((open) => !open)}
+                className={buttonClass({
+                  kind: "quiet",
+                  size: "small",
+                  compact: true,
+                  className:
+                    "px-1! whitespace-nowrap aria-expanded:[&_svg]:rotate-180",
+                })}
+              >
+                Cómo los ordenamos <Icon name="chevron-down" />
+              </button>
+            )}
+          </div>
+          {matches.length > 1 && (
+            <p
+              id={orderId}
+              hidden={!orderOpen}
+              className="rounded-card bg-card p-4"
+            >
+              {orderExplanationFor(needs.homeKind)}
+            </p>
+          )}
+        </>
+      ) : (
+        matches.length > 1 && <OrderBlock homeKind={needs.homeKind} />
+      )}
       <Matches
         matches={matches}
         previous={previous}

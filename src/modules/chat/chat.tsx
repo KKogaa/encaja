@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { PlaceTile } from "@/components/tile";
 import type { District } from "@/modules/districts/schema";
@@ -11,6 +12,7 @@ import { Composer } from "./composer";
 import type { ChatCredits } from "./contract";
 import { EmptyOpening, Greeting, NeedsOpening } from "./opening";
 import { answerLineId, CollapsedTurn, Turn, type AccountTurn } from "./turn";
+import { SearchCard } from "./understood";
 import {
   isSaleSelection,
   useChat,
@@ -119,26 +121,52 @@ export function Chat({
   });
   const { current, credits } = chat;
   const phase = current?.phase;
+  const [startedWithNeeds] = useState(
+    () => (savedNeeds ?? needsToSave) !== undefined,
+  );
   const unsaved =
     chat.hasSavedNeeds || chat.startingOver ? undefined : needsToSave;
   const openingNeeds = chat.savedNeeds ?? unsaved;
+  const returning =
+    startedWithNeeds && !chat.startingOver && openingNeeds !== undefined;
   const firstTurn = chat.history[0] ?? current;
   const costInThread = current
     ? phase?.status === "refused"
     : openingNeeds === undefined;
+  const searchNeeds = returning ? openingNeeds : undefined;
+  const searchNotes = current?.understood;
+  const editHref = chat.hasSavedNeeds
+    ? "/necesidades?editar=1"
+    : "/necesidades";
 
   return (
     <div
+      data-returning={returning ? "" : undefined}
       data-conversation={current ? "" : undefined}
       className="flex flex-1 flex-col"
     >
       <section
         role="region"
         aria-label="Búsqueda de opciones"
-        className="mx-auto flex w-full max-w-[57.75rem] flex-1 flex-col gap-2.5 px-5 pt-5 pb-6 md:gap-3 md:px-8 md:pt-8 md:pb-8"
+        className={`mx-auto flex w-full max-w-[57.75rem] flex-1 flex-col gap-2.5 px-5 pb-6 md:gap-3 md:px-8 md:pb-8 ${returning ? "pt-3 md:pt-5" : "pt-5 md:pt-8"}`}
       >
+        {returning && searchNeeds && (
+          <SearchCard
+            needs={searchNeeds}
+            districts={districts}
+            editHref={editHref}
+            onEdit={chat.keepForForm}
+            operation={chat.operation}
+            onOperationChange={chat.chooseOperation}
+            disabled={phase?.status === "working"}
+            uncovered={searchNotes?.uncovered}
+            ignored={searchNotes?.ignored}
+          />
+        )}
         {account && !current && <PhoneShortcuts alerts={alerts} />}
-        {firstTurn && <Greeting again={firstTurn.intent !== "describe"} />}
+        {!returning && firstTurn && (
+          <Greeting again={firstTurn.intent !== "describe"} />
+        )}
         {!current && openingNeeds && (
           <NeedsOpening
             needs={openingNeeds}
@@ -146,14 +174,16 @@ export function Chat({
             districts={districts}
             credits={credits}
             onOpenHomes={chat.openHomes}
+            compact={returning}
           />
         )}
         {!current && !openingNeeds && (
           <EmptyOpening districts={districts} credits={credits} />
         )}
-        {chat.history.map((turn) => (
-          <CollapsedTurn key={turn.id} turn={turn} />
-        ))}
+        {!returning &&
+          chat.history.map((turn) => (
+            <CollapsedTurn key={turn.id} turn={turn} />
+          ))}
         {current && (
           <Turn
             key={current.id}
@@ -164,6 +194,7 @@ export function Chat({
             explain={explain}
             account={account}
             credits={credits}
+            returning={returning}
             onRetry={chat.retry}
             onOpenHomes={chat.openHomes}
             onUndo={chat.undo}
@@ -186,9 +217,7 @@ export function Chat({
             </Button>
           ) : (
             <ButtonLink
-              href={
-                chat.hasSavedNeeds ? "/necesidades?editar=1" : "/necesidades"
-              }
+              href={editHref}
               kind="quiet"
               size="small"
               compact
@@ -216,6 +245,7 @@ export function Chat({
         onOperationChange={chat.chooseOperation}
         busy={phase?.status === "working"}
         credits={costInThread ? undefined : credits}
+        compact={returning}
         question={
           phase?.status === "question"
             ? { id: phase.interruptId, textId: answerLineId }

@@ -55,13 +55,32 @@ export function NeedsOpening({
   districts,
   credits,
   onOpenHomes,
+  compact = false,
 }: {
   needs: SearchNeeds;
   toSave: boolean;
   districts: District[];
   credits?: ChatCredits;
   onOpenHomes: () => void;
+  compact?: boolean;
 }) {
+  const action = toSave ? (
+    <ButtonLink href="/necesidades" kind="primary" icon="arrow-right">
+      Ver mis opciones
+    </ButtonLink>
+  ) : (
+    <Button
+      type="button"
+      kind="primary"
+      icon="arrow-right"
+      onClick={onOpenHomes}
+    >
+      {showOptionsLabel(credits)}
+    </Button>
+  );
+
+  if (compact) return action;
+
   return (
     <EncajaMessage>
       <Bubble>Hola de nuevo. Esto es lo que buscas:</Bubble>
@@ -73,20 +92,7 @@ export function NeedsOpening({
         />
       </div>
       <Bubble>¿Vemos tus opciones?</Bubble>
-      {toSave ? (
-        <ButtonLink href="/necesidades" kind="primary" icon="arrow-right">
-          Ver mis opciones
-        </ButtonLink>
-      ) : (
-        <Button
-          type="button"
-          kind="primary"
-          icon="arrow-right"
-          onClick={onOpenHomes}
-        >
-          {showOptionsLabel(credits)}
-        </Button>
-      )}
+      {action}
     </EncajaMessage>
   );
 }

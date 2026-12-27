@@ -30,6 +30,12 @@ function costLine(credits: ChatCredits, firstList: boolean): string {
   return `${cost} ${nothingPaid}`;
 }
 
+export function compactCostLine(credits: ChatCredits): string {
+  if (credits.freeRefinements > 0)
+    return `${credits.freeRefinements === 1 ? "1 ajuste" : `${credits.freeRefinements} ajustes`} gratis.`;
+  return costLine(credits, false);
+}
+
 export function firstListCost(credits: ChatCredits): string {
   if (!showsPrice(credits) || lacksCredit(credits))
     return adjustingCost(credits);
