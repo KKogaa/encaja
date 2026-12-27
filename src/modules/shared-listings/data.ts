@@ -17,6 +17,7 @@ import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
 import { activeSource, allowedFor } from "./permission";
 import {
+  extractoProjectsSourceId,
   extractoSalesSourceId,
   extractoSourceId,
   type ImportedListing,
@@ -125,7 +126,11 @@ async function storedListings(
   const rows = await getDb().sharedListing.findMany({
     where: {
       sourceId: sourceId ?? {
-        notIn: [extractoSourceId, extractoSalesSourceId],
+        notIn: [
+          extractoSourceId,
+          extractoSalesSourceId,
+          extractoProjectsSourceId,
+        ],
       },
       source: { ...activeSource(), ...allowedFor[use] },
     },
