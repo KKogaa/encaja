@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AddListing, type AccountListings } from "./add-listing";
 import { nothingStated } from "./correct-facts";
 import type { PastedReading } from "./reading";
+import { nothingStatedForSale, type SaleListing } from "./sale-listing";
 import type { Listing } from "./schema";
 
 const listing: Listing = {
@@ -25,8 +26,8 @@ const read = vi.fn<(text: string) => Promise<PastedReading>>();
 
 const districts = ["Lince", "Miraflores"];
 
-type Account = Omit<AccountListings, "correct" | "merge"> &
-  Partial<Pick<AccountListings, "correct" | "merge">>;
+type Account = Omit<AccountListings, "correct" | "merge" | "sales"> &
+  Partial<Pick<AccountListings, "correct" | "merge" | "sales">>;
 
 function open(account?: Account) {
   return render(
@@ -35,6 +36,11 @@ function open(account?: Account) {
         account && {
           correct: async () => true,
           merge: async () => true,
+          sales: {
+            listings: [],
+            save: async () => {},
+            correct: async () => true,
+          },
           ...account,
         }
       }
@@ -141,8 +147,7 @@ describe("AddListing", () => {
 
   it.each([
     ["link_only", "No abrimos enlaces"],
-    ["sale", "aviso de venta"],
-    ["not_a_rental", "no parece un aviso de alquiler"],
+    ["not_a_rental", "no parece un aviso de vivienda en alquiler o venta"],
     ["no_facts", "falta el precio"],
   ] as const)(
     "explains %s, saves nothing and keeps the text",
@@ -653,8 +658,117 @@ describe("AddListing with a likely duplicate", () => {
   });
 });
 
-describe("AddListing with a search to buy", () => {
-  it("takes no advert", () => {
+const sale: SaleListing = {
+  facts: {
+    ...nothingStatedForSale,
+    salePrice: { amount: 142000, currency: "USD" },
+    district: "Lince",
+    builtAreaM2: 78,
+    propertyType: "apartment",
+  },
+  providedByRenter: [],
+  source: { kind: "pasted", permission: "none", url: null },
+};
+
+const rental: Listing = {
+  ...listing,
+  facts: {
+    ...listing.facts,
+    rent: { amount: 2300, currency: "PEN" },
+    district: "Lince",
+  },
+};
+
+function storedSales(): SaleListing[] {
+  return JSON.parse(
+    window.localStorage.getItem("encaja:sale-listings:v1") ?? "[]",
+  );
+}
+
+describe("AddListing with a home for sale", () => {
+  beforeEach(() => {
+    read.mockReset();
+    window.localStorage.clear();
+  });
+
+  it("saves a pasted sale with its total price, never as a rent", async () => {
+    read.mockResolvedValue({ status: "read_sale", listing: sale });
+    open();
+    paste("Vendo depa en Lince");
+    await screen.findByText("Revisa y guarda.");
+
+    expect(screen.getByRole("heading").textContent).toBe("Depa en Lince");
+    expect(screen.getByText("US$ 142,000")).toBeDefined();
+    expect(screen.queryByText(/al mes$/, { selector: "p" })).toBeNull();
+    click("Guardar");
+
+    expect(storedSales()).toEqual([sale]);
+    expect(stored()).toEqual([]);
+    expect(savedTitles()).toEqual(["En venta · Lince · US$ 142,000"]);
+  });
+
+  it.each([
+    ["both", "Este aviso ofrece venta y alquiler", "Venta"],
+    ["unclear", "El texto no dice qué es este precio", "Alquiler"],
+  ] as const)(
+    "asks when the advert is %s and saves only the answer",
+    async (reason, question, answer) => {
+      read.mockResolvedValue({
+        status: "choose",
+        reason,
+        rental,
+        sale,
+      });
+      open();
+      paste("Depa en Lince");
+
+      expect((await screen.findByRole("status")).textContent).toContain(
+        question,
+      );
+      expect(window.localStorage.length).toBe(0);
+      click(new RegExp(`^${answer}`));
+      click("Guardar");
+
+      expect(storedSales()).toHaveLength(answer === "Venta" ? 1 : 0);
+      expect(stored()).toHaveLength(answer === "Alquiler" ? 1 : 0);
+    },
+  );
+
+  it("keeps the same home for rent and for sale without asking to merge", async () => {
+    window.localStorage.setItem("encaja:listings:v1", JSON.stringify([rental]));
+    read.mockResolvedValue({ status: "read_sale", listing: sale });
+    open();
+    paste("Vendo depa en Lince");
+    await screen.findByText("Revisa y guarda.");
+    click("Guardar");
+
+    expect(screen.getByText("Guardado.")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Unir/ })).toBeNull();
+    expect(stored()).toHaveLength(1);
+    expect(storedSales()).toHaveLength(1);
+  });
+
+  it("types a sale by hand, asking its total price", () => {
+    open();
+    click(/Llénalo a mano/);
+    fireEvent.click(screen.getByRole("radio", { name: "Venta" }));
+    expect(screen.queryByLabelText("Alquiler al mes")).toBeNull();
+    click("Guardar");
+    expect(screen.getByText("Falta el precio y su moneda.")).toBeDefined();
+
+    fill("Moneda del precio", "USD");
+    fill("Precio total", "142,000");
+    fill("Distrito", "Lince");
+    click("Guardar");
+
+    expect(storedSales()[0]!.facts.salePrice).toEqual({
+      amount: 142000,
+      currency: "USD",
+    });
+    expect(stored()).toEqual([]);
+  });
+
+  it("starts on sale for a search to buy and takes its adverts", () => {
     window.localStorage.setItem(
       "encaja:needs:v1",
       JSON.stringify({
@@ -665,10 +779,42 @@ describe("AddListing with a search to buy", () => {
     );
     open();
 
-    expect(screen.getByRole("status").textContent).toContain(
-      "solo para alquileres",
+    expect(box()).toBeDefined();
+    click(/Llénalo a mano/);
+    expect(screen.getByRole("radio", { name: "Venta" })).toHaveProperty(
+      "checked",
+      true,
     );
-    expect(screen.queryByRole("textbox")).toBeNull();
-    window.localStorage.clear();
+  });
+
+  it("corrects a saved sale", () => {
+    window.localStorage.setItem(
+      "encaja:sale-listings:v1",
+      JSON.stringify([sale]),
+    );
+    open();
+    click("Corregir datos");
+    fill("Precio total", "139000");
+    click("Guardar");
+
+    expect(storedSales()[0]).toMatchObject({
+      facts: { salePrice: { amount: 139000 } },
+      providedByRenter: ["salePrice"],
+    });
+  });
+
+  it("saves and moves sales in the account", async () => {
+    window.localStorage.setItem(
+      "encaja:sale-listings:v1",
+      JSON.stringify([sale]),
+    );
+    const save = vi.fn(async () => {});
+    const sales = { listings: [], save, correct: async () => true };
+    open({ listings: [], save: vi.fn(), sales });
+    click(/Pasar a tu cuenta/);
+
+    expect(await screen.findByText("Guardado.")).toBeDefined();
+    expect(save).toHaveBeenCalledExactlyOnceWith([sale]);
+    expect(storedSales()).toEqual([]);
   });
 });

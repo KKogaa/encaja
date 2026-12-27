@@ -3,9 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth";
-import { correctOwnListing, mergeOwnListing, saveListings } from "./data";
+import {
+  correctOwnListing,
+  correctOwnSaleListing,
+  mergeOwnListing,
+  saveListings,
+  saveSaleListings,
+} from "./data";
 import { readPastedText } from "./read-pasted-text";
 import type { PastedReading } from "./reading";
+import { saleCorrectionSchema, saleListingsSchema } from "./sale-listing";
 import { correctionSchema, listingsToSaveSchema, mergeSchema } from "./schema";
 
 export async function readListingAction(
@@ -37,4 +44,19 @@ export async function correctListingAction(input: unknown): Promise<boolean> {
 export async function mergeListingAction(input: unknown): Promise<boolean> {
   const user = await requireUser();
   return answer(await mergeOwnListing(user.id, mergeSchema.parse(input)));
+}
+
+export async function saveSaleListingsAction(input: unknown): Promise<void> {
+  const user = await requireUser();
+  await saveSaleListings(user.id, saleListingsSchema.parse(input));
+  revalidatePath("/avisos");
+  revalidatePath("/opciones");
+}
+
+export async function correctSaleListingAction(
+  input: unknown,
+): Promise<boolean> {
+  const user = await requireUser();
+  const correction = saleCorrectionSchema.parse(input);
+  return answer(await correctOwnSaleListing(user.id, correction));
 }

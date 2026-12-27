@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { saveSearch } from "@/modules/needs/data";
+import { saleListingSchema } from "@/modules/listings/sale-listing";
 import { needsSchema, purchaseNeedsSchema } from "@/modules/needs/schema";
 import { requireUser } from "@/server/auth";
 import type { AdjustReading } from "./adjust-request";
@@ -39,13 +40,25 @@ export async function selectSharedAction(
   return { homes, leftOut, extractoUnavailable };
 }
 
+const browserSalesSchema = z.array(saleListingSchema).max(100);
+
 export async function selectSalesAction(
   input: unknown,
+  pasted: unknown = [],
 ): Promise<SalesSelection> {
   const needs = purchaseNeedsSchema.safeParse(input);
+  const own = browserSalesSchema.safeParse(pasted);
   // A thrown ZodError is logged and can quote what was sent.
   if (!needs.success) throw new Error("The needs are not valid");
-  return rankSalesFor(needs.data, "free");
+  if (!own.success) throw new Error("The listings are not valid");
+  return rankSalesFor(
+    needs.data,
+    "free",
+    own.data.map((listing, position) => ({
+      ...listing,
+      id: `browser-${position}`,
+    })),
+  );
 }
 
 const openSchema = z.strictObject({ pay: z.boolean() });

@@ -9,6 +9,72 @@ vi.mock("@/modules/districts/data", () => ({ listDistricts: async () => [] }));
 
 beforeEach(() => answer.mockReset());
 
+const unstated = {
+  ...nothingStated,
+  salePrice: null,
+  unlabeledPrice: null,
+  propertyType: null,
+  totalAreaM2: null,
+  builtAreaM2: null,
+  ageYears: null,
+  saleCondition: null,
+};
+const salePrice = { amount: 142000, currency: "USD" };
+const rent = { amount: 2300, currency: "PEN" };
+
+describe("readPastedText with a home for sale", () => {
+  it("reads a sale with its total price and no rent", async () => {
+    answer.mockResolvedValue({
+      ...unstated,
+      offer: "sale",
+      salePrice,
+      district: "Lince",
+      builtAreaM2: 78,
+    });
+
+    const read = await readPastedText("Vendo depa en Lince, US$ 142,000");
+
+    expect(read).toMatchObject({
+      status: "read_sale",
+      listing: { facts: { salePrice, district: "Lince", builtAreaM2: 78 } },
+    });
+    expect(JSON.stringify(read)).not.toContain('"rent"');
+  });
+
+  it("asks which one when the advert offers both, each with its price", async () => {
+    answer.mockResolvedValue({
+      ...unstated,
+      offer: "both",
+      rent,
+      salePrice,
+      district: "Lince",
+    });
+
+    expect(await readPastedText("Vendo o alquilo en Lince")).toMatchObject({
+      status: "choose",
+      reason: "both",
+      rental: { facts: { rent } },
+      sale: { facts: { salePrice } },
+    });
+  });
+
+  it("asks what an unlabelled price is instead of guessing", async () => {
+    answer.mockResolvedValue({
+      ...unstated,
+      offer: "unclear",
+      unlabeledPrice: salePrice,
+      district: "Lince",
+    });
+
+    expect(await readPastedText("Depa en Lince, US$ 142,000")).toMatchObject({
+      status: "choose",
+      reason: "unclear",
+      rental: { facts: { rent: salePrice } },
+      sale: { facts: { salePrice } },
+    });
+  });
+});
+
 describe("readPastedText", () => {
   it("keeps the features the text states", async () => {
     const facts = { ...nothingStated, areaM2: 60, petsAllowed: false };
