@@ -2,7 +2,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "./correct-facts";
 import { readPastedText } from "./read-pasted-text";
-import { answerSchema } from "./reading";
 
 const answer = vi.fn();
 vi.mock("@/server/ai/ask-model", () => ({ askModel: () => answer() }));
@@ -87,8 +86,17 @@ describe("readPastedText", () => {
     });
   });
 
-  it("keeps fridge and washingMachine out of the model's answer", () => {
-    expect(answerSchema.shape).not.toHaveProperty("fridge");
-    expect(answerSchema.shape).not.toHaveProperty("washingMachine");
+  it("keeps the fridge and washing machine that the text states", async () => {
+    const facts = {
+      ...nothingStated,
+      areaM2: 60,
+      fridge: true,
+      washingMachine: false,
+    };
+    answer.mockResolvedValue({ offer: "rental", ...facts });
+
+    expect(
+      await readPastedText("60 m2, con refrigeradora, sin lavadora"),
+    ).toMatchObject({ status: "read", listing: { facts } });
   });
 });

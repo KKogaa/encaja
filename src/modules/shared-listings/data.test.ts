@@ -135,6 +135,34 @@ describe("getActiveSharedListings", () => {
     ]);
   });
 
+  it("spells extracto's districts as covered, in homes and rooms", async () => {
+    permit("extracto");
+    fake.insert("district", { slug: "brena", name: "Breña" });
+    const read = (...districts: string[]) => ({
+      status: "read",
+      homes: districts.map((district) => ({
+        code: district,
+        facts: { ...nothingStated, district },
+        url: null,
+        lastSeenAt: seen,
+      })),
+    });
+    extracto.mockResolvedValue(read("breña", "Villa Inventada"));
+    extractoRooms.mockResolvedValue(read("Jesus maria", "brena inventada"));
+
+    const { listings } = await getActiveSharedListings({
+      use: "free",
+      rooms: true,
+    });
+
+    expect(listings.map(({ facts }) => facts.district)).toEqual([
+      "Breña",
+      "Villa Inventada",
+      "Jesús María",
+      "brena inventada",
+    ]);
+  });
+
   it("doesn't take an empty read for a failed one", async () => {
     permit("extracto");
     extracto.mockResolvedValue({ status: "read", homes: [] });

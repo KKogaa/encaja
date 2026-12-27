@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { byFeature } from "./labels";
 
 export const prioritySchema = z.enum(["must", "nice"]);
 export const currencySchema = z.enum(["PEN", "USD"]);
@@ -25,10 +26,7 @@ export const needsSchema = z.strictObject({
   areaM2: z
     .strictObject({ min: z.int().positive(), priority: prioritySchema })
     .optional(),
-  balcony: featureSchema.optional(),
-  parking: featureSchema.optional(),
-  petsAllowed: featureSchema.optional(),
-  furnished: featureSchema.optional(),
+  ...byFeature(() => featureSchema.optional()),
   homeKind: askedKindSchema.exclude(["whole_home"]).optional(),
 });
 

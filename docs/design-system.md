@@ -378,7 +378,7 @@ In the chat:
 - **Error:** `danger-tint` box with a 4 `danger` bar on the left.
 - **Done:** one plain sentence. No box, no green, no toast.
 
-### Equipment, picked, not built (#150)
+### Equipment, built (#150)
 
 "Equipamiento" is one group with a line per thing: "Amoblado", "Refrigeradora", "Lavadora". "Amoblado" leaves its own
 row and moves into it. Another appliance is one more line in the group, never a new row outside it.
@@ -397,8 +397,8 @@ row and moves into it. Another appliance is one more line in the group, never a 
 - **Comparison:** one "Equipamiento" row with a line per thing. A must-have keeps its own row on top and isn't repeated
   in the group. A thing not stated reads "Lavadora: no indicado". If a home states none, its cell has one "no indicado".
   A thing that was asked for and is missing reads "Sin lavadora" in `danger` bold, without "No cumple" below.
-- **Not drawn yet:** the facts read from a pasted listing, 4 or 5 homes on a phone, and the fridge or washing machine of a
-  room.
+- **Built without a drawing:** the facts read from a pasted listing use the facts row above, 4 or 5 homes compared on a
+  phone use the small sizes of the comparison, and a room gives "Refrigeradora" and "Lavadora" their own "Sí" or "No" row.
 
 ### Rooms, built (#90)
 
@@ -417,8 +417,8 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
   says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado". In a search for either,
   the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0035). Homes from
   `encaja_homes_v1` are whole homes, because that view leaves rooms out: they say "Depa entero".
-- **Facts of a room:** "Servicios incluidos", "Baño" ("Privado" or "Compartido"), "Amoblado", "Mascotas", "Estadía
-  mínima" and "Personas en el depa", one fact row each in "Ver más datos". What isn't stated joins the shared
+- **Facts of a room:** "Servicios incluidos", "Baño" ("Privado" or "Compartido"), "Amoblado", "Refrigeradora", "Lavadora",
+  "Mascotas", "Estadía mínima" and "Personas en el depa", one fact row each in "Ver más datos". What isn't stated joins the shared
   "no indicado" row. There is no row for bedrooms.
 - **Advertiser's condition:** a sentence before the source link, with the condition in bold: "El aviso pide: **solo
   mujeres**."

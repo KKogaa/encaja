@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { byFeature } from "./labels";
 import {
   askedKindSchema,
   currencySchema,
@@ -40,10 +41,7 @@ export const answerSchema = z.object({
     .nullable(),
   bedrooms: minimum,
   areaM2: minimum,
-  balcony: feature,
-  parking: feature,
-  petsAllowed: feature,
-  furnished: feature,
+  ...byFeature(() => feature),
   otherRequirements: z.array(z.string()),
 });
 

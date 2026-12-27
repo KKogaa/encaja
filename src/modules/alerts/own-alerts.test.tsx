@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
+import { features } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
 import { assessListings } from "@/modules/shortlist/rank-listings";
@@ -218,7 +219,7 @@ describe("OwnAlertsView", () => {
     ).toBe("/creditos?volver=/alertas");
   });
 
-  it.each(["balcony", "parking", "petsAllowed", "furnished"])(
+  it.each(features)(
     "does not say that a must-have %s stops alerts",
     (feature) => {
       const stored: StoredNeeds = {

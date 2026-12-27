@@ -1,5 +1,5 @@
 import type { Currency } from "@/modules/needs/schema";
-import type { Feature } from "@/modules/needs/labels";
+import { byFeature, type Feature } from "@/modules/needs/labels";
 import { asRoomFacts } from "./home-kind";
 import { factsSchema, type Facts, type Money } from "./schema";
 
@@ -66,10 +66,7 @@ export function parseFormValues(
     areaM2: toNumberOrNaN(values.areaM2),
     bedrooms: toNumberOrNaN(values.bedrooms),
     district: values.district || null,
-    balcony: toBoolean(values.balcony),
-    parking: toBoolean(values.parking),
-    petsAllowed: toBoolean(values.petsAllowed),
-    furnished: toBoolean(values.furnished),
+    ...byFeature((feature) => toBoolean(values[feature])),
   });
   if (parsed.success) return { facts: asRoomFacts(parsed.data) };
   const [issue] = parsed.error.issues;
@@ -106,9 +103,6 @@ export function formValues(facts?: Facts): FormValues {
     areaM2: facts?.areaM2?.toString() ?? "",
     bedrooms: facts?.bedrooms?.toString() ?? "",
     district: facts?.district ?? "",
-    balcony: toYesNo(facts?.balcony),
-    parking: toYesNo(facts?.parking),
-    petsAllowed: toYesNo(facts?.petsAllowed),
-    furnished: toYesNo(facts?.furnished),
+    ...byFeature((feature) => toYesNo(facts?.[feature])),
   };
 }

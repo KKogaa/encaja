@@ -11,6 +11,8 @@ const nothingStated: Answer = {
   parking: null,
   petsAllowed: null,
   furnished: null,
+  fridge: null,
+  washingMachine: null,
   otherRequirements: [],
 };
 
