@@ -14,6 +14,7 @@ import {
   selectSalesAction,
   selectSharedAction,
 } from "@/modules/shortlist/actions";
+import { selectProjectsAction } from "@/modules/shortlist/project-actions";
 import { getOwnShortlist } from "@/modules/shortlist/own-shortlist";
 import { Shortlist } from "@/modules/shortlist/shortlist";
 import { saveVisitAction } from "@/modules/visits/actions";
@@ -57,6 +58,7 @@ export default async function ShortlistPage() {
         account={account}
         selectShared={selectSharedAction}
         selectSales={selectSalesAction}
+        selectProjects={selectProjectsAction}
         districts={districts}
         rate={rate}
         explain={explainShortlistAction}

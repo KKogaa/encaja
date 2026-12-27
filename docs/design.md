@@ -133,6 +133,24 @@ How everything looks is in the [design system](design-system.md).
   market.
 - **Leave out:** anything monthly except maintenance, photos, the visit question.
 
+### New projects: built (#183), below the homes for sale, on `/opciones`
+
+- **Why apart:** a project's price is the cheapest unit and its facts are ranges, so it is never ranked
+  against single homes. The section is called "Proyectos nuevos", says so, and has no rank numbers. It says
+  once, not on each card, that taxes and notary costs may be extra.
+- **Matters most:** the price after "desde" (never one unit's total, never "al mes"), the stage, the area and
+  bedroom ranges and the district. A missing range reads "no indicado". The tile shows the stage: lines only
+  ("En planos"), half laid ("En construcción"), laid ("Entrega inmediata").
+- **Fit:** each card says in words how the "desde" price compares with the maximum, and never claims that
+  larger units fit. A project is left out only when it is known to break a must-have; an unknown district is
+  left out when the district is one, as for homes.
+- **Details:** "Preguntas para la inmobiliaria", must-haves first; the link says how many. Nothing is sent.
+- **Which and how many:** the five cheapest that aren't left out. They are free: they are not part of a paid
+  list and never use a credit.
+- **Failure and off:** if the projects can't be read, the section says so and the homes still show. Without the
+  `extracto-projects` permission, or with no project to show, there is no section.
+- **Leave out:** comparison, alerts, the assistant and contacting the developer.
+
 ### Why a home fits: built, inside `/opciones` and `/`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source

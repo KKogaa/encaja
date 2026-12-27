@@ -276,6 +276,11 @@ on desktop.
 rows of `/cuenta` and the shortcuts of the start page. Each place always has the same tile. Never behind text,
 as an icon inside a button, as a divider or in an empty state.
 
+**Project stage.** A new project's home tile keeps its motif and colourway and shows how much is laid: every
+cell ("Entrega inmediata", or no stage stated), the second and third of the four ("En construcción"), or none
+("En planos"). A cell not yet laid is cream `#f3efe0` with the motif's lines in `#17594a`. The stage is also
+written on the card.
+
 ## Components
 
 Shared ones live in `src/components/`. Today each screen repeats its own classes; a slice replaces them with

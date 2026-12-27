@@ -33,6 +33,7 @@ export type SourceRecord = z.infer<typeof sourceRecordSchema>;
 
 export const extractoSourceId = "extracto";
 export const extractoSalesSourceId = "extracto-sales";
+export const extractoProjectsSourceId = "extracto-projects";
 
 export type ImportedListing = {
   code: string;
