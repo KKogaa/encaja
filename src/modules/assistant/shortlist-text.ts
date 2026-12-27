@@ -12,7 +12,7 @@ import {
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
 import type { Facts } from "@/modules/listings/schema";
-import type { Currency, Needs } from "@/modules/needs/schema";
+import type { Currency, Needs, Operation } from "@/modules/needs/schema";
 import {
   homesNotLoaded,
   homesNotLoadedUncharged,
@@ -23,12 +23,15 @@ import type { Claim, Match, ShortlistResult } from "@/modules/shortlist/schema";
 import { listCost } from "./cost-text";
 import type { SavedResult } from "./spending";
 
-function claimLines(title: string, claims: Claim[]): string[] {
+export function claimLines(
+  title: string,
+  claims: Pick<Claim, "text">[],
+): string[] {
   if (claims.length === 0) return [];
   return [`${title}: ${claims.map(({ text }) => text).join("; ")}`];
 }
 
-function rowLines(rows: FactRow[]): string[] {
+export function rowLines(rows: FactRow[]): string[] {
   return rows.map(({ label, value }) => `${label}: ${value}`);
 }
 
@@ -95,6 +98,24 @@ function page(path: string, siteUrl: string): string {
   return new URL(path, siteUrl).href;
 }
 
+export function siteOnlyText(siteUrl: string): string {
+  return `Los avisos compartidos que no permiten asistentes solo se ven en ${page("/opciones", siteUrl)}`;
+}
+
+export function otherOperationText(saved: Operation, siteUrl: string): string {
+  const needs = page("/necesidades", siteUrl);
+  if (saved === "buy")
+    return [
+      "Tu búsqueda guardada es de compra, así que no hay alquileres que mostrar. No se cobró nada.",
+      'Para ver casas en venta, vuelve a llamar con operacion "compra".',
+      `Cambiar a alquiler en necesidades: ${needs}`,
+    ].join("\n");
+  return [
+    "Tu búsqueda guardada es de alquiler, así que no hay casas en venta que mostrar. No se cobró nada.",
+    `Cambiar a compra en necesidades: ${needs}`,
+  ].join("\n");
+}
+
 export function shortlistText(
   { rate, result }: ShortlistResult,
   currency: Currency,
@@ -103,7 +124,7 @@ export function shortlistText(
 ): string {
   return [
     ...resultText({ rate, result }, currency, askedKind),
-    `Los avisos compartidos que no permiten asistentes solo se ven en ${page("/opciones", siteUrl)}`,
+    siteOnlyText(siteUrl),
   ].join("\n\n");
 }
 

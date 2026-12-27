@@ -11,16 +11,26 @@ import {
 import { refusals } from "@/modules/credits/labels";
 import type { Refusal } from "@/modules/credits/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
-import { isPurchase } from "@/modules/needs/schema";
+import {
+  isPurchase,
+  operationOf,
+  type Needs,
+  type PurchaseNeeds,
+} from "@/modules/needs/schema";
+import { rankSalesFor } from "@/modules/shortlist/own-sales";
 import { rankOwn, requestFor } from "@/modules/shortlist/own-shortlist";
+import type { SaleShortlistResult } from "@/modules/shortlist/sale-schema";
 import type { ShortlistResult } from "@/modules/shortlist/schema";
 import { getDb } from "@/server/db";
+import { saleListText } from "./sale-text";
+import type { OperationChoice } from "./schema";
 import {
   alreadyPaidText,
   chargeText,
   mustPayText,
   needsMissingText,
   notLoadedText,
+  otherOperationText,
   partialText,
   savedHidden,
   savedText,
@@ -40,9 +50,55 @@ const kind = "assistant_shortlist";
 
 export type Payment = { operationId: string | undefined };
 
-function shownHomeIds({ result }: ShortlistResult): string[] {
+type Ranking = {
+  answer: string;
+  ranked: boolean;
+  homeIds: string[];
+  unavailable: boolean;
+};
+
+function shownHomeIds({
+  result,
+}: ShortlistResult | SaleShortlistResult): string[] {
   if (result.status !== "ranked") return [];
   return result.matches.flatMap(({ listing }) => listing.id ?? []);
+}
+
+async function rankRentals(
+  ownerId: string,
+  needs: Needs,
+  siteUrl: string,
+): Promise<Ranking> {
+  const { shortlist, extractoUnavailable } = await rankOwn(
+    ownerId,
+    needs,
+    "assistant",
+  );
+  return {
+    answer: shortlistText(
+      shortlist,
+      needs.budget.currency,
+      siteUrl,
+      needs.homeKind,
+    ),
+    ranked: shortlist.result.status === "ranked",
+    homeIds: shownHomeIds(shortlist),
+    unavailable: extractoUnavailable,
+  };
+}
+
+async function rankPurchase(
+  needs: PurchaseNeeds,
+  siteUrl: string,
+): Promise<Ranking | undefined> {
+  const { sales, salesUnavailable } = await rankSalesFor(needs, "assistant");
+  if (salesUnavailable) return undefined;
+  return {
+    answer: saleListText(sales, siteUrl),
+    ranked: sales.result.status === "ranked",
+    homeIds: shownHomeIds(sales),
+    unavailable: false,
+  };
 }
 
 function paidCall(
@@ -111,22 +167,17 @@ async function spentText(
   });
 }
 
-function buyingText(siteUrl: string): string {
-  return [
-    "El asistente conectado funciona por ahora solo para alquileres.",
-    "Tu búsqueda de compra no devuelve alquileres y no consume créditos.",
-    `Cambiar a alquiler en necesidades: ${new URL("/necesidades", siteUrl)}`,
-  ].join("\n");
-}
-
 export async function shortlistAnswer(
   ownerId: string,
   siteUrl: string,
   payment?: Payment,
+  choice: OperationChoice = "alquiler",
 ): Promise<string> {
   const stored = await getOwnNeeds(ownerId);
   const needs = stored.status === "saved" ? stored.needs : undefined;
-  if (needs && isPurchase(needs)) return buyingText(siteUrl);
+  const wanted = choice === "compra" ? "buy" : "rent";
+  if (needs && operationOf(needs) !== wanted)
+    return otherOperationText(operationOf(needs), siteUrl);
   const request = needs && requestFor(needs);
   const saved =
     payment &&
@@ -134,20 +185,13 @@ export async function shortlistAnswer(
   if (saved) return savedAnswer(ownerId, saved);
   if (!needs || !request) return needsMissingText(siteUrl);
 
-  const { shortlist, extractoUnavailable } = await rankOwn(
-    ownerId,
-    needs,
-    "assistant",
-  );
-  const answer = shortlistText(
-    shortlist,
-    needs.budget.currency,
-    siteUrl,
-    needs.homeKind,
-  );
-  const ranked = shortlist.result.status === "ranked";
+  const ranking = isPurchase(needs)
+    ? await rankPurchase(needs, siteUrl)
+    : await rankRentals(ownerId, needs, siteUrl);
+  if (!ranking) return notLoadedText;
+  const { answer, ranked, homeIds, unavailable } = ranking;
   const unranked = `${answer}\n\n${uncharged}`;
-  if (extractoUnavailable) {
+  if (unavailable) {
     if (!ranked) return partialText(unranked);
     return (await hasOpened(ownerId, kind, request))
       ? partialText(`${alreadyPaidText}\n\n${answer}`)
@@ -158,11 +202,7 @@ export async function shortlistAnswer(
     return (await hasOpened(ownerId, kind, request))
       ? `${alreadyPaidText}\n\n${answer}`
       : mustPayText(await fundsOf(ownerId), siteUrl);
-  const fresh = {
-    answer,
-    homeIds: shownHomeIds(shortlist),
-    createdAt: new Date(),
-  };
+  const fresh = { answer, homeIds, createdAt: new Date() };
   const delivery = await deliverResult<SavedResult>(
     ownerId,
     { kind, request, pay: true },

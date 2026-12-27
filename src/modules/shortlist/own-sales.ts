@@ -28,12 +28,20 @@ type Delivered = Awaited<ReturnType<typeof deliverResult<SaleShortlistResult>>>;
 type Charge = Extract<Delivered, { status: "delivered" }>["charge"];
 type Refused = Exclude<Delivered["status"], "delivered" | "no_match">;
 
+export function saleHomeId(code: string): string {
+  return `${extractoSalesSourceId}/${code}`;
+}
+
+export function isSaleHomeId(id: string): boolean {
+  return id.startsWith(saleHomeId(""));
+}
+
 function saleHome(
   { code, facts, url, lastSeenAt }: ExtractoSale,
   sourceName: string,
 ): SaleHome {
   return {
-    id: `${extractoSalesSourceId}/${code}`,
+    id: saleHomeId(code),
     facts,
     source: { url },
     sharedBy: sourceName,

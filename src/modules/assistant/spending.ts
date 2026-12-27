@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import type { Db } from "@/modules/credits/ledger";
+import { getActiveExtractoSales } from "@/modules/extracto-homes/sales";
+import { isSaleHomeId, saleHomeId } from "@/modules/shortlist/own-sales";
 import { homesFor } from "@/modules/shortlist/own-shortlist";
 import { isExtractoHome } from "@/modules/shortlist/shared-home";
 import { getDb } from "@/server/db";
@@ -99,10 +101,22 @@ async function missingHomes(
   return { missing, extractoUnavailable };
 }
 
+type SavedStatus = "available" | "gone" | "not_loaded";
+
+async function savedSalesStatus(homeIds: string[]): Promise<SavedStatus> {
+  const { homes, salesUnavailable } = await getActiveExtractoSales({
+    use: "assistant",
+  });
+  const ids = new Set(homes.map(({ code }) => saleHomeId(code)));
+  if (homeIds.every((id) => ids.has(id))) return "available";
+  return salesUnavailable ? "not_loaded" : "gone";
+}
+
 export async function savedResultStatus(
   ownerId: string,
   { homeIds }: SavedResult,
-): Promise<"available" | "gone" | "not_loaded"> {
+): Promise<SavedStatus> {
+  if (homeIds.some(isSaleHomeId)) return savedSalesStatus(homeIds);
   const wholeHomes = await missingHomes(ownerId, homeIds, false);
   const { missing, extractoUnavailable } =
     !wholeHomes.extractoUnavailable && wholeHomes.missing.some(isExtractoHome)
