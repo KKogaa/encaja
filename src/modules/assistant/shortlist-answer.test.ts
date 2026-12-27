@@ -8,7 +8,8 @@ import { fakeDb } from "../../../tests/fake-db";
 import { shortlistAnswer, type Payment } from "./shortlist-answer";
 
 const fake = fakeDb();
-const { readShared, readPhotos, readSales } = vi.hoisted(() => ({
+const { readShared, readPhotos, readSales, readRate } = vi.hoisted(() => ({
+  readRate: vi.fn(async (): Promise<object | null> => null),
   readSales: vi.fn(),
   readShared: vi.fn(),
   readPhotos: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
 }));
 vi.mock("@/modules/exchange-rate/data", () => ({
-  latestExchangeRate: async () => null,
+  latestExchangeRate: readRate,
 }));
 
 const needs: Needs = {
@@ -547,6 +548,42 @@ describe("shortlistAnswer with a search to buy", () => {
     expect(answer).not.toMatch(/Alquiler:|Costo mensual/);
     expect(readSales).toHaveBeenCalledWith({ use: "assistant" });
     expect(readShared).not.toHaveBeenCalled();
+  });
+
+  const priced = (amount: number, currency: string) => ({
+    ...sale,
+    facts: { ...sale.facts, salePrice: { amount, currency } },
+  });
+
+  it("shows the converted total beside the published one", async () => {
+    readRate.mockResolvedValueOnce({
+      solesPerDollar: 3.5,
+      date: new Date("2026-01-02"),
+    });
+    sell([priced(350000, "PEN")]);
+
+    expect(await buy(pay)).toMatch(
+      /Precio total: US\$\s100.000 \(el aviso dice S\/\s350.000\)/,
+    );
+  });
+
+  it("keeps the published price when it can't be converted", async () => {
+    sell([priced(350000, "PEN")]);
+
+    expect(await buy(pay)).toMatch(/Precio total: S\/\s350.000\n/);
+  });
+
+  it("says nothing fits, without charging", async () => {
+    sell([priced(200000, "USD")]);
+
+    expect(await buy(pay)).toContain("Ningún aviso en venta encaja.");
+    expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("says when a home that may be gone was last seen", async () => {
+    sell([{ ...sale, lastSeenAt: new Date("2026-01-05T12:00:00Z") }]);
+
+    expect(await buy(pay)).toContain("Visto por última vez el 5 ene");
   });
 
   it("charges what a rental list costs, once", async () => {

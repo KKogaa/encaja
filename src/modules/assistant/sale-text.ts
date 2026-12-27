@@ -1,4 +1,5 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
+import { seenDay } from "@/modules/shortlist/match-item";
 import { mostExcluding, rateText } from "@/modules/shortlist/result-text";
 import {
   pricePerM2Value,
@@ -39,6 +40,9 @@ function saleHomeText(match: SaleMatch, position: number): string {
     `${position + 1}. En venta: ${saleTitle(listing.facts)}`,
     saleSummary(listing.facts),
     ...(listing.sharedBy ? [`Compartido por ${listing.sharedBy}`] : []),
+    ...(match.unconfirmed && listing.lastSeenAt
+      ? [`Visto por última vez el ${seenDay(listing.lastSeenAt)}`]
+      : []),
     totalPriceText(match),
     `Precio por m²: ${pricePerM2Value(match) ?? notStated}`,
     `Mantenimiento al mes: ${saleMaintenanceValue(listing.facts) ?? notStated}`,
