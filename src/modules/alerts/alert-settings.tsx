@@ -2,7 +2,6 @@
 
 import { Button } from "@/components/button";
 import { Hint, Label, Select } from "@/components/field";
-import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
 
 import { useState, type FormEvent } from "react";
@@ -113,13 +112,15 @@ export function AlertSettings({
       {limit && (
         <>
           {failed === "turnOff" && <ErrorNotice>{failure}</ErrorNotice>}
-          <TextButton
+          <Button
             type="button"
+            kind="quiet"
+            size="small"
             onClick={() => change("turnOff", turnOff)}
             disabled={busy !== undefined}
           >
             {busy === "turnOff" ? busyLabels.turnOff : "Desactivar alertas"}
-          </TextButton>
+          </Button>
         </>
       )}
       <p role="status" className="empty:-mt-3">
