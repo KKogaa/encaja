@@ -333,10 +333,12 @@ describe("unconfirmed-age limit for sales", () => {
   it("does not mark a sale home unseen for 3 days as unconfirmed", () => {
     const threeDaysAgo = new Date(now.getTime() - 3 * dayMs);
     const fourDaysAgo = new Date(now.getTime() - 4 * dayMs);
+    const fiveDaysAgo = new Date(now.getTime() - 5 * dayMs);
     const sixDaysAgo = new Date(now.getTime() - 6 * dayMs);
 
     expect(isSaleUnconfirmed(threeDaysAgo, now)).toBe(false);
     expect(isSaleUnconfirmed(fourDaysAgo, now)).toBe(false);
+    expect(isSaleUnconfirmed(fiveDaysAgo, now)).toBe(false);
     expect(isSaleUnconfirmed(sixDaysAgo, now)).toBe(true);
     expect(isSaleUnconfirmed(undefined, now)).toBe(false);
 
@@ -384,6 +386,83 @@ describe("district normalization and ordering", () => {
       excluded: 1,
       total: 1,
     });
+  });
+
+  it("keeps a non-shared sale home with unknown district to be confirmed", () => {
+    const shortlist = run([
+      sale("pasted", { district: null }, { sharedBy: undefined }),
+    ]);
+
+    expect(shortlist.result.status).toBe("ranked");
+    if (shortlist.result.status !== "ranked") return;
+    expect(shortlist.result.matches[0]?.checks).toContainEqual({
+      need: "districts",
+      priority: "must",
+      outcome: "unknown",
+    });
+  });
+
+  it("keeps price per m² positive for tiny prices over large areas", () => {
+    const shortlist = run([
+      sale("tiny", {
+        salePrice: { amount: 1, currency: "USD" },
+        areaM2: 1000,
+      }),
+    ]);
+
+    expect(shortlist.result.status).toBe("ranked");
+    if (shortlist.result.status !== "ranked") return;
+    expect(shortlist.result.matches[0]?.pricePerM2).toMatchObject({
+      status: "known",
+      amount: 0.001,
+    });
+  });
+
+  it.each([
+    [200000, "reasons", "Cuesta justo tu máximo"],
+    [200000.3, "tradeoffs", "Cuesta un poco más que tu máximo"],
+    [210000, "tradeoffs", "Cuesta US$ 10,000 más que tu máximo"],
+  ] as const)(
+    "explains sale price %s against maxTotal",
+    (amount, kind, text) => {
+      const shortlist = run(
+        [sale("p", { salePrice: { amount, currency: "USD" } })],
+        { budget: { ...baseNeeds.budget, priority: "nice" } },
+      );
+
+      expect(shortlist.result.status).toBe("ranked");
+      if (shortlist.result.status !== "ranked") return;
+      expect(
+        shortlist.result.matches[0]?.explanation[kind].map((c) => c.text),
+      ).toContain(text);
+    },
+  );
+
+  it("handles single district, 1-bedroom singular, and currency-less maintenance", () => {
+    const shortlist = run(
+      [
+        sale("single", {
+          bedrooms: 1,
+          maintenance: { amount: 350, currency: null },
+        }),
+      ],
+      {
+        districts: { slugs: ["lince"], priority: "must" },
+        bedrooms: { min: 1, priority: "nice" },
+      },
+    );
+
+    expect(shortlist.result.status).toBe("ranked");
+    if (shortlist.result.status !== "ranked") return;
+    const explanation = shortlist.result.matches[0]!.explanation;
+    expect(explanation.reasons.map(({ text }) => text)).toEqual([
+      "Cuesta US$ 20,000 menos que tu máximo",
+      "Está en el distrito que pediste",
+      "Tiene 1 dormitorio (pediste 1 o más)",
+    ]);
+    expect(explanation.maintenanceText).toBe(
+      "Mantenimiento mensual aparte: 350 (moneda no indicada)",
+    );
   });
 
   it("orders by must unknowns, wishes met, wishes broken, known price, then cheapest", () => {

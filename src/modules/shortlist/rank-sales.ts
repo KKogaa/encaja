@@ -84,9 +84,11 @@ export function computePricePerM2(
     return { status: "unknown", reason: "missing_price" };
   const area = chooseArea(facts);
   if (!area) return { status: "unknown", reason: "missing_area" };
+  const raw = totalPrice.amount / area.areaM2;
+  const rounded = toCents(raw);
   return {
     status: "known",
-    amount: toCents(totalPrice.amount / area.areaM2),
+    amount: rounded > 0 ? rounded : raw,
     currency: totalPrice.currency,
     areaKind: area.areaKind,
     areaM2: area.areaM2,
