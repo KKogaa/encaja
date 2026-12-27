@@ -94,6 +94,33 @@ describe("Comparison", () => {
     expect(rows().map(([label]) => label)).not.toContain("Balcón");
   });
 
+  it("groups the wished equipment and keeps a must-have in its own row", () => {
+    open(
+      [
+        home({ parking: true, fridge: true, furnished: true }),
+        home({ parking: true, washingMachine: false }),
+        home({ parking: true, fridge: true }),
+      ],
+      {
+        ...needs,
+        fridge: { priority: "must" },
+        furnished: { priority: "nice" },
+        washingMachine: { priority: "nice" },
+      },
+    );
+    compare();
+
+    const [fridge] = rows();
+    const equipment = rows().at(-1);
+    expect(fridge?.[0]).toBe("Refrigeradora (obligatorio)");
+    expect(equipment?.[0]).toBe("Equipamiento");
+    expect(equipment?.slice(1).toSorted()).toEqual([
+      "Amoblado: no indicadoSin lavadora",
+      "AmobladoLavadora: no indicado",
+      "no indicado",
+    ]);
+  });
+
   it("keeps rows where every home is the same behind ver iguales", () => {
     open([home(), home()]);
     compare();

@@ -14,9 +14,13 @@ import { matchesDistrict } from "@/modules/districts/find-district";
 import type { DistrictsState } from "@/modules/districts/use-districts";
 import {
   currencyLabels,
+  equipment,
+  equipmentLabel,
   featureLabels,
   features,
+  isEquipment,
   priorityLabels,
+  type Feature,
 } from "./labels";
 import type { AskedKind, Needs, Priority } from "./schema";
 
@@ -58,8 +62,9 @@ export function HomeKindField({
   );
 }
 
-const columns =
-  "grid grid-cols-[minmax(0,1fr)_repeat(3,4.25rem)] items-center gap-y-2";
+const rowColumns =
+  "grid grid-cols-[minmax(0,1fr)_repeat(3,4.25rem)] items-center";
+const columns = `${rowColumns} gap-y-2`;
 
 type Choice = Priority | "";
 
@@ -71,14 +76,43 @@ const choiceLabels: Record<Choice, string> = {
 
 const choices: Choice[] = ["", "nice", "must"];
 
-export function ColumnHeadings() {
+export function ColumnHeadings({ title }: { title?: string }) {
   return (
     <div aria-hidden className={`${columns} text-center text-sm`}>
-      <span />
+      <span className="text-left text-base font-bold">{title}</span>
       {choices.map((choice) => (
         <span key={choice}>{choiceLabels[choice]}</span>
       ))}
     </div>
+  );
+}
+
+function ChoiceRadio({
+  name,
+  label,
+  choice,
+  selected,
+  className,
+}: {
+  name: string;
+  label: string;
+  choice: Choice;
+  selected: Choice;
+  className: string;
+}) {
+  return (
+    <label
+      className={`flex min-h-12 cursor-pointer items-center justify-center ${className}`}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={choice}
+        aria-label={`${label}: ${choiceLabels[choice]}`}
+        defaultChecked={choice === selected}
+        className="size-5"
+      />
+    </label>
   );
 }
 
@@ -106,19 +140,14 @@ function NeedRow({
         required && !choice ? (
           <span key={choice} />
         ) : (
-          <label
+          <ChoiceRadio
             key={choice}
-            className={`flex min-h-12 cursor-pointer items-center justify-center ${choice ? "" : "max-[390px]:col-start-2"}`}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={choice}
-              aria-label={`${label}: ${choiceLabels[choice]}`}
-              defaultChecked={choice === selected}
-              className="size-5"
-            />
-          </label>
+            name={name}
+            label={label}
+            choice={choice}
+            selected={selected}
+            className={choice ? "" : "max-[390px]:col-start-2"}
+          />
         ),
       )}
       {children && <div className="col-span-full">{children}</div>}
@@ -327,13 +356,51 @@ export function MinimumField({
   );
 }
 
+function EquipmentRow({
+  name,
+  label,
+  selected,
+}: {
+  name: string;
+  label: string;
+  selected: Choice;
+}) {
+  return (
+    <div role="group" aria-label={label} className={rowColumns}>
+      <span className="max-[374px]:col-span-full">{label}</span>
+      {choices.map((choice) => (
+        <ChoiceRadio
+          key={choice}
+          name={name}
+          label={label}
+          choice={choice}
+          selected={selected}
+          className={choice ? "" : "max-[374px]:col-start-2"}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function FeatureFields({ needs }: { needs?: Partial<Needs> }) {
-  return features.map((feature) => (
-    <NeedRow
-      key={feature}
-      name={feature}
-      label={featureLabels[feature]}
-      selected={needs?.[feature]?.priority ?? ""}
-    />
-  ));
+  const field = (feature: Feature) => ({
+    name: feature,
+    label: featureLabels[feature],
+    selected: needs?.[feature]?.priority ?? ("" as const),
+  });
+  return (
+    <>
+      {features
+        .filter((feature) => !isEquipment(feature))
+        .map((feature) => (
+          <NeedRow key={feature} {...field(feature)} />
+        ))}
+      <div role="group" aria-label={equipmentLabel} className="py-3">
+        <ColumnHeadings title={equipmentLabel} />
+        {equipment.map((thing) => (
+          <EquipmentRow key={thing} {...field(thing)} />
+        ))}
+      </div>
+    </>
+  );
 }

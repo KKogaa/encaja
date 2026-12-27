@@ -61,6 +61,21 @@ describe("NeedsForm", () => {
     expect(listed("Deseable")).toEqual(["Balcón"]);
   });
 
+  it("lists the equipment of one priority together", async () => {
+    await openForm();
+    type("Presupuesto máximo", "2500");
+    fireEvent.click(screen.getByLabelText("Miraflores"));
+    choose("Amoblado: Obligatorio");
+    choose("Refrigeradora: Deseable");
+    choose("Lavadora: Deseable");
+    save();
+
+    expect(listed("Obligatorio").at(-1)).toBe("Equipamiento: amoblado");
+    expect(listed("Deseable")).toEqual([
+      "Equipamiento: refrigeradora, lavadora",
+    ]);
+  });
+
   it("keeps saved needs after a reload", async () => {
     const first = await openForm();
     type("Presupuesto máximo", "900");

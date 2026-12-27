@@ -23,6 +23,8 @@ describe("needsTools", () => {
         parking: null,
         petsAllowed: null,
         furnished: null,
+        fridge: null,
+        washingMachine: null,
         otherRequirements: [],
       },
     );

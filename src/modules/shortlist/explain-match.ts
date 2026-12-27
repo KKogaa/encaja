@@ -1,6 +1,12 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
 import type { Facts } from "@/modules/listings/schema";
-import type { Feature } from "@/modules/needs/labels";
+import {
+  byAppliance,
+  featureNoun,
+  isEquipment,
+  nounList,
+  type Feature,
+} from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import type {
@@ -56,7 +62,10 @@ const featureTexts: Record<Feature, { yes: string; no: string }> = {
   parking: { yes: "Tiene estacionamiento", no: "No tiene estacionamiento" },
   petsAllowed: { yes: "Acepta mascotas", no: "No acepta mascotas" },
   furnished: { yes: "Está amoblado", no: "No está amoblado" },
+  ...byAppliance((noun) => ({ yes: `Tiene ${noun}`, no: `No tiene ${noun}` })),
 };
+
+const listFormat = new Intl.ListFormat("es-PE", { type: "conjunction" });
 
 function featureText({ facts }: Subject, feature: Feature): string | null {
   if (facts[feature] === null) return null;
@@ -95,23 +104,53 @@ function unfactText({ need, priority }: Check, facts: Facts): string {
     : `${label}: ${missing}`;
 }
 
+function groupText(group: Check[], outcome: Check["outcome"]): string {
+  const things = group.map(({ need }) => need).filter(isEquipment);
+  if (outcome === "unknown")
+    return `${nounList(things.map(featureNoun))}: ${notStated}`;
+  const nouns = things
+    .filter((thing) => thing !== "furnished")
+    .map(featureNoun);
+  const furnished = things.includes("furnished");
+  if (outcome === "met")
+    return `${furnished ? "Está amoblado, con" : "Tiene"} ${listFormat.format(nouns)}`;
+  return `${furnished ? "No está amoblado ni" : "No"} tiene ${nouns.join(" ni ")}`;
+}
+
+function sharesSentence({ need, priority, outcome }: Check): boolean {
+  return isEquipment(need) && !(outcome === "unknown" && priority === "must");
+}
+
 export function explainMatch({
   needs,
   facts,
   cost,
   checks,
 }: Subject & { checks: Check[] }): Explanation {
+  function claim(check: Check): Claim[] {
+    const { need, priority, outcome } = check;
+    const text =
+      outcome === "unknown"
+        ? unfactText(check, facts)
+        : factText(check, { needs, facts, cost });
+    return text ? [{ need, priority, text }] : [];
+  }
   function claims(outcome: Check["outcome"]): Claim[] {
-    return checks
-      .filter((check) => check.outcome === outcome)
-      .flatMap((check) => {
-        const { need, priority } = check;
-        const text =
-          outcome === "unknown"
-            ? unfactText(check, facts)
-            : factText(check, { needs, facts, cost });
-        return text ? [{ need, priority, text }] : [];
-      });
+    const found = checks.filter((check) => check.outcome === outcome);
+    const group = found.filter(sharesSentence);
+    const [first, ...rest] = group;
+    if (!first || rest.length === 0) return found.flatMap(claim);
+    return [
+      ...found.filter((check) => !group.includes(check)).flatMap(claim),
+      {
+        need: first.need,
+        priority: group.some(({ priority }) => priority === "must")
+          ? "must"
+          : "nice",
+        text: groupText(group, outcome),
+        alsoAbout: rest.map(({ need }) => need),
+      },
+    ];
   }
   const unknowns = claims("unknown");
   return {
@@ -125,8 +164,10 @@ export function explainMatch({
 }
 
 function inOrder(claims: Claim[], order: NeedKey[]): Claim[] {
-  function place({ need }: Claim): number {
-    const position = order.indexOf(need);
+  function place({ need, alsoAbout = [] }: Claim): number {
+    const position = order.findIndex(
+      (listed) => listed === need || alsoAbout.includes(listed),
+    );
     return position === -1 ? order.length : position;
   }
   return claims.toSorted((a, b) => place(a) - place(b));

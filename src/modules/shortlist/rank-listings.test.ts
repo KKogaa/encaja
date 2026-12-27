@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts, Listing } from "@/modules/listings/schema";
+import { features } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { rankListings } from "./rank-listings";
 import { shortlistSchema, type SharedHome } from "./schema";
@@ -160,7 +161,7 @@ describe("filtering", () => {
 });
 
 describe("a must-have the listing answers", () => {
-  it.each(["balcony", "parking", "petsAllowed", "furnished"] as const)(
+  it.each(features)(
     "leaves out a home that says no to %s and counts it",
     (feature) => {
       const wish = { [feature]: { priority: "must" as const } };

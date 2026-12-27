@@ -5,8 +5,12 @@ import { TextLink } from "@/components/link";
 import type { District } from "@/modules/districts/schema";
 import {
   currencyLabels,
+  equipment,
+  equipmentLabel,
   featureLabels,
+  featureNoun,
   features,
+  isEquipment,
   priorityLabels,
 } from "./labels";
 import {
@@ -34,6 +38,17 @@ export function SearchedKindLine({
       Buscas <strong>{searchedKindPhrases[homeKind ?? "whole_home"]}</strong>.
     </p>
   );
+}
+
+function equipmentRows(needs: Partial<Needs>): Row[] {
+  return prioritySchema.options.flatMap((priority) => {
+    const things = equipment
+      .filter((thing) => needs[thing]?.priority === priority)
+      .map(featureNoun);
+    return things.length > 0
+      ? [{ label: `${equipmentLabel}: ${things.join(", ")}`, priority }]
+      : [];
+  });
 }
 
 export function rows(needs: Partial<Needs>, districts: District[]): Row[] {
@@ -67,10 +82,11 @@ export function rows(needs: Partial<Needs>, districts: District[]): Row[] {
       : []),
     ...features.flatMap((feature) => {
       const need = needs[feature];
-      return need
+      return need && !isEquipment(feature)
         ? [{ label: featureLabels[feature], priority: need.priority }]
         : [];
     }),
+    ...equipmentRows(needs),
   ];
 }
 

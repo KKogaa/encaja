@@ -1,7 +1,15 @@
 import {
+  byAppliance,
+  byFeature,
   currencyLabels,
+  equipment,
+  equipmentLabel,
   featureLabels,
+  featureNoun,
   features,
+  isEquipment,
+  nounList,
+  type Equipment,
   type Feature,
 } from "@/modules/needs/labels";
 import { homeKindLabel, isRoom } from "./home-kind";
@@ -10,6 +18,7 @@ import type { FactKey, Facts, Listing, Money } from "./schema";
 export type FactRow = {
   label: string;
   value: string;
+  lines?: string[];
   detail?: string;
   missing: boolean;
 };
@@ -22,12 +31,7 @@ const factNames: Record<FactKey, string> = {
   areaM2: "área",
   bedrooms: "dormitorios",
   district: "distrito",
-  balcony: "balcón",
-  parking: "estacionamiento",
-  petsAllowed: "mascotas",
-  furnished: "amoblado",
-  fridge: "refrigeradora",
-  washingMachine: "lavadora",
+  ...byFeature(featureNoun),
   homeKind: "tipo de alquiler",
   bathroom: "baño",
   billsIncluded: "servicios incluidos",
@@ -106,6 +110,11 @@ export function tenantConditionText(
   return preference;
 }
 
+function yesNo(stated: boolean | null): string | null {
+  if (stated === null) return null;
+  return stated ? "Sí" : "No";
+}
+
 export function roomFactEntries(facts: Facts): {
   label: string;
   keyName: string;
@@ -122,16 +131,15 @@ export function roomFactEntries(facts: Facts): {
       keyName: "baño",
       value: facts.bathroom ? bathroomLabels[facts.bathroom] : null,
     },
-    {
-      label: "Amoblado",
-      keyName: "amoblado",
-      value: facts.furnished === null ? null : facts.furnished ? "Sí" : "No",
-    },
+    ...equipment.map((thing) => ({
+      label: featureLabels[thing],
+      keyName: featureNoun(thing),
+      value: yesNo(facts[thing]),
+    })),
     {
       label: "Mascotas",
       keyName: "mascotas",
-      value:
-        facts.petsAllowed === null ? null : facts.petsAllowed ? "Sí" : "No",
+      value: yesNo(facts.petsAllowed),
     },
     {
       label: "Estadía mínima",
@@ -166,22 +174,50 @@ export function detailRows({ maintenance, areaM2, bedrooms, homeKind }: Facts) {
   return [...rows, row("Dormitorios", bedroomCount(bedrooms))];
 }
 
+const missingEquipment: Record<Equipment, string> = {
+  furnished: "Sin amoblar",
+  ...byAppliance((noun) => `Sin ${noun}`),
+};
+
+export function equipmentText(thing: Equipment, has: boolean): string {
+  return has ? featureLabels[thing] : missingEquipment[thing];
+}
+
+function equipmentRow(facts: Facts, stated: Equipment[]): FactRow {
+  const lines = stated.map((thing) =>
+    equipmentText(thing, facts[thing] === true),
+  );
+  const value = nounList(lines.map((line) => line.toLowerCase()));
+  return { ...row(equipmentLabel, value), lines };
+}
+
+function unstatedNames(unstated: Feature[]): string[] {
+  const allEquipment = equipment.every((thing) => unstated.includes(thing));
+  if (!allEquipment) return unstated.map(featureNoun);
+  return [
+    ...unstated.filter((name) => !isEquipment(name)).map(featureNoun),
+    equipmentLabel.toLowerCase(),
+  ];
+}
+
 export function featureRows(
   facts: Facts,
   shown: readonly Feature[] = features,
 ): FactRow[] {
-  const [first, ...others] = shown.filter((feature) => facts[feature] === null);
-  const stated = shown
-    .filter((feature) => facts[feature] !== null)
-    .map((feature) =>
-      row(featureLabels[feature], facts[feature] ? "Sí" : "No"),
-    );
-  if (!first) return stated;
-  const unstated = [
-    featureLabels[first],
-    ...others.map((feature) => factNames[feature]),
+  const stated = shown.filter((feature) => facts[feature] !== null);
+  const unstated = shown.filter((feature) => facts[feature] === null);
+  const statedEquipment = stated.filter(isEquipment);
+  return [
+    ...stated
+      .filter((feature) => !isEquipment(feature))
+      .map((feature) => row(featureLabels[feature], yesNo(facts[feature]))),
+    ...(statedEquipment.length > 0
+      ? [equipmentRow(facts, statedEquipment)]
+      : []),
+    ...(unstated.length > 0
+      ? [row(nounList(unstatedNames(unstated)), null)]
+      : []),
   ];
-  return [...stated, row(unstated.join(", "), null)];
 }
 
 export function factRows(facts: Facts): FactRow[] {

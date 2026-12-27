@@ -96,6 +96,23 @@ describe("shortlistAnswer", () => {
     expect(await ask(pay)).toContain(text);
   });
 
+  it("says the equipment that was asked for and what isn't stated", async () => {
+    fake.rows("search")[0]!.needs = {
+      ...needs,
+      furnished: { priority: "must" },
+      fridge: { priority: "must" },
+      washingMachine: { priority: "nice" },
+    };
+    const shared = home("extracto");
+    const facts = { ...shared.facts, furnished: true, washingMachine: true };
+    share([{ ...shared, facts }]);
+
+    const answer = await ask(pay);
+
+    expect(answer).toContain("Está amoblado, con lavadora");
+    expect(answer).toContain("Refrigeradora (obligatorio): no indicado");
+  });
+
   it.each([
     ["paying", pay],
     ["asking for free", undefined],

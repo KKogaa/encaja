@@ -1,16 +1,16 @@
 import { z } from "zod";
+import { byFeature } from "@/modules/needs/labels";
 import { factsSchema, type Listing } from "./schema";
 
 export function pastedTextSchema(maxLength: number) {
   return z.string().trim().min(1).max(maxLength);
 }
 
-const { balcony, parking, petsAllowed, furnished, homeKind } =
-  factsSchema.shape;
+const { shape } = factsSchema;
 
 export const answerSchema = z.object({
   offer: z.enum(["rental", "sale", "other"]),
-  homeKind: homeKind.unwrap(),
+  homeKind: shape.homeKind.unwrap(),
   ...factsSchema.pick({
     rent: true,
     maintenance: true,
@@ -18,10 +18,7 @@ export const answerSchema = z.object({
     bedrooms: true,
     district: true,
   }).shape,
-  balcony: balcony.unwrap(),
-  parking: parking.unwrap(),
-  petsAllowed: petsAllowed.unwrap(),
-  furnished: furnished.unwrap(),
+  ...byFeature((feature) => shape[feature].unwrap()),
 });
 
 export type Answer = z.infer<typeof answerSchema>;

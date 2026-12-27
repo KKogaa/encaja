@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { byFeature } from "./labels";
 import { answerSchema } from "./reading";
 
 export const searchToolName = "search_homes";
@@ -49,10 +50,7 @@ const questionWithAnyFields = answerSchema.extend({
   districts: shape.districts.prefault(null),
   bedrooms: shape.bedrooms.prefault(null),
   areaM2: shape.areaM2.prefault(null),
-  balcony: shape.balcony.prefault(null),
-  parking: shape.parking.prefault(null),
-  petsAllowed: shape.petsAllowed.prefault(null),
-  furnished: shape.furnished.prefault(null),
+  ...byFeature((feature) => shape[feature].prefault(null)),
   otherRequirements: shape.otherRequirements.prefault([]),
 });
 

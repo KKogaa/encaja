@@ -1,6 +1,7 @@
 import type { District } from "@/modules/districts/schema";
 import { isRoom } from "@/modules/listings/home-kind";
 import type { Facts } from "@/modules/listings/schema";
+import { byFeature } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import {
   needKeySchema,
@@ -57,10 +58,7 @@ export function checkNeeds(
     districts: inDistricts(facts.district, needs.districts.slugs, findDistrict),
     bedrooms: atLeast(facts.bedrooms, needs.bedrooms?.min),
     areaM2: atLeast(facts.areaM2, needs.areaM2?.min),
-    balcony: ifStated(facts.balcony),
-    parking: ifStated(facts.parking),
-    petsAllowed: ifStated(facts.petsAllowed),
-    furnished: ifStated(facts.furnished),
+    ...byFeature((feature) => ifStated(facts[feature])),
   };
   return needKeySchema.options.flatMap((need) => {
     const stated = needs[need];

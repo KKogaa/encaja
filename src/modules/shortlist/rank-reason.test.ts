@@ -106,6 +106,16 @@ describe("wishes", () => {
     ]);
   });
 
+  it("names an appliance that is missing or not stated", () => {
+    expect(
+      texts({ fridge: nice, washingMachine: nice }, [
+        home(1800, { washingMachine: false }),
+      ]),
+    ).toEqual([
+      "Cumple lo obligatorio, pero no tiene lavadora. Falta saber si tiene refrigeradora.",
+    ]);
+  });
+
   it("joins several and compares the cost with the first one like it", () => {
     const facts = {
       parking: false,

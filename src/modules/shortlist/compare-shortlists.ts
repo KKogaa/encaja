@@ -4,8 +4,8 @@ import { formatMoney } from "@/modules/listings/fact-rows";
 import { fitsKind } from "@/modules/listings/home-kind";
 import {
   askedKindLabels,
+  byFeature,
   priorityLabels,
-  type Feature,
 } from "@/modules/needs/labels";
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
@@ -33,10 +33,6 @@ function values(
 ): Record<NeedKey, string | undefined> {
   const { budget, bedrooms, areaM2 } = needs;
   const names = new Map(districts.map(({ slug, name }) => [slug, name]));
-  const feature = (name: Feature) => {
-    const need = needs[name];
-    return need && prioritized("sí", need.priority);
-  };
   return {
     budget: prioritized(
       formatMoney({ amount: budget.maxMonthly, currency: budget.currency }),
@@ -49,10 +45,10 @@ function values(
     bedrooms:
       bedrooms && prioritized(`${bedrooms.min} o más`, bedrooms.priority),
     areaM2: areaM2 && prioritized(`${areaM2.min} m²`, areaM2.priority),
-    balcony: feature("balcony"),
-    parking: feature("parking"),
-    petsAllowed: feature("petsAllowed"),
-    furnished: feature("furnished"),
+    ...byFeature((feature) => {
+      const need = needs[feature];
+      return need && prioritized("sí", need.priority);
+    }),
   };
 }
 

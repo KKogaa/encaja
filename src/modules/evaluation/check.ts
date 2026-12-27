@@ -1,4 +1,5 @@
 import type { Facts } from "@/modules/listings/schema";
+import { byFeature } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import type { Claim, NeedKey } from "@/modules/shortlist/schema";
 
@@ -27,10 +28,7 @@ const factOfNeed: Record<NeedKey, (facts: Facts) => unknown> = {
   districts: (facts) => facts.district,
   bedrooms: (facts) => facts.bedrooms,
   areaM2: (facts) => facts.areaM2,
-  balcony: (facts) => facts.balcony,
-  parking: (facts) => facts.parking,
-  petsAllowed: (facts) => facts.petsAllowed,
-  furnished: (facts) => facts.furnished,
+  ...byFeature((feature) => (facts: Facts) => facts[feature]),
 };
 
 export function unsupportedClaims(
@@ -39,9 +37,9 @@ export function unsupportedClaims(
   needs: Needs,
 ): NeedKey[] {
   return claims
-    .filter(({ need }) => {
+    .flatMap(({ need, alsoAbout = [] }) => [need, ...alsoAbout])
+    .filter((need) => {
       const fact = factOfNeed[need](stated);
       return !needs[need] || fact === null || fact === undefined;
-    })
-    .map(({ need }) => need);
+    });
 }

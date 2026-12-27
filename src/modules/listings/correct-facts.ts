@@ -1,3 +1,4 @@
+import { byFeature } from "@/modules/needs/labels";
 import { factKeySchema, type Facts, type Listing } from "./schema";
 
 export const nothingStated: Facts = {
@@ -6,12 +7,7 @@ export const nothingStated: Facts = {
   areaM2: null,
   bedrooms: null,
   district: null,
-  balcony: null,
-  parking: null,
-  petsAllowed: null,
-  furnished: null,
-  fridge: null,
-  washingMachine: null,
+  ...byFeature(() => null),
   homeKind: null,
   bathroom: null,
   billsIncluded: null,

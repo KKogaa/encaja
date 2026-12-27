@@ -50,6 +50,8 @@ const stated = {
   parking: null,
   petsAllowed: null,
   furnished: null,
+  fridge: null,
+  washingMachine: null,
   otherRequirements: [],
 };
 const search = { functionCall: { name: "search_homes", args: stated } };

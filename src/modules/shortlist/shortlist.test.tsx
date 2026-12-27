@@ -331,7 +331,7 @@ describe("Shortlist", () => {
         "Mantenimiento",
         "Área",
         "Dormitorios",
-        "Balcón, estacionamiento, mascotas, amoblado",
+        "Balcón, estacionamiento, mascotas, equipamiento",
       ]);
     });
   });

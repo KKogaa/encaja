@@ -48,6 +48,8 @@ function answer(names: string[]): Answer {
     parking: null,
     petsAllowed: null,
     furnished: null,
+    fridge: null,
+    washingMachine: null,
     otherRequirements: [],
   };
 }

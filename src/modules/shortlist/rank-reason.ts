@@ -1,4 +1,5 @@
 import { formatMoney } from "@/modules/listings/fact-rows";
+import { byAppliance } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { missingFromCost } from "./explain-match";
 import { matchConfig } from "./match-config";
@@ -53,6 +54,7 @@ const notStatedPhrases: Record<NeedKey, Phrase> = {
   parking: () => "si tiene estacionamiento",
   petsAllowed: () => "si acepta mascotas",
   furnished: () => "si está amoblado",
+  ...byAppliance((noun) => () => `si tiene ${noun}`),
 };
 
 const notMetPhrases: Record<NeedKey, Phrase> = {
@@ -64,6 +66,7 @@ const notMetPhrases: Record<NeedKey, Phrase> = {
   parking: () => "no tiene estacionamiento",
   petsAllowed: () => "no acepta mascotas",
   furnished: () => "no está amoblado",
+  ...byAppliance((noun) => () => `no tiene ${noun}`),
 };
 
 function listed(

@@ -23,6 +23,7 @@ Report only what the text states; use null for everything else.
 - districts.names holds Lima district names, spelled officially (for example "Jesús María").
 - A number of "cuartos", "habitaciones" or "dormitorios" inside a home is bedrooms, not a room ("depa de 2 cuartos" gives bedrooms 2 and homeKind null).
 - A feature the renter does not want or does not need is null.
+- fridge is a "refrigeradora" or "refri" and washingMachine a "lavadora", only when named. "amoblado" is furnished alone and states neither. "línea blanca", "lavandería", a laundry connection and any other appliance (cocina, microondas, secadora) set neither: put them in otherRequirements.
 - otherRequirements lists, in short Spanish phrases, stated requirements that no other field can hold.
 - An unclear field is null.`;
 
