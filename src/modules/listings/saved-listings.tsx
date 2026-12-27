@@ -104,7 +104,7 @@ export function SavedListings({
         </ul>
       </Card>
       <div className="flex justify-center md:justify-start">
-        <ButtonLink href="/opciones" kind="quiet" className="ml-0">
+        <ButtonLink href="/opciones" kind="quiet" className="ml-0 md:-ml-3">
           Ver mis opciones
         </ButtonLink>
       </div>
