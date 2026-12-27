@@ -1,4 +1,3 @@
-import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { compareAction } from "@/modules/comparison/actions";
@@ -28,14 +27,12 @@ export default async function ComparePage() {
   ]);
 
   return (
-    <Page title={<PageTitle>Compara</PageTitle>}>
-      <Comparison
-        account={account}
-        selectShared={account ? undefined : selectSharedAction}
-        selectSales={account ? undefined : selectSalesAction}
-        districts={districts}
-        rate={rate}
-      />
-    </Page>
+    <Comparison
+      account={account}
+      selectShared={account ? undefined : selectSharedAction}
+      selectSales={account ? undefined : selectSalesAction}
+      districts={districts}
+      rate={rate}
+    />
   );
 }

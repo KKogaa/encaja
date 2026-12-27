@@ -21,9 +21,11 @@ import type { AlertLimit, AlertPause, OwnAlerts } from "./schema";
 function Paused({
   pause,
   priceFrom,
+  needsSaved,
 }: {
   pause: AlertPause;
   priceFrom?: number;
+  needsSaved: boolean;
 }) {
   const buyable = pause === "no_credits" && priceFrom !== undefined;
   return (
@@ -34,7 +36,11 @@ function Paused({
         {pause === "no_credits" && priceFrom === undefined && notOnSale}
       </WaitNotice>
       {buyable && (
-        <BuyCredits priceFrom={priceFrom} from="/alertas" variant="secondary" />
+        <BuyCredits
+          priceFrom={priceFrom}
+          from="/alertas"
+          variant={needsSaved ? "primary" : "secondary"}
+        />
       )}
     </>
   );
@@ -94,7 +100,13 @@ export function OwnAlertsView({
   const sections = limit ? [digestList, settings] : [settings, digestList];
   return (
     <>
-      {pause && <Paused pause={pause} priceFrom={priceFrom} />}
+      {pause && (
+        <Paused
+          pause={pause}
+          priceFrom={priceFrom}
+          needsSaved={needs.status === "saved"}
+        />
+      )}
       {needs.status !== "saved" && <NeedsMissing status={needs.status} />}
       {gap && <NeedsGap gap={gap} />}
       {salesMissing && <ErrorNotice>{salesNotLoaded}</ErrorNotice>}

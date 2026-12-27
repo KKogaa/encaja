@@ -22,7 +22,7 @@ export default async function AlertsPage() {
   const user = await optionalUser();
 
   return (
-    <Page title={<PageTitle>Tus alertas</PageTitle>}>
+    <Page title={<PageTitle>Tus alertas</PageTitle>} overlap>
       {user ? (
         <OwnAlertsView
           needs={await getOwnNeeds(user.id)}
