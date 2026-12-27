@@ -231,6 +231,16 @@ async function openSales(
   );
 }
 
+async function refuseMixed(
+  ownerId: string,
+  others: string[],
+): Promise<Opening> {
+  const { homes } = await readHomes(ownerId, others);
+  const known = new Set(homes.map(({ id }) => id));
+  if (others.some((id) => !isSharedHome(id) && !known.has(id))) notFound();
+  return { status: "mixed" };
+}
+
 export async function openOwnComparison(
   ownerId: string,
   input: unknown,
@@ -241,13 +251,11 @@ export async function openOwnComparison(
   const sales = ids.filter(
     (id) => isSaleHomeId(id) || savedSales.has(id),
   ).length;
-  if (sales > 0 && sales < ids.length) {
-    const others = ids.filter((id) => !isSaleHomeId(id) && !savedSales.has(id));
-    const { homes } = await readHomes(ownerId, others);
-    const known = new Set(homes.map(({ id }) => id));
-    if (others.some((id) => !isSharedHome(id) && !known.has(id))) notFound();
-    return { status: "mixed" };
-  }
+  if (sales > 0 && sales < ids.length)
+    return refuseMixed(
+      ownerId,
+      ids.filter((id) => !isSaleHomeId(id) && !savedSales.has(id)),
+    );
   if (sales > 0) return openSales(ownerId, ownSales, ids, pay);
   const [stored, { homes, extractoUnavailable }, districts, rate] =
     await Promise.all([
