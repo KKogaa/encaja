@@ -1,7 +1,7 @@
 # Deploy
 
-GitHub Actions checks the code. Vercel builds and deploys it: merging to `master` deploys to production, and a
-branch gets a preview only when you [ask for one](#previews). Migrations run inside the Vercel build
+GitHub Actions checks the code. Vercel builds and deploys it: merging to `master` deploys to production, and no
+branch gets a [preview](#previews). Migrations run inside the Vercel build
 (`vercel-build` in `package.json`).
 
 **Not tested yet:** no one has run encaja on a hosted Turso database or deployed this version to Vercel. The
@@ -11,20 +11,18 @@ CI needs no secrets. Never paste a key into an issue, a pull request, a chat or 
 
 ## Previews
 
-Pull requests get no preview by default: Vercel limits how many deployments a day can be made, and production
-shares that limit. `vercel.json` turns automatic deployments off for every branch except `master` and
-`preview/**`.
+No branch or pull request gets a preview: Vercel limits how many deployments a day can be made, and production
+shares that limit. `vercel.json` turns automatic deployments off for every branch except `master`.
 
-To get a preview of your branch, push it under a `preview/` name, and delete that branch when you are done:
+When you need a one-off test deployment, run this by hand from your checkout. It counts toward the daily limit
+(100 on Hobby), and it uses the Preview variables and the preview database:
 
 ```bash
-git push origin HEAD:preview/<name>
-git push origin --delete preview/<name>
+vercel deploy
 ```
 
-Every push to a `preview/` branch deploys again. A branch's migrations first run on the shared preview database
-when its preview is built; without one, they first run in production on merge. Preview a pull request that adds a
-migration before you merge it.
+A test deployment's build runs your checkout's migrations on the shared preview database. Without one, they first
+run in production on merge, so check them locally with `pnpm db:deploy` before you merge.
 
 ## First setup
 
@@ -38,7 +36,7 @@ The account owner does this once, in this order.
 3. In the project settings check: Node.js **26.x**, function region **Washington, D.C. (iad1)**,
    production branch **master**, and that system environment variables are exposed: the build needs
    `VERCEL_ENV`.
-4. Keep **Deployment Protection** and **Git Fork Protection** on, so previews stay private and a fork
+4. Keep **Deployment Protection** and **Git Fork Protection** on, so test deployments stay private and a fork
    can't read the variables without approval.
 5. Nothing to set: `vercel.json` lets `/api/chat` stop, and not charge, when the person closes the page.
 
@@ -67,14 +65,14 @@ preview ([ADR 0018](adr/0018-turso-database.md)). You need the [Turso CLI](https
    | `TURSO_DATABASE_URL` | The database's address, `libsql://…`      |
    | `TURSO_AUTH_TOKEN`   | That database's token. Mark it sensitive. |
 
-5. Deploy a [preview](#previews) first. Its build log should say `Applied:` and the migration's name. Sign in there and
-   spend a starting credit.
+5. Make a [test deployment](#previews) first. Its build log should say `Applied:` and the migration's name. Sign in
+   there and spend a starting credit.
 6. Deploy production. The home page should list the covered districts.
 
 The build and the app stop, and never use a file, when the address is missing, isn't `libsql://` or belongs to
 the other environment: a preview needs a host that starts with `encaja-preview-`, and production refuses one.
 
-Migrations of every previewed branch reach the shared preview database. If one that is never merged breaks
+Migrations of every test deployment reach the shared preview database. If one that is never merged breaks
 it, delete `encaja-preview` and create it again.
 
 Writes to the credit and purchase tables run one at a time. Optional: `DATABASE_TRANSACTION_TIMEOUT_MS`
@@ -274,7 +272,7 @@ code, not the database, so every migration has to work with the previous version
 - A domain, connected to Vercel.
 - A Clerk production instance on that domain, with our own Google OAuth credentials and **Allow users to
   delete their accounts** off.
-- Only invented data in `encaja-preview`: every preview reads it.
+- Only invented data in `encaja-preview`: every test deployment reads it.
 
 ## Before selling or promoting
 
@@ -318,19 +316,19 @@ steps before selling:
 
 1. Create an application for Checkout Pro with the Orders API.
 2. Under Webhooks, set `https://<host>/api/payments/notices` with the events "Order (Mercado Pago)" and
-   "Chargebacks" ("Contracargos"). Do it once for Test, with the preview's host, and once for Production. Each has
-   its own secret signature.
+   "Chargebacks" ("Contracargos"). Do it once for Test, with the host of a [test deployment](#previews), and once
+   for Production. Each has its own secret signature. Every `vercel deploy` gets a new host: update the Test one.
 3. In Vercel, put the test token and secret in **Preview** and the production ones in **Production** only.
-   Redeploy.
-4. Deployment Protection blocks notices to a preview. Create a "Protection Bypass for Automation" secret and
+   Redeploy, and make a new test deployment.
+4. Deployment Protection blocks notices to a test deployment. Create a "Protection Bypass for Automation" secret and
    add it to the Test address as `?x-vercel-protection-bypass=<secret>`. Don't turn protection off.
-5. In a private window, buy a pack on the preview with Mercado Pago's test cards. The cardholder's name
+5. In a private window, buy a pack on the test deployment with Mercado Pago's test cards. The cardholder's name
    decides the result: `APRO` approves, `OTHE` declines and `CONT` stays pending. The credits must arrive once,
    and only for `APRO`. Check that the payment page offers Yape, and a card without a Mercado Pago account:
    `/creditos` says so. The receipt must name the method ("Medio de pago").
 6. Check that the test order's number starts with `ORDTST`. **If it doesn't, don't sell:** production tells test
    orders apart by it.
-7. Refund that purchase with `pnpm refunds approve`, as below, with the preview's variables. The purchase must
+7. Refund that purchase with `pnpm refunds approve`, as below, with the Preview variables. The purchase must
    read "Compra devuelta" and its credits must go once. Approve it again: nothing more is returned. **If the log
    says that the order changed nothing with `processed refunded`, don't sell:** the code expects `refunded`.
 8. Remove the bypass secret from Vercel and from the Test address.
