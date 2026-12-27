@@ -300,6 +300,12 @@ for a nice-to-have. On desktop they sit side by side, 3 to 2.
 - **Prices the cost leaves out:** the original price of a converted one ("Alquiler US$ 620") or a missing one
   ("Mantenimiento no indicado"). Fact rows in 15 under the cost, without lines between them.
 
+**For sale (#177):** the same card. A small "En venta" label on `bg-primary` above the title, then the area
+and bedrooms. "Precio total" takes the place of "Costo al mes", with price per m² and maintenance as label and
+value rows and the taxes note under them. On the phone the price block spans the card below the tile; on
+desktop its column is 296 wide. The details are: the questions in a wait box, "Lo que cedes", "Por qué
+encaja", "Datos del aviso" and the source link.
+
 ### What an adjustment changed
 
 A card between the adjust box and the first home:

@@ -1,0 +1,142 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { SaleFacts } from "@/modules/listings/sale-facts";
+import type { PurchaseNeeds } from "@/modules/needs/schema";
+import { rankSales } from "./rank-sales";
+import { SaleResult } from "./sale-result";
+import type { SaleHome } from "./sale-schema";
+
+const now = new Date("2026-12-26T12:00:00Z");
+const needs: PurchaseNeeds = {
+  operation: "buy",
+  budget: { maxTotal: 200000, currency: "USD", priority: "must" },
+  districts: { slugs: ["lince"], priority: "must" },
+};
+const complete: SaleFacts = {
+  propertyType: "apartment",
+  salePrice: { amount: 145000, currency: "USD" },
+  maintenance: { amount: 420, currency: "PEN" },
+  areaM2: 85,
+  builtAreaM2: 80,
+  ageYears: 5,
+  saleCondition: "resale",
+  bedrooms: 3,
+  district: "Lince",
+  balcony: true,
+  parking: true,
+  petsAllowed: true,
+  furnished: false,
+  address: "Av. Inventada 123",
+};
+
+function show(
+  facts: Partial<SaleFacts>[],
+  changes: Partial<PurchaseNeeds> = {},
+  extra: Partial<SaleHome> = {},
+) {
+  const listings = facts.map((stated, position) => ({
+    id: `invented/${position}`,
+    facts: { ...complete, ...stated },
+    source: { url: null },
+    sharedBy: "Fuente inventada",
+    lastSeenAt: now,
+    ...extra,
+  }));
+  const shortlist = rankSales({
+    needs: { ...needs, ...changes },
+    listings,
+    districts: [{ slug: "lince", name: "Lince" }],
+    rate: { date: "2026-12-21", solesPerDollar: 3.5 },
+    now,
+  });
+  render(<SaleResult {...shortlist} />);
+}
+
+function card() {
+  return screen.getByRole("heading", { level: 2 }).closest("li")!;
+}
+
+describe("homes for sale", () => {
+  it("shows the total price, never a monthly cost or a rent", () => {
+    show([{}]);
+
+    const text = card().textContent;
+    expect(text).toContain("En venta");
+    expect(text).toContain("Precio totalUS$ 145,000");
+    expect(text).toContain("Precio por m²US$ 1,706 (área total)");
+    expect(text).toContain("Mantenimiento al mesS/ 420");
+    expect(text).toContain("No incluye alcabala ni gastos notariales.");
+    expect(text).toContain("85 m² totales · 3 dormitorios");
+    expect(text).toContain("Depa en Lince");
+    expect(text).not.toMatch(/Costo al mes|Alquiler/);
+  });
+
+  it("says that the list is not the whole market", () => {
+    show([{}]);
+
+    expect(
+      screen.getByText(/no incluye toda la oferta del mercado/),
+    ).toBeTruthy();
+  });
+
+  it("names the built area when the total one is missing", () => {
+    show([{ areaM2: null }]);
+
+    expect(card().textContent).toContain("80 m² construidos");
+    expect(card().textContent).toContain("(área construida)");
+  });
+
+  it("shows the advert's price next to the converted total", () => {
+    show([{ salePrice: { amount: 507500, currency: "PEN" } }]);
+
+    expect(card().textContent).toContain("Precio totalUS$ 145,000");
+    expect(card().textContent).toContain("Precio del avisoS/ 507,500");
+  });
+
+  it("keeps a home with missing facts and asks the seller about them", () => {
+    show(
+      [{ salePrice: null, maintenance: null, parking: null, ageYears: null }],
+      { parking: { priority: "must" } },
+    );
+
+    expect(card().textContent).toContain("Precio totalno indicado");
+    expect(card().textContent).toContain("Mantenimiento al mesno indicado");
+    expect(card().textContent).toContain(
+      "Por confirmar: presupuesto, estacionamiento",
+    );
+    expect(screen.getByText(/y 4 preguntas al vendedor/)).toBeTruthy();
+    const box = screen.getByRole("heading", {
+      name: "Preguntas para el vendedor",
+    }).parentElement!;
+    const questions = within(box)
+      .getAllByRole("listitem")
+      .map(({ textContent }) => textContent);
+    expect(questions).toContain(
+      "Estacionamiento (obligatorio): no indicado. ¿Incluye cochera o se vende aparte?",
+    );
+    expect(questions).toContain(
+      "Mantenimiento: no indicado. ¿Cuánto es al mes y qué incluye?",
+    );
+  });
+
+  it("asks about pets only when the buyer needs them", () => {
+    show([{ petsAllowed: null }]);
+
+    expect(screen.queryByText(/permite mascotas/)).toBeNull();
+    expect(card().textContent).toContain("Mascotasno indicado");
+  });
+
+  it("says when a home has not been seen for days", () => {
+    show([{}], {}, { lastSeenAt: new Date("2026-12-10T12:00:00Z") });
+
+    expect(card().textContent).toContain("Visto por última vez el 10 dic");
+  });
+
+  it("says what excluded every home", () => {
+    show([{ salePrice: { amount: 900000, currency: "USD" } }]);
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "Lo que más descartó: Presupuesto (1 de 1).",
+    );
+  });
+});

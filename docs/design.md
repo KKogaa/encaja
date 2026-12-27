@@ -87,6 +87,17 @@ How everything looks is in the [design system](design-system.md).
   kind the listing doesn't state reads "Tipo por confirmar".
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
+### Homes for sale: built (#177), for `/opciones`, reachable once buying is on (#178)
+
+- **Matters most:** the total price. Each home says "En venta", its total price (never "al mes"), price per m²
+  with the area it uses (total or built), area, bedrooms and district, the monthly maintenance apart, and that
+  alcabala and notary costs are extra. A converted price shows the advert's price too.
+- **Missing facts:** they read "no indicado" and never hide a home. The details open with "Preguntas para el
+  vendedor", must-haves first; the link says how many. Balcony, pets and furnished are asked about only when
+  the buyer needs them.
+- **The list** says it holds only the adverts received from its sources, not the whole market.
+- **Leave out:** anything monthly except maintenance, photos, the visit question.
+
 ### Why a home fits: built, inside `/opciones` and `/`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source
