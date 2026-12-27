@@ -233,7 +233,7 @@ function Picker({
         >
           Elige avisos
         </p>
-        {missing}
+        {missing && <div className="pb-2">{missing}</div>}
         {groupsFor(selected).map((group) => (
           <Group
             key={group.heading ?? "all"}
