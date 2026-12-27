@@ -178,7 +178,7 @@ export function BuyPack({
         read(event.currentTarget);
         setAttempt((previous) => previous + 1);
       }}
-      className="space-y-4"
+      className="space-y-3"
     >
       {returnPath && <input type="hidden" name="volver" value={returnPath} />}
       {packs.length > 1 ? (

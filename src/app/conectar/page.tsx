@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { ButtonAnchor } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { TextLink, disclosureClass } from "@/components/link";
+import { Icon } from "@/components/icon";
+import { TextLink } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import { Page, PageTitle } from "@/components/page";
 import { assistantConfig } from "@/modules/assistant/config";
@@ -96,53 +97,62 @@ export default async function ConnectPage() {
       overlap
       title={<PageTitle>Usa encaja desde Claude o ChatGPT</PageTitle>}
     >
-      <Price />
-      <div className="grid gap-6 md:grid-cols-2 md:items-start">
-        <Card as="section" className="space-y-3">
-          <h2>Claude</h2>
-          <ButtonAnchor href={claudeUrl(assistant)} stretch>
-            Agregar a Claude
-          </ButtonAnchor>
-          <Hint>
-            Claude se abre con encaja ya puesto. Lo agregas, ingresas a encaja y
-            permites el acceso.
-          </Hint>
-          <Hint>
-            En un plan Team o Enterprise, primero lo agrega quien administra el
-            espacio.
-          </Hint>
-        </Card>
-        <Card as="section" className="space-y-3">
-          <h2>ChatGPT</h2>
-          <WaitNotice className="md:hidden">
-            Hazlo desde una computadora, en chatgpt.com. En la app del celular
-            no se puede.
-          </WaitNotice>
-          <CopyRow label="Dirección" value={assistant.address} />
-          <ButtonAnchor
-            href={assistant.chatgptPluginsUrl}
-            kind="secondary"
-            target="_blank"
-            rel="noopener noreferrer"
-            stretch
-          >
-            Abrir ChatGPT
-          </ButtonAnchor>
-          <details>
-            <summary className={disclosureClass}>Ver los pasos</summary>
-            <ol className="list-decimal space-y-2.5 pl-6 marker:font-bold">
-              {chatgptSteps(assistant.connectorName).map((step) => (
-                <li key={step} className="pl-1">
-                  {step}
-                </li>
-              ))}
-            </ol>
-          </details>
-          <Hint>
-            Depende de tu plan de ChatGPT. En un espacio de trabajo, puede que
-            deba agregarlo quien lo administra.
-          </Hint>
-        </Card>
+      <div className="space-y-3">
+        <Price />
+        <div className="grid gap-3 md:grid-cols-2 md:items-start">
+          <Card as="section" className="space-y-3">
+            <h2>Claude</h2>
+            <p>
+              Claude se abre con encaja ya puesto. Lo agregas, ingresas a encaja
+              y permites el acceso.
+            </p>
+            <ButtonAnchor href={claudeUrl(assistant)} stretch>
+              Agregar a Claude
+              <Icon name="external" />
+            </ButtonAnchor>
+            <Hint>
+              En un plan Team o Enterprise, primero lo agrega quien administra
+              el espacio.
+            </Hint>
+          </Card>
+          <Card as="section" className="space-y-3">
+            <h2>ChatGPT</h2>
+            <WaitNotice className="md:hidden">
+              Hazlo desde una computadora, en chatgpt.com. En la app del celular
+              no se puede.
+            </WaitNotice>
+            <CopyRow label="Dirección" value={assistant.address} />
+            <ButtonAnchor
+              href={assistant.chatgptPluginsUrl}
+              kind="secondary"
+              target="_blank"
+              rel="noopener noreferrer"
+              stretch
+            >
+              Abrir ChatGPT
+              <Icon name="external" />
+            </ButtonAnchor>
+            <details className="group">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 font-bold [&::-webkit-details-marker]:hidden">
+                Ver los pasos
+                <span className="group-open:rotate-180">
+                  <Icon name="chevron-down" />
+                </span>
+              </summary>
+              <ol className="list-decimal space-y-2.5 pl-6 marker:font-bold">
+                {chatgptSteps(assistant.connectorName).map((step) => (
+                  <li key={step} className="pl-1">
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </details>
+            <Hint>
+              Depende de tu plan de ChatGPT. En un espacio de trabajo, puede que
+              deba agregarlo quien lo administra.
+            </Hint>
+          </Card>
+        </div>
       </div>
     </Page>
   );

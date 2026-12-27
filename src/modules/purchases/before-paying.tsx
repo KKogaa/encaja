@@ -21,18 +21,16 @@ export function BeforePaying({
     ],
   ] as const;
   return (
-    <section className="space-y-3">
+    <Card as="section" className="space-y-3">
       <h2>Antes de pagar</h2>
-      <Card>
-        <ListingFacts
-          stacked
-          rows={rows.map(([label, value]) => ({
-            label,
-            value,
-            missing: false,
-          }))}
-        />
-      </Card>
-    </section>
+      <ListingFacts
+        stacked
+        rows={rows.map(([label, value]) => ({
+          label,
+          value,
+          missing: false,
+        }))}
+      />
+    </Card>
   );
 }
