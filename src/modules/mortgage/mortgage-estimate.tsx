@@ -11,6 +11,7 @@ import {
   Select,
 } from "@/components/field";
 import { formatMoney } from "@/modules/listings/fact-rows";
+import { currencyLabels } from "@/modules/needs/labels";
 import type { Currency } from "@/modules/needs/schema";
 import { todayInLima } from "@/modules/shared-listings/schema";
 import { estimateMortgage, type Estimate } from "./estimate";
@@ -139,7 +140,7 @@ function Calculator({
         <div className="space-y-1">
           <Label htmlFor={`${id}-down`}>Cuota inicial</Label>
           <div className="flex items-center gap-2">
-            <span>{money(0, currency).replace(/\s*0$/, "")}</span>
+            <span>{currencyLabels[currency]}</span>
             <Input
               id={`${id}-down`}
               name="downPayment"
