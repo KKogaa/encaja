@@ -412,6 +412,111 @@ describe("comparing with a search to buy", () => {
     ).toMatchObject({ status: "delivered", result: { operation: "rent" } });
   });
 
+  function addSale(ownerId: string, id: string, amount = 140000) {
+    fake.insert("saleListing", {
+      id,
+      ownerId,
+      facts: sale(id, amount).facts,
+      providedByRenter: [],
+      source: "pasted",
+      permission: "none",
+      sourceUrl: null,
+    });
+  }
+
+  function payList() {
+    const entry = fake.insert("creditEntry", {
+      ownerId: "buyer",
+      key: `shortlist:${requestFor(buying)}`,
+      amount: -1,
+    });
+    fake.insert("creditResult", {
+      ownerId: "buyer",
+      kind: "shortlist",
+      request: requestFor(buying),
+      entryId: entry.id,
+    });
+  }
+
+  const offeredSales = async () =>
+    (await getOwnComparison("buyer")).sales?.homes.map(
+      ({ listing }) => listing.id,
+    );
+
+  it("compares a saved sale advert with a shared one", async () => {
+    addSale("buyer", "sale-1");
+
+    expect(
+      await openOwnComparison("buyer", {
+        ids: ["sale-1", saleIds[0]],
+        pay: true,
+      }),
+    ).toMatchObject({
+      status: "delivered",
+      result: {
+        operation: "buy",
+        homes: [{ listing: { id: "sale-1" } }, { listing: { id: saleIds[0] } }],
+      },
+    });
+    expect(await getBalance("buyer")).toBe(2);
+  });
+
+  it("refuses a saved sale mixed with a rental without charging", async () => {
+    addSale("buyer", "sale-1");
+
+    expect(
+      await openOwnComparison("buyer", {
+        ids: ["sale-1", "own-9"],
+        pay: true,
+      }),
+    ).toEqual({ status: "mixed" });
+    expect(await getBalance("buyer")).toBe(3);
+  });
+
+  it("compares saved sales while shared sales are down", async () => {
+    addSale("buyer", "sale-1");
+    addSale("buyer", "sale-2");
+    sell([], true);
+
+    expect(
+      await openOwnComparison("buyer", {
+        ids: ["sale-1", "sale-2"],
+        pay: true,
+      }),
+    ).toMatchObject({ status: "delivered" });
+  });
+
+  it("returns 404 for someone else's sale advert without charging", async () => {
+    addSale("buyer", "sale-1");
+    addSale("other", "sale-other");
+
+    await expect(
+      openOwnComparison("buyer", {
+        ids: ["sale-other", "own-9"],
+        pay: true,
+      }),
+    ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    expect(await getBalance("buyer")).toBe(3);
+  });
+
+  it("always offers saved sale adverts, newest first, and no one else's", async () => {
+    addSale("buyer", "sale-1");
+    addSale("buyer", "sale-2", 500000);
+    addSale("other", "sale-other");
+
+    expect(await offeredSales()).toEqual(["sale-2", "sale-1"]);
+
+    payList();
+    expect(await offeredSales()).toEqual(["sale-2", "sale-1", saleIds[0]]);
+  });
+
+  it("ranks shared sales together with saved ones, as the paid list does", async () => {
+    for (const id of ["a", "b", "c", "d", "e"]) addSale("buyer", id, 100000);
+    payList();
+
+    expect(await offeredSales()).not.toContain(saleIds[0]);
+  });
+
   it("offers homes for sale only once their list is paid for", async () => {
     expect((await getOwnComparison("buyer")).sales?.homes).toEqual([]);
 

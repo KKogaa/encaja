@@ -9,7 +9,8 @@ import {
 import type { Credits } from "@/modules/credits/schema";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import { getOwnListings } from "@/modules/listings/data";
+import { getOwnListings, getOwnSaleListings } from "@/modules/listings/data";
+import type { SavedSaleListing } from "@/modules/listings/sale-listing";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { isPurchase, type PurchaseNeeds } from "@/modules/needs/schema";
 import type { StoredNeeds } from "@/modules/needs/storage";
@@ -75,14 +76,12 @@ async function readHomes(
 function missingStatus(
   ids: string[],
   known: Set<string | undefined>,
-  extractoUnavailable: boolean,
+  unread: (id: string) => boolean,
 ): Exclude<Opening, Delivery<ComparedHomes>> | undefined {
   const missing = ids.filter((id) => !known.has(id));
   if (missing.length === 0) return undefined;
   if (missing.some((id) => !isSharedHome(id))) notFound();
-  const gone = missing.filter(
-    (id) => !(extractoUnavailable && isExtractoHome(id)),
-  );
+  const gone = missing.filter((id) => !unread(id));
   if (gone.length > 0) return { status: "homes_gone", ids: gone };
   return { status: "homes_unavailable" };
 }
@@ -134,19 +133,27 @@ async function buyingHomes(
   paidOptions: boolean,
   comparedIds: string[],
 ) {
-  const [own, { search, salesUnavailable }] = await Promise.all([
+  const [own, ownSales] = await Promise.all([
     getOwnListings(ownerId),
-    saleSearch(needs, "paid"),
+    getOwnSaleListings(ownerId),
   ]);
+  const { search, salesUnavailable } = await saleSearch(
+    needs,
+    "paid",
+    ownSales,
+  );
   const { rate, homes } = assessSales(search);
   const { result } = rankSales(search);
   const options =
     paidOptions && result.status === "ranked" ? result.matches : [];
+  const saved = homes
+    .filter(({ listing }) => listing.sharedBy === undefined)
+    .toReversed();
   const compared = homes.filter(({ listing }) =>
     comparedIds.includes(listing.id),
   );
   const offered = new Map(
-    [...options, ...compared].map((home) => [home.listing.id, home]),
+    [...saved, ...options, ...compared].map((home) => [home.listing.id, home]),
   );
   return {
     homes: own.toReversed(),
@@ -195,22 +202,28 @@ export async function getOwnComparison(
 
 async function openSales(
   ownerId: string,
+  ownSales: SavedSaleListing[],
   ids: string[],
   pay: boolean,
 ): Promise<Opening> {
   const stored = await getOwnNeeds(ownerId);
   if (stored.status !== "saved" || !isPurchase(stored.needs))
     return { status: "no_match" };
-  const { search, salesUnavailable } = await saleSearch(stored.needs, "paid");
-  if (salesUnavailable) return { status: "homes_unavailable" };
+  const { search, salesUnavailable } = await saleSearch(
+    stored.needs,
+    "paid",
+    ownSales,
+  );
   const compared = compareSales(
     { needs: search.needs, ...assessSales(search) },
     ids,
   );
-  if (compared.homes.length < ids.length) {
-    const known = new Set(compared.homes.map(({ listing }) => listing.id));
-    return { status: "homes_gone", ids: ids.filter((id) => !known.has(id)) };
-  }
+  const refused = missingStatus(
+    ids,
+    new Set(compared.homes.map(({ listing }) => listing.id)),
+    (id) => salesUnavailable && isSaleHomeId(id),
+  );
+  if (refused) return refused;
   return deliverResult(
     ownerId,
     { kind: "comparison", request: comparisonRequest(ids), pay },
@@ -223,9 +236,13 @@ export async function openOwnComparison(
   input: unknown,
 ): Promise<Opening> {
   const { ids, pay } = requestSchema.parse(input);
-  const sales = ids.filter(isSaleHomeId).length;
+  const ownSales = await getOwnSaleListings(ownerId);
+  const savedSales = new Set(ownSales.map(({ id }) => id));
+  const sales = ids.filter(
+    (id) => isSaleHomeId(id) || savedSales.has(id),
+  ).length;
   if (sales > 0 && sales < ids.length) return { status: "mixed" };
-  if (sales > 0) return openSales(ownerId, ids, pay);
+  if (sales > 0) return openSales(ownerId, ownSales, ids, pay);
   const [stored, { homes, extractoUnavailable }, districts, rate] =
     await Promise.all([
       getOwnNeeds(ownerId),
@@ -236,7 +253,7 @@ export async function openOwnComparison(
   const refused = missingStatus(
     ids,
     new Set(homes.map(({ id }) => id)),
-    extractoUnavailable,
+    (id) => extractoUnavailable && isExtractoHome(id),
   );
   if (refused) return refused;
   if (stored.status !== "saved") return { status: "no_match" };
