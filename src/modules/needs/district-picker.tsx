@@ -90,7 +90,7 @@ function Combobox({
   }
 
   return (
-    <>
+    <div>
       <div className="relative">
         <Input
           ref={inputRef}
@@ -136,10 +136,10 @@ function Combobox({
             ))}
         </ul>
       </div>
-      <Hint role="status" className={noMatch ? "" : "sr-only"}>
+      <Hint role="status" className={noMatch ? "mt-2.5" : "sr-only"}>
         {noMatch && `Ningún distrito coincide con «${query.trim()}».`}
       </Hint>
-    </>
+    </div>
   );
 }
 
@@ -193,15 +193,15 @@ export function DistrictPicker({
   selected: string[];
   error?: string;
 }) {
-  if (state.status === "loading")
-    return <p role="status">Cargando distritos…</p>;
-  if (state.status === "error")
-    return (
-      <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
-    );
   return (
     <>
-      <Picker districts={state.districts} selected={selected} error={error} />
+      {state.status === "loading" && <p role="status">Cargando distritos…</p>}
+      {state.status === "error" && (
+        <ErrorNotice>No cargaron los distritos. Recarga la página.</ErrorNotice>
+      )}
+      {state.status === "ready" && (
+        <Picker districts={state.districts} selected={selected} error={error} />
+      )}
       <FieldError id="districts-error" error={error} />
     </>
   );

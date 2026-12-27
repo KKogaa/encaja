@@ -93,6 +93,21 @@ describe("DistrictPicker", () => {
     expect(submitted()).toEqual([]);
   });
 
+  it.each(["loading", "error"] as const)(
+    "keeps the missing district message while the list is %s",
+    (status) => {
+      render(
+        <DistrictPicker
+          state={{ status }}
+          selected={[]}
+          error="Falta el distrito."
+        />,
+      );
+
+      expect(screen.getByText("Falta el distrito.")).toBeDefined();
+    },
+  );
+
   it("marks the field when the district is missing", () => {
     const { field } = open([], "Falta el distrito.");
 
