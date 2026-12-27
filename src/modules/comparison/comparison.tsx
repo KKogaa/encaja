@@ -3,11 +3,17 @@
 import { isPurchase, type PurchaseNeeds } from "@/modules/needs/schema";
 import { useStoredText } from "@/modules/needs/use-stored-text";
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { CheckRow, Hint } from "@/components/field";
-import { TextButton, TextLink } from "@/components/link";
+import { TextLink } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
+import { Page, PageTitle } from "@/components/page";
+import { StickyBar } from "@/components/sticky-bar";
+import { Tile } from "@/components/tile";
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -42,6 +48,7 @@ import {
   homesNotLoaded,
   homesNotLoadedUncharged,
 } from "@/modules/shared-listings/labels";
+import { HomePhoto } from "@/modules/shortlist/home-photo";
 import { NeedsMissing, NextStep } from "@/modules/shortlist/needs-gate";
 import type { SharedSelection } from "@/modules/shortlist/rank-listings";
 import { RateNote } from "@/modules/shortlist/rate-note";
@@ -91,6 +98,28 @@ type Action = {
 type GroupsFor = (chosen: string[]) => PickerGroup[];
 type SelectSales = (needs: PurchaseNeeds) => Promise<SalesSelection>;
 
+const BuysContext = createContext(false);
+
+function Screen({
+  action,
+  children,
+}: {
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const buys = useContext(BuysContext);
+  return (
+    <Page title={<PageTitle>Compara</PageTitle>} action={action} overlap>
+      <div className="space-y-4">
+        {children}
+        <TextLink href="/opciones" layout="centered">
+          {buys ? "Volver a mis opciones en venta" : "Volver a mis opciones"}
+        </TextLink>
+      </div>
+    </Page>
+  );
+}
+
 function goneMessage(ids: string[], homes: PickerHome[]): string {
   const names = ids.map(
     (id) => homes.find((home) => home.id === id)?.title ?? id,
@@ -116,19 +145,32 @@ function Group({
           {blocked}
         </p>
       )}
-      <ul className="divide-y divide-line border-t border-line">
-        {homes.map(({ id, title, detail }) => (
+      <ul className="divide-y divide-line">
+        {homes.map(({ id, title, detail, photo }) => (
           <li key={id} className={blocked && "text-muted"}>
             <CheckRow
               checked={selected.includes(id)}
               disabled={blocked !== undefined && !selected.includes(id)}
               onChange={() => onToggle(id)}
             >
-              <span className="block py-1.5">
-                <span className="block">{title}</span>
-                {detail && (
-                  <span className="block text-sm text-muted">{detail}</span>
-                )}
+              <span className="flex min-h-14 items-center gap-3 py-1.5">
+                <span className="relative size-11 shrink-0 overflow-hidden rounded-[6px]">
+                  <Tile id={id} className="size-full" />
+                  {photo && (
+                    <HomePhoto
+                      key={photo}
+                      address={photo}
+                      alt=""
+                      sizes="2.75rem"
+                    />
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold">{title}</span>
+                  {detail && (
+                    <span className="block text-sm text-muted">{detail}</span>
+                  )}
+                </span>
               </span>
             </CheckRow>
           </li>
@@ -177,9 +219,12 @@ function Picker({
 
   return (
     <form onSubmit={compare} className="space-y-4">
-      <fieldset className="rounded-card bg-card px-4 py-2 md:px-5.5">
+      <fieldset className="rounded-card bg-card p-4 md:p-5.5">
         <legend className="sr-only">Elige avisos</legend>
-        <p aria-hidden="true" className="py-2 font-bold">
+        <p
+          aria-hidden="true"
+          className="pb-2 font-display text-[1.375rem] font-bold leading-tight"
+        >
           Elige avisos
         </p>
         {groupsFor(selected).map((group) => (
@@ -191,20 +236,28 @@ function Picker({
           />
         ))}
       </fieldset>
-      <div className="sticky bottom-0 -mx-5 space-y-2 border-t border-line bg-card px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] md:mx-0 md:px-5.5">
+      <StickyBar>
         {refused && (
           <ErrorNotice>
             Elige de {min} a {max} avisos.
           </ErrorNotice>
         )}
         {problem && <ErrorNotice>{problem}</ErrorNotice>}
-        <Button type="submit" disabled={disabled} busy={busy}>
-          {label}
-        </Button>
-        {note &&
-          (disabled ? <WaitNotice>{note}</WaitNotice> : <Hint>{note}</Hint>)}
+        <div
+          className={`flex flex-col gap-2 ${disabled ? "" : "md:flex-row md:items-center md:justify-between"}`}
+        >
+          <Button type="submit" disabled={disabled} busy={busy}>
+            {label}
+          </Button>
+          {note &&
+            (disabled ? (
+              <WaitNotice>{note}</WaitNotice>
+            ) : (
+              <Hint className="text-center md:text-right">{note}</Hint>
+            ))}
+        </div>
         {offer}
-      </div>
+      </StickyBar>
     </form>
   );
 }
@@ -245,21 +298,24 @@ function Compared({
 
   if (shown)
     return (
-      <>
-        <TextButton type="button" onClick={onBack}>
-          Elegir otros
-        </TextButton>
+      <Screen
+        action={
+          <Button type="button" kind="quiet" icon="restart" onClick={onBack}>
+            Elegir otros
+          </Button>
+        }
+      >
         <ComparisonTable compared={shown} />
         <RateNote rate={shown.rate} />
-      </>
+      </Screen>
     );
   return (
-    <>
+    <Screen>
       {homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>}
       {groupsFor([]).every(({ homes }) => homes.length === 0) ? (
         <>
           {problem && <ErrorNotice>{problem}</ErrorNotice>}
-          {empty}
+          <Card className="space-y-4">{empty}</Card>
         </>
       ) : (
         <Picker
@@ -273,7 +329,7 @@ function Compared({
           }}
         />
       )}
-    </>
+    </Screen>
   );
 }
 
@@ -431,7 +487,7 @@ function FreeWithShared({
     };
   }, [ask, initial]);
 
-  if (!loaded) return <ComparisonSkeleton />;
+  if (!loaded) return <LoadingScreen />;
   const shared = sharedInOptions({
     needs,
     listings: [...own, ...loaded.homes],
@@ -494,7 +550,7 @@ function FreeBuying({
     };
   }, [ask, initial]);
 
-  if (!loaded) return <ComparisonSkeleton />;
+  if (!loaded) return <LoadingScreen />;
   const { sales, missing } = loaded;
   const rentals = own.toReversed();
   const forSale = new Set(sales.homes.map(({ listing }) => listing.id));
@@ -534,11 +590,13 @@ function FromStored({
   selectShared?: SelectShared;
   selectSales?: SelectSales;
 }) {
-  if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  if (needs.status !== "saved") return <Missing status={needs.status} />;
   const search = needs.needs;
   if (listings.status === "unreadable")
     return (
-      <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
+      <Screen>
+        <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
+      </Screen>
     );
   const own = listings.status === "saved" ? listings.value : [];
   if (isPurchase(search))
@@ -569,6 +627,14 @@ function FromStored({
   );
 }
 
+function Missing({ status }: { status: StoredNeeds["status"] }) {
+  return (
+    <Screen>
+      <NeedsMissing status={status} />
+    </Screen>
+  );
+}
+
 const skeletonColumns = ["first", "second"];
 const shape = "block rounded bg-line";
 
@@ -578,17 +644,25 @@ export function ComparisonSkeleton() {
       <span className="sr-only">Cargando…</span>
       <div
         aria-hidden="true"
-        className="grid grid-cols-2 gap-1 overflow-hidden rounded-card bg-card pb-4"
+        className="grid grid-cols-2 overflow-hidden rounded-card bg-card pb-4"
       >
         {skeletonColumns.map((column) => (
           <div key={column} className="space-y-3">
-            <span className="block aspect-square bg-line md:aspect-auto md:h-32.5" />
+            <span className="block h-16 bg-line md:h-27.5" />
             <span className={`${shape} mx-2.5 h-4.5 w-24`} />
             <span className={`${shape} mx-2.5 h-6.5 w-28`} />
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+function LoadingScreen() {
+  return (
+    <Screen>
+      <ComparisonSkeleton />
+    </Screen>
   );
 }
 
@@ -605,8 +679,7 @@ function FromBrowser(
     readStoredListings,
     () => undefined,
   );
-  if (needs === undefined || listings === undefined)
-    return <ComparisonSkeleton />;
+  if (needs === undefined || listings === undefined) return <LoadingScreen />;
   return (
     <FromStored
       {...setup}
@@ -617,7 +690,7 @@ function FromBrowser(
 }
 
 function FromAccount({ needs, ...account }: Account) {
-  if (needs.status !== "saved") return <NeedsMissing status={needs.status} />;
+  if (needs.status !== "saved") return <Missing status={needs.status} />;
   return <PaidComparison {...account} />;
 }
 
@@ -637,7 +710,7 @@ export function Comparison({
     (inBrowser === undefined ? undefined : parseStoredNeeds(inBrowser));
   const buys = search?.status === "saved" && isPurchase(search.needs);
   return (
-    <div className="space-y-4">
+    <BuysContext value={buys}>
       {account ? (
         <FromAccount {...account} />
       ) : (
@@ -647,9 +720,6 @@ export function Comparison({
           selectSales={selectSales}
         />
       )}
-      <TextLink href="/opciones" layout="centered">
-        {buys ? "Volver a mis opciones en venta" : "Volver a mis opciones"}
-      </TextLink>
-    </div>
+    </BuysContext>
   );
 }

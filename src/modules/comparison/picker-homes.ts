@@ -3,7 +3,12 @@ import { listingTitle } from "@/modules/listings/saved-listings";
 import type { RankedListing } from "@/modules/shortlist/schema";
 import type { SaleMatch } from "@/modules/shortlist/sale-schema";
 
-export type PickerHome = { id: string; title: string; detail?: string };
+export type PickerHome = {
+  id: string;
+  title: string;
+  detail?: string;
+  photo?: string;
+};
 
 export type PickerGroup = {
   heading?: string;
@@ -15,6 +20,10 @@ function sharedBy(name: string | undefined): string | undefined {
   return name === undefined ? undefined : `Compartido por ${name}`;
 }
 
+function sharedPhoto(home: RankedListing): string | undefined {
+  return home.sharedBy === undefined ? undefined : home.photos?.first;
+}
+
 function savedOrSharedBy(name: string | undefined): string {
   return sharedBy(name) ?? "Guardado por ti";
 }
@@ -24,6 +33,7 @@ export function rentalHomes(homes: RankedListing[]): PickerHome[] {
     id: home.id ?? "",
     title: listingTitle(home.facts),
     detail: sharedBy(home.sharedBy),
+    photo: sharedPhoto(home),
   }));
 }
 
@@ -49,11 +59,8 @@ function saleOption({ listing, totalPrice }: SaleMatch): PickerHome {
   };
 }
 
-function rentalOption({
-  id,
-  facts,
-  sharedBy: name,
-}: RankedListing): PickerHome {
+function rentalOption(home: RankedListing): PickerHome {
+  const { id, facts, sharedBy: name } = home;
   const rent = facts.rent
     ? `${formatMoney(facts.rent)} al mes`
     : "Alquiler no indicado";
@@ -61,6 +68,7 @@ function rentalOption({
     id: id ?? "",
     title: `${rent} · ${district(facts.district)}`,
     detail: savedOrSharedBy(name),
+    photo: sharedPhoto(home),
   };
 }
 
