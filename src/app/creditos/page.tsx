@@ -1,3 +1,4 @@
+import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
@@ -25,6 +26,9 @@ import { VerifyEmail } from "@/server/auth/email-settings-button";
 import { SignIn } from "@/server/auth/sign-in-button";
 
 export const metadata: Metadata = { title: "Comprar créditos · encaja" };
+
+const signedInTitle = "Comprar créditos";
+const columns = "grid gap-3 md:grid-cols-2 md:items-start";
 
 function whatACreditPays() {
   return creditPays({
@@ -61,20 +65,25 @@ async function Checkout({
   ]);
   const pays = whatACreditPays();
   return (
-    <>
-      <UnfinishedPurchase latest={purchases[0]} />
-      <p>{balance < resultPrice ? pays : `${balanceText(balance)} ${pays}`}</p>
-      <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
-        <BuyPack
-          packs={packs}
-          returnPath={returnPath}
-          site={paymentSite()}
-          verifyEmail={isClerkConfigured() ? <VerifyEmail /> : undefined}
-          buy={buyPackAction}
-        />
-        <BeforePaying seller={identity} returnPath={returnPath} />
+    <Page
+      overlap
+      title={<PageTitle>{signedInTitle}</PageTitle>}
+      intro={balance < resultPrice ? pays : `${balanceText(balance)} ${pays}`}
+    >
+      <div className="space-y-3">
+        <UnfinishedPurchase latest={purchases[0]} />
+        <div className={columns}>
+          <BuyPack
+            packs={packs}
+            returnPath={returnPath}
+            site={paymentSite()}
+            verifyEmail={isClerkConfigured() ? <VerifyEmail /> : undefined}
+            buy={buyPackAction}
+          />
+          <BeforePaying seller={identity} returnPath={returnPath} />
+        </div>
       </div>
-    </>
+    </Page>
   );
 }
 
@@ -89,12 +98,14 @@ export default async function CreditsPage({
 
   if (!user) {
     return (
-      <Page title={<PageTitle>Cuánto cuesta</PageTitle>}>
-        <p>{whatACreditPays()}</p>
-        <p>{signedOutFreeText()}</p>
+      <Page
+        overlap
+        title={<PageTitle>Cuánto cuesta</PageTitle>}
+        intro={`${whatACreditPays()} ${signedOutFreeText()}`}
+      >
         {onSale && packs && identity ? (
-          <div className="space-y-6 md:grid md:grid-cols-[30rem_1fr] md:items-start md:gap-8 md:space-y-0">
-            <div className="space-y-4">
+          <div className={columns}>
+            <div className="space-y-3">
               <PackList packs={packs} />
               {isClerkConfigured() ? (
                 <SignIn label="Ingresar para comprar" stretch />
@@ -106,27 +117,34 @@ export default async function CreditsPage({
             <BeforePaying seller={identity} returnPath={returnPath} />
           </div>
         ) : (
-          <p>Aún no se pueden comprar créditos.</p>
+          <Card>
+            <p>Aún no se pueden comprar créditos.</p>
+          </Card>
         )}
       </Page>
     );
   }
 
+  if (onSale && packs && identity) {
+    return (
+      <Checkout
+        ownerId={user.id}
+        packs={packs}
+        identity={identity}
+        returnPath={returnPath}
+      />
+    );
+  }
+
   return (
-    <Page title={<PageTitle>Comprar créditos</PageTitle>}>
-      {onSale && packs && identity ? (
-        <Checkout
-          ownerId={user.id}
-          packs={packs}
-          identity={identity}
-          returnPath={returnPath}
-        />
-      ) : (
-        <>
-          <p>{whatACreditPays()}</p>
-          <p>Aún no se pueden comprar créditos.</p>
-        </>
-      )}
+    <Page
+      overlap
+      title={<PageTitle>{signedInTitle}</PageTitle>}
+      intro={whatACreditPays()}
+    >
+      <Card>
+        <p>Aún no se pueden comprar créditos.</p>
+      </Card>
     </Page>
   );
 }

@@ -5,7 +5,10 @@ import { getBalance } from "@/modules/credits/data";
 import { purchaseStatusAction } from "@/modules/purchases/actions";
 import { seller } from "@/modules/purchases/config";
 import { findOwnPurchase } from "@/modules/purchases/data";
-import { PurchaseDetails } from "@/modules/purchases/purchase-details";
+import {
+  PurchaseDetails,
+  PurchaseIntro,
+} from "@/modules/purchases/purchase-details";
 import { PurchaseTitle } from "@/modules/purchases/purchase-updates";
 import { canBeRefunded } from "@/modules/purchases/refunds";
 import { optionalUser } from "@/server/auth";
@@ -20,7 +23,7 @@ export default async function PurchasePage({
   const user = await optionalUser();
   if (!user)
     return (
-      <Page title={<PageTitle>Tu compra</PageTitle>}>
+      <Page overlap title={<PageTitle>Tu compra</PageTitle>}>
         <SignedOut invitation="Ingresa para ver tu compra." />
       </Page>
     );
@@ -32,7 +35,11 @@ export default async function PurchasePage({
     canBeRefunded(user.id, purchase),
   ]);
   return (
-    <Page title={<PurchaseTitle status={purchase.status} />}>
+    <Page
+      overlap
+      title={<PurchaseTitle status={purchase.status} />}
+      intro={<PurchaseIntro purchase={purchase} balance={balance} />}
+    >
       <PurchaseDetails
         purchase={purchase}
         balance={balance}

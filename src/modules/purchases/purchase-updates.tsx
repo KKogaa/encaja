@@ -77,5 +77,7 @@ export function PendingUpdates({
     };
   }, [id, readStatus, refresh]);
 
-  return <p>Esta página se actualiza sola.</p>;
+  return (
+    <p className="w-full text-sm text-muted">Esta página se actualiza sola.</p>
+  );
 }

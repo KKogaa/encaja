@@ -29,13 +29,18 @@ export default async function ComplaintsPage() {
   if (!identity) notFound();
 
   return (
-    <Page overlap title={<PageTitle>Libro de reclamaciones</PageTitle>}>
-      <Draft missing="falta la hoja de reclamación oficial." />
-      <p>Escríbenos tu reclamo o queja. El correo ya trae las preguntas.</p>
-      <ButtonAnchor href={complaintEmail(identity.email)}>
-        Escribir por correo
-      </ButtonAnchor>
-      <SellerDetails seller={identity} />
+    <Page
+      overlap
+      title={<PageTitle>Libro de reclamaciones</PageTitle>}
+      intro="Escríbenos tu reclamo o queja. El correo ya trae las preguntas."
+    >
+      <div className="max-w-130 space-y-3">
+        <Draft missing="falta la hoja de reclamación oficial." />
+        <ButtonAnchor href={complaintEmail(identity.email)} stretch>
+          Escribir por correo
+        </ButtonAnchor>
+        <SellerDetails seller={identity} />
+      </div>
     </Page>
   );
 }

@@ -1,4 +1,6 @@
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
+import { Icon } from "@/components/icon";
 import { TextLink } from "@/components/link";
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
@@ -8,6 +10,15 @@ import { fakePaymentSecret } from "@/server/payments";
 
 export const metadata: Metadata = { title: "Pago de prueba · encaja" };
 
+const otherOutcomes = [
+  ["failed", "Rechazar"],
+  ["refunded", "Completar devolución"],
+  ["refund_failed", "Rechazar devolución"],
+  ["partially_refunded", "Devolver una parte"],
+  ["charged_back", "Revertir pago"],
+  ["reimbursed", "Recuperar pago revertido"],
+] as const;
+
 export default async function FakePaymentPage({
   searchParams,
 }: PageProps<"/pago-de-prueba">) {
@@ -15,35 +26,40 @@ export default async function FakePaymentPage({
   if (!fakePaymentSecret() || typeof compra !== "string") notFound();
 
   return (
-    <Page title={<PageTitle>Pago de prueba</PageTitle>}>
-      <p>Solo para desarrollo. No se cobra nada.</p>
-      <form action={finishFakePaymentAction} className="space-y-3">
-        <input type="hidden" name="purchaseId" value={compra} />
-        <Button name="status" value="paid">
-          Aprobar
-        </Button>
-        <Button name="status" value="failed" kind="secondary">
-          Rechazar
-        </Button>
-        <Button name="status" value="refunded" kind="secondary">
-          Completar devolución
-        </Button>
-        <Button name="status" value="refund_failed" kind="secondary">
-          Rechazar devolución
-        </Button>
-        <Button name="status" value="partially_refunded" kind="secondary">
-          Devolver una parte
-        </Button>
-        <Button name="status" value="charged_back" kind="secondary">
-          Revertir pago
-        </Button>
-        <Button name="status" value="reimbursed" kind="secondary">
-          Recuperar pago revertido
-        </Button>
-      </form>
-      <TextLink href={`/compras/${compra}`} layout="centered">
-        Volver sin pagar
-      </TextLink>
+    <Page
+      overlap
+      title={<PageTitle>Pago de prueba</PageTitle>}
+      intro="Solo para desarrollo. No se cobra nada."
+    >
+      <div className="max-w-130 space-y-3">
+        <form action={finishFakePaymentAction} className="space-y-3">
+          <input type="hidden" name="purchaseId" value={compra} />
+          <Button name="status" value="paid" stretch>
+            Aprobar
+          </Button>
+          <Card className="divide-y divide-line py-2 md:py-2">
+            {otherOutcomes.map(([status, label]) => (
+              <button
+                key={status}
+                name="status"
+                value={status}
+                className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 text-left font-bold"
+              >
+                {label}
+                <span className="-rotate-90">
+                  <Icon name="chevron-down" />
+                </span>
+              </button>
+            ))}
+          </Card>
+        </form>
+        <TextLink href={`/compras/${compra}`} layout="standalone">
+          <span className="rotate-180">
+            <Icon name="arrow-right" />
+          </span>
+          Volver sin pagar
+        </TextLink>
+      </div>
     </Page>
   );
 }
