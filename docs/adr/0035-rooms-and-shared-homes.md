@@ -1,4 +1,4 @@
-# 0033. Rooms and shared homes
+# 0035. Rooms and shared homes
 
 - **Status:** accepted
 - **Date:** 2026-12-26

@@ -1,6 +1,6 @@
 # 0019. Extracto's homes: read directly from its database
 
-- **Status:** accepted; amended by [ADR 0028](0028-photos-through-encaja.md) and [ADR 0033](0033-rooms-and-shared-homes.md)
+- **Status:** accepted; amended by [ADR 0028](0028-photos-through-encaja.md) and [ADR 0035](0035-rooms-and-shared-homes.md)
 - **Date:** 2026-12-26
 - **Deciders:** Andrés chose direct reading on 2026-12-25; the developer agent wrote the rest
 
