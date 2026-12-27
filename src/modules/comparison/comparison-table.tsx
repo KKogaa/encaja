@@ -212,7 +212,7 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
     <div className="space-y-4">
       <div className="overflow-hidden rounded-card bg-card">
         {sale && (
-          <p className="mx-2.5 my-2.5 w-fit rounded-control bg-primary px-2 text-sm font-bold text-on-primary md:mx-4.5">
+          <p className="mx-2.5 my-2.5 w-fit rounded bg-primary px-2 py-0.5 text-sm font-bold text-on-primary md:mx-4.5">
             En venta
           </p>
         )}
