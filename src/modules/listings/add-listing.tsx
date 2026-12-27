@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
-import { TextButton } from "@/components/link";
 import { ErrorNotice } from "@/components/notice";
+import { Segmented } from "@/components/segmented";
 
 import { useState, useSyncExternalStore } from "react";
 import type { Stored, StoredText } from "@/lib/browser-storage";
@@ -86,40 +86,10 @@ function saleRefusal(listing: SaleListing) {
   );
 }
 
-function OperationChoice({
-  value,
-  onChange,
-}: {
-  value: Operation;
-  onChange: (value: Operation) => void;
-}) {
-  const choices = [
-    { value: "rent", label: "Alquiler" },
-    { value: "sale", label: "Venta" },
-  ] as const;
-  return (
-    <fieldset>
-      <legend className="font-bold">Este aviso es de</legend>
-      <div className="flex gap-6">
-        {choices.map((choice) => (
-          <label
-            key={choice.value}
-            className="flex min-h-12 cursor-pointer items-center gap-3"
-          >
-            <input
-              type="radio"
-              name="operation"
-              checked={value === choice.value}
-              onChange={() => onChange(choice.value)}
-              className="size-5 shrink-0"
-            />
-            <span>{choice.label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
+const operationChoices = [
+  { value: "rent", label: "Alquiler" },
+  { value: "sale", label: "Venta" },
+];
 
 function refusal(listing: Listing): Problem | undefined {
   const issue = listingSchema.safeParse(listing).error?.issues[0];
@@ -391,9 +361,17 @@ function Workspace({
 
   if (editing === "new") {
     const typing = operation ?? (buys ? "sale" : "rent");
-    const header = <OperationChoice value={typing} onChange={setOperation} />;
+    const header = (
+      <Segmented
+        legend="Este aviso es de"
+        name="operation"
+        options={operationChoices}
+        value={typing}
+        onChange={(value) => setOperation(value as Operation)}
+      />
+    );
     return (
-      <section aria-label="Datos del aviso">
+      <Card as="section" aria-label="Datos del aviso">
         {typing === "sale" ? (
           <SaleFactsForm
             {...form}
@@ -413,13 +391,13 @@ function Workspace({
             onSubmit={saveTyped}
           />
         )}
-      </section>
+      </Card>
     );
   }
 
   if (editing === "sale-draft" && saleDraft) {
     return (
-      <section aria-label="Datos del aviso">
+      <Card as="section" aria-label="Datos del aviso">
         <SaleFactsForm
           {...form}
           initial={saleDraft.facts}
@@ -430,14 +408,14 @@ function Workspace({
             open();
           }}
         />
-      </section>
+      </Card>
     );
   }
 
   if (typeof editing === "object" && "sale" in editing) {
     const { sale } = editing;
     return (
-      <section aria-label="Datos del aviso">
+      <Card as="section" aria-label="Datos del aviso">
         <SaleFactsForm
           {...form}
           initial={sale.facts}
@@ -445,13 +423,13 @@ function Workspace({
           check={(facts) => saleRefusal(correctSaleFacts(sale, facts))}
           onSubmit={(facts) => saveSaleCorrection(editing, facts)}
         />
-      </section>
+      </Card>
     );
   }
 
   if (editing === "draft" && draft) {
     return (
-      <section aria-label="Datos del aviso">
+      <Card as="section" aria-label="Datos del aviso">
         <FactsForm
           {...form}
           initial={draft.facts}
@@ -462,14 +440,14 @@ function Workspace({
             open();
           }}
         />
-      </section>
+      </Card>
     );
   }
 
   if (typeof editing === "object") {
     const { listing } = editing;
     return (
-      <section aria-label="Datos del aviso">
+      <Card as="section" aria-label="Datos del aviso">
         <FactsForm
           {...form}
           initial={listing.facts}
@@ -477,7 +455,7 @@ function Workspace({
           check={(facts) => refusal(correctFacts(listing, facts))}
           onSubmit={(facts) => saveCorrection(editing, facts)}
         />
-      </section>
+      </Card>
     );
   }
 
@@ -502,8 +480,11 @@ function Workspace({
   if (saleDraft) {
     return (
       <section aria-label="Datos del aviso" className="space-y-4">
-        <p role="status">Revisa y guarda.</p>
-        <SaleListingCard listing={saleDraft} />
+        <SaleListingCard listing={saleDraft}>
+          <p role="status" className="mb-3">
+            Revisa y guarda.
+          </p>
+        </SaleListingCard>
         {message}
         <div className="space-y-2">
           <div className={actionsClass}>
@@ -515,17 +496,24 @@ function Workspace({
               Guardar
             </Button>
           </div>
-          <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-6">
-            <TextButton
+          <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-4">
+            <Button
               type="button"
+              kind="quiet"
+              icon="pencil"
               disabled={saving}
               onClick={() => open("sale-draft")}
             >
               Corregir datos
-            </TextButton>
-            <TextButton type="button" disabled={saving} onClick={closeDraft}>
+            </Button>
+            <Button
+              type="button"
+              kind="quiet"
+              disabled={saving}
+              onClick={closeDraft}
+            >
               Cambiar el texto
-            </TextButton>
+            </Button>
           </div>
         </div>
       </section>
@@ -536,13 +524,9 @@ function Workspace({
     const match = duplicate === undefined ? undefined : listings[duplicate];
     return (
       <section aria-label="Datos del aviso" className="space-y-4">
-        {match ? (
-          <DuplicateQuestion saved={match} />
-        ) : (
-          <p role="status">Revisa y guarda.</p>
-        )}
-        {match && <h2>El nuevo</h2>}
-        <Card className="py-2 md:py-3">
+        {match && <DuplicateQuestion saved={match} />}
+        <Card>
+          {match ? <h2>El nuevo</h2> : <p role="status">Revisa y guarda.</p>}
           <ListingFacts
             rows={factRows(draft.facts)}
             url={draft.source.url}
@@ -584,18 +568,25 @@ function Workspace({
               </Button>
             )}
           </div>
-          <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-6">
-            <TextButton
+          <div className="flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-4">
+            <Button
               type="button"
+              kind="quiet"
+              icon="pencil"
               disabled={saving}
               onClick={() => open("draft")}
             >
               Corregir datos
-            </TextButton>
+            </Button>
             {draft.source.kind !== "manual" && (
-              <TextButton type="button" disabled={saving} onClick={closeDraft}>
+              <Button
+                type="button"
+                kind="quiet"
+                disabled={saving}
+                onClick={closeDraft}
+              >
                 Cambiar el texto
-              </TextButton>
+              </Button>
             )}
           </div>
         </div>
@@ -604,8 +595,8 @@ function Workspace({
   }
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
+    <div className="space-y-3">
+      <Card>
         <PasteForm
           reader={reader}
           text={text}
@@ -614,17 +605,22 @@ function Workspace({
             setText(value);
           }}
           onRead={show}
-        />
-        <TextButton
-          type="button"
-          onClick={() => {
-            setOperation(undefined);
-            open("new");
-          }}
         >
-          ¿Sin texto? Llénalo a mano
-        </TextButton>
-      </div>
+          <Button
+            type="button"
+            kind="quiet"
+            icon="pencil"
+            stretch
+            className="md:w-fit"
+            onClick={() => {
+              setOperation(undefined);
+              open("new");
+            }}
+          >
+            ¿Sin texto? Llénalo a mano
+          </Button>
+        </PasteForm>
+      </Card>
       {(stored.status === "unreadable" ||
         storedSales.status === "unreadable") && (
         <ErrorNotice>No pudimos leer los avisos de este navegador.</ErrorNotice>
@@ -648,14 +644,15 @@ function Workspace({
         }
       />
       {account && inBrowser.length + inBrowserSales.length > 0 && (
-        <TextButton
+        <Button
           type="button"
+          kind="quiet"
           disabled={saving}
           onClick={() => moveToAccount(account)}
         >
           Pasar a tu cuenta los avisos de este navegador (
           {inBrowser.length + inBrowserSales.length})
-        </TextButton>
+        </Button>
       )}
     </div>
   );
@@ -690,7 +687,11 @@ export function AddListing({
     () => undefined,
   );
   if (stored === undefined || storedSales === undefined)
-    return <p role="status">Cargando…</p>;
+    return (
+      <Card>
+        <p role="status">Cargando…</p>
+      </Card>
+    );
   return (
     <Workspace
       stored={parseStoredListings(stored)}

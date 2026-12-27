@@ -3,6 +3,7 @@
 import { Button } from "@/components/button";
 import { Field, Hint, Input, Select, invalid } from "@/components/field";
 import { ErrorNotice } from "@/components/notice";
+import { Segmented } from "@/components/segmented";
 
 import {
   useEffect,
@@ -13,6 +14,7 @@ import {
 } from "react";
 import { currencyLabels, featureLabels } from "@/modules/needs/labels";
 import { currencySchema } from "@/modules/needs/schema";
+import { Disclosure } from "./disclosure";
 import { actionsClass } from "./facts-form";
 import type { SaleFacts } from "./sale-facts";
 import {
@@ -155,30 +157,19 @@ export function SaleFactsForm({
         </Select>
       </Field>
       <Hint className="pt-2">Si no lo sabes, déjalo vacío.</Hint>
-      <fieldset>
-        <legend className="font-bold">Qué se vende</legend>
-        <div className="flex flex-wrap gap-x-6">
-          {kindChoices.map(({ value, label }) => (
-            <label
-              key={value || "unknown"}
-              className="flex min-h-12 cursor-pointer items-center gap-3"
-            >
-              <input
-                type="radio"
-                name="propertyType"
-                value={value}
-                checked={values.propertyType === value}
-                onChange={() => {
-                  setProblem(undefined);
-                  setValues({ ...values, propertyType: value });
-                }}
-                className="size-5 shrink-0"
-              />
-              <span>{label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <Segmented
+        legend="Qué se vende"
+        name="propertyType"
+        options={kindChoices}
+        value={values.propertyType}
+        onChange={(value) => {
+          setProblem(undefined);
+          setValues({
+            ...values,
+            propertyType: value as SaleFormValues["propertyType"],
+          });
+        }}
+      />
       <div className="grid grid-cols-2 items-end gap-4">
         <Field
           id="sale-areaM2"
@@ -228,10 +219,7 @@ export function SaleFactsForm({
         </Select>
         {values.maintenanceCurrency !== "included" && number("maintenance")}
       </Field>
-      <details>
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">
-          Agregar más datos
-        </summary>
+      <Disclosure title="Agregar más datos">
         <div className="grid grid-cols-2 gap-4 pt-2">
           {saleFeatures.map((feature) => (
             <Field
@@ -254,7 +242,7 @@ export function SaleFactsForm({
             </Select>
           </Field>
         </div>
-      </details>
+      </Disclosure>
       {problem
         ? !problem.field && <ErrorNotice>{problem.problem}</ErrorNotice>
         : message}

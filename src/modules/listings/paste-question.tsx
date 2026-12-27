@@ -1,6 +1,6 @@
+import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
-import { TextButton } from "@/components/link";
 import { WaitNotice } from "@/components/notice";
 import { formatMoney, notStated } from "./fact-rows";
 import type { Question } from "./reading";
@@ -77,9 +77,9 @@ export function PasteQuestion({
       )}
       <Card className="space-y-1 py-3">
         <p className="wrap-anywhere whitespace-pre-line">“{text.trim()}”</p>
-        <TextButton type="button" onClick={onChangeText}>
+        <Button type="button" kind="quiet" onClick={onChangeText}>
           Cambiar el texto
-        </TextButton>
+        </Button>
       </Card>
     </section>
   );
