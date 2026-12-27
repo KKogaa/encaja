@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Icon, type IconName } from "./icon";
 
 export type ButtonKind =
-  "primary" | "secondary" | "quiet" | "danger" | "danger-quiet";
+  "primary" | "secondary" | "quiet" | "band" | "danger" | "danger-quiet";
 
 const base =
   "rounded-control flex cursor-pointer items-center justify-center gap-2 border-[1.5px] text-center font-bold transition-colors duration-[120ms] motion-reduce:transition-none disabled:cursor-default aria-busy:shadow-none [&:disabled:not([aria-busy])]:border-line [&:disabled:not([aria-busy])]:bg-transparent [&:disabled:not([aria-busy])]:text-muted [&:disabled:not([aria-busy])]:shadow-none";
@@ -20,6 +20,7 @@ const kinds: Record<ButtonKind, string> = {
     "border-muted bg-card text-foreground shadow-[inset_0_-4px_0_var(--page-muted)] not-disabled:hover:bg-tint not-disabled:active:bg-tint-strong not-disabled:active:shadow-none aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:shadow-none aria-pressed:not-disabled:hover:bg-primary-hover [&:disabled:not([aria-busy])[aria-pressed=true]]:bg-tint-strong [&:disabled:not([aria-busy])[aria-pressed=true]]:text-foreground",
   quiet:
     "border-transparent text-primary not-disabled:hover:bg-tint-strong not-disabled:active:bg-quiet-pressed in-[.on-band]:text-on-band in-[.on-band]:not-disabled:hover:bg-on-band/12 in-[.on-band]:not-disabled:active:bg-on-band/17 [&:disabled:not([aria-busy])]:border-transparent",
+  band: "border-on-band/63 text-on-band not-aria-[current=page]:hover:bg-on-band/12 not-aria-[current=page]:active:bg-on-band/17 aria-[current=page]:border-on-band aria-[current=page]:bg-on-band aria-[current=page]:text-[#17594a]",
   danger:
     "border-danger bg-danger text-on-danger shadow-[inset_0_-4px_0_var(--page-danger-edge)] not-disabled:hover:bg-danger-hover not-disabled:active:bg-danger-pressed not-disabled:active:shadow-none",
   "danger-quiet":

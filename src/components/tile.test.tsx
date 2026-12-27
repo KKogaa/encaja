@@ -1,8 +1,15 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Tile, TileArt, colourways, type Motif } from "./tile";
+import {
+  PlaceTile,
+  Tile,
+  TileArt,
+  TileRows,
+  colourways,
+  type Motif,
+} from "./tile";
 
-function draw(id: string, grid?: "2x2" | "4x2") {
+function draw(id: string, grid?: "1x1" | "2x2" | "4x2") {
   const { container } = render(<Tile id={id} grid={grid} />);
   return container.querySelector("svg")!;
 }
@@ -30,6 +37,7 @@ describe("Tile", () => {
   });
 
   it.each([
+    ["1x1", "0 0 100 100", 1],
     ["2x2", "0 0 200 200", 4],
     ["4x2", "0 0 400 200", 8],
   ] as const)("fills %s without stretching", (grid, viewBox, tiles) => {
@@ -38,6 +46,28 @@ describe("Tile", () => {
     expect(svg.getAttribute("preserveAspectRatio")).toBe("xMidYMid slice");
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.querySelectorAll(":scope > g")).toHaveLength(tiles);
+  });
+});
+
+describe("TileRows", () => {
+  it("fills the band of a home with two rows of its own tile", () => {
+    const { container } = render(<TileRows id="listing-a" />);
+    const band = container.querySelector("svg")!;
+    expect(band.getAttribute("viewBox")).toMatch(/ 200$/);
+    expect(band.querySelector("pattern")?.innerHTML).toBe(
+      draw("listing-a").innerHTML,
+    );
+  });
+});
+
+describe("PlaceTile", () => {
+  it("gives each place a tile of its own", () => {
+    const places = ["opciones", "alertas", "avisos", "comparar"] as const;
+    const tiles = places.map((place) => {
+      const { container } = render(<PlaceTile place={place} />);
+      return container.innerHTML;
+    });
+    expect(new Set(tiles).size).toBe(places.length);
   });
 });
 

@@ -14,7 +14,6 @@
   --page-danger: light-dark(#9d3522, #ff9c86);
   --page-on-danger: light-dark(#ffffff, #2b0f08);
   --page-danger-tint: light-dark(#f6e3dc, #3a221c);
-  --page-focus: light-dark(#a65600, #f4c04d);
   --page-band: light-dark(#17594a, #14473b);
   --page-on-band: #ffffff;
   --page-action: #e2a82e;
@@ -54,6 +53,11 @@
     var(--page-foreground) 12%
   );
   --page-primary-tint: color-mix(in srgb, var(--page-primary) 8%, transparent);
+}
+
+:root,
+.on-card {
+  --page-focus: light-dark(#a65600, #f4c04d);
 }
 
 .on-band {
@@ -104,7 +108,7 @@
     color: var(--page-foreground);
     line-height: 1.45;
   }
-  body:has(dialog[open]) {
+  body:has(dialog[open], #phone-menu) {
     overflow: hidden;
   }
 

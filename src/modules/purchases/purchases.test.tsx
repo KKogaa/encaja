@@ -9,6 +9,7 @@ import {
 } from "./own-purchases";
 import { BeforePaying } from "./before-paying";
 import { PurchaseDetails } from "./purchase-details";
+import { PurchaseTitle } from "./purchase-updates";
 import type { Packs, Purchase, PurchaseStatus, Seller } from "./schema";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -51,14 +52,17 @@ function details(
   others: Partial<ComponentProps<typeof PurchaseDetails>> = {},
 ) {
   return (
-    <PurchaseDetails
-      purchase={shown}
-      balance={13}
-      refundable={false}
-      seller={seller}
-      readStatus={noChange}
-      {...others}
-    />
+    <>
+      <PurchaseTitle status={shown.status} />
+      <PurchaseDetails
+        purchase={shown}
+        balance={13}
+        refundable={false}
+        seller={seller}
+        readStatus={noChange}
+        {...others}
+      />
+    </>
   );
 }
 

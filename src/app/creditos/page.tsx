@@ -89,8 +89,7 @@ export default async function CreditsPage({
 
   if (!user) {
     return (
-      <Page>
-        <PageTitle>Cuánto cuesta</PageTitle>
+      <Page title={<PageTitle>Cuánto cuesta</PageTitle>}>
         <p>{whatACreditPays()}</p>
         <p>{signedOutFreeText()}</p>
         {onSale && packs && identity ? (
@@ -114,8 +113,7 @@ export default async function CreditsPage({
   }
 
   return (
-    <Page>
-      <PageTitle>Comprar créditos</PageTitle>
+    <Page title={<PageTitle>Comprar créditos</PageTitle>}>
       {onSale && packs && identity ? (
         <Checkout
           ownerId={user.id}

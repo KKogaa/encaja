@@ -1,3 +1,5 @@
+import { useId, type ReactNode } from "react";
+
 export type Motif = "petal" | "rings" | "diamond" | "star" | "cross";
 
 /** Ground, figure and accent: a, b and c in docs/design-system.md. */
@@ -172,18 +174,71 @@ function Unlaid({ motif }: { motif: Motif }) {
   );
 }
 
-const grids = { "2x2": 2, "4x2": 4 };
+const grids = { "1x1": [1, 1], "2x2": [2, 2], "4x2": [4, 2] } as const;
 
-/** Which cells of a 2x2 floor are laid: how far along a project is. */
 const laidCells = {
   all: () => true,
-  half: (index: number) => index === 1 || index === 2,
+  half: (column: number, row: number) => (column + row) % 2 === 1,
   none: () => false,
 };
 
 export type TileLaid = keyof typeof laidCells;
 
-/** The tiles of one home: 2x2 for the shortlist, 4x2 for a comparison column. */
+type Look = { motif: Motif; colors: TileColors };
+
+function lookOf(id: string): Look {
+  const value = hash(id);
+  return {
+    motif: motifs[value % motifs.length]!,
+    colors: colourways[Math.floor(value / motifs.length) % colourways.length]!,
+  };
+}
+
+function Cells({
+  motif,
+  colors,
+  columns,
+  rows,
+  laid = "all",
+}: Look & { columns: number; rows: number; laid?: TileLaid }) {
+  return Array.from({ length: columns * rows }, (_, index) => {
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    return (
+      <g key={index} transform={`translate(${column * 100} ${row * 100})`}>
+        {laidCells[laid](column, row) ? (
+          <TileArt motif={motif} colors={colors} />
+        ) : (
+          <Unlaid motif={motif} />
+        )}
+      </g>
+    );
+  });
+}
+
+function Frame({
+  width,
+  height,
+  className,
+  children,
+}: {
+  width: number;
+  height: number;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      className={`block ${className}`}
+    >
+      {children}
+    </svg>
+  );
+}
+
 export function Tile({
   id,
   grid = "2x2",
@@ -195,30 +250,60 @@ export function Tile({
   laid?: TileLaid;
   className?: string;
 }) {
-  const value = hash(id);
-  const motif = motifs[value % motifs.length]!;
-  const colors =
-    colourways[Math.floor(value / motifs.length) % colourways.length]!;
-  const columns = grids[grid];
+  const [columns, rows] = grids[grid];
   return (
-    <svg
-      viewBox={`0 0 ${columns * 100} 200`}
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      className={`block ${className}`}
-    >
-      {Array.from({ length: columns * 2 }, (_, index) => (
-        <g
-          key={index}
-          transform={`translate(${(index % columns) * 100} ${Math.floor(index / columns) * 100})`}
+    <Frame width={columns * 100} height={rows * 100} className={className}>
+      <Cells {...lookOf(id)} columns={columns} rows={rows} laid={laid} />
+    </Frame>
+  );
+}
+
+const longestRow = 2000;
+
+export function TileRows({
+  id,
+  laid = "all",
+  className = "",
+}: {
+  id: string;
+  laid?: TileLaid;
+  className?: string;
+}) {
+  const patternId = useId();
+  return (
+    <Frame width={longestRow} height={200} className={className}>
+      <defs>
+        <pattern
+          id={patternId}
+          width="200"
+          height="200"
+          patternUnits="userSpaceOnUse"
         >
-          {laidCells[laid](index) ? (
-            <TileArt motif={motif} colors={colors} />
-          ) : (
-            <Unlaid motif={motif} />
-          )}
-        </g>
-      ))}
-    </svg>
+          <Cells {...lookOf(id)} columns={2} rows={2} laid={laid} />
+        </pattern>
+      </defs>
+      <rect width={longestRow} height="200" fill={`url(#${patternId})`} />
+    </Frame>
+  );
+}
+
+const placeLooks = {
+  opciones: { motif: "petal", colors: colourways[3] },
+  alertas: { motif: "rings", colors: colourways[0] },
+  avisos: { motif: "star", colors: colourways[4] },
+  comparar: { motif: "diamond", colors: colourways[2] },
+} satisfies Record<string, Look>;
+
+export function PlaceTile({
+  place,
+  className = "",
+}: {
+  place: keyof typeof placeLooks;
+  className?: string;
+}) {
+  return (
+    <Frame width={200} height={200} className={className}>
+      <Cells {...placeLooks[place]} columns={2} rows={2} />
+    </Frame>
   );
 }

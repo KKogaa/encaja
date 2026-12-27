@@ -1,7 +1,6 @@
 import { Page, PageTitle } from "@/components/page";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { AlertsLink } from "@/modules/alerts/alerts-link";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { isPurchase } from "@/modules/needs/schema";
@@ -51,9 +50,11 @@ export default async function ShortlistPage() {
     account?.needs.status === "saved" && isPurchase(account.needs.needs);
 
   return (
-    <Page>
-      <PageTitle>{buys ? "Tus opciones en venta" : "Tus opciones"}</PageTitle>
-      {user && <AlertsLink ownerId={user.id} />}
+    <Page
+      title={
+        <PageTitle>{buys ? "Tus opciones en venta" : "Tus opciones"}</PageTitle>
+      }
+    >
       <Shortlist
         account={account}
         selectShared={selectSharedAction}

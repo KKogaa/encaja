@@ -32,8 +32,7 @@ export default async function NeedsPage({
   };
 
   return (
-    <Page>
-      <PageTitle>¿Qué necesitas?</PageTitle>
+    <Page title={<PageTitle>¿Qué necesitas?</PageTitle>}>
       <NeedsForm
         key={user?.id}
         account={account ?? undefined}

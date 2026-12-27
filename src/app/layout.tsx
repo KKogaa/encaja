@@ -1,13 +1,14 @@
 import { esMX } from "@clerk/localizations";
-import { ClerkProvider, Show, SignOutButton } from "@clerk/nextjs";
+import { ClerkProvider, Show } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import { Figtree, Gabarito } from "next/font/google";
-import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { alertsConfig } from "@/modules/alerts/config";
 import { assistantConfig } from "@/modules/assistant/config";
 import { isClerkConfigured } from "@/server/auth/config";
 import { SignIn } from "@/server/auth/sign-in-button";
+import { SignOutFromBar, SignOutFromMenu } from "@/server/auth/sign-out-link";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -45,36 +46,35 @@ const signInAppearance = {
   },
 };
 
-const accountLink = <Link href="/cuenta">Mi cuenta</Link>;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const connect = assistantConfig().enabled;
+  const offers = {
+    connect: assistantConfig().enabled,
+    alerts: alertsConfig().enabled,
+  };
   return (
     <html lang="es-PE" className={`${figtree.variable} ${gabarito.variable}`}>
       <body className="flex min-h-dvh flex-col antialiased">
         {isClerkConfigured() ? (
           <ClerkProvider localization={esMX} appearance={signInAppearance}>
-            <SiteHeader connect={connect}>
-              <Show when="signed-out">
-                <SignIn inHeader />
-              </Show>
-              <Show when="signed-in">
-                {accountLink}
-                <SignOutButton>
-                  <button
-                    type="button"
-                    className={connect ? "max-md:hidden!" : undefined}
-                  >
-                    Salir
-                  </button>
-                </SignOutButton>
-              </Show>
-            </SiteHeader>
+            <Show when="signed-out">
+              <SiteHeader
+                state="out"
+                {...offers}
+                signIn={<SignIn inHeader />}
+              />
+            </Show>
+            <Show when="signed-in">
+              <SiteHeader
+                state="in"
+                {...offers}
+                signOut={{ bar: <SignOutFromBar />, menu: <SignOutFromMenu /> }}
+              />
+            </Show>
             {children}
           </ClerkProvider>
         ) : (
           <>
-            <SiteHeader connect={connect}>{accountLink}</SiteHeader>
+            <SiteHeader state="off" {...offers} />
             {children}
           </>
         )}
