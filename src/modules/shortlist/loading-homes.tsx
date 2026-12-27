@@ -1,27 +1,46 @@
-const places = ["first", "second", "third"];
+import { Card } from "@/components/card";
+import { homeGrid } from "./home-card";
+
+const places = ["first", "second", "third", "fourth"];
 
 function Shape({ className }: { className: string }) {
   return <div className={`rounded bg-line ${className}`} />;
 }
 
+function TurningDiamond() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className="busy-diamond size-4.5 shrink-0 text-primary"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M10 0 20 10 10 20 0 10Z" opacity=".35" />
+      <path d="M10 0 20 10H10Z" />
+    </svg>
+  );
+}
+
 export function LoadingHomes() {
   return (
-    <div className="@container">
-      <p role="status" className="sr-only">
-        Cargando…
-      </p>
-      <div aria-hidden="true" className="space-y-2.5 @min-[46rem]:space-y-3">
+    <div className="space-y-6">
+      <Card>
+        <p role="status" className="flex items-center gap-2.5 font-bold">
+          <TurningDiamond />
+          Buscando los que mejor encajan…
+        </p>
+      </Card>
+      <div aria-hidden="true" className={homeGrid}>
         {places.map((place) => (
           <div
             key={place}
-            className="relative h-35 overflow-hidden rounded-card bg-card @min-[46rem]:h-38"
+            className="overflow-hidden rounded-card border-2 border-card bg-card"
           >
-            <div className="absolute top-0 left-0 size-22 rounded-br-card bg-line @min-[46rem]:size-38 @min-[46rem]:rounded-br-none">
-              <div className="size-7 rounded-br-control bg-card @min-[46rem]:size-9.5" />
-            </div>
-            <div className="pl-25.5 @min-[46rem]:flex @min-[46rem]:justify-between @min-[46rem]:pr-5.5 @min-[46rem]:pl-43.5">
-              <Shape className="mt-3 h-4.5 w-30 @min-[46rem]:mt-5" />
-              <Shape className="mt-4 h-6.5 w-24 @min-[46rem]:mt-5" />
+            <div className="h-28 bg-line md:h-35" />
+            <div className="flex flex-col gap-2.5 p-4">
+              <Shape className="h-6 w-[70%]" />
+              <Shape className="h-7.5 w-[40%]" />
+              <Shape className="h-4.5 w-[90%]" />
             </div>
           </div>
         ))}

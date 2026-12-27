@@ -43,6 +43,24 @@ export function matchRows(
   return [costRow(cost), ...pricesNotInCost(listing.facts, currency)];
 }
 
+export function askedRows({ listing: { facts }, checks }: Match): FactRow[] {
+  const needs = new Set(checks.map(({ need }) => need));
+  const shown = new Set([
+    "Alquiler",
+    "Mantenimiento",
+    ...checks.map(({ need }) => needLabels[need]),
+  ]);
+  return [
+    ...[moneyRow("Alquiler", facts.rent), ...detailRows(facts)].filter(
+      ({ label }) => shown.has(label),
+    ),
+    ...featureRows(
+      facts,
+      features.filter((feature) => needs.has(feature)),
+    ),
+  ];
+}
+
 function roomOtherRows(
   match: Match,
   currency: Currency,

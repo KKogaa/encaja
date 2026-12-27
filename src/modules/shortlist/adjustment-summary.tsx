@@ -1,7 +1,7 @@
 "use client";
 
+import { Button } from "@/components/button";
 import { Card } from "@/components/card";
-import { TextButton } from "@/components/link";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 
 import { useState, type ReactNode } from "react";
@@ -84,15 +84,15 @@ export function AdjustmentSummary({
       {failed && <ErrorNotice>No pudimos deshacer el cambio.</ErrorNotice>}
       {details ? (
         <div className="flex flex-wrap items-start gap-x-5 gap-y-1">
-          <TextButton type="button" onClick={revert}>
+          <Button type="button" kind="quiet" size="small" onClick={revert}>
             Deshacer
-          </TextButton>
+          </Button>
           {details}
         </div>
       ) : (
-        <TextButton type="button" onClick={revert}>
+        <Button type="button" kind="quiet" size="small" onClick={revert}>
           Deshacer
-        </TextButton>
+        </Button>
       )}
     </Card>
   );

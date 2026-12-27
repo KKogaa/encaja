@@ -6,6 +6,7 @@ import type { Visit, Visits } from "@/modules/visits/schema";
 import { VisitQuestion } from "@/modules/visits/visit-question";
 import { movement } from "./compare-shortlists";
 import { byImportance } from "./explain-match";
+import { homeGrid } from "./home-card";
 import { MatchItem } from "./match-item";
 import { rankReasons } from "./rank-reason";
 import type { Explanation, Importance, Match, RankedListing } from "./schema";
@@ -77,7 +78,7 @@ export function Matches({
   const importance = useImportance(matches, explain);
   const places = openReasons && matches.length > 1 ? rankReasons(matches) : [];
   return (
-    <ol className="space-y-2.5 md:space-y-3">
+    <ol className={homeGrid}>
       {matches.map((match, position) => (
         <MatchItem
           key={match.listing.id}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/notice";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
+import { homeGrid } from "./home-card";
 import { ProjectCard } from "./project-card";
 import type { ProjectList } from "./project-matches";
 import type { ProjectSelection } from "./project-search";
@@ -34,15 +35,15 @@ export function Projects({
     );
   if (selection.matches.length === 0) return null;
   return (
-    <section aria-label={heading} className="space-y-2.5 md:space-y-3">
-      <div>
+    <section aria-label={heading} className="space-y-3.5">
+      <div className="max-w-160">
         <h2>{heading}</h2>
         <p>
           Aquí el precio es el de la unidad más barata, por eso van aparte y sin
           número de orden. Impuestos y gastos notariales pueden ir aparte.
         </p>
       </div>
-      <ul className="space-y-2.5 md:space-y-3">
+      <ul className={homeGrid}>
         {selection.matches.map((match) => (
           <ProjectCard key={match.project.id} match={match} />
         ))}

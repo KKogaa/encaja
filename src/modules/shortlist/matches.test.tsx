@@ -49,9 +49,10 @@ function show(
   listings: RankedListing[],
   explain: Explain,
   openReasons: boolean | undefined = true,
+  wanted: Needs = needs,
 ) {
   const { result } = rankListings({
-    needs,
+    needs: wanted,
     listings,
     districts: [{ slug: "lince", name: "Lince" }],
     rate: null,
@@ -113,6 +114,39 @@ describe("homes with open reasons", () => {
       hidden: true,
     });
     expect(others.nextElementSibling?.children).toHaveLength(2);
+  });
+
+  it("puts what the person asked for before the other facts", () => {
+    show([best], never);
+
+    const details = cards()[0]!.querySelector("details")!;
+    const [asked, others] = details
+      .textContent!.split("Datos del aviso")[1]!
+      .split("Ver más datos");
+    for (const row of ["AlquilerS/ 1,800", "Dormitorios2", "BalcónSí"]) {
+      expect(asked).toContain(row);
+      expect(others).not.toContain(row);
+    }
+    expect(others).toContain("Estacionamiento");
+    expect(asked).not.toContain("Estacionamiento");
+  });
+
+  it("keeps the equipment the person did not ask for", () => {
+    const equipped = home("equipped", {
+      ...complete,
+      furnished: true,
+      fridge: true,
+      washingMachine: false,
+    });
+    show([equipped], never, true, { ...needs, furnished: nice });
+
+    const [asked, others] = cards()[0]!
+      .querySelector("details")!
+      .textContent!.split("Datos del aviso")[1]!
+      .split("Ver más datos");
+    expect(asked).toMatch(/Equipamiento.*moblado/);
+    expect(others).toMatch(/refrigeradora/i);
+    expect(others).toMatch(/lavadora/i);
   });
 
   it("gives no place to the only home", () => {
@@ -215,7 +249,7 @@ describe("the photo in the tile", () => {
   ])("counts %i in the link to the details", (total, label) => {
     show([shared(total)], never);
 
-    expect(screen.getByText(label).tagName).toBe("SUMMARY");
+    expect(screen.getByText(label).closest("summary")).not.toBeNull();
   });
 
   it("leaves the tile and no text when the photo fails", () => {

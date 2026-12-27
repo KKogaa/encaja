@@ -71,6 +71,33 @@ describe("homes for sale", () => {
     expect(text).not.toMatch(/Costo al mes|Alquiler/);
   });
 
+  it("lists the size among the advert's facts", () => {
+    show([{}]);
+    const facts = screen.getByRole("heading", { name: "Datos del aviso" })
+      .parentElement!.textContent;
+
+    expect(facts).toContain("Área total85 m²");
+    expect(facts).toContain("Dormitorios3");
+    expect(facts).toContain("Área construida80 m²");
+    cleanup();
+
+    show([{ areaM2: null, bedrooms: null }]);
+    expect(card().textContent).toContain("Área construida80 m²");
+    expect(card().textContent).not.toMatch(/Dormitorios\d/);
+  });
+
+  it("keeps the other facts under their own button", () => {
+    show([{}]);
+    const [size, others] = card()
+      .textContent!.split("Datos del aviso")[1]!
+      .split("Ver más datos");
+
+    expect(size).toContain("Área total85 m²");
+    expect(size).not.toContain("Estado");
+    expect(others).toContain("EstadoDe segunda");
+    expect(others).not.toContain("Área total");
+  });
+
   it("offers a mortgage estimate only when the total price is known", () => {
     show([{ salePrice: null }]);
     expect(screen.queryByText("Cuota mensual referencial")).toBeNull();
