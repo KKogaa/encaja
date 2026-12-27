@@ -107,6 +107,84 @@ describe("readRows", () => {
     });
   });
 
+  it("reads the optional columns of a room and drops its bedrooms", () => {
+    const result = readRows(
+      [
+        "codigo,dormitorios,tipo,bano,servicios_incluidos,estadia_minima_meses,ocupantes_maximo,convivientes,para_quien",
+        "A,3,cuarto_privado,Compartido,todos,6,1,0,Solo mujeres",
+        "B,3,cuarto_compartido,privado,algunos,,,,indistinto",
+        "C,3,compartido,,ninguno,,,,",
+        "D,3,entero,,,,,,",
+        "E,3,,,,,,,",
+      ].join("\n"),
+      (name) => name,
+    );
+
+    expect(result).toMatchObject({ errors: [], ignoredColumns: [] });
+    expect("listings" in result && result.listings).toEqual([
+      {
+        code: "A",
+        url: null,
+        facts: {
+          ...nothingStated,
+          homeKind: "private_room",
+          bathroom: "shared",
+          billsIncluded: "all",
+          minimumStayMonths: 6,
+          maxOccupants: 1,
+          currentHousemates: 0,
+          tenantPreference: "solo mujeres",
+        },
+      },
+      {
+        code: "B",
+        url: null,
+        facts: {
+          ...nothingStated,
+          homeKind: "shared_room",
+          bathroom: "private",
+          billsIncluded: "some",
+          tenantPreference: "indistinto",
+        },
+      },
+      {
+        code: "C",
+        url: null,
+        facts: {
+          ...nothingStated,
+          homeKind: "shared_unclear",
+          billsIncluded: "none",
+        },
+      },
+      {
+        code: "D",
+        url: null,
+        facts: { ...nothingStated, homeKind: "whole_home", bedrooms: 3 },
+      },
+      { code: "E", url: null, facts: { ...nothingStated, bedrooms: 3 } },
+    ]);
+  });
+
+  it.each([
+    ["tipo", "cuarto", "tipo: usa entero, cuarto_privado, "],
+    ["bano", "si", "bano: usa privado, compartido."],
+    ["servicios_incluidos", "si", "servicios_incluidos: usa todos, "],
+    ["estadia_minima_meses", "0", "estadia_minima_meses: escribe un número"],
+    ["ocupantes_maximo", "dos", "ocupantes_maximo: escribe un número"],
+    ["convivientes", "1.5", "convivientes: escribe un número entero, 0"],
+    ["para_quien", "familias", "para_quien: usa mujeres, solo mujeres, "],
+  ])("rejects a row whose %s is %j", (column, value, message) => {
+    const result = readRows(
+      `codigo,alquiler,${column}\nA,950,${value}\nB,950,`,
+      (name) => name,
+    );
+
+    expect(result).toMatchObject({
+      listings: [{ code: "B" }],
+      errors: [{ row: 2, message: expect.stringContaining(message) }],
+    });
+  });
+
   it.each([
     [",,2500,PEN,,,,,Lince", /codigo/],
     ["987654321,,2500,PEN,,,,,Lince", /codigo/],

@@ -31,9 +31,10 @@ pnpm sources import demo-agency /path/to/file.csv
 Comma-separated, UTF-8, with this first row. Only `codigo` is required; an empty cell means not stated.
 
 ```csv
-codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito,balcon,estacionamiento,mascotas,amoblado,refrigeradora,lavadora
-A-1,https://agencia.example/a-1,2500,PEN,incluido,,70.5,2,Lince,si,,no,,,
-A-2,,900,USD,300,PEN,,0,Jesús María,,,,,,
+codigo,enlace,alquiler,moneda,mantenimiento,moneda_mantenimiento,area_m2,dormitorios,distrito,balcon,estacionamiento,mascotas,amoblado,refrigeradora,lavadora,tipo,bano,servicios_incluidos,estadia_minima_meses,ocupantes_maximo,convivientes,para_quien
+A-1,https://agencia.example/a-1,2500,PEN,incluido,,70.5,2,Lince,si,,no,,,,entero,,,,,,
+A-2,,900,USD,300,PEN,,0,Jesús María,,,,,,,,,,,,,
+A-3,,950,PEN,incluido,,12,,San Isidro,,,,si,,,cuarto_privado,compartido,todos,6,1,2,solo mujeres
 ```
 
 - `codigo`: the owner's own code, unique in the file. Importing it again updates that listing. A listing the
@@ -43,6 +44,15 @@ A-2,,900,USD,300,PEN,,0,Jesús María,,,,,,
 - `moneda` and `moneda_mantenimiento`: `PEN` or `USD`.
 - `mantenimiento`: a number or `incluido`.
 - `balcon`, `estacionamiento`, `mascotas`, `amoblado`, `refrigeradora` and `lavadora`: `si` or `no`. A file without these columns still works.
+- For rooms and shared homes, all optional. A file without these columns still works:
+  - `tipo`: `entero`, `cuarto_privado`, `cuarto_compartido` or `compartido` (shared, but the listing doesn't say
+    what is rented). Except for `entero`, `dormitorios` is dropped: the home's bedrooms aren't the room's.
+  - `bano`: `privado` or `compartido`.
+  - `servicios_incluidos`: `todos`, `algunos` or `ninguno`.
+  - `estadia_minima_meses` and `ocupantes_maximo`: a whole number, 1 or more. `convivientes`, how many people already live
+    there: 0 or more. Never their names.
+  - `para_quien`: `mujeres`, `solo mujeres`, `hombres`, `solo hombres`, `estudiantes`, `solo estudiantes` or
+    `indistinto`. It is shown as the advertiser's condition.
 
 Valid rows are loaded and each invalid row is listed with its number; the command then exits with code 1.
 Other columns are ignored and named in the output. No photos are stored.
