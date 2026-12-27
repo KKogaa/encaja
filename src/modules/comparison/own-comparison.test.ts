@@ -490,12 +490,10 @@ describe("comparing with a search to buy", () => {
     addSale("buyer", "sale-1");
     addSale("other", "sale-other");
 
-    await expect(
-      openOwnComparison("buyer", {
-        ids: ["sale-other", "own-9"],
-        pay: true,
-      }),
-    ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+    for (const id of ["own-9", "sale-1"])
+      await expect(
+        openOwnComparison("buyer", { ids: ["sale-other", id], pay: true }),
+      ).rejects.toMatchObject({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
     expect(await getBalance("buyer")).toBe(3);
   });
 
