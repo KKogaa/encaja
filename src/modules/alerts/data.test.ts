@@ -160,4 +160,96 @@ describe("getOwnAlerts", () => {
       ]);
     },
   );
+
+  it("loads rooms and shows a saved room alert", async () => {
+    fake.reset();
+    fake.insert("alertDigest", {
+      ownerId: "room-seeker",
+      needs: { ...needs, homeKind: "room" },
+      homes: {
+        create: [{ ownerId: "room-seeker", homeId: "extracto/r-1" }],
+      },
+    });
+    listings.mockClear().mockResolvedValue({
+      listings: [
+        {
+          ...partnerHome,
+          sourceId: "extracto",
+          code: "r-1",
+          facts: { ...partnerHome.facts, homeKind: "private_room" },
+        },
+      ],
+      extractoUnavailable: false,
+    });
+    readPhotos.mockClear().mockResolvedValue({ status: "read", photos: [] });
+
+    const { digests } = await getOwnAlerts("room-seeker");
+
+    expect(listings).toHaveBeenCalledExactlyOnceWith({
+      use: "paid",
+      rooms: true,
+    });
+    expect(digests).toMatchObject([
+      {
+        matches: [
+          {
+            listing: {
+              id: "extracto/r-1",
+              facts: { homeKind: "private_room" },
+            },
+          },
+        ],
+        hidden: 0,
+        notLoaded: 0,
+      },
+    ]);
+  });
+
+  it("hides saved digest homes whose kind no longer fits the digest needs", async () => {
+    fake.reset();
+    fake.insert("alertDigest", {
+      ownerId: "home-seeker",
+      needs,
+      homes: {
+        create: [{ ownerId: "home-seeker", homeId: "extracto/r-1" }],
+      },
+    });
+    fake.insert("alertDigest", {
+      ownerId: "room-seeker",
+      needs: { ...needs, homeKind: "room" },
+      homes: {
+        create: [{ ownerId: "room-seeker", homeId: "extracto/h-1" }],
+      },
+    });
+    listings.mockClear().mockResolvedValue({
+      listings: [
+        {
+          ...partnerHome,
+          sourceId: "extracto",
+          code: "r-1",
+          facts: { ...partnerHome.facts, homeKind: "private_room" },
+        },
+        {
+          ...partnerHome,
+          sourceId: "extracto",
+          code: "h-1",
+          facts: { ...partnerHome.facts, homeKind: "whole_home" },
+        },
+      ],
+      extractoUnavailable: false,
+    });
+    readPhotos.mockClear().mockResolvedValue({ status: "read", photos: [] });
+
+    const [homeAlerts, roomAlerts] = await Promise.all([
+      getOwnAlerts("home-seeker"),
+      getOwnAlerts("room-seeker"),
+    ]);
+
+    expect(homeAlerts.digests).toMatchObject([
+      { matches: [], hidden: 1, notLoaded: 0 },
+    ]);
+    expect(roomAlerts.digests).toMatchObject([
+      { matches: [], hidden: 1, notLoaded: 0 },
+    ]);
+  });
 });

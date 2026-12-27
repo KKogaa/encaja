@@ -459,10 +459,19 @@ describe("C1, C2, C7: tool descriptions and read-only annotation", () => {
     const open = tools.find((tool) => tool.name === "abrir_opciones");
 
     expect(see?.annotations?.readOnlyHint).toBe(true);
+    expect(see?.description).toContain("homes and rooms");
+    expect(see?.description).toContain(
+      'Never present a room ("Habitación privada", "Habitación compartida", or "Tipo por confirmar") as a whole home.',
+    );
+    expect(see?.description).toContain("advertiser's condition");
     expect(open?.description).toContain("1 credit");
     expect(open?.description).toContain("10 lists");
     expect(open?.description).toContain("5 credits");
     expect(open?.description).toContain("ask them first");
+    expect(open?.description).toContain(
+      'Never present a room ("Habitación privada", "Habitación compartida", or "Tipo por confirmar") as a whole home.',
+    );
+    expect(open?.description).toContain("advertiser's condition");
   });
 
   it("follows changed lists and daily limit settings", async () => {
