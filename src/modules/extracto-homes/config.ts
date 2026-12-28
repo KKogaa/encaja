@@ -55,6 +55,37 @@ export function photoCredits(): Map<string, string> {
   );
 }
 
+const copiesEnvironment = z.object({
+  EXTRACTO_COPIES_ENDPOINT: z
+    .string()
+    .startsWith("https://")
+    .refine((address) => hostName.test(address.slice("https://".length))),
+  EXTRACTO_COPIES_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/),
+  EXTRACTO_COPIES_ACCESS_KEY_ID: z.string().regex(/^\S+$/),
+  EXTRACTO_COPIES_SECRET_ACCESS_KEY: z.string().regex(/^\S+$/),
+});
+
+export type PhotoCopies = {
+  endpoint: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+};
+
+export function photoCopiesConfig(): PhotoCopies | null {
+  const { success, data, error } = copiesEnvironment.safeParse(process.env);
+  if (success)
+    return {
+      endpoint: data.EXTRACTO_COPIES_ENDPOINT,
+      bucket: data.EXTRACTO_COPIES_BUCKET,
+      accessKeyId: data.EXTRACTO_COPIES_ACCESS_KEY_ID,
+      secretAccessKey: data.EXTRACTO_COPIES_SECRET_ACCESS_KEY,
+    };
+  const wrong = new Set(error.issues.map(({ path }) => path.join(".")));
+  console.error(`Photo copies are off, not valid: ${[...wrong].join(", ")}`);
+  return null;
+}
+
 const phoneBytes = 60_000;
 
 export const photoRules = {

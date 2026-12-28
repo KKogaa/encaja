@@ -1,6 +1,6 @@
 # 0028. A home's photos go through encaja
 
-- **Status:** accepted; amends [ADR 0019](0019-reading-extracto-homes.md)
+- **Status:** accepted; amends [ADR 0019](0019-reading-extracto-homes.md); amended by [ADR 0039](0039-photo-copies-in-r2.md)
 - **Date:** 2026-12-26
 - **Amended:** 2026-12-27 (#218): a photo's first bytes decide its type, not the site's header
 - **Deciders:** the tech-lead agent, unattended; Andrés confirms or reverts it
@@ -68,8 +68,8 @@ for a stored photo; 60 KB for one sent to a phone; every photo seen once a month
 - **Not 2a:** it keeps a photo for the longer of our time and the one the site's server asks for, so a site
   could make it outlive the 24 hours. Also, `/_next/image` answers anyone who has a photo's address without
   checking the permission, and follows redirects without checking the new host.
-- **Not 3 yet:** it needs a new account and a permission to keep copies. [It comes next](#when-to-change-to-our-own-copy)
-  if 2b doesn't work.
+- **Not 3 at first:** it needs a new account and a permission to keep copies. Since
+  [ADR 0039](0039-photo-copies-in-r2.md), a photo with a copy in R2 comes from there (3a), and the rest use 2b.
 
 ### The address
 
@@ -89,6 +89,8 @@ Anything that fails gives an empty 404 and the home's tile. Only a database that
 6. Its first bytes are those of a JPEG, PNG, WebP or AVIF. The bytes decide, not the `Content-Type`, which
    some image servers get wrong. **Never SVG**, GIF or anything else.
 7. It is at most **5 MB**, counted while it arrives, and at most 8,192 pixels on each side and 40 million in all.
+
+A photo with our own copy passes 1 to 4 and then comes from R2, not from the site: ADR 0039 has its checks.
 
 The request to the site carries nothing of the visitor: no address, cookie, browser name or page. It says it
 is encaja and doesn't pretend to be a browser. A refusal is final: no second try with other headers or by
@@ -126,7 +128,7 @@ its hidden data, such as the place where it was taken, is removed.
 | ---------------------------------------------------------------------------------------------------- | -------------- | -------- |
 | Photo                                                                                                | 12 hours       | 1 hour   |
 | Any other 404: not allowed, wrong host, type or size, or the site answered 3xx or 4xx other than 429 | 1 hour         | Not kept |
-| 404 because the site was slow, or answered 429 or 5xx                                                | 1 minute       | Not kept |
+| 404 because the site was slow, or answered 429 or 5xx, or R2 didn't give the copy                    | 1 minute       | Not kept |
 | encaja's or extracto's database didn't answer (503)                                                  | Not kept       | Not kept |
 
 Use `Vercel-CDN-Cache-Control` for the first column and send `Vercel-Cache-Tag: foto-<code>,fotos` with every
@@ -166,29 +168,12 @@ than 3 processor hours (72,000 resizings) or 5 GB of transfer from functions in 
 - That read has **1 second**, not 5. If it fails, homes appear with their tiles, in the same order and at the same cost.
 - ADR 0019 has no cache. Homes still have none; photos have the times above.
 
-## When to change to our own copy
+## Our own copies
 
-Ask Andrés for option 3a if, once photos are on, any of these is true:
+The image server of a permitted site refused Vercel, so Andrés chose option 3a. [ADR 0039](0039-photo-copies-in-r2.md)
+has the decision and the contract with extracto.
 
-- in a weekly check by hand of 50 homes with photos, more than 5 show the tile because the site refuses or the link
-  expired. The free plan keeps logs for only 1 hour, so they can't count this;
-- Vercel says no, or photos go over the limits above.
-
-Our own copy is not a way around a refusal: the owner has to agree to it. encaja doesn't change, because only
-what `url` points to does: the copy's host goes in `EXTRACTO_PHOTO_HOSTS`. extracto would need this story:
-
-> **Keep our own copy of each permitted photo.** As a renter, I want a home's photos to keep working when the
-> site's links expire, so that I can still see it.
->
-> - Given a site whose owner allows keeping copies, when a listing's photos are stored, then each one is
->   downloaded once, with the checks of this ADR, and `url` in the view points to the copy
-> - Given a site without that permission, then nothing is downloaded
-> - Given a site refuses a download, then it is not tried in another way, and the log counts it without the address
-> - Given a permission ends, a home leaves the view or an operator takes a photo down, then the file is deleted
->   within an hour and the bucket's own cache ends within 12
-> - Given a file's name, then it can't be guessed from the home or the site
-> - Given 9 GB are stored, then the operator gets a warning, because 10 GB are free
-> - Depends on: Andrés's yes, a Cloudflare account and a key that only opens that bucket
+Our own copy is not a way around a refusal: the owner has to agree to it.
 
 ## Questions for Andrés
 
@@ -198,13 +183,13 @@ None of them stops #139 from being built, because photos stay off. The first two
 2. Does each site's owner agree that we copy photos for some hours and show them, and which hosts do they
    come from? (KKogaa/extracto#116)
 3. Is 13 hours fast enough for a normal removal, with the purge for urgent ones?
-4. Only if we need our own copy: do you accept a Cloudflare account, free up to 10 GB and about $0.15 a month for 18 GB?
+4. Do you accept a Cloudflare account for our own copies? **Yes** (#216, ADR 0039).
 
 ## Consequences
 
 - Photos cost nothing to start, and a photo problem never hides a home.
 - The first person to see a photo waits for the site and the resizing. The next ones in that region don't.
-- If a site's server refuses ours, its homes keep their tiles.
+- If a site's server refuses ours, its homes keep their tiles, except for photos with our own copy.
 - A photo taken down can still be seen for up to 13 hours unless someone purges it.
 - #139 builds the route in `src/modules/extracto-homes`. It also adds `sharp` as a direct dependency, at the version Next.js
   already installs; `EXTRACTO_PHOTO_HOSTS` to `.env.example` and `docs/deploy.md`; and the photo rule to

@@ -54,6 +54,7 @@ function photo(code: string, position: number) {
     id: `${position}`.padStart(16, "0"),
     url: `https://pictures.invented.example/${code}/${position}.jpg`,
     source: "invented.example",
+    copy_id: "0123456789abcdef".repeat(2),
   };
 }
 

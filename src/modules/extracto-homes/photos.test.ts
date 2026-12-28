@@ -16,7 +16,14 @@ vi.mock("@libsql/client", async (original) => ({
 
 const hosts = ["pictures.invented.example"];
 const url = "https://pictures.invented.example/1.jpg";
-const row = { code: "home1", position: 1, url, source: "invented.example" };
+const copyId = "0123456789abcdef".repeat(2);
+const row = {
+  code: "home1",
+  position: 1,
+  url,
+  source: "invented.example",
+  copy_id: copyId,
+};
 const log = { warn: vi.fn(), error: vi.fn() };
 
 beforeEach(() => {
@@ -30,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   expect(
     JSON.stringify([log.warn.mock.calls, log.error.mock.calls]),
-  ).not.toMatch(/invented|home1/);
+  ).not.toMatch(/invented|home1|0123456789abcdef/);
   vi.resetAllMocks();
   vi.useRealTimers();
 });
@@ -44,10 +51,42 @@ describe("reading the photos of some homes", () => {
       photos: [{ ...row, id: idOf(url) }],
     });
     expect(client.execute).toHaveBeenCalledExactlyOnceWith({
-      sql: "SELECT code, position, url, source FROM encaja_home_photos_v1 WHERE code IN (?, ?) ORDER BY code, position",
+      sql: "SELECT code, position, url, source, copy_id FROM encaja_home_photos_v1 WHERE code IN (?, ?) ORDER BY code, position",
       args: ["home1", "home2"],
     });
     expect(client.close).toHaveBeenCalled();
+  });
+
+  it("reads them as before while the view has no copies", async () => {
+    client.execute
+      .mockRejectedValueOnce(
+        new LibsqlError(
+          "SQLite error: no such column: copy_id",
+          "SQLITE_UNKNOWN",
+        ),
+      )
+      .mockResolvedValueOnce({ rows: [{ ...row, copy_id: null }] });
+
+    expect(await readHomePhotos(["home1"], hosts)).toEqual({
+      status: "read",
+      photos: [{ ...row, copy_id: null, id: idOf(url) }],
+    });
+    expect(client.execute).toHaveBeenLastCalledWith({
+      sql: "SELECT code, position, url, source, NULL AS copy_id FROM encaja_home_photos_v1 WHERE code IN (?) ORDER BY code, position",
+      args: ["home1"],
+    });
+    expect(client.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't try again when another column is missing", async () => {
+    client.execute.mockRejectedValue(
+      new LibsqlError("no such column: position", "SQLITE_UNKNOWN"),
+    );
+
+    expect(await readHomePhotos(["home1"], hosts)).toEqual({
+      status: "unavailable",
+    });
+    expect(client.execute).toHaveBeenCalledOnce();
   });
 
   it("asks nothing for no homes", async () => {
@@ -64,6 +103,8 @@ describe("reading the photos of some homes", () => {
     { url: null },
     { source: "" },
     { url: "https://elsewhere.example/1.jpg" },
+    { copy_id: "../other-file" },
+    { copy_id: copyId.toUpperCase() },
   ])("leaves out only the photo with %o", async (bad) => {
     client.execute.mockResolvedValue({ rows: [{ ...row, ...bad }, row] });
 

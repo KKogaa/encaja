@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { LibsqlError } from "@libsql/client";
 import { z } from "zod";
 import { extractoConfig, photoRules } from "./config";
 import { loggableKind, readView } from "./read-view";
@@ -9,9 +10,16 @@ const photoRow = z.object({
   position: z.int().positive(),
   url: z.string(),
   source: z.string().min(1),
+  copy_id: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .nullable(),
 });
 
 const viewColumns = photoRow.keyof().options;
+const columnsBeforeCopies = viewColumns.map((column) =>
+  column === "copy_id" ? "NULL AS copy_id" : column,
+);
 
 export type HomePhoto = z.infer<typeof photoRow> & { id: string };
 
@@ -41,10 +49,17 @@ function toPhotos(row: unknown, hosts: string[]): HomePhoto[] {
   return [{ ...data, id: photoId(data.url) }];
 }
 
-function photosOf(codes: string[]) {
+function isMissingCopies(error: unknown): boolean {
+  return (
+    error instanceof LibsqlError &&
+    /\bno such column: copy_id\b/.test(error.message)
+  );
+}
+
+function photosOf(codes: string[], columns: string[]) {
   const places = codes.map(() => "?").join(", ");
   return {
-    sql: `SELECT ${viewColumns.join(", ")} FROM encaja_home_photos_v1 WHERE code IN (${places}) ORDER BY code, position`,
+    sql: `SELECT ${columns.join(", ")} FROM encaja_home_photos_v1 WHERE code IN (${places}) ORDER BY code, position`,
     args: codes,
   };
 }
@@ -59,7 +74,9 @@ export async function readHomePhotos(
     if (!config) return { status: "off" };
     const rows = await readView(
       { ...config, timeoutMs: photoRules.viewTimeMs },
-      photosOf(codes),
+      photosOf(codes, viewColumns),
+      (error) =>
+        isMissingCopies(error) ? photosOf(codes, columnsBeforeCopies) : null,
     );
     const photos = rows.flatMap((row) => toPhotos(row, hosts));
     const leftOut = rows.length - photos.length;

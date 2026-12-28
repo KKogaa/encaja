@@ -6,19 +6,21 @@ export type PhotoFailure = { status: "refused" | "busy"; reason: string };
 
 export type Download = { status: "downloaded"; bytes: Buffer } | PhotoFailure;
 
+export function isWebp(bytes: Buffer): boolean {
+  return (
+    bytes.toString("latin1", 0, 4) === "RIFF" &&
+    bytes.toString("latin1", 8, 12) === "WEBP"
+  );
+}
+
 const imageTypes = new Map<string, (bytes: Buffer) => boolean>([
   ["image/jpeg", (bytes) => bytes.toString("hex", 0, 3) === "ffd8ff"],
   ["image/png", (bytes) => bytes.toString("hex", 0, 8) === "89504e470d0a1a0a"],
-  [
-    "image/webp",
-    (bytes) =>
-      bytes.toString("latin1", 0, 4) === "RIFF" &&
-      bytes.toString("latin1", 8, 12) === "WEBP",
-  ],
+  ["image/webp", isWebp],
   ["image/avif", (bytes) => bytes.toString("latin1", 4, 12) === "ftypavif"],
 ]);
 
-async function readUpTo(
+export async function readUpTo(
   body: AsyncIterable<Uint8Array> | null,
   mostBytes: number,
 ): Promise<Buffer | null> {
@@ -32,7 +34,7 @@ async function readUpTo(
   return Buffer.concat(chunks);
 }
 
-async function refuse(
+export async function refuse(
   response: Response,
   failure: PhotoFailure,
 ): Promise<PhotoFailure> {
