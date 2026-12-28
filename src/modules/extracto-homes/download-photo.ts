@@ -49,13 +49,10 @@ async function readAnswer(response: Response): Promise<Download> {
       status: status === 429 || status >= 500 ? "busy" : "refused",
       reason: `status ${status}`,
     });
-  const [type = ""] = (response.headers.get("content-type") ?? "").split(";");
-  const startsRight = imageTypes.get(type.trim().toLowerCase());
-  if (!startsRight)
-    return refuse(response, { status: "refused", reason: "type" });
   const bytes = await readUpTo(response.body, photoRules.siteBytes);
   if (!bytes) return { status: "refused", reason: "size" };
-  if (!startsRight(bytes)) return { status: "refused", reason: "type" };
+  if (![...imageTypes.values()].some((startsSo) => startsSo(bytes)))
+    return { status: "refused", reason: "type" };
   return { status: "downloaded", bytes };
 }
 
