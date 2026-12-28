@@ -272,6 +272,30 @@ When a site's owner asks to be named, add the name after its host, as in
 `fotos.example.com=Portal Ejemplo,img.example.org` ([ADR 0030](adr/0030-name-a-photo-site.md)). Its homes then say
 "Fotos: Portal Ejemplo" with their photos. A name has at most 60 characters and no comma or `=`.
 
+#### Photo copies in Cloudflare R2
+
+extracto keeps copies of the photos it may copy in a private R2 bucket, and `/fotos/` sends those instead of asking the
+listing's site ([ADR 0039](adr/0039-photo-copies-in-r2.md)). Photos without a copy work as before.
+
+1. In Cloudflare, create an R2 key with **Object Read only**, for that bucket only.
+2. In Vercel, add the four settings for **Production** only, all **sensitive**. Previews and local runs leave them empty.
+
+   | Variable                            | Value                                                                           |
+   | ----------------------------------- | ------------------------------------------------------------------------------- |
+   | `EXTRACTO_COPIES_ENDPOINT`          | The account's S3 address, `https://…`, without the bucket or a slash at the end |
+   | `EXTRACTO_COPIES_BUCKET`            | The bucket's name                                                               |
+   | `EXTRACTO_COPIES_ACCESS_KEY_ID`     | The key's id                                                                    |
+   | `EXTRACTO_COPIES_SECRET_ACCESS_KEY` | The key's secret                                                                |
+
+3. Redeploy.
+
+All four are needed. If one is missing or wrong, photos come from the listings' sites, and when a photo has a copy the
+log says `Photo copies are off, not valid:` with the names of the settings, never their values. `Extracto photo not shown:
+copy …` means that R2 didn't give a usable file: `status 403` is a wrong key, `status 404` a missing file.
+
+To stop using copies, remove the four settings and redeploy. To stop showing photos at all, turn them off in the
+[permission](shared-listings.md#extractos-homes).
+
 With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
 names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
 `Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until

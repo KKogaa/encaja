@@ -1,8 +1,14 @@
 import "server-only";
 import { z } from "zod";
 import { getExtractoPhotos } from "@/modules/shared-listings/data";
-import { photoRules } from "./config";
-import { downloadPhoto, type PhotoFailure } from "./download-photo";
+import { photoCopiesConfig, photoRules } from "./config";
+import { downloadCopy } from "./download-copy";
+import {
+  downloadPhoto,
+  type Download,
+  type PhotoFailure,
+} from "./download-photo";
+import type { HomePhoto } from "./photos";
 import { resizePhoto, type Resized } from "./resize-photo";
 
 const { browserSeconds, cacheSeconds, sizes } = photoRules;
@@ -57,9 +63,11 @@ function photo(code: string, bytes: Buffer): Response {
 }
 
 async function fetchPhoto(
-  url: string,
+  { url, copy_id }: HomePhoto,
   size: z.infer<typeof address>[2],
-): Promise<Resized> {
+): Promise<Download | Resized> {
+  const copies = copy_id && photoCopiesConfig();
+  if (copies) return downloadCopy(copies, copy_id, size);
   const original = await downloadPhoto(url);
   return original.status === "downloaded"
     ? resizePhoto(original.bytes, size)
@@ -80,8 +88,8 @@ export async function answerPhoto(
   if (found.status === "off") return notFound("refused");
   const wanted = found.photos.find((candidate) => candidate.id === id);
   if (!wanted) return notFound("refused");
-  const result = await fetchPhoto(wanted.url, size);
-  if (result.status === "resized") return photo(code, result.bytes);
+  const result = await fetchPhoto(wanted, size);
+  if ("bytes" in result) return photo(code, result.bytes);
   console.warn(`Extracto photo not shown: ${result.reason}`);
   return notFound(result.status);
 }

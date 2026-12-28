@@ -25,7 +25,14 @@ const log = { warn: vi.fn(), error: vi.fn() };
 
 const host = "pictures.invented.example";
 const url = `https://${host}/a/1.jpg?size=big`;
-const row = { code: "home1", position: 1, url, source: "invented.example" };
+const copyId = "0123456789abcdef".repeat(2);
+const row = {
+  code: "home1",
+  position: 1,
+  url,
+  source: "invented.example",
+  copy_id: null,
+};
 
 function permit(permission: object = {}) {
   fake.reset();
@@ -92,7 +99,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  expect(logged()).not.toMatch(/invented|home1/);
+  expect(logged()).not.toMatch(/invented|home1|0123456789abcdef/);
   vi.resetAllMocks();
   vi.useRealTimers();
 });
@@ -402,5 +409,184 @@ describe("a database that doesn't answer", () => {
     expect(log.error).toHaveBeenCalledWith(
       "Extracto photos unavailable: SQLITE_UNKNOWN",
     );
+  });
+});
+
+describe("a photo with our own copy", () => {
+  const settings = {
+    EXTRACTO_COPIES_ENDPOINT: "https://copies.invented.example",
+    EXTRACTO_COPIES_BUCKET: "invented-bucket",
+    EXTRACTO_COPIES_ACCESS_KEY_ID: "invented-key",
+    EXTRACTO_COPIES_SECRET_ACCESS_KEY: "invented-secret",
+  };
+
+  async function sendsCopy(image: Sharp) {
+    const bytes = await image.webp().toBuffer();
+    sends(new Uint8Array(bytes), "image/webp");
+    return bytes;
+  }
+
+  function askedAddresses() {
+    return site.mock.calls.map(([asked]) => new Request(asked).url);
+  }
+
+  const copyOf = (width: number) =>
+    `https://copies.invented.example/invented-bucket/${copyId}/${width}.webp`;
+
+  beforeEach(() => {
+    Object.entries(settings).forEach(([name, value]) =>
+      vi.stubEnv(name, value),
+    );
+    hasPhoto({ copy_id: copyId });
+  });
+
+  it.each([320, 640, 960])(
+    "is sent at %i as it was stored, without asking the site",
+    async (width) => {
+      const stored = await sendsCopy(picture(width, 200));
+
+      const response = await ask(`home1/${idOf(url)}/${width}`);
+
+      expect(Object.fromEntries(response.headers)).toEqual({
+        "cache-control": "public, max-age=3600",
+        "content-type": "image/webp",
+        "cross-origin-resource-policy": "same-origin",
+        "vercel-cache-tag": "foto-home1,fotos",
+        "vercel-cdn-cache-control": "max-age=43200",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": "noindex",
+      });
+      expect((await received(response)).bytes.equals(stored)).toBe(true);
+      expect(askedAddresses()).toEqual([copyOf(width)]);
+    },
+  );
+
+  it("is asked for with a signature that doesn't carry the secret", async () => {
+    await sendsCopy(picture(320, 200));
+
+    await ask();
+
+    const [asked, options] = site.mock.calls[0]!;
+    const { headers, method } = new Request(asked);
+    expect(method).toBe("GET");
+    expect(headers.get("authorization")).toMatch(
+      /^AWS4-HMAC-SHA256 Credential=invented-key\/\d{8}\/auto\/s3\/aws4_request, /,
+    );
+    expect(JSON.stringify([...headers])).not.toContain("invented-secret");
+    expect(options).toMatchObject({ cache: "no-store", redirect: "manual" });
+  });
+
+  it.each([302, 403, 404, 429, 500])(
+    "shows the tile for a minute when the bucket answers %i",
+    async (status) => {
+      sends(null, "application/xml", status);
+
+      await expectNotFound(await ask(), 60);
+
+      expect(askedAddresses()).toEqual([copyOf(320)]);
+      expect(log.warn).toHaveBeenCalledWith(
+        `Extracto photo not shown: copy status ${status}`,
+      );
+    },
+  );
+
+  it("shows the tile for a minute when the bucket takes over 5 seconds", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    site.mockRejectedValue(new DOMException("Too slow", "TimeoutError"));
+
+    await expectNotFound(await ask(), 60);
+
+    expect(timeout).toHaveBeenCalledWith(5_000);
+    expect(askedAddresses()).toEqual([copyOf(320)]);
+    expect(log.warn).toHaveBeenCalledWith(
+      "Extracto photo not shown: copy TimeoutError",
+    );
+  });
+
+  it("isn't sent when it isn't a WebP", async () => {
+    await sendsPicture(picture(320, 200));
+
+    await expectNotFound(await ask(), 3_600);
+
+    expect(askedAddresses()).toEqual([copyOf(320)]);
+    expect(log.warn).toHaveBeenCalledWith(
+      "Extracto photo not shown: copy type",
+    );
+  });
+
+  it.each([
+    [320, 60_000],
+    [640, 60_000],
+    [960, 150_000],
+  ])("at %i can weigh %i bytes and no more", async (width, mostBytes) => {
+    const file = Buffer.alloc(mostBytes + 1);
+    file.write("RIFF", 0, "latin1");
+    file.write("WEBP", 8, "latin1");
+    const path = `home1/${idOf(url)}/${width}`;
+
+    sends(new Uint8Array(file.subarray(0, mostBytes)));
+    expect((await ask(path)).status).toBe(200);
+    sends(new Uint8Array(file));
+    await expectNotFound(await ask(path), 3_600);
+
+    expect(askedAddresses()).toEqual([copyOf(width), copyOf(width)]);
+    expect(log.warn).toHaveBeenCalledExactlyOnceWith(
+      "Extracto photo not shown: copy weight",
+    );
+  });
+
+  it("isn't asked for once photos are turned off here", async () => {
+    permit({ allowPhotos: false });
+
+    await expectNotFound(await ask(), 3_600);
+
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it("isn't asked for once extracto's view doesn't have the photo", async () => {
+    client.execute.mockResolvedValue({ rows: [] });
+
+    await expectNotFound(await ask(), 3_600);
+
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["EXTRACTO_COPIES_ENDPOINT", ""],
+    ["EXTRACTO_COPIES_ENDPOINT", "http://copies.invented.example"],
+    ["EXTRACTO_COPIES_ENDPOINT", "https://copies.invented.example/bucket"],
+    ["EXTRACTO_COPIES_BUCKET", ""],
+    ["EXTRACTO_COPIES_BUCKET", "invented/bucket"],
+    ["EXTRACTO_COPIES_ACCESS_KEY_ID", ""],
+    ["EXTRACTO_COPIES_SECRET_ACCESS_KEY", ""],
+  ])("comes from the site when %s is %o", async (name, value) => {
+    vi.stubEnv(name, value);
+
+    expect(await received(await ask())).toMatchObject({ width: 320 });
+
+    expect(askedAddresses()).toEqual([url]);
+    expect(log.error).toHaveBeenCalledExactlyOnceWith(
+      `Photo copies are off, not valid: ${name}`,
+    );
+  });
+
+  it("comes from the site when there are no settings, and names them all", async () => {
+    Object.keys(settings).forEach((name) => vi.stubEnv(name, undefined));
+
+    expect(await received(await ask())).toMatchObject({ width: 320 });
+
+    expect(askedAddresses()).toEqual([url]);
+    expect(log.error).toHaveBeenCalledExactlyOnceWith(
+      `Photo copies are off, not valid: ${Object.keys(settings).join(", ")}`,
+    );
+  });
+
+  it("isn't looked for when the photo has none yet", async () => {
+    hasPhoto();
+
+    expect(await received(await ask())).toMatchObject({ width: 320 });
+
+    expect(askedAddresses()).toEqual([url]);
+    expect(log.error).not.toHaveBeenCalled();
   });
 });
