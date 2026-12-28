@@ -168,12 +168,15 @@ describe("a photo that is allowed", () => {
     expect(bytes.length).toBeLessThanOrEqual(mostBytes);
   });
 
-  it.each(["png", "webp", "avif"] as const)("can be %s", async (format) => {
-    const bytes = await picture(400, 300).toFormat(format).toBuffer();
-    sends(new Uint8Array(bytes), `Image/${format}; charset=binary`);
+  it.each(["jpeg", "png", "webp", "avif"] as const)(
+    "can be %s, whatever the site says it is",
+    async (format) => {
+      const bytes = await picture(400, 300).toFormat(format).toBuffer();
+      sends(new Uint8Array(bytes), "application/octet-stream");
 
-    expect(await received(await ask())).toMatchObject({ format: "webp" });
-  });
+      expect(await received(await ask())).toMatchObject({ format: "webp" });
+    },
+  );
 });
 
 describe("an address that isn't ours", () => {
@@ -322,7 +325,7 @@ describe("a site that doesn't send a photo", () => {
     ["a GIF", "GIF89a", "image/gif"],
     ["a page", "<html></html>", "text/html"],
     ["an SVG that says it is a JPEG", "<svg/>", "image/jpeg"],
-    ["a JPEG that says it is a PNG", "\xff\xd8\xff", "image/png"],
+    ["a page that says it is a PNG", "<html></html>", "image/png"],
   ])("refuses %s", async (_, body, type) => {
     sends(Buffer.from(body, "latin1"), type);
 

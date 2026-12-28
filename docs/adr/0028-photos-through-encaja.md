@@ -2,6 +2,7 @@
 
 - **Status:** accepted; amends [ADR 0019](0019-reading-extracto-homes.md)
 - **Date:** 2026-12-26
+- **Amended:** 2026-12-27 (#218): a photo's first bytes decide its type, not the site's header
 - **Deciders:** the tech-lead agent, unattended; Andrés confirms or reverts it
 
 ## Context
@@ -85,7 +86,8 @@ Anything that fails gives an empty 404 and the home's tile. Only a database that
 3. The view has a row for that `code` today whose `url` gives that `id`.
 4. The `url` is `https`, on the default port, without a login, and its host is **exactly** one of the allowed ones.
 5. The site answers 200 within 5 seconds. Redirects are not followed.
-6. The answer says it is JPEG, PNG, WebP or AVIF, and its first bytes agree. **Never SVG**, GIF or anything else.
+6. Its first bytes are those of a JPEG, PNG, WebP or AVIF. The bytes decide, not the `Content-Type`, which
+   some image servers get wrong. **Never SVG**, GIF or anything else.
 7. It is at most **5 MB**, counted while it arrives, and at most 8,192 pixels on each side and 40 million in all.
 
 The request to the site carries nothing of the visitor: no address, cookie, browser name or page. It says it
