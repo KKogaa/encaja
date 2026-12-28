@@ -272,6 +272,12 @@ When a site's owner asks to be named, add the name after its host, as in
 `fotos.example.com=Portal Ejemplo,img.example.org` ([ADR 0030](adr/0030-name-a-photo-site.md)). Its homes then say
 "Fotos: Portal Ejemplo" with their photos. A name has at most 60 characters and no comma or `=`.
 
+With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
+names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
+`Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
+it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later. The same happens to every
+alert, rental ones included, when the sales view (`encaja_sales_v1`) can't be read and `extracto-sales` allows paid use.
+
 #### Photo copies in Cloudflare R2
 
 extracto keeps copies of the photos it may copy in a private R2 bucket, and `/fotos/` sends those instead of asking the
@@ -295,12 +301,6 @@ copy …` means that R2 didn't give a usable file: `status 403` is a wrong key, 
 
 To stop using copies, remove the four settings and redeploy. To stop showing photos at all, turn them off in the
 [permission](shared-listings.md#extractos-homes).
-
-With neither `EXTRACTO_DATABASE_URL` nor `EXTRACTO_DATABASE_TOKEN` nothing is read. With only one, reading fails and
-names the missing one. When the database doesn't answer in time, refuses the token or has no view, the log says
-`Extracto homes unavailable` with the kind of failure. If the permission allows paid use, no list is sold until
-it answers again, and `pnpm alerts` sends nothing and exits with 1: run it again later. The same happens to every
-alert, rental ones included, when the sales view (`encaja_sales_v1`) can't be read and `extracto-sales` allows paid use.
 
 ## Check a deployment
 
