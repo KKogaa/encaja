@@ -282,6 +282,31 @@ cell ("Entrega inmediata", or no stage stated), the second and third of the four
 ("En planos"). A cell not yet laid is cream `#f3efe0` with the motif's lines in `#17594a`. The stage is also
 written on the card.
 
+## Outside the app
+
+Browser tabs, phone home screens and shared links show encaja without its pages around it. These files are fixed
+images in `src/app/`, the same in light and dark:
+
+| File                                          | Size          | Shows in                                   |
+| --------------------------------------------- | ------------- | ------------------------------------------ |
+| `icon.svg`                                    | any           | Browser tab                                |
+| `favicon.ico`                                 | 16, 32 and 48 | Older browsers, search results, assistants |
+| `apple-icon.png`                              | 180 by 180    | Phone home screen                          |
+| `opengraph-image.jpg` and its `.alt.txt` text | 1200 by 630   | Link preview: WhatsApp, Facebook, X, Slack |
+
+**Icon.** The logo made simpler, because its diamonds blur at 16. Ground `#17594a`, four wide cream petals
+`#f3efe0`, one mustard centre `#e2a82e` of radius 15.6 in 100, corners of 16. The phone icon has a square, opaque
+ground and the drawing at 84%, because the phone rounds the corners itself. Only for these files: inside the app the
+logo keeps its diamonds.
+
+**Link preview.** A generated picture of our own floor, seen from above, as real cement tiles: the gap in the
+middle and the loose mustard tile over it. Below it, on a centred plate in light `background` 600 wide with top
+corners of 32, the logo and "Encuentra el depa que encaja contigo." in Gabarito 48. Everything that matters stays in
+the central 630, because WhatsApp may crop it to a square. At most 300 KB. Every page shares this one image.
+
+This is the only generated picture. It shows tiles and nothing else: never a home, a room, a building or a person,
+which could pass for a real advert. The app's own pages keep the drawn floor, which is sharper, lighter and moves.
+
 ## Components
 
 Shared ones live in `src/components/`. Today each screen repeats its own classes; a slice replaces them with

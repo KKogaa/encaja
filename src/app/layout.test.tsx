@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import RootLayout from "./layout";
+import RootLayout, { metadata } from "./layout";
 
 const app = vi.hoisted(() => ({
   state: "signed-in",
@@ -53,6 +53,14 @@ function bar() {
 }
 
 describe("RootLayout", () => {
+  it("names the site, its language and its kind for link previews", () => {
+    expect(metadata.openGraph).toEqual({
+      siteName: "encaja",
+      locale: "es_PE",
+      type: "website",
+    });
+  });
+
   it("shows the places, the account and the way out once signed in", () => {
     expect(bar()).toEqual([
       "encaja",
