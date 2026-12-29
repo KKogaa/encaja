@@ -273,6 +273,14 @@ How everything looks is in the [design system](design-system.md).
   key to copy.
 - **Leave out:** setup guides for each assistant (they are on `/conectar`), a list of what it asked for, a profile, statistics, settings nobody asked for.
 
+### Page not found and page failed: not built, any address
+
+- **Matters most:** the person knows what happened and has one way on. Today both show Next's own page, in English.
+- **Not found:** "No encontramos esta página", "El enlace está mal escrito o la página ya no existe." and "Ir al
+  inicio". It says the same for someone else's record, so it never reveals that the record exists.
+- **Failed:** "Algo falló", "No pudimos mostrar esta página." and "Reintentar".
+- **Leave out:** error codes, drawings, a search box, a list of links.
+
 ## Rules
 
 1. **Phone first.** Design at 390x844, then check desktop. With usual content, a screen is at most two phone
