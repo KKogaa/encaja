@@ -152,6 +152,16 @@ describe("reading extracto's homes", () => {
     },
   );
 
+  it("treats a district whose name holds the city as only the district", async () => {
+    answers({
+      ...row,
+      district: "Cercado de Lima",
+      address: "Cercado de Lima",
+    });
+
+    expect((await readHomes())[0]).not.toHaveProperty("address");
+  });
+
   it("asks only the view, by column name", async () => {
     answers();
 

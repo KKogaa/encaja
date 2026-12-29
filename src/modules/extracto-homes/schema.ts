@@ -86,9 +86,13 @@ function words(text: string): string {
 
 const cityWords = /\b(distrito de|lima|peru)\b/g;
 
+function withoutCity(text: string): string {
+  return words(words(text).replace(cityWords, " "));
+}
+
 function saysOnlyDistrict(address: string, district: string | null): boolean {
-  const rest = words(words(address).replace(cityWords, " "));
-  return rest === "" || rest === words(district ?? "");
+  const rest = withoutCity(address);
+  return rest === "" || rest === withoutCity(district ?? "");
 }
 
 function advertAddress(row: {
