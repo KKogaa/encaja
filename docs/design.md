@@ -275,7 +275,8 @@ How everything looks is in the [design system](design-system.md).
 
 ### Page not found and page failed: built (#225), any address
 
-- **Matters most:** the person knows what happened and has one way on.- **Not found:** "No encontramos esta página", "El enlace está mal escrito o la página ya no existe." and "Ir al
+- **Matters most:** the person knows what happened and has one way on.
+- **Not found:** "No encontramos esta página", "El enlace está mal escrito o la página ya no existe." and "Ir al
   inicio". It says the same for someone else's record, so it never reveals that the record exists.
 - **Failed:** "Algo falló", "No pudimos mostrar esta página." and "Reintentar".
 - **Leave out:** error codes, drawings, a search box, a list of links.
