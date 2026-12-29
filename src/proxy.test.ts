@@ -28,9 +28,12 @@ describe("proxy matcher", () => {
     "/favicon.ico",
     "/apple-icon.png",
     "/opengraph-image.jpg",
-  ])("leaves out %s, so opening it never leads to sign-in", (url) => {
-    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
-  });
+  ])(
+    "leaves out %s, because a Clerk development instance redirects whoever opens it",
+    (url) => {
+      expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
+    },
+  );
 
   it.each(["/api/mcp", "/.well-known/oauth-protected-resource/api/mcp"])(
     "leaves out %s, because it verifies OAuth tokens itself",
