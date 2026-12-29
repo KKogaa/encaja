@@ -275,8 +275,7 @@ a phone or on desktop; the title stays for screen readers.
 
 **Where tiles go.** Homes, the logo, the two floors, the comparison picker, and the links to a place: the three
 rows of `/cuenta` and the shortcuts of the start page. Each place always has the same tile. Never behind text,
-as an icon inside a button, as a divider, or in an empty, not found or failure state: the footer's floor is
-already on those pages.
+as an icon inside a button, as a divider or in an empty state.
 
 **Project stage.** A new project's home tile keeps its motif and colourway and shows how much is laid: every
 cell ("Entrega inmediata", or no stage stated), the second and third of the four ("En construcción"), or none
@@ -769,8 +768,6 @@ to the h1 when it changes. No turning diamond.
 | Nothing fits      | The must-have that excluded the most homes in a `wait` box, then the way to change it                                                                              |
 | Field error       | 2 border in `danger` and one sentence below, joined with `aria-describedby`. What was typed stays                                                                  |
 | Failure           | Error notice above the button that failed, with `role="alert"`. It says if nothing was charged                                                                     |
-| Page not found    | Title band, then a card with one sentence and "Ir al inicio" as the primary button. No drawing and no "404"                                                        |
-| Page failed       | The same, with the sentence as `role="alert"` and "Reintentar" as the primary button. No error code                                                                |
 
 **Motion.** Colour changes on hover and press take 120 ms. The loose tile on the start page settles into its gap
 once. The busy diamond turns, also with `prefers-reduced-motion`, because it is the sign that something is on
