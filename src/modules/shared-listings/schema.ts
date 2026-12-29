@@ -48,6 +48,7 @@ export type SharedListing = ImportedListing & {
   };
   importedAt: Date | null;
   lastSeenAt: Date | null;
+  address?: string;
 };
 
 export type SharedUse = "free" | "paid" | "assistant";

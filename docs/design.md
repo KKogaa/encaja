@@ -159,6 +159,17 @@ How everything looks is in the [design system](design-system.md).
   `extracto-projects` permission, or with no project to show, there is no section.
 - **Leave out:** comparison, alerts, the assistant and contacting the developer.
 
+### Each home's address: built (#221)
+
+- **Shared homes** (rentals, rooms and sales) show the address as the advert wrote it, under the title, in the
+  shortlist, the chat and the alerts: two lines at most while closed, whole when open. A screen reader hears
+  "Dirección:" first.
+- **Missing:** the details say "Dirección: no indicado" (for a sale, among the seller questions). An address that
+  says only the district, or one longer than 200 characters, counts as missing. The home stays where it was.
+- **Compare:** a "Dirección" row after the districts, cut at four lines on a phone.
+- **Leave out:** the address in alert emails and in connected assistants, maps, distances and ordering by street.
+  The renter's own adverts and new projects show none of this.
+
 ### Why a home fits: built, inside `/opciones` and `/`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source

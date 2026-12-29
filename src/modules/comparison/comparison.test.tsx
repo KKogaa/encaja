@@ -494,6 +494,33 @@ describe("Comparison", () => {
       sharedBy: "Inmobiliaria de Prueba",
     };
 
+    it("shows its address, and none stated for the saved one", async () => {
+      window.localStorage.clear();
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+      window.localStorage.setItem(
+        "encaja:listings:v1",
+        JSON.stringify([home()]),
+      );
+      const selectShared = vi.fn(async () => ({
+        homes: [{ ...sharedOption, address: "Av. Inventada 123" }],
+        leftOut: nothingLeftOut,
+        extractoUnavailable: false,
+      }));
+      render(
+        <Comparison
+          selectShared={selectShared}
+          districts={districts}
+          rate={rate}
+        />,
+      );
+      await screen.findByText("Compartido por Inmobiliaria de Prueba");
+      compare();
+
+      expect(rows().find(([label]) => label === "Dirección")).toEqual(
+        expect.arrayContaining(["Av. Inventada 123", "no indicado"]),
+      );
+    });
+
     it("offers shared homes from options alongside own listings", async () => {
       window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
       window.localStorage.setItem(
@@ -791,6 +818,31 @@ describe("Comparison with a search to buy", () => {
     window.scrollTo = vi.fn();
   });
 
+  it("shows each shared home's address, or that it isn't stated", async () => {
+    const selectSales = vi.fn().mockResolvedValue({
+      sales: sales([
+        saleHome("S1", { address: "Av. Inventada 123" }),
+        forSale[1]!,
+      ]),
+      salesUnavailable: false,
+    });
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(buying));
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        selectSales={selectSales}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
+    fireEvent.click(box(/98,000/));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+    expect(rows().find(([label]) => label === "Dirección")).toEqual(
+      expect.arrayContaining(["Av. Inventada 123", "no indicado"]),
+    );
+  });
+
   it("compares homes for sale by total price, area, age and maintenance", async () => {
     openBuying();
     fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
@@ -805,6 +857,7 @@ describe("Comparison with a search to buy", () => {
       ["Área total", "78 m²", "no indicado"],
       ["Área construida", "no indicado", "70 m²"],
       ["Antigüedad", "12 años", "De estreno"],
+      ["Dirección", "no indicado", "no indicado"],
     ]);
     expect(
       screen.getByText(

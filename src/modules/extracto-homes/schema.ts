@@ -36,6 +36,7 @@ const viewRow = z.object({
   fridge: flag,
   washing_machine: flag,
   last_seen_at: z.iso.datetime(),
+  address: z.string().nullable(),
 });
 
 const roomFacts = factsSchema.shape;
@@ -72,6 +73,38 @@ const saleRow = z.object({
   last_seen_at: z.iso.datetime(),
   address: z.string().nullable(),
 });
+
+function words(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join(" ");
+}
+
+const cityWords = /\b(distrito de|lima|peru)\b/g;
+
+function withoutCity(text: string): string {
+  return words(words(text).replace(cityWords, " "));
+}
+
+function saysOnlyDistrict(address: string, district: string | null): boolean {
+  const rest = withoutCity(address);
+  return rest === "" || rest === withoutCity(district ?? "");
+}
+
+function advertAddress(row: {
+  address: string | null;
+  district: string | null;
+}): string | null {
+  const address = saleFactsSchema.shape.address.safeParse(
+    row.address?.trim() || null,
+  ).data;
+  if (!address || saysOnlyDistrict(address, row.district)) return null;
+  return address;
+}
 
 type CommonRow = Omit<z.infer<typeof viewRow>, "bedrooms">;
 type RoomRow = z.infer<typeof roomRow>;
@@ -143,6 +176,7 @@ export type ExtractoHome = {
   facts: Facts;
   url: string | null;
   lastSeenAt: Date;
+  address?: string;
 };
 
 function toHome(
@@ -155,11 +189,13 @@ function toHome(
     context.addIssue({ code: "custom", message: "Unacceptable facts" });
     return z.NEVER;
   }
+  const address = advertAddress(row);
   return {
     code: row.code,
     facts: facts.data,
     url: row.url === null ? null : listingLink(row.url),
     lastSeenAt: new Date(row.last_seen_at),
+    ...(address && { address }),
   };
 }
 
@@ -198,7 +234,7 @@ export const extractoSaleSchema = saleRow.transform(
       parking: yesOrNo(row.parking),
       petsAllowed: yesOrNo(row.pets_allowed),
       furnished: yesOrNo(row.furnished),
-      address: row.address?.trim() || null,
+      address: advertAddress(row),
     });
     if (!facts.success) {
       context.addIssue({ code: "custom", message: "Unacceptable sale facts" });

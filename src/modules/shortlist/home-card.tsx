@@ -58,6 +58,16 @@ export function Claims({
   );
 }
 
+export function AddressLine({ address }: { address?: string | null }) {
+  if (!address) return null;
+  return (
+    <p className="line-clamp-2 text-[0.9375rem] leading-snug wrap-break-word group-has-[details[data-why][open]]:line-clamp-none">
+      <span className="sr-only">Dirección: </span>
+      {address}
+    </p>
+  );
+}
+
 export function SharedBy({
   name,
   seenOn: day,

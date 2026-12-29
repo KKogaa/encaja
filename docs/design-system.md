@@ -516,7 +516,8 @@ columns, 16 apart, and cards in a row have the same height; an open one takes bo
 1. **Tile or photo** on top, edge to edge: 112 tall, 140 on desktop. A 2 `card` border goes around the whole
    card, so a green tile doesn't melt into the title band. The number is on a `card` square of 40 in the top
    left corner, in Gabarito 22, with a corner of 12 at its bottom right.
-2. **Title**, then "Compartido por" on one line, if shared, in `muted` 14; where it was if it moved ("Antes:
+2. **Title**, then the address of a shared home (15, snug lines, two at most until the card is open, with
+   "Dirección:" for screen readers only), "Compartido por" on one line, if shared, in `muted` 14; where it was if it moved ("Antes:
    2.º", "Nuevo en la lista"), in 14, weight 600.
 3. **Price:** "Costo al mes" as a `muted` 14 label, the amount, and the prices the cost leaves out.
 4. **Main reason**, in weight 500.
@@ -585,6 +586,8 @@ On desktop 2 and 3 are the left column and 4 the right one, 1.2 to 1, 32 apart.
   fails. The kind of home and its district go under each one.
 - "Elegir otros" is a white quiet button in the title band.
 - The name of each row goes above its values, in `muted` 14, so columns get the full width on a phone.
+- The "Dirección" row follows the districts. A stated address is regular weight, hyphenated, and cut at four
+  lines on a phone.
 - "No cumple" is written in `danger` bold under the value. Never colour alone.
 - "(incompleto)" goes under the amount in 14, regular. A cost "sin calcular" looks like "no indicado".
 - **4 or 5 homes on a phone:** row names and values 13, "No cumple" 12, 4 at the sides of each cell. The

@@ -73,6 +73,12 @@ function detail({ listing }: Match, label: string): Fact {
   return found ?? verdicts.unknown;
 }
 
+export const addressLabel = "Dirección";
+
+export function addressFact(address: string | null | undefined): Fact {
+  return address ? { value: address, missing: false } : verdicts.unknown;
+}
+
 const notApplicable: Fact = {
   value: "no aplica",
   missing: true,
@@ -165,6 +171,18 @@ function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
       need: "districts",
       fact: (home) => verdicts[outcomeOf(home, "districts") ?? "unknown"],
     },
+    ...(homes.some(({ listing }) => listing.sharedBy !== undefined)
+      ? [
+          {
+            label: addressLabel,
+            fact: ({ listing }: Match) =>
+              addressFact(
+                listing.sharedBy === undefined ? undefined : listing.address,
+              ),
+            alwaysShown: true,
+          },
+        ]
+      : []),
     {
       label: "Alquiler",
       fact: ({ listing }) => moneyRow("Alquiler", listing.facts.rent),

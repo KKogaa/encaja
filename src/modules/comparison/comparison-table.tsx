@@ -10,7 +10,12 @@ import { SourceLink } from "@/modules/listings/listing-facts";
 import { HomePhoto } from "@/modules/shortlist/home-photo";
 import { saleKindLabel } from "@/modules/shortlist/sale-rows";
 import type { ComparedHomes } from "./compare-homes";
-import { compareRows, type Cell, type CompareRow } from "./compare-rows";
+import {
+  addressLabel,
+  compareRows,
+  type Cell,
+  type CompareRow,
+} from "./compare-rows";
 import { compareSaleRows, totalPriceLabel } from "./compare-sale-rows";
 
 const money = /^(S\/|US\$) [\d,.]+$/;
@@ -90,6 +95,9 @@ function valueStyle(value: string, unstated: boolean, size: Sizes) {
   return money.test(value) ? `whitespace-nowrap ${size.amount}` : "";
 }
 
+const addressStyle =
+  "font-normal wrap-break-word hyphens-auto max-md:line-clamp-4 md:block";
+
 function partStyle({ missing, broken }: Cell): string {
   if (missing) return unstatedStyle;
   return broken ? "font-bold text-danger" : "";
@@ -99,10 +107,12 @@ function Value({
   cell: { value, note, missing, broken, parts },
   cost,
   sale,
+  address,
   size,
   many,
 }: {
   cell: Cell;
+  address: boolean;
   cost: boolean;
   sale: boolean;
   size: Sizes;
@@ -128,7 +138,15 @@ function Value({
     <td className={`${cellStyle} ${size.cell} ${size.value}`}>
       {priced && <Cost value={value} size={size} many={many} sale={sale} />}
       {!priced && !verdictOnly && (
-        <span className={valueStyle(value, unstated, size)}>{value}</span>
+        <span
+          className={
+            address && !unstated
+              ? addressStyle
+              : valueStyle(value, unstated, size)
+          }
+        >
+          {value}
+        </span>
       )}
       {note && (
         <span className={`block font-normal text-muted ${size.aside}`}>
@@ -173,6 +191,7 @@ function Rows({
               label.startsWith(costLabel) || label.startsWith(totalPriceLabel)
             }
             sale={label.startsWith(totalPriceLabel)}
+            address={label === addressLabel}
             size={size}
             many={many}
           />

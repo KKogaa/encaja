@@ -83,6 +83,37 @@ function openTexts(card: HTMLElement) {
 
 const never: Explain = () => new Promise(() => {});
 
+describe("a shared home's address", () => {
+  const shared = (address?: string): SharedHome => ({
+    id: "source/1",
+    facts: home("shared", complete).facts,
+    source: { url: null },
+    sharedBy: "Fuente inventada",
+    ...(address && { address }),
+  });
+
+  it("is under the title and says what it is", () => {
+    show([shared("Av. Inventada 123")], never);
+
+    const [card] = cards();
+    expect(card!.textContent).toContain("Dirección: Av. Inventada 123");
+    expect(card!.textContent!.match(/Av\. Inventada 123/g)).toHaveLength(1);
+  });
+
+  it("reads as not stated in the details when the advert has none", () => {
+    show([shared()], never);
+
+    const [card] = cards();
+    expect(card!.textContent).toMatch(/dirección\s*no indicado/i);
+  });
+
+  it("has no line on the renter's own listing", () => {
+    show([best], never);
+
+    expect(cards()[0]!.textContent).not.toMatch(/dirección/i);
+  });
+});
+
 describe("homes with open reasons", () => {
   it("shows why each home is there and in that place, at most three reasons", () => {
     show([best, withoutBalcony, toConfirm], never);

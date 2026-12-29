@@ -7,6 +7,7 @@ import { SourceLink } from "@/modules/listings/listing-facts";
 import type { Currency, Needs } from "@/modules/needs/schema";
 import type { ReactNode } from "react";
 import {
+  AddressLine,
   AdvertFacts,
   Amount,
   Claims,
@@ -22,7 +23,12 @@ import {
 } from "./home-card";
 import { needLabels } from "./labels";
 import { matchConfig } from "./match-config";
-import { askedRows, matchRows, otherRows } from "./match-rows";
+import {
+  askedRows,
+  matchRows,
+  otherRows,
+  withMissingAddress,
+} from "./match-rows";
 import { PhotoGrid } from "./photo-gallery";
 import type { Gallery } from "./photo-viewer";
 import type { Match, MonthlyCost } from "./schema";
@@ -112,10 +118,14 @@ function Details({
   const { listing, explanation } = match;
   const { url } = listing.source;
   const asked = askedRows(match);
-  const others = otherRows(match, currency, askedKind).filter(
+  const stated = otherRows(match, currency, askedKind).filter(
     ({ label, value }) =>
       !asked.some((row) => row.label === label && row.value === value),
   );
+  const others =
+    listing.sharedBy !== undefined && !listing.address
+      ? withMissingAddress(stated)
+      : stated;
   const condition = isRoom(listing.facts.homeKind)
     ? tenantConditionText(listing.facts.tenantPreference)
     : undefined;
@@ -300,6 +310,9 @@ export function MatchItem({
       heading={
         <>
           <h2 className={homeTitleClass}>{title}</h2>
+          {listing.sharedBy !== undefined && (
+            <AddressLine address={listing.address} />
+          )}
           {listing.sharedBy !== undefined && (
             <SharedBy
               name={listing.sharedBy}

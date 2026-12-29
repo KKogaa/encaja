@@ -155,6 +155,13 @@ describe("homes for sale", () => {
     );
   });
 
+  it("shows a home's address once", () => {
+    show([{}]);
+
+    expect(card().textContent).toContain("Dirección: Av. Inventada 123");
+    expect(card().textContent!.match(/Av\. Inventada 123/g)).toHaveLength(1);
+  });
+
   it("asks about pets only when the buyer needs them", () => {
     show([{ petsAllowed: null }]);
 

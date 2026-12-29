@@ -212,7 +212,6 @@ describe("readExtractoSales", () => {
     { bedrooms: 1.5 },
     { balcony: 2 },
     { district: "x".repeat(61) },
-    { address: "x".repeat(201) },
     { last_seen_at: "yesterday" },
   ])("leaves out only the row with %o", async (bad) => {
     answers(saleRow, {
@@ -227,6 +226,19 @@ describe("readExtractoSales", () => {
     expect(log.warn).toHaveBeenCalledWith("Extracto sales left out: 1");
     expect(logged()).not.toMatch(/sale-|Breña|Calle Secreta|portal/);
   });
+
+  it.each(["x".repeat(201), "Lince, Lima"])(
+    "keeps a sale home without the address %o",
+    async (stated) => {
+      answers({ ...saleRow, address: stated });
+
+      const homes = await readSales();
+
+      expect(homes.map(({ code }) => code)).toEqual(["sale-1"]);
+      expect(homes[0]?.facts.address).toBeNull();
+      expect(logged()).not.toContain(stated);
+    },
+  );
 
   it("keeps the home without an unsafe link", async () => {
     answers({ ...saleRow, url: "javascript:alert(1)" });

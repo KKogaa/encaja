@@ -123,6 +123,13 @@ function withUnclearKindRow(
   return [...stated, { label, value: notStated, missing: true }];
 }
 
+export function withMissingAddress(rows: FactRow[]): FactRow[] {
+  const last = rows.at(-1);
+  if (!last || last.value !== notStated)
+    return [...rows, { label: "Dirección", value: notStated, missing: true }];
+  return [...rows.slice(0, -1), { ...last, label: `${last.label}, dirección` }];
+}
+
 export function otherRows(
   match: Match,
   currency: Currency,

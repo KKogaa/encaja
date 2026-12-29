@@ -35,6 +35,7 @@ const row = {
   fridge: 1,
   washing_machine: 0,
   last_seen_at: "2026-12-24T10:30:00.000Z",
+  address: null,
 };
 
 const emptyRow = {
@@ -64,6 +65,12 @@ function answers(...rows: unknown[]) {
 
 async function readHomes() {
   const result = await readExtractoHomes();
+  if (result.status !== "read") throw new Error(result.status);
+  return result.homes;
+}
+
+async function roomsRead() {
+  const result = await readExtractoRooms();
   if (result.status !== "read") throw new Error(result.status);
   return result.homes;
 }
@@ -121,6 +128,38 @@ describe("reading extracto's homes", () => {
       authToken: token,
     });
     expect(client.close).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["homes", readHomes, row],
+    ["rooms", roomsRead, roomRow],
+  ])("reads the address of %s as written", async (_view, read, stored) => {
+    answers({ ...stored, address: "  Av. Inventada 123, Lince " });
+
+    expect((await read())[0]?.address).toBe("Av. Inventada 123, Lince");
+  });
+
+  it.each(["x".repeat(201), "   ", "Lince, Lima, Perú", "Distrito de Lince"])(
+    "keeps a home without the address %o",
+    async (stated) => {
+      answers({ ...row, address: stated });
+
+      const homes = await readHomes();
+
+      expect(homes.map(({ code }) => code)).toEqual(["home-1"]);
+      expect(homes[0]).not.toHaveProperty("address");
+      expect(logged()).not.toContain(stated.trim() || "Lince");
+    },
+  );
+
+  it("treats a district whose name holds the city as only the district", async () => {
+    answers({
+      ...row,
+      district: "Cercado de Lima",
+      address: "Cercado de Lima",
+    });
+
+    expect((await readHomes())[0]).not.toHaveProperty("address");
   });
 
   it("asks only the view, by column name", async () => {
