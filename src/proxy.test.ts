@@ -10,8 +10,8 @@ describe("proxy matcher", () => {
     "/api/mcp/x",
     "/.well-known/oauth-protected-resource/api/mcp/x",
     "/api/mcp-other",
-    "/favicon.ico",
     "/missing.png",
+    "/opciones/favicon.ico",
   ])("covers %s, which can render the signed-in header", (url) => {
     expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
   });
@@ -22,6 +22,15 @@ describe("proxy matcher", () => {
       expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
     },
   );
+
+  it.each([
+    "/icon.svg",
+    "/favicon.ico",
+    "/apple-icon.png",
+    "/opengraph-image.jpg",
+  ])("leaves out %s, so opening it never leads to sign-in", (url) => {
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
+  });
 
   it.each(["/api/mcp", "/.well-known/oauth-protected-resource/api/mcp"])(
     "leaves out %s, because it verifies OAuth tokens itself",

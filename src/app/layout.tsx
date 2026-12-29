@@ -14,6 +14,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "encaja",
   description: "Encuentra el depa que encaja contigo",
+  openGraph: { siteName: "encaja", locale: "es_PE", type: "website" },
 };
 
 const figtree = Figtree({
