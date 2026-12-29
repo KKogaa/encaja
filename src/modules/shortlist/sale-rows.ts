@@ -267,7 +267,8 @@ export function saleOtherRows(match: SaleMatch): FactRow[] {
       value === null ? null : value ? "Sí" : "No",
     ]);
   }
-  entries.push(["address", "Dirección", facts.address]);
+  if (match.listing.sharedBy === undefined)
+    entries.push(["address", "Dirección", facts.address]);
 
   const stated = entries.flatMap(([, label, value]) =>
     value === null ? [] : [{ label, value, missing: false }],

@@ -77,6 +77,7 @@ export const sharedHomeSchema = z.object({
   sharedBy: z.string(),
   lastSeenAt: z.coerce.date().optional(),
   photos: homePhotosSchema.optional(),
+  address: z.string().optional(),
 });
 
 export const leftOutSchema = z.object({

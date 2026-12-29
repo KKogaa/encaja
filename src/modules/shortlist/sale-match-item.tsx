@@ -5,6 +5,7 @@ import {
   AdvertFacts,
   Amount,
   Claims,
+  AddressLine,
   hiddenWhenOpen,
   HomeCard,
   HomeDetails,
@@ -192,6 +193,9 @@ export function SaleMatchItem({
         <>
           <KindLabel className="bg-primary text-on-primary">En venta</KindLabel>
           <h2 className={homeTitleClass}>{saleTitle(listing.facts)}</h2>
+          {listing.sharedBy !== undefined && (
+            <AddressLine address={listing.facts.address} />
+          )}
           <p className={hiddenWhenOpen}>{saleSummary(listing.facts)}</p>
           {listing.sharedBy !== undefined && (
             <SharedBy name={listing.sharedBy} seenOn={seenOn} />

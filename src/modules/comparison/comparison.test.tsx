@@ -791,6 +791,31 @@ describe("Comparison with a search to buy", () => {
     window.scrollTo = vi.fn();
   });
 
+  it("shows each shared home's address, or that it isn't stated", async () => {
+    const selectSales = vi.fn().mockResolvedValue({
+      sales: sales([
+        saleHome("S1", { address: "Av. Inventada 123" }),
+        forSale[1]!,
+      ]),
+      salesUnavailable: false,
+    });
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(buying));
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        selectSales={selectSales}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
+    fireEvent.click(box(/98,000/));
+    fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+    expect(rows().find(([label]) => label === "Dirección")).toEqual(
+      expect.arrayContaining(["Av. Inventada 123", "no indicado"]),
+    );
+  });
+
   it("compares homes for sale by total price, area, age and maintenance", async () => {
     openBuying();
     fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
@@ -805,6 +830,7 @@ describe("Comparison with a search to buy", () => {
       ["Área total", "78 m²", "no indicado"],
       ["Área construida", "no indicado", "70 m²"],
       ["Antigüedad", "12 años", "De estreno"],
+      ["Dirección", "no indicado", "no indicado"],
     ]);
     expect(
       screen.getByText(

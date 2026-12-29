@@ -10,6 +10,8 @@ import {
 } from "@/modules/shortlist/sale-rows";
 import type { SaleMatch, SaleNeedKey } from "@/modules/shortlist/sale-schema";
 import {
+  addressFact,
+  addressLabel,
   outcomeOf,
   rankedRows,
   verdicts,
@@ -70,7 +72,23 @@ function yesNo(value: boolean | null): Fact {
   return stated(value === null ? null : value ? "Sí" : "No");
 }
 
-function subjects(needs: PurchaseNeeds): Subject<SaleMatch, SaleNeedKey>[] {
+function addressSubjects(
+  homes: SaleMatch[],
+): Subject<SaleMatch, SaleNeedKey>[] {
+  if (homes.every(({ listing }) => listing.sharedBy === undefined)) return [];
+  return [
+    {
+      label: addressLabel,
+      fact: ({ listing }) => addressFact(listing.facts.address),
+      alwaysShown: true,
+    },
+  ];
+}
+
+function subjects(
+  needs: PurchaseNeeds,
+  homes: SaleMatch[],
+): Subject<SaleMatch, SaleNeedKey>[] {
   return [
     {
       label: totalPriceLabel,
@@ -108,6 +126,7 @@ function subjects(needs: PurchaseNeeds): Subject<SaleMatch, SaleNeedKey>[] {
       need: "districts",
       fact: (home) => verdicts[outcomeOf(home, "districts") ?? "unknown"],
     },
+    ...addressSubjects(homes),
     {
       label: needLabels.bedrooms,
       need: "bedrooms",
@@ -137,5 +156,5 @@ export function compareSaleRows(
   needs: PurchaseNeeds,
   homes: SaleMatch[],
 ): Comparison {
-  return rankedRows(subjects(needs), needs, homes);
+  return rankedRows(subjects(needs, homes), needs, homes);
 }
