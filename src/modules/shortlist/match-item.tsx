@@ -22,7 +22,7 @@ import {
   type DisplayedClaim,
 } from "./home-card";
 import { needLabels } from "./labels";
-import { mapPlace } from "./map-place";
+import { rentalMapPlace } from "./map-place";
 import { matchConfig } from "./match-config";
 import { askedRows, matchRows, otherRows } from "./match-rows";
 import { PhotoGrid } from "./photo-gallery";
@@ -307,11 +307,7 @@ export function MatchItem({
           {listing.sharedBy !== undefined && (
             <PlaceLine
               address={listing.address}
-              map={mapPlace({
-                address: listing.address,
-                district: listing.facts.district,
-                coordinates: listing.coordinates,
-              })}
+              map={rentalMapPlace(listing)}
               number={number}
             />
           )}

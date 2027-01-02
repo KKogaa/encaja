@@ -19,7 +19,7 @@ import {
 } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "@/modules/shortlist/labels";
-import { mapPlace, type MapPlace } from "@/modules/shortlist/map-place";
+import { rentalMapPlace, type MapPlace } from "@/modules/shortlist/map-place";
 import { costRow } from "@/modules/shortlist/match-rows";
 import type { Check, Match, NeedKey } from "@/modules/shortlist/schema";
 
@@ -87,11 +87,7 @@ export function addressFact(
 
 function sharedAddressFact({ listing }: Match): Fact {
   if (listing.sharedBy === undefined) return verdicts.unknown;
-  const { address, coordinates, facts } = listing;
-  return addressFact(
-    address,
-    mapPlace({ address, district: facts.district, coordinates }),
-  );
+  return addressFact(listing.address, rentalMapPlace(listing));
 }
 
 const notApplicable: Fact = {

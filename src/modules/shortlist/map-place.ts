@@ -1,7 +1,6 @@
 import { comparable } from "@/modules/districts/find-district";
+import { matchConfig } from "./match-config";
 import type { Coordinates } from "./schema";
-
-const searchUrl = "https://www.google.com/maps/search/?";
 
 export type MapPlace = { url: string; approximate: boolean };
 
@@ -17,7 +16,7 @@ function withDistrict(address: string, district: string | null): string {
 
 function search(query: string, approximate: boolean): MapPlace {
   const params = new URLSearchParams({ api: "1", query });
-  return { url: `${searchUrl}${params}`, approximate };
+  return { url: `${matchConfig.mapSearchUrl}${params}`, approximate };
 }
 
 export function mapPlace({
@@ -35,4 +34,32 @@ export function mapPlace({
   }
   if (!address) return undefined;
   return search(withDistrict(address, district), false);
+}
+
+type Located = { district: string | null };
+
+export function rentalMapPlace({
+  address,
+  facts,
+  coordinates,
+}: {
+  address?: string;
+  facts: Located;
+  coordinates?: Coordinates;
+}) {
+  return mapPlace({ address, district: facts.district, coordinates });
+}
+
+export function saleMapPlace({
+  facts,
+  coordinates,
+}: {
+  facts: Located & { address?: string | null };
+  coordinates?: Coordinates;
+}) {
+  return mapPlace({
+    address: facts.address,
+    district: facts.district,
+    coordinates,
+  });
 }

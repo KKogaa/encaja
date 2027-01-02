@@ -17,7 +17,7 @@ import {
   WhyColumns,
 } from "./home-card";
 import { needLabels } from "./labels";
-import { mapPlace } from "./map-place";
+import { saleMapPlace } from "./map-place";
 import { seenDay } from "./match-item";
 import {
   pricePerM2Value,
@@ -199,11 +199,7 @@ export function SaleMatchItem({
           {listing.sharedBy !== undefined && (
             <PlaceLine
               address={listing.facts.address}
-              map={mapPlace({
-                address: listing.facts.address,
-                district: listing.facts.district,
-                coordinates: listing.coordinates,
-              })}
+              map={saleMapPlace(listing)}
               number={number}
               sale
             />

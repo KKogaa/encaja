@@ -2,6 +2,7 @@ export const matchConfig = {
   unconfirmedAfterDays: 2,
   saleUnconfirmedAfterDays: 5,
   maxProjects: 5,
+  mapSearchUrl: "https://www.google.com/maps/search/?",
   openReasons: 3,
   fewMatches: 3,
   maintenanceAllowanceShare: 0.25,
