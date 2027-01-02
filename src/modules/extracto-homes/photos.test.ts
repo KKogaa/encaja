@@ -2,7 +2,7 @@
 import { LibsqlError } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { idOf } from "../../../tests/photos";
-import { readHomePhotos } from "./photos";
+import { readHomePhotos, readProjectPhotos } from "./photos";
 
 const client = vi.hoisted(() => ({
   create: vi.fn(),
@@ -156,5 +156,31 @@ describe("when the photos can't be read", () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(result).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("reading the photos of some projects", () => {
+  it("asks their own view, for those codes", async () => {
+    const photo = { ...row, code: "site.invented.example:7" };
+    client.execute.mockResolvedValue({ rows: [photo] });
+
+    expect(await readProjectPhotos([photo.code], hosts)).toEqual({
+      status: "read",
+      photos: [{ ...photo, id: idOf(url) }],
+    });
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith({
+      sql: "SELECT code, position, url, source, copy_id FROM encaja_project_photos_v1 WHERE code IN (?) ORDER BY code, position",
+      args: [photo.code],
+    });
+  });
+
+  it("has none while the view doesn't exist", async () => {
+    client.execute.mockRejectedValue(
+      new LibsqlError("no such table", "SQLITE_UNKNOWN"),
+    );
+
+    expect(await readProjectPhotos(["a:1"], hosts)).toEqual({
+      status: "unavailable",
+    });
   });
 });

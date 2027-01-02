@@ -9,6 +9,7 @@ import {
 } from "@/modules/extracto-homes/data";
 import {
   readHomePhotos,
+  readProjectPhotos,
   type HomePhotos,
 } from "@/modules/extracto-homes/photos";
 import { loggableKind } from "@/modules/extracto-homes/read-view";
@@ -183,19 +184,34 @@ async function extractoListings(
   };
 }
 
-export async function getExtractoPhotos(codes: string[]): Promise<HomePhotos> {
+async function permittedPhotos(
+  sourceId: string,
+  read: (hosts: string[]) => Promise<HomePhotos>,
+): Promise<HomePhotos> {
   const hosts = photoHosts();
   if (!hosts.length) return { status: "off" };
   try {
     const allowed = await getDb().listingSource.count({
-      where: { id: extractoSourceId, allowPhotos: true, ...activeSource() },
+      where: { id: sourceId, allowPhotos: true, ...activeSource() },
     });
     if (!allowed) return { status: "off" };
   } catch (error) {
     console.error(`Photo permission unavailable: ${loggableKind(error)}`);
     return { status: "unavailable" };
   }
-  return readHomePhotos(codes, hosts);
+  return read(hosts);
+}
+
+export function getExtractoPhotos(codes: string[]) {
+  return permittedPhotos(extractoSourceId, (hosts) =>
+    readHomePhotos(codes, hosts),
+  );
+}
+
+export function getExtractoProjectPhotos(codes: string[]) {
+  return permittedPhotos(extractoProjectsSourceId, (hosts) =>
+    readProjectPhotos(codes, hosts),
+  );
 }
 
 export async function getActiveSharedListings({

@@ -4,6 +4,7 @@ import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import { getActiveExtractoProjects } from "@/modules/extracto-homes/projects";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
 import { extractoProjectsSourceId } from "@/modules/shared-listings/schema";
+import { projectsWithPhotos } from "./home-photos";
 import { matchProjects, type ProjectList } from "./project-matches";
 
 export type ProjectSelection =
@@ -27,8 +28,10 @@ export async function searchProjects(
     sharedBy: read.sourceName,
     lastSeenAt,
   }));
+  const list = matchProjects({ needs, projects, districts, rate });
   return {
     status: "read",
-    ...matchProjects({ needs, projects, districts, rate }),
+    ...list,
+    matches: await projectsWithPhotos(list.matches),
   };
 }

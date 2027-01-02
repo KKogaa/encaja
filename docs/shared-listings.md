@@ -87,7 +87,15 @@ for up to an hour. After `off`, `withdraw` or the end date, no new photo is serv
 for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not "Invalidate") the tag `fotos`, or `foto-<code>` for one home.
 
 New building projects need their own record, with the id `extracto-projects`; without it none is read. Its paid
-and assistant uses are not used.
+and assistant uses are not used. Their photos have their own switch, which the homes' one doesn't change:
+
+```bash
+pnpm sources photos extracto-projects on
+pnpm sources photos extracto-projects off
+```
+
+The rules above for turning photos on and off apply. To remove one project's cached photos, the tag is `foto-`
+followed by the part after `/fotos/` in the photo's address.
 
 `pnpm sources import extracto`, `pnpm sources import extracto-sales` and `pnpm sources import extracto-projects` are
 refused. If you imported a CSV from extracto under another id, its homes would

@@ -15,6 +15,7 @@ import {
 } from "react";
 import { addressFor } from "./home-photo";
 import { matchConfig } from "./match-config";
+import type { HomePhotos } from "./schema";
 
 function sharpAddressFor(photo: { src: string; width: number }) {
   const { screen, width } = matchConfig.widePhoto;
@@ -30,6 +31,13 @@ export type Gallery = {
   site?: string;
   url: string | null;
 };
+
+export function galleryOf(
+  { first, rest = [], site }: HomePhotos,
+  home: Omit<Gallery, "addresses" | "site">,
+): Gallery {
+  return { ...home, addresses: [first, ...rest], site };
+}
 
 export const openerClass =
   "block cursor-pointer focus-visible:z-[3] focus-visible:-outline-offset-[3px]";

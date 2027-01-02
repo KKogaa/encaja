@@ -152,7 +152,10 @@ How everything looks is in the [design system](design-system.md).
 - **Fit:** each card says in words how the "desde" price compares with the maximum, and never claims that
   larger units fit. A project is left out only when it is known to break a must-have; an unknown district is
   left out when the district is one, as for homes.
-- **Details:** "Preguntas para la inmobiliaria", must-haves first; the link says how many. Nothing is sent.
+- **Photos:** with permission, a project shows them as a home does: the first in the tile's place, all of them with
+  the details, and the viewer. Without, or if one fails, the tile stays.
+- **Details:** "Preguntas para la inmobiliaria", must-haves first; the link says how many, and how many photos. Nothing
+  is sent.
 - **Which and how many:** the five cheapest that aren't left out. They are free: they are not part of a paid
   list and never use a credit.
 - **Failure and off:** if the projects can't be read, the section says so and the homes still show. Without the
