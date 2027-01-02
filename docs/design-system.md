@@ -318,12 +318,12 @@ these.
 
 On `band`, at least 64 tall, with the logo at the left. It scrolls away with the page.
 
-|         | Signed in                                                              | Signed out            |
-| ------- | ---------------------------------------------------------------------- | --------------------- |
-| Desktop | Buscar, Opciones, Necesidades, Alertas · Conectar IA, Mi cuenta, Salir | Conectar IA, Ingresar |
-| Phone   | Mi cuenta, menu button                                                 | Conectar IA, Ingresar |
+|         | Signed in                                                            | Signed out          |
+| ------- | -------------------------------------------------------------------- | ------------------- |
+| Desktop | Buscar, Opciones, Guardados, Necesidades, Alertas · Mi cuenta, Salir | Guardados, Ingresar |
+| Phone   | Mi cuenta, menu button                                               | Guardados, Ingresar |
 
-- **Places** (`/`, `/opciones`, `/necesidades`, `/alertas`): white, weight 600, 44 tall, 10 at the sides,
+- **Places** (`/`, `/opciones`, `/guardados`, `/necesidades`, `/alertas`): white, weight 600, 44 tall, 10 at the sides,
   corners of 12. Hover: white at 12%. The current one has white at 17% and a bar of 3 in `#f4c04d` under its
   name, with `aria-current="page"`.
 - **Buttons:** 46 tall, white 16 bold, with a 1.5 outline of white at 63%. Hover: white at 12%. On its own page
@@ -331,12 +331,12 @@ On `band`, at least 64 tall, with the logo at the left. It scrolls away with the
 - **There is no account menu.** "Mi cuenta", with a person icon, goes straight to the page. "Salir", with a door
   icon, is its own button beside it. Both always show their words on desktop.
 - "Ingresar" is a small main button. It is the only thing in mustard on the bar.
-- "Conectar IA" shows only with assistant access on, and "Alertas" only when alerts are on. Its name for screen
-  readers is "Conectar IA: Agregar a Claude o ChatGPT".
+- "Conectar IA" is in the phone menu, only with assistant access on. Its name for screen readers is "Conectar IA:
+  Agregar a Claude o ChatGPT". "Alertas" shows only when alerts are on.
 - The full bar needs 851, so it starts at 900, not at 800. Below that it is the phone bar.
-- Under 360, signed out, "Conectar IA" drops to a second row at the right. Under 340, signed in, "Mi cuenta"
+- Under 360, signed out, "Guardados" drops to a second row at the right. Under 340, signed in, "Mi cuenta"
   shows only its icon and keeps its name for screen readers.
-- With accounts off, the bar has no account buttons.
+- With accounts off, the bar has "Guardados" and no account buttons.
 
 ### Phone menu
 

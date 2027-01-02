@@ -29,6 +29,14 @@ vi.mock("@/server/auth/sign-in-button", () => ({ SignIn: () => null }));
 vi.mock("@/modules/shortlist/actions", () => ({
   explainShortlistAction: vi.fn(),
 }));
+vi.mock("@/modules/saved-homes/data", () => ({
+  getSavedHomeIds: async () => [],
+}));
+vi.mock("@/modules/saved-homes/actions", () => ({
+  moveSavedHomesAction: vi.fn(),
+  removeHomeAction: vi.fn(),
+  saveHomeAction: vi.fn(),
+}));
 vi.mock("@/modules/districts/data", () => ({
   listDistricts: async () => [{ slug: "lince", name: "Lince" }],
 }));

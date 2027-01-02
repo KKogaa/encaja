@@ -4,16 +4,24 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import { SaveButton, SaveOutcomeNote } from "./save-button";
 import { SavedHomesProvider } from "./saved-homes-provider";
 import { SavedList } from "./saved-list";
-import type { SavedHomeView } from "./schema";
+import type { HomeFacts, SavedHomeView } from "./schema";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
 
-const liveHome: SavedHomeView = {
+const facts: HomeFacts = {
+  homeKind: "whole_home",
+  district: "Lince",
+  rent: { amount: 2500, currency: "PEN" },
+};
+const noMove = async () => ({ handledIds: [] });
+
+const liveHome = {
   status: "live",
   id: "extracto/H1",
+  storedIds: ["extracto/H1"],
   savedAt: "2026-12-15T12:00:00.000Z",
   kind: "home",
   districtSlug: "lince",
@@ -32,11 +40,12 @@ const liveHome: SavedHomeView = {
     sharedBy: "Portal Ejemplo",
     address: "Av. Los Cedros 1480",
   },
-};
+} satisfies SavedHomeView;
 
 const goneHome: SavedHomeView = {
   status: "gone",
   id: "extracto/G1",
+  storedIds: ["extracto/G1"],
   savedAt: "2026-12-12T12:00:00.000Z",
   kind: "room",
   districtSlug: "lince",
@@ -46,6 +55,7 @@ const goneHome: SavedHomeView = {
 const notLoadedHome: SavedHomeView = {
   status: "not_loaded",
   id: "extracto/N1",
+  storedIds: ["extracto/N1"],
   savedAt: "2026-12-11T12:00:00.000Z",
   kind: "home",
   districtSlug: "san-isidro",
@@ -57,15 +67,30 @@ beforeEach(() => {
 });
 
 describe("SaveButton", () => {
-  it("renders nothing outside the provider or for pasted adverts", () => {
+  it("renders nothing outside the provider or for pasted adverts, sales and projects", () => {
     const { container } = render(
-      <SaveButton id="extracto/H1" title="Depa en Lince" />,
+      <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />,
     );
     expect(container.innerHTML).toBe("");
 
     const { container: pasted } = render(
-      <SavedHomesProvider initialIds={[]} save={vi.fn()} remove={vi.fn()}>
-        <SaveButton id="listing_1" title="Depa en Lince" />
+      <SavedHomesProvider
+        move={noMove}
+        initialIds={[]}
+        save={vi.fn()}
+        remove={vi.fn()}
+      >
+        <SaveButton id="listing_1" title="Depa en Lince" facts={facts} />
+        <SaveButton
+          id="extracto-sales/S1"
+          title="Depa en Lince"
+          facts={facts}
+        />
+        <SaveButton
+          id="extracto-projects/P1"
+          title="Depa en Lince"
+          facts={facts}
+        />
       </SavedHomesProvider>,
     );
     expect(pasted.innerHTML).toBe("");
@@ -75,8 +100,13 @@ describe("SaveButton", () => {
     const save = vi.fn().mockResolvedValue("saved");
     const remove = vi.fn().mockResolvedValue("removed");
     render(
-      <SavedHomesProvider initialIds={[]} save={save} remove={remove}>
-        <SaveButton id="extracto/H1" title="Depa en Lince" />
+      <SavedHomesProvider
+        move={noMove}
+        initialIds={[]}
+        save={save}
+        remove={remove}
+      >
+        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
         <SaveOutcomeNote id="extracto/H1" />
       </SavedHomesProvider>,
     );
@@ -107,8 +137,13 @@ describe("SaveButton", () => {
     async (result, text) => {
       const save = vi.fn().mockResolvedValue(result);
       render(
-        <SavedHomesProvider initialIds={[]} save={save} remove={vi.fn()}>
-          <SaveButton id="extracto/H1" title="Depa en Lince" />
+        <SavedHomesProvider
+          move={noMove}
+          initialIds={[]}
+          save={save}
+          remove={vi.fn()}
+        >
+          <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
           <SaveOutcomeNote id="extracto/H1" />
         </SavedHomesProvider>,
       );
@@ -124,8 +159,13 @@ describe("SaveButton", () => {
   it("reverts when save rejects", async () => {
     const save = vi.fn().mockRejectedValue(new Error("network"));
     render(
-      <SavedHomesProvider initialIds={[]} save={save} remove={vi.fn()}>
-        <SaveButton id="extracto/H1" title="Depa en Lince" />
+      <SavedHomesProvider
+        move={noMove}
+        initialIds={[]}
+        save={save}
+        remove={vi.fn()}
+      >
+        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
         <SaveOutcomeNote id="extracto/H1" />
       </SavedHomesProvider>,
     );
@@ -156,8 +196,13 @@ describe("SaveButton", () => {
     });
 
     render(
-      <SavedHomesProvider initialIds={[]} save={save} remove={remove}>
-        <SaveButton id="extracto/H1" title="Depa en Lince" />
+      <SavedHomesProvider
+        move={noMove}
+        initialIds={[]}
+        save={save}
+        remove={remove}
+      >
+        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
         <SaveOutcomeNote id="extracto/H1" />
       </SavedHomesProvider>,
     );

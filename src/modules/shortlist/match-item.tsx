@@ -308,6 +308,7 @@ export function MatchItem({
       id: listing.id ?? "",
       district: viewerTitle,
       home: `${home}, ${heading.title}`,
+      facts: listing.facts,
       ...listing.source,
     });
   return (
@@ -359,7 +360,11 @@ export function MatchItem({
         openReasons={openReasons}
         saveAction={
           listing.sharedBy !== undefined && listing.id ? (
-            <SaveButton id={listing.id} title={heading.title} />
+            <SaveButton
+              id={listing.id}
+              title={heading.title}
+              facts={listing.facts}
+            />
           ) : undefined
         }
         saveAfter={

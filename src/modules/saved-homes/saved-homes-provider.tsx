@@ -3,19 +3,32 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import type { RemoveHomeResult, SaveHomeResult } from "./schema";
+import type { District } from "@/modules/districts/schema";
+import { moveFromBrowser, type MoveHomes } from "./move";
+import {
+  kindOfFacts,
+  slugForDistrict,
+  type HomeFacts,
+  type RemoveHomeResult,
+  type SaveHomeResult,
+} from "./schema";
+import { removeFromBrowser, saveInBrowser } from "./storage";
+import { useBrowserHomes } from "./use-browser-homes";
 
 export type SaveOutcome =
-  "saved" | "full" | "gone" | "failed" | "failed_remove";
+  "saved" | "full" | "gone" | "blocked" | "failed" | "failed_remove";
 
 type SavedHomesContextValue = {
+  inBrowser: boolean;
+  canSignIn: boolean;
   savedIds: Set<string>;
   outcomes: Record<string, SaveOutcome | undefined>;
-  toggle: (id: string) => void;
+  toggle: (id: string, facts: HomeFacts) => void;
 };
 
 const SavedHomesContext = createContext<SavedHomesContextValue | undefined>(
@@ -50,11 +63,13 @@ export function SavedHomesProvider({
   initialIds,
   save,
   remove,
+  move,
   children,
 }: {
   initialIds: string[];
   save: (input: { id: string }) => Promise<SaveHomeResult>;
   remove: (input: { id: string }) => Promise<RemoveHomeResult>;
+  move: MoveHomes;
   children: ReactNode;
 }) {
   const [savedIds, setSavedIds] = useState(() => new Set(initialIds));
@@ -63,6 +78,16 @@ export function SavedHomesProvider({
   >({});
   const seqRef = useRef<Record<string, number>>({});
   const inFlightRef = useRef<Record<string, Promise<void>>>({});
+  const hasMovedRef = useRef(false);
+
+  useEffect(() => {
+    if (hasMovedRef.current) return;
+    hasMovedRef.current = true;
+    void moveFromBrowser(move).then(({ handledIds }) => {
+      if (handledIds.length > 0)
+        setSavedIds((prev) => new Set([...prev, ...handledIds]));
+    });
+  }, [move]);
 
   function isLatest(id: string, seq: number): boolean {
     return seqRef.current[id] === seq;
@@ -114,7 +139,9 @@ export function SavedHomesProvider({
 
     enqueue(id, () =>
       remove({ id }).then(
-        () => {},
+        () => {
+          removeFromBrowser([id]);
+        },
         () => {
           if (!isLatest(id, seq)) return;
           setSavedIds((prev) => withId(prev, id, true));
@@ -125,7 +152,60 @@ export function SavedHomesProvider({
   }
 
   return (
-    <SavedHomesContext.Provider value={{ savedIds, outcomes, toggle }}>
+    <SavedHomesContext.Provider
+      value={{
+        inBrowser: false,
+        canSignIn: false,
+        savedIds,
+        outcomes,
+        toggle,
+      }}
+    >
+      {children}
+    </SavedHomesContext.Provider>
+  );
+}
+
+export function BrowserSavedHomesProvider({
+  districts,
+  canSignIn,
+  children,
+}: {
+  districts: District[];
+  canSignIn: boolean;
+  children: ReactNode;
+}) {
+  const stored = useBrowserHomes();
+  const [outcomes, setOutcomes] = useState<
+    Record<string, SaveOutcome | undefined>
+  >({});
+  const savedIds = new Set(
+    stored?.status === "saved" ? stored.value.map(({ id }) => id) : [],
+  );
+
+  function save(id: string, facts: HomeFacts): SaveOutcome {
+    return saveInBrowser({
+      id,
+      kind: kindOfFacts(facts),
+      district: slugForDistrict(facts.district, districts),
+      price: facts.rent,
+      savedAt: new Date().toISOString(),
+    });
+  }
+
+  function remove(id: string): SaveOutcome | undefined {
+    return removeFromBrowser([id]) ? undefined : "failed_remove";
+  }
+
+  function toggle(id: string, facts: HomeFacts) {
+    const outcome = savedIds.has(id) ? remove(id) : save(id, facts);
+    setOutcomes((prev) => setOutcome(prev, id, outcome));
+  }
+
+  return (
+    <SavedHomesContext.Provider
+      value={{ inBrowser: true, canSignIn, savedIds, outcomes, toggle }}
+    >
       {children}
     </SavedHomesContext.Provider>
   );

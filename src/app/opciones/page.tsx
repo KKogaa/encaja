@@ -2,12 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
-import {
-  removeHomeAction,
-  saveHomeAction,
-} from "@/modules/saved-homes/actions";
 import { getSavedHomeIds } from "@/modules/saved-homes/data";
-import { SavedHomesProvider } from "@/modules/saved-homes/saved-homes-provider";
+import { WithSavedHomes } from "@/modules/saved-homes/with-saved-homes";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
   adjustShortlistAction,
@@ -54,32 +50,22 @@ export default async function ShortlistPage() {
     latestExchangeRate(),
   ]);
 
-  const list = (
-    <Shortlist
-      account={own?.account}
-      selectShared={selectSharedAction}
-      selectSales={selectSalesAction}
-      selectProjects={selectProjectsAction}
-      districts={districts}
-      rate={rate}
-      explain={explainShortlistAction}
-      adjuster={{
-        read: readAdjustmentAction,
-        maxTextLength: readingConfig().maxTextLength,
-        ...adjustConfig(),
-      }}
-    />
-  );
-
-  if (!own) return list;
-
   return (
-    <SavedHomesProvider
-      initialIds={own.savedIds}
-      save={saveHomeAction}
-      remove={removeHomeAction}
-    >
-      {list}
-    </SavedHomesProvider>
+    <WithSavedHomes accountIds={own?.savedIds} districts={districts}>
+      <Shortlist
+        account={own?.account}
+        selectShared={selectSharedAction}
+        selectSales={selectSalesAction}
+        selectProjects={selectProjectsAction}
+        districts={districts}
+        rate={rate}
+        explain={explainShortlistAction}
+        adjuster={{
+          read: readAdjustmentAction,
+          maxTextLength: readingConfig().maxTextLength,
+          ...adjustConfig(),
+        }}
+      />
+    </WithSavedHomes>
   );
 }

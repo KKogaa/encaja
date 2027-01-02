@@ -18,12 +18,13 @@ import {
 
 type GroupedRow = {
   id: string;
+  storedIds: string[];
   kind: string;
   district: string | null;
   savedAt: Date;
 };
 
-function groupByCurrentId(
+export function groupByCurrentId(
   rows: SavedHomeRow[],
   resolve: (id: string) => string,
 ): GroupedRow[] {
@@ -31,14 +32,10 @@ function groupByCurrentId(
   for (const row of rows) {
     const id = resolve(row.homeId);
     const current = groups.get(id);
-    if (!current || row.savedAt.getTime() < current.savedAt.getTime()) {
-      groups.set(id, {
-        id,
-        kind: row.kind,
-        district: row.district,
-        savedAt: row.savedAt,
-      });
-    }
+    const storedIds = [...(current?.storedIds ?? []), row.homeId];
+    const isEarliest = !current || row.savedAt < current.savedAt;
+    const { kind, district, savedAt } = isEarliest ? row : current;
+    groups.set(id, { id, storedIds, kind, district, savedAt });
   }
   return [...groups.values()].toSorted(
     (a, b) =>
@@ -78,6 +75,7 @@ export async function readLiveSavedHomes(
       return {
         status: "live",
         id: entry.id,
+        storedIds: entry.storedIds,
         savedAt,
         kind: kindOfFacts(live.facts),
         districtSlug: slugForDistrict(live.facts.district, districts),
@@ -91,6 +89,7 @@ export async function readLiveSavedHomes(
     return {
       status: isNotLoaded ? "not_loaded" : "gone",
       id: entry.id,
+      storedIds: entry.storedIds,
       savedAt,
       kind: normalizeKind(entry.kind),
       districtSlug: entry.district,
