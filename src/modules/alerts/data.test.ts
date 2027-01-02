@@ -204,6 +204,35 @@ describe("getOwnAlerts", () => {
     ]);
   });
 
+  it("lists every advert of a rental", async () => {
+    listings.mockResolvedValue({
+      listings: [
+        {
+          ...partnerHome,
+          sourceId: "extracto",
+          code: "x",
+          url: "https://uno.example/aviso/1",
+        },
+      ],
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({ status: "off" });
+    readAdverts.mockResolvedValue(
+      ["uno", "dos"].map((name) => ({
+        code: "x",
+        site: `${name}.example`,
+        url: `https://${name}.example/aviso/1`,
+        price: null,
+      })),
+    );
+
+    const { digests } = await getOwnAlerts("renter");
+
+    expect(digests[0]!.matches[0]!.listing.source).toMatchObject({
+      adverts: [{ site: "uno.example" }, { site: "dos.example" }],
+    });
+  });
+
   it("counts a home as not loaded, not gone, while the codes can't be read", async () => {
     listings.mockResolvedValue({
       listings: [partnerHome],
