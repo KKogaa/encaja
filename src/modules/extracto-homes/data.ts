@@ -1,6 +1,6 @@
 import "server-only";
 import { LibsqlError } from "@libsql/client";
-import { extractoConfig } from "./config";
+import { extractoConfig, positionRules } from "./config";
 import { loggableKind, readView } from "./read-view";
 import {
   extractoHomeSchema,
@@ -13,45 +13,30 @@ import {
   type ExtractoSale,
 } from "./schema";
 
-const equipmentColumns: readonly string[] = ["fridge", "washing_machine"];
-const missingEquipmentColumn = new RegExp(
-  `\\bno such column:\\s*(?:["'\`]?[a-z0-9_]+["'\`]?\\.)?["'\`]?(?:${equipmentColumns.join("|")})["'\`]?\\b`,
-  "i",
-);
+type Connection = NonNullable<ReturnType<typeof extractoConfig>>;
 
-function selectFrom(table: string, columns: readonly string[]) {
-  return `SELECT ${columns.join(", ")} FROM ${table}`;
-}
-
-function isMissingEquipmentColumn(error: unknown): boolean {
-  return (
-    error instanceof LibsqlError && missingEquipmentColumn.test(error.message)
+// Columns a view of the running extracto may not have yet.
+function optionalColumns(columns: string[]) {
+  const missing = new RegExp(
+    `\\bno such column:\\s*(?:["'\`]?[a-z0-9_]+["'\`]?\\.)?["'\`]?(?:${columns.join("|")})["'\`]?\\b`,
+    "i",
   );
+  return {
+    columns,
+    isNamedBy: (error: unknown) =>
+      error instanceof LibsqlError && missing.test(error.message),
+  };
 }
 
-const views = {
-  homes: {
-    query: selectFrom("encaja_homes_v1", homeColumns),
-    withoutEquipment: selectFrom(
-      "encaja_homes_v1",
-      homeColumns.filter((column) => !equipmentColumns.includes(column)),
-    ),
-    schema: extractoHomeSchema,
-  },
-  rooms: {
-    query: selectFrom("encaja_rooms_v1", roomColumns),
-    withoutEquipment: selectFrom(
-      "encaja_rooms_v1",
-      roomColumns.filter((column) => !equipmentColumns.includes(column)),
-    ),
-    schema: extractoRoomSchema,
-  },
-};
+const equipment = optionalColumns(["fridge", "washing_machine"]);
+const position = optionalColumns([
+  "latitude",
+  "longitude",
+  "location_approximate",
+]);
 
-export type ExtractoHomes =
-  | { status: "not-connected" }
-  | { status: "unavailable" }
-  | { status: "read"; homes: ExtractoHome[]; invalidCodes?: string[] };
+// Remembered so that a search doesn't fail a read each time before extracto has them.
+const positionMissingUntil = new Map<string, number>();
 
 function withCodes(sql: string, codes?: string[]) {
   if (!codes) return sql;
@@ -61,33 +46,74 @@ function withCodes(sql: string, codes?: string[]) {
   };
 }
 
+async function readColumns(
+  config: Connection,
+  name: "homes" | "rooms" | "sales",
+  columns: readonly string[],
+  codes?: string[],
+) {
+  const view = `encaja_${name}_v1`;
+  const key = `${config.url} ${view}`;
+  const until = positionMissingUntil.get(key) ?? 0;
+  const absent = new Set(Date.now() < until ? position.columns : []);
+  const query = () => {
+    const present = columns.filter((column) => !absent.has(column));
+    return withCodes(`SELECT ${present.join(", ")} FROM ${view}`, codes);
+  };
+  const rows = await readView(config, query(), (error) => {
+    const group = [equipment, position].find(
+      (group) =>
+        group.isNamedBy(error) && !group.columns.some((c) => absent.has(c)),
+    );
+    if (!group) return null;
+    group.columns.forEach((column) => absent.add(column));
+    if (group === position)
+      positionMissingUntil.set(
+        key,
+        Date.now() + positionRules.recheckColumnsMs,
+      );
+    console.warn(
+      `Extracto ${name} missing columns: ${group.columns.join(", ")}`,
+    );
+    return query();
+  });
+  const unread = Object.fromEntries(
+    [...absent].map((column) => [column, null]),
+  );
+  return rows.map((row) => ({ ...row, ...unread }));
+}
+
+const views = {
+  homes: {
+    columns: homeColumns,
+    schema: extractoHomeSchema,
+  },
+  rooms: {
+    columns: roomColumns,
+    schema: extractoRoomSchema,
+  },
+};
+
+export type ExtractoHomes =
+  | { status: "not-connected" }
+  | { status: "unavailable" }
+  | { status: "read"; homes: ExtractoHome[]; invalidCodes?: string[] };
+
 async function readFrom(
   view: keyof typeof views,
   codes?: string[],
 ): Promise<ExtractoHomes> {
   if (codes && codes.length === 0)
     return { status: "read", homes: [], invalidCodes: [] };
-  const { query, withoutEquipment, schema } = views[view];
+  const { columns, schema } = views[view];
   const config = extractoConfig();
   if (!config) return { status: "not-connected" };
-  let missingEquipment = false;
   try {
-    const rows = await readView(config, withCodes(query, codes), (error) => {
-      if (!isMissingEquipmentColumn(error)) return null;
-      missingEquipment = true;
-      console.warn(
-        `Extracto ${view} missing columns: ${equipmentColumns.join(", ")}`,
-      );
-      return withCodes(withoutEquipment, codes);
-    });
+    const rows = await readColumns(config, view, columns, codes);
     const homes: ExtractoHome[] = [];
     const invalidCodes: string[] = [];
     for (const row of rows) {
-      const parsed = schema.safeParse(
-        missingEquipment
-          ? { ...row, fridge: null, washing_machine: null }
-          : row,
-      );
+      const parsed = schema.safeParse(row);
       if (parsed.success) {
         homes.push(parsed.data);
         continue;
@@ -109,8 +135,6 @@ export type ExtractoSales =
   | { status: "unavailable" }
   | { status: "read"; homes: ExtractoSale[] };
 
-const salesQuery = selectFrom("encaja_sales_v1", saleColumns);
-
 export function readExtractoHomes(codes?: string[]): Promise<ExtractoHomes> {
   return readFrom("homes", codes);
 }
@@ -123,7 +147,7 @@ export async function readExtractoSales(): Promise<ExtractoSales> {
   const config = extractoConfig();
   if (!config) return { status: "not-connected" };
   try {
-    const rows = await readView(config, salesQuery);
+    const rows = await readColumns(config, "sales", saleColumns);
     const parsed = rows.map((row) => extractoSaleSchema.safeParse(row));
     const homes = parsed.flatMap((row) => (row.success ? [row.data] : []));
     const leftOut = rows.length - homes.length;

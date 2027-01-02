@@ -33,6 +33,17 @@ describe("map place", () => {
     expect(queryOf(home)).toBe("-12.000001234,-77.000005678");
   });
 
+  it("searches the address when the coordinates are approximate", () => {
+    const home = {
+      address: "Av. Inventada 123",
+      district: "Lince",
+      coordinates: { ...coordinates, approximate: true },
+    };
+
+    expect(queryOf(home)).toBe("Av. Inventada 123, Lince");
+    expect(mapPlace(home)?.approximate).toBe(false);
+  });
+
   it("says when the coordinates are approximate", () => {
     const place = mapPlace({
       district: "Lince",
