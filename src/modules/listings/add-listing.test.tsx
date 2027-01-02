@@ -142,7 +142,9 @@ describe("AddListing", () => {
     );
     first.unmount();
     open();
-    expect(savedTitles()).toEqual(["Miraflores · S/ 2,500"]);
+    expect(savedTitles()).toEqual([
+      "Tipo por confirmar, 2\u00a0dormitorios · Miraflores · S/ 2,500",
+    ]);
   });
 
   it.each([
@@ -280,7 +282,7 @@ describe("AddListing", () => {
     click("Guardar");
 
     expect(screen.getByRole("status").textContent).toBe("Guardado.");
-    expect(savedTitles()).toEqual(["Lince · S/ 2,200"]);
+    expect(savedTitles()).toEqual(["Tipo por confirmar en Lince · S/ 2,200"]);
     expect(screen.queryByText(/Corregido por ti/)).toBeNull();
     expect(stored()).toEqual([
       {
@@ -393,7 +395,9 @@ describe("AddListing", () => {
     fill("Alquiler al mes", "2400");
     click("Guardar");
 
-    expect(savedTitles()).toEqual(["Miraflores · S/ 2,400"]);
+    expect(savedTitles()).toEqual([
+      "Tipo por confirmar, 2\u00a0dormitorios · Miraflores · S/ 2,400",
+    ]);
     expect(screen.getByText("Corregido por ti: alquiler.")).toBeDefined();
     expect(stored()[0]?.providedByRenter).toEqual(["rent"]);
   });
@@ -710,20 +714,42 @@ describe("AddListing with a home for sale", () => {
     window.localStorage.clear();
   });
 
+  it("shows only the district below a sale titled by its street", async () => {
+    read.mockResolvedValue({
+      status: "read_sale",
+      listing: {
+        ...sale,
+        facts: { ...sale.facts, address: "Av. Inventada 123" },
+      },
+    });
+    open();
+    paste("Vendo depa en Lince");
+    await screen.findByText("Revisa y guarda.");
+
+    const heading = screen.getByRole("heading");
+    expect(heading.textContent).toBe("Depa en Av. Inventada 123");
+    expect(heading.nextElementSibling?.textContent).toBe("Lince");
+  });
+
   it("saves a pasted sale with its total price, never as a rent", async () => {
     read.mockResolvedValue({ status: "read_sale", listing: sale });
     open();
     paste("Vendo depa en Lince");
     await screen.findByText("Revisa y guarda.");
 
-    expect(screen.getByRole("heading").textContent).toBe("Depa en Lince");
+    expect(screen.getByRole("heading").textContent).toBe(
+      "Depa de 78\u00a0m² construidos",
+    );
+    expect(screen.getByText("Lince")).toBeDefined();
     expect(screen.getByText("US$ 142,000")).toBeDefined();
     expect(screen.queryByText(/al mes$/, { selector: "p" })).toBeNull();
     click("Guardar");
 
     expect(storedSales()).toEqual([sale]);
     expect(stored()).toEqual([]);
-    expect(savedTitles()).toEqual(["En venta · Lince · US$ 142,000"]);
+    expect(savedTitles()).toEqual([
+      "En venta · Depa de 78\u00a0m² construidos · Lince · US$ 142,000",
+    ]);
   });
 
   it.each([

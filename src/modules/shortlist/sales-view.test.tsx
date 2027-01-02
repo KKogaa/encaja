@@ -53,6 +53,8 @@ const list = matchProjects({
   rate: null,
 });
 
+const saleTitle = "Depa de 3\u00a0dormitorios, 85\u00a0m² totales";
+
 describe("homes for sale with new projects", () => {
   it("still shows the homes when the projects can't be read", async () => {
     render(
@@ -105,9 +107,7 @@ describe("homes for sale with new projects", () => {
     expect(screen.getByText("No usa créditos.")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Ver 1 más" }));
 
-    expect(
-      screen.getAllByRole("heading", { name: "Depa en Lince" }),
-    ).toHaveLength(6);
+    expect(screen.getAllByRole("heading", { name: saleTitle })).toHaveLength(6);
     expect(open).not.toHaveBeenCalled();
   });
 
@@ -132,7 +132,7 @@ describe("homes for sale with new projects", () => {
         selectSales={async () => ({ salesUnavailable: false, sales })}
       />,
     );
-    expect(await screen.findByRole("heading", { name: "Depa en Lince" }));
+    expect(await screen.findByRole("heading", { name: saleTitle }));
     expect(
       screen.getAllByText(/no incluye toda la oferta del mercado/),
     ).toHaveLength(1);

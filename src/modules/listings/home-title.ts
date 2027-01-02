@@ -290,16 +290,21 @@ export function saleHeading(
   });
 }
 
+export function unsaidDistrict(
+  heading: HomeHeading,
+  district: string | null,
+): string | null {
+  return heading.from === "fallback" ? null : (district ?? noDistrict);
+}
+
 export function withDistrictAndPrice(
   heading: HomeHeading,
   district: string | null,
   price: string,
 ): string {
-  return [
-    heading.title,
-    ...(heading.from === "fallback" ? [] : [district ?? noDistrict]),
-    price,
-  ].join(" · ");
+  return [heading.title, unsaidDistrict(heading, district), price]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export function assistantHomeTitle(heading: HomeHeading): string {

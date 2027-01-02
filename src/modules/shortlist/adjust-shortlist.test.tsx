@@ -140,7 +140,7 @@ describe("adjusting the shortlist", () => {
     ).toEqual([
       "Presupuesto: S/ 3,000 (obligatorio) → S/ 2,700 (obligatorio)",
       "Área: 70 m² (deseable) → 63 m² (deseable)",
-      "Lince · S/ 2,800: no cumple Presupuesto",
+      "Tipo por confirmar, 2\u00a0dormitorios, 80\u00a0m² · Lince · S/ 2,800: no cumple Presupuesto",
     ]);
     expect(homes()).toEqual([expect.stringContaining("Antes: 2.º")]);
     expect(storedNeeds().budget.maxMonthly).toBe(2700);
