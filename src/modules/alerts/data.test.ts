@@ -2,12 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import { fakeDb } from "../../../tests/fake-db";
+import { joinedHomes } from "../../../tests/joined-homes";
 import { getOwnAlerts } from "./data";
 
 const fake = fakeDb();
 const { listings, readPhotos } = vi.hoisted(() => ({
   listings: vi.fn(),
   readPhotos: vi.fn(),
+}));
+const readCodes = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/extracto-homes/codes", () => ({
+  readCurrentCodes: readCodes,
 }));
 const readSales = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/extracto-homes/sales", () => ({
@@ -46,6 +51,7 @@ const partnerHome = {
 };
 
 beforeEach(() => {
+  readCodes.mockReset().mockImplementation(joinedHomes());
   fake.reset();
   fake.insert("alertDigest", {
     ownerId: "renter",
@@ -164,6 +170,49 @@ describe("getOwnAlerts", () => {
       ]);
     },
   );
+
+  it("shows a joined home once, by its current code", async () => {
+    fake.insert("alertDigest", {
+      ownerId: "joined",
+      needs,
+      homes: {
+        create: ["extracto/old", "extracto/new"].map((homeId) => ({
+          ownerId: "joined",
+          homeId,
+        })),
+      },
+    });
+    listings.mockResolvedValue({
+      listings: [{ ...partnerHome, sourceId: "extracto", code: "new" }],
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({ status: "off" });
+    readCodes.mockImplementation(joinedHomes({ old: "new" }));
+
+    const { digests } = await getOwnAlerts("joined");
+
+    expect(digests).toMatchObject([
+      {
+        matches: [{ listing: { id: "extracto/new" } }],
+        hidden: 0,
+        notLoaded: 0,
+      },
+    ]);
+  });
+
+  it("counts a home as not loaded, not gone, while the codes can't be read", async () => {
+    listings.mockResolvedValue({
+      listings: [partnerHome],
+      extractoUnavailable: false,
+    });
+    readCodes.mockResolvedValue({ status: "unavailable" });
+
+    const { digests } = await getOwnAlerts("renter");
+
+    expect(digests).toMatchObject([
+      { matches: [{ listing: { id: "partner/a" } }], hidden: 1, notLoaded: 1 },
+    ]);
+  });
 
   it("loads rooms and shows a saved room alert", async () => {
     fake.reset();
@@ -317,5 +366,19 @@ describe("getOwnAlerts for homes for sale", () => {
       notLoaded,
     });
     expect(alerts.digests[0]!.matches).toHaveLength(shown);
+  });
+
+  it("says sales weren't loaded when one is missing and the codes can't be read", async () => {
+    readSales.mockResolvedValue({
+      homes: [{ ...sale, code: "s2" }],
+      salesUnavailable: false,
+      source: { name: "Partner" },
+    });
+    readCodes.mockResolvedValue({ status: "unavailable" });
+
+    expect(await getOwnAlerts("buyer")).toMatchObject({
+      salesUnavailable: true,
+      digests: [{ matches: [], hidden: 0, notLoaded: 1 }],
+    });
   });
 });

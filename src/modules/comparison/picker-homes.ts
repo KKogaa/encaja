@@ -105,3 +105,6 @@ export function buyingGroups(
 
 export const mixedMessage =
   "No se puede comparar una venta con un alquiler. Elige solo ventas o solo alquileres. No se cobró nada.";
+
+export const sameHomeMessage =
+  "Elegiste avisos que son de la misma vivienda. Revisa tu selección. No se cobró nada.";

@@ -6,6 +6,7 @@ import { latestExchangeRate } from "@/modules/exchange-rate/data";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { isPurchase, type SearchNeeds } from "@/modules/needs/schema";
+import { currentIds } from "@/modules/shared-listings/current-ids";
 import { activeSaleHomes } from "@/modules/shortlist/own-sales";
 import {
   assessListings,
@@ -21,6 +22,7 @@ import {
   listAlertOwners,
   saveDigest,
   sentHomeIds,
+  sentToAnyone,
   type NewDigest,
 } from "./data";
 import { meetsEveryMust } from "./met-musts";
@@ -32,14 +34,15 @@ type Market = {
   sales: SaleHome[];
   districts: District[];
   rate: ExchangeRate | null;
+  currentId: (id: string) => string;
 };
 
 function matchesFor(
   needs: SearchNeeds,
-  sent: Set<string>,
+  seen: Set<string>,
   { homes, sales, districts, rate }: Market,
 ) {
-  const unsent = ({ id }: { id?: string }) => !sent.has(id ?? "");
+  const unsent = ({ id }: { id?: string }) => !seen.has(id ?? "");
   if (isPurchase(needs)) {
     const listings = sales.filter(unsent);
     return saleMatches({ needs, listings, districts, rate }).matches;
@@ -59,7 +62,8 @@ async function findNewHomes(
   if (stored.status !== "saved") return null;
   const { needs } = stored;
   const sent = await sentHomeIds(ownerId);
-  const homeIds = matchesFor(needs, sent, market)
+  const seen = new Set([...sent, ...sent.map(market.currentId)]);
+  const homeIds = matchesFor(needs, seen, market)
     .filter(meetsEveryMust)
     .flatMap(({ listing }) => listing.id ?? []);
   return homeIds.length > 0 ? { id, needs, homeIds } : null;
@@ -114,7 +118,15 @@ export async function checkAlerts(): Promise<AlertRun> {
   ]);
   if (shared.extractoUnavailable || sales.salesUnavailable)
     return { status: "homes_unavailable" };
-  const market = { homes: shared.homes, sales: sales.homes, districts, rate };
+  const codes = await currentIds(await sentToAnyone());
+  if (codes.status === "unavailable") return { status: "homes_unavailable" };
+  const market = {
+    homes: shared.homes,
+    sales: sales.homes,
+    districts,
+    rate,
+    currentId: codes.currentId,
+  };
   const outcomes: AlertOutcome[] = [];
   for (const ownerId of owners)
     outcomes.push(await checkAccount(ownerId, market));

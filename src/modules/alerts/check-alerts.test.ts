@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getBalance } from "@/modules/credits/data";
 import { fakeDb } from "../../../tests/fake-db";
+import { joinedHomes } from "../../../tests/joined-homes";
 import { checkAlerts } from "./check-alerts";
 
 const fake = fakeDb();
@@ -16,6 +17,10 @@ vi.mock("@/modules/exchange-rate/data", () => ({
 }));
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: listings,
+}));
+const readCodes = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/extracto-homes/codes", () => ({
+  readCurrentCodes: readCodes,
 }));
 const readSales = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/extracto-homes/sales", () => ({
@@ -98,6 +103,7 @@ beforeEach(() => {
   fake.insert("search", { ownerId: "renter", needs });
   listings.mockReset();
   share(["a"]);
+  readCodes.mockReset().mockImplementation(joinedHomes());
   readSales.mockReset();
   sell([]);
 });
@@ -224,6 +230,59 @@ describe("match alerts", () => {
   });
 });
 
+describe("match alerts for homes that extracto joined", () => {
+  const shareExtracto = (...codes: string[]) =>
+    listings.mockResolvedValue({
+      listings: codes.map((code) => ({ ...home(code), sourceId: "extracto" })),
+      extractoUnavailable: false,
+    });
+
+  beforeEach(() => {
+    fake.rows("alertSetting")[0]!.monthlyCredits = 5;
+    shareExtracto("old");
+  });
+
+  it("never send or charge a home again under its new code", async () => {
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    shareExtracto("new");
+    readCodes.mockImplementation(joinedHomes({ old: "new" }));
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(fake.rows("alertDigest")).toHaveLength(1);
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("never send a home again when its list was read before the join", async () => {
+    await checkAlerts();
+    readCodes.mockImplementation(joinedHomes({ old: "new" }));
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it("still send another home after a join", async () => {
+    await checkAlerts();
+    shareExtracto("new", "other");
+    readCodes.mockImplementation(joinedHomes({ old: "new" }));
+
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    expect(fake.rows("alertedHome").map(({ homeId }) => homeId)).toEqual([
+      "extracto/old",
+      "extracto/other",
+    ]);
+  });
+
+  it("skip the run without charging while the codes can't be read", async () => {
+    await checkAlerts();
+    shareExtracto("new");
+    readCodes.mockResolvedValue({ status: "unavailable" });
+
+    expect(await checkAlerts()).toEqual({ status: "homes_unavailable" });
+    expect(fake.rows("alertDigest")).toHaveLength(1);
+    expect(await getBalance("renter")).toBe(2);
+  });
+});
+
 describe("match alerts with a search to buy", () => {
   beforeEach(() => {
     fake.rows("search")[0]!.needs = buying;
@@ -241,6 +300,16 @@ describe("match alerts with a search to buy", () => {
     );
     expect(await getBalance("renter")).toBe(2);
     expect(readSales).toHaveBeenCalledWith({ use: "paid" });
+  });
+
+  it("never send a home for sale again under its new code", async () => {
+    sell(["s1"]);
+    expect(await checkAlerts()).toEqual(checked("sent"));
+    sell(["s2"]);
+    readCodes.mockImplementation(joinedHomes({ s1: "s2" }));
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(await getBalance("renter")).toBe(2);
   });
 
   it("stop sending rentals once the search switches to buying", async () => {

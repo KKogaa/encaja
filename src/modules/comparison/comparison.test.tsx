@@ -369,6 +369,45 @@ describe("Comparison", () => {
       ).toBe("/creditos?volver=/comparar");
     });
 
+    it("says when the homes are now the same one and charges nothing", async () => {
+      request.mockResolvedValue({ status: "same_home" });
+      openAccount({ balance: 1 });
+      pick();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Elegiste avisos que son de la misma vivienda. Revisa tu selección. No se cobró nada.",
+      );
+    });
+
+    it("opens a paid comparison whose homes are now one, with every row", async () => {
+      request.mockResolvedValue({
+        status: "delivered",
+        result: compareHomes({ needs, listings, districts, rate }, ["a"]),
+      });
+      openAccount({ balance: 0, paid: ["a"] });
+      fireEvent.click(screen.getAllByRole("checkbox")[1]!);
+      fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
+
+      await screen.findByRole("table");
+      expect(request).toHaveBeenCalledWith({ ids: ["a"], pay: false });
+      expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+      expect(rows()).toContainEqual(["Área", "60 m²"]);
+      expect(screen.queryByRole("button", { name: "Ver iguales" })).toBeNull();
+    });
+
+    it("still asks for two homes when one alone isn't paid for", () => {
+      openAccount({ balance: 2 });
+      fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Comparar (1 crédito)" }),
+      );
+
+      expect(request).not.toHaveBeenCalled();
+    });
+
     it("says that a failure is not charged twice", async () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       request.mockRejectedValue(new Error("offline"));
