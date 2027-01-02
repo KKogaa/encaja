@@ -197,8 +197,8 @@ function unitQuestions(
   return questions;
 }
 
-function questionsFor(
-  needs: PurchaseNeeds,
+export function questionsFor(
+  needs: PurchaseNeeds | undefined,
   facts: ProjectFacts,
 ): ProjectQuestion[] {
   const price: ProjectQuestion[] =
@@ -210,19 +210,20 @@ function questionsFor(
             text: facts.priceFrom
               ? "¿Es en soles o en dólares?"
               : "¿Desde cuánto cuesta?",
-            must: needs.budget.priority === "must",
+            must: needs?.budget.priority === "must",
           },
         ]
       : [];
   const asked = features
-    .filter((feature) => feature === "parking" || needs[feature])
+    .filter((feature) => feature === "parking" || needs?.[feature])
     .map((feature) => ({
       key: feature,
       label: featureLabels[feature],
       text: featureQuestions[feature],
-      must: needs[feature]?.priority === "must",
+      must: needs?.[feature]?.priority === "must",
     }));
-  return [...price, ...unitQuestions(needs, facts), ...asked].toSorted(
+  const units = needs ? unitQuestions(needs, facts) : [];
+  return [...price, ...units, ...asked].toSorted(
     (a, b) => Number(b.must) - Number(a.must),
   );
 }

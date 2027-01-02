@@ -69,12 +69,12 @@ export async function extrasFor(homes: RankedListing[]): Promise<AddPhotos> {
   return (home) => addAdverts(addPhotos(home));
 }
 
-export async function projectsWithPhotos(
-  matches: ProjectMatch[],
-): Promise<ProjectMatch[]> {
+export async function projectsWithPhotos<
+  Match extends Pick<ProjectMatch, "project">,
+>(matches: Match[]): Promise<Match[]> {
   if (matches.length === 0) return matches;
   const prefix = `${extractoProjectsSourceId}/`;
-  const codeOf = ({ project }: ProjectMatch) => project.id.slice(prefix.length);
+  const codeOf = ({ project }: Match) => project.id.slice(prefix.length);
   const credits = photoCredits();
   const read = await getExtractoProjectPhotos(matches.map(codeOf));
   if (read.status !== "read") return matches;

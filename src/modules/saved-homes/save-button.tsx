@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { savedHomesConfig } from "./config";
 import { useSavedHomes } from "./saved-homes-provider";
-import { isValidSavedHomeId, type HomeFacts } from "./schema";
+import { isValidSavedHomeId, type SavedSummary } from "./schema";
 
 const viewSavedLinkClass =
   "inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4 hover:decoration-2";
@@ -14,12 +14,12 @@ const viewSavedLinkClass =
 export function SaveButton({
   id,
   title,
-  facts,
+  home,
   className = "",
 }: {
   id: string;
   title: string;
-  facts: HomeFacts;
+  home: SavedSummary;
   className?: string;
 }) {
   const ctx = useSavedHomes();
@@ -31,7 +31,7 @@ export function SaveButton({
       type="button"
       aria-pressed={isSaved}
       aria-label={`${label}: ${title}`}
-      onClick={() => ctx.toggle(id, facts)}
+      onClick={() => ctx.toggle(id, home)}
       className={buttonClass({
         kind: "quiet",
         size: "small",

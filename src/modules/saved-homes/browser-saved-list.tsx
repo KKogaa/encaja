@@ -7,6 +7,7 @@ import { withoutPrice } from "./move";
 import { SavedList } from "./saved-list";
 import {
   districtNameBySlug,
+  summaryOf,
   type BrowserHome,
   type SavedHomeView,
   type UndoRemoveInput,
@@ -97,7 +98,7 @@ export function BrowserSavedList({
 
   async function undo(input: UndoRemoveInput) {
     const view = viewFor(input.id);
-    const price = view?.status === "live" ? view.home.facts.rent : null;
+    const price = view?.status === "live" ? summaryOf(view).price : null;
     const result = saveInBrowser({ ...input, price });
     if (result === "blocked") throw new Error("Browser storage is blocked");
     return result;

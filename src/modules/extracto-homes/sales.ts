@@ -11,6 +11,8 @@ import type { ExtractoSale } from "./schema";
 export type ExtractoSaleListings = {
   homes: ExtractoSale[];
   salesUnavailable: boolean;
+  notConnected?: boolean;
+  invalidCodes?: string[];
   source: {
     name: string;
     allows: { photos: boolean; paidUse: boolean; assistant: boolean };
@@ -19,8 +21,10 @@ export type ExtractoSaleListings = {
 
 export async function getActiveExtractoSales({
   use,
+  codes,
 }: {
   use: SharedUse;
+  codes?: string[];
 }): Promise<ExtractoSaleListings> {
   const permission = await getDb().listingSource.findFirst({
     where: {
@@ -38,10 +42,15 @@ export async function getActiveExtractoSales({
       assistant: permission.allowAssistant,
     },
   };
-  const result = await readExtractoSales();
+  const result = await readExtractoSales(codes);
   if (result.status === "unavailable")
     return { homes: [], salesUnavailable: true, source };
   if (result.status === "not-connected")
-    return { homes: [], salesUnavailable: false, source };
-  return { homes: result.homes, salesUnavailable: false, source };
+    return { homes: [], salesUnavailable: false, notConnected: true, source };
+  return {
+    homes: result.homes,
+    salesUnavailable: false,
+    ...(result.invalidCodes && { invalidCodes: result.invalidCodes }),
+    source,
+  };
 }

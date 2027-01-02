@@ -9,6 +9,7 @@ import {
   SourceLinks,
 } from "@/modules/listings/listing-facts";
 import { SaveButton, SaveOutcomeNote } from "@/modules/saved-homes/save-button";
+import { rentalSummary } from "@/modules/saved-homes/schema";
 import type { Currency, Needs } from "@/modules/needs/schema";
 import type { ReactNode } from "react";
 import {
@@ -308,7 +309,9 @@ export function MatchItem({
       id: listing.id ?? "",
       district: viewerTitle,
       home: `${home}, ${heading.title}`,
-      facts: listing.facts,
+      ...(listing.sharedBy !== undefined && {
+        save: rentalSummary(listing.facts),
+      }),
       ...listing.source,
     });
   return (
@@ -363,7 +366,7 @@ export function MatchItem({
             <SaveButton
               id={listing.id}
               title={heading.title}
-              facts={listing.facts}
+              home={rentalSummary(listing.facts)}
             />
           ) : undefined
         }

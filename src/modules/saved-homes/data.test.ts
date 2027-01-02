@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
+import { nothingStatedForSale } from "@/modules/listings/sale-listing";
 import type { SharedListing } from "@/modules/shared-listings/schema";
 import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
@@ -28,6 +29,10 @@ const mocks = vi.hoisted(() => ({
   readCodes: vi.fn(),
   readShared: vi.fn(),
   extras: vi.fn(),
+  sales: vi.fn(),
+  projects: vi.fn(),
+  adverts: vi.fn(),
+  photos: vi.fn(),
   revalidate: vi.fn(),
 }));
 
@@ -42,6 +47,16 @@ vi.mock("@/modules/shared-listings/data", () => ({
 }));
 vi.mock("@/modules/shortlist/home-photos", () => ({
   extrasFor: mocks.extras,
+  projectsWithPhotos: mocks.photos,
+}));
+vi.mock("@/modules/extracto-homes/sales", () => ({
+  getActiveExtractoSales: mocks.sales,
+}));
+vi.mock("@/modules/extracto-homes/projects", () => ({
+  getActiveExtractoProjects: mocks.projects,
+}));
+vi.mock("@/modules/shortlist/home-adverts", () => ({
+  advertsFor: mocks.adverts,
 }));
 
 function makeListing(
@@ -370,10 +385,7 @@ describe("ownership, validation and undo", () => {
       "Authentication",
     );
     await expect(saveHomeAction({ id: "pasted-123" })).rejects.toThrow();
-    await expect(saveHomeAction({ id: "extracto-sales/S1" })).rejects.toThrow();
-    await expect(
-      saveHomeAction({ id: "extracto-projects/P1" }),
-    ).rejects.toThrow();
+    await expect(saveHomeAction({ id: "extracto/a/b" })).rejects.toThrow();
     mocks.user.mockRejectedValueOnce(new Error("Authentication required"));
     await expect(removeHomeAction({ id: "extracto/H1" })).rejects.toThrow(
       "Authentication",
@@ -538,7 +550,188 @@ describe("moving the browser copy to the account", () => {
     }));
     await expect(readSavedHomesAction(tooMany)).rejects.toThrow();
     await expect(
-      readSavedHomesAction([{ ...browserHome, id: "extracto-sales/S1" }]),
+      readSavedHomesAction([{ ...browserHome, id: "pasted-123" }]),
     ).rejects.toThrow();
+  });
+});
+
+describe("homes for sale and projects", () => {
+  const source = { name: "Portal Ejemplo", allows: {} };
+  const sale = {
+    code: "S1",
+    facts: {
+      ...nothingStatedForSale,
+      district: "san isidro",
+      salePrice: { amount: 390000, currency: "USD" },
+    },
+    url: "https://portal.example/S1",
+    lastSeenAt: new Date("2026-12-20T12:00:00Z"),
+  };
+  const project = {
+    code: "P1",
+    facts: {
+      priceFrom: { amount: 430000, currency: "PEN" },
+      areaM2: null,
+      bedrooms: null,
+      district: "Lince",
+      stage: "construction",
+    },
+    url: null,
+    lastSeenAt: new Date("2026-12-20T12:00:00Z"),
+  };
+  const ids = ["extracto-sales/S1", "extracto-projects/P1"];
+
+  function publish() {
+    mocks.sales.mockResolvedValue({
+      homes: [sale],
+      salesUnavailable: false,
+      source,
+    });
+    mocks.projects.mockResolvedValue({
+      status: "read",
+      sourceName: source.name,
+      projects: [project],
+    });
+  }
+
+  function keep(homeId: string, kind: string) {
+    fake.insert("savedHome", {
+      ownerId: "owner-1",
+      homeId,
+      kind,
+      district: "lince",
+      priceAmount: 999,
+      priceCurrency: "PEN",
+      savedAt: new Date("2026-12-12T10:00:00Z"),
+    });
+  }
+
+  beforeEach(() => {
+    mocks.sales.mockReset();
+    mocks.projects.mockReset();
+    mocks.adverts.mockReset().mockResolvedValue((home: unknown) => home);
+    mocks.photos.mockReset().mockImplementation(async (matches) => matches);
+    publish();
+  });
+
+  it("saves the sale price and a project's from price, and reads only those codes", async () => {
+    expect(await saveHome("owner-1", "extracto-sales/S1")).toBe("saved");
+    expect(await saveHome("owner-1", "extracto-projects/P1")).toBe("saved");
+
+    expect(fake.rows("savedHome")).toMatchObject([
+      {
+        homeId: "extracto-sales/S1",
+        kind: "sale",
+        district: "san-isidro",
+        priceAmount: 390000,
+        priceCurrency: "USD",
+      },
+      {
+        homeId: "extracto-projects/P1",
+        kind: "project",
+        district: "lince",
+        priceAmount: 430000,
+        priceCurrency: "PEN",
+      },
+    ]);
+    expect(mocks.sales).toHaveBeenCalledWith({ use: "free", codes: ["S1"] });
+    expect(mocks.projects).toHaveBeenCalledWith(["P1"]);
+    expect(mocks.readShared).not.toHaveBeenCalled();
+  });
+
+  it("lists them with today's facts", async () => {
+    keep("extracto-sales/S1", "sale");
+    keep("extracto-projects/P1", "project");
+
+    expect(await getSavedHomes("owner-1")).toMatchObject([
+      {
+        status: "live",
+        kind: "project",
+        districtSlug: "lince",
+        home: { facts: { priceFrom: { amount: 430000 } } },
+      },
+      {
+        status: "live",
+        kind: "sale",
+        districtSlug: "san-isidro",
+        home: {
+          facts: { district: "San Isidro", salePrice: { amount: 390000 } },
+          sharedBy: "Portal Ejemplo",
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "the code is not published",
+      "gone",
+      { homes: [], salesUnavailable: false, source },
+      { status: "read", sourceName: "Portal Ejemplo", projects: [] },
+    ],
+    [
+      "the permission ended",
+      "gone",
+      { homes: [], salesUnavailable: false, source: null },
+      { status: "off" },
+    ],
+    [
+      "the read failed",
+      "not_loaded",
+      { homes: [], salesUnavailable: true, source },
+      { status: "unavailable" },
+    ],
+    [
+      "extracto is not configured",
+      "not_loaded",
+      { homes: [], salesUnavailable: false, notConnected: true, source },
+      { status: "off", notConnected: true },
+    ],
+    [
+      "the row is invalid",
+      "not_loaded",
+      { homes: [], salesUnavailable: false, invalidCodes: ["S1"], source },
+      {
+        status: "read",
+        sourceName: "Portal Ejemplo",
+        projects: [],
+        invalidCodes: ["P1"],
+      },
+    ],
+  ])("when %s, both show as %s without a price", async (_, status, s, p) => {
+    keep(ids[0]!, "sale");
+    keep(ids[1]!, "project");
+    mocks.sales.mockResolvedValue(s);
+    mocks.projects.mockResolvedValue(p);
+
+    const list = await getSavedHomes("owner-1");
+    expect(list.map((item) => [item.status, item.kind])).toEqual([
+      [status, "project"],
+      [status, "sale"],
+    ]);
+    expect(JSON.stringify(list)).not.toMatch(/999|price/i);
+  });
+
+  it("moves them from the browser, keeping the kind of one that is gone", async () => {
+    mocks.projects.mockResolvedValue({
+      status: "read",
+      sourceName: "Portal Ejemplo",
+      projects: [],
+    });
+
+    await moveSavedHomes(
+      "owner-1",
+      ids.map((id, index) => ({
+        id,
+        kind: index === 0 ? ("sale" as const) : ("project" as const),
+        district: "lince",
+        savedAt: "2026-12-12T10:00:00.000Z",
+      })),
+    );
+
+    expect(fake.rows("savedHome")).toMatchObject([
+      { homeId: ids[1], kind: "project", priceAmount: null },
+      { homeId: ids[0], kind: "sale", priceAmount: 390000 },
+    ]);
   });
 });

@@ -139,11 +139,17 @@ const asks: Ask[] = [
   },
 ];
 
+export type AskedSale = {
+  listing: SaleMatch["listing"];
+  checks: SaleMatch["checks"];
+  explanation: Pick<SaleMatch["explanation"], "unknowns">;
+};
+
 export function sellerQuestions({
   listing: { facts },
   checks,
   explanation: { unknowns },
-}: SaleMatch): SellerQuestion[] {
+}: AskedSale): SellerQuestion[] {
   const askedNeeds = new Set(checks.map(({ need }) => need));
   const musts = new Set(
     unknowns
@@ -205,7 +211,7 @@ export function saleSizeRows({
   );
 }
 
-export function saleOtherRows(match: SaleMatch): FactRow[] {
+export function saleOtherRows(match: AskedSale): FactRow[] {
   const { facts } = match.listing;
   const { areaM2, builtAreaM2, ageYears, saleCondition } = facts;
   const asked = new Set(sellerQuestions(match).map(({ key }) => key));

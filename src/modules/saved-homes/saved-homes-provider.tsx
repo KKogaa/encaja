@@ -11,9 +11,8 @@ import {
 import type { District } from "@/modules/districts/schema";
 import { moveFromBrowser, type MoveHomes } from "./move";
 import {
-  kindOfFacts,
   slugForDistrict,
-  type HomeFacts,
+  type SavedSummary,
   type RemoveHomeResult,
   type SaveHomeResult,
 } from "./schema";
@@ -28,7 +27,7 @@ type SavedHomesContextValue = {
   canSignIn: boolean;
   savedIds: Set<string>;
   outcomes: Record<string, SaveOutcome | undefined>;
-  toggle: (id: string, facts: HomeFacts) => void;
+  toggle: (id: string, home: SavedSummary) => void;
 };
 
 const SavedHomesContext = createContext<SavedHomesContextValue | undefined>(
@@ -183,12 +182,12 @@ export function BrowserSavedHomesProvider({
     stored?.status === "saved" ? stored.value.map(({ id }) => id) : [],
   );
 
-  function save(id: string, facts: HomeFacts): SaveOutcome {
+  function save(id: string, home: SavedSummary): SaveOutcome {
     return saveInBrowser({
       id,
-      kind: kindOfFacts(facts),
-      district: slugForDistrict(facts.district, districts),
-      price: facts.rent,
+      kind: home.kind,
+      district: slugForDistrict(home.district, districts),
+      price: home.price,
       savedAt: new Date().toISOString(),
     });
   }
@@ -197,8 +196,8 @@ export function BrowserSavedHomesProvider({
     return removeFromBrowser([id]) ? undefined : "failed_remove";
   }
 
-  function toggle(id: string, facts: HomeFacts) {
-    const outcome = savedIds.has(id) ? remove(id) : save(id, facts);
+  function toggle(id: string, home: SavedSummary) {
+    const outcome = savedIds.has(id) ? remove(id) : save(id, home);
     setOutcomes((prev) => setOutcome(prev, id, outcome));
   }
 
