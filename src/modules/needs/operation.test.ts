@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isMismatched, mismatchQuestion, toPurchaseDraft } from "./operation";
+import {
+  isMismatched,
+  mismatchQuestion,
+  samePurchaseNeeds,
+  toPurchaseDraft,
+} from "./operation";
+import type { Near, PurchaseNeeds } from "./schema";
 
 const budget = { maxMonthly: 2000, currency: "PEN", priority: "must" } as const;
 
@@ -50,5 +56,35 @@ describe("toPurchaseDraft", () => {
     expect(
       toPurchaseDraft({ draft: { budget, near }, ignored: [] }).draft.near,
     ).toEqual(near);
+  });
+});
+
+describe("samePurchaseNeeds", () => {
+  const near: Near = {
+    place: "parque-inventado",
+    name: "el Parque Inventado",
+    maxMeters: 1_000,
+    priority: "must",
+  };
+  const purchase: PurchaseNeeds = {
+    operation: "buy",
+    budget: { maxTotal: 200_000, currency: "USD", priority: "must" },
+    near,
+  };
+
+  it("finds no change between equal searches near a place", () => {
+    expect(
+      samePurchaseNeeds(purchase, { ...purchase, near: { ...near } }),
+    ).toBe(true);
+  });
+
+  it.each([
+    { place: "otra-plaza" },
+    { maxMeters: 600 },
+    { priority: "nice" },
+  ] satisfies Partial<Near>[])("finds a change of only %j", (change) => {
+    const after = { ...purchase, near: { ...near, ...change } };
+
+    expect(samePurchaseNeeds(purchase, after)).toBe(false);
   });
 });

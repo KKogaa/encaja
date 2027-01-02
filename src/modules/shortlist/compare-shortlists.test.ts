@@ -145,4 +145,17 @@ describe("compareShortlists", () => {
   ] as const)("says why it dropped %s", (_, before, after, kind, expected) => {
     expect(dropped(before, after, kind)).toEqual([expected]);
   });
+
+  it("doesn't blame the list's length when a new place drops a home", () => {
+    const near = {
+      place: "parque-inventado",
+      name: "el Parque Inventado",
+      maxMeters: 1_000,
+      priority: "must",
+    } as const;
+
+    expect(dropped(needs, { ...needs, near }, "whole_home")).toEqual([
+      "Depa entero en Lince · S/ 900: salió de la lista al buscar cerca del Parque Inventado",
+    ]);
+  });
 });

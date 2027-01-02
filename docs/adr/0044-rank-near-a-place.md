@@ -32,7 +32,7 @@ Option 1.
 - **Paid lists:** the key has the place's id, distance and priority, not its name, and without a place it is the one from
   before. Renaming a place doesn't charge again.
 - **Homes for sale and new projects** have no measured distance yet. Their lists say that it isn't known.
-- **Alerts** are sent only for homes confirmed near.
+- **Alerts** with an "Obligatorio" place are sent only for homes confirmed near.
 
 ## Consequences
 

@@ -8,6 +8,7 @@ import {
   isMismatched,
   mismatchQuestion,
   toPurchaseDraft,
+  samePurchaseNeeds,
 } from "@/modules/needs/operation";
 import {
   isPurchase,
@@ -303,29 +304,6 @@ const emptyPurchaseChange = {
   near: [],
   other: [],
 };
-
-function samePurchaseNeeds(a: PurchaseNeeds, b: PurchaseNeeds): boolean {
-  return (
-    a.budget.maxTotal === b.budget.maxTotal &&
-    a.budget.currency === b.budget.currency &&
-    a.budget.priority === b.budget.priority &&
-    a.near?.place === b.near?.place &&
-    a.near?.maxMeters === b.near?.maxMeters &&
-    a.near?.priority === b.near?.priority &&
-    a.districts?.priority === b.districts?.priority &&
-    a.districts?.slugs.length === b.districts?.slugs.length &&
-    (a.districts?.slugs ?? []).every(
-      (slug, index) => slug === b.districts?.slugs[index],
-    ) &&
-    a.bedrooms?.min === b.bedrooms?.min &&
-    a.bedrooms?.priority === b.bedrooms?.priority &&
-    a.areaM2?.min === b.areaM2?.min &&
-    a.areaM2?.priority === b.areaM2?.priority &&
-    a.balcony?.priority === b.balcony?.priority &&
-    a.parking?.priority === b.parking?.priority &&
-    a.petsAllowed?.priority === b.petsAllowed?.priority
-  );
-}
 
 function switchesOperation(
   request: ChatRequest,
