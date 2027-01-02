@@ -615,6 +615,70 @@ For a shared home published in two or more adverts. A home with one advert keeps
 - In a comparison each column lists the sites, without arrows. With 4 or 5 homes on a phone the column has an
   "4 avisos" button that opens the list under the table, one home at a time.
 
+### Saved homes, approved on 2027-01-02, not built yet
+
+"Guardar" keeps a home and `/guardados` lists them. Until each part is built, "Top bar", "Phone menu", "Icons",
+"Home card", the photo "Viewer" and "Comparison" hold as written; then these lines replace theirs where they differ.
+
+**Getting there.** The bar has no room for one more, so "Conectar IA" leaves it. It stays in the phone menu, `/cuenta`
+and the footer.
+
+|         | Signed in                                                            | Signed out          |
+| ------- | -------------------------------------------------------------------- | ------------------- |
+| Desktop | Buscar, Opciones, Guardados, Necesidades, Alertas · Mi cuenta, Salir | Guardados, Ingresar |
+| Phone   | Mi cuenta, menu button                                               | Guardados, Ingresar |
+
+- Signed out, "Guardados" is the outlined white button that "Conectar IA" was, and under 360 it drops to the second row.
+- Phone menu: "Guardados" goes after Opciones, with the bookmark.
+
+**Icon.** A bookmark: "Guardar" and Guardados in the menu. Filled when the home is saved. The ✕ is also "Quitar".
+
+**Save button.** A small quiet button at the right of the card's foot, level with "Ver detalles", on every card of a home
+encaja shows: shortlist, chat and alerts. It stays there while the card is open. In the photo viewer it goes before
+"Cerrar". An advert the person pasted doesn't have it.
+
+- "Guardar", then "Guardado", with `aria-pressed`. Another press undoes it. Its name for screen readers adds the home's
+  title.
+- To leave room on a phone, the details button ends at the count: "Ver detalles y 3 preguntas", without "al vendedor"
+  or "a la inmobiliaria". A longer label wraps to two lines inside its button; "Guardar" stays on one.
+- It changes at once, without a busy state, and goes back if saving fails.
+- What happened goes under the foot of the card, because the details open above it. In the viewer, under its top bar.
+
+| After pressing            | Under the foot                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| Saved                     | "Ver guardados", a link at the right. Signed out: "Solo en este navegador. Ver guardados"      |
+| Already 50                | `wait` notice: "Ya tienes 50 guardados, el máximo. Quita uno para guardar este. Ver guardados" |
+| Failed                    | Error notice: "No se pudo guardar. Intenta de nuevo."                                          |
+| No longer published       | Error notice: "Este aviso ya no está publicado en encaja. No se guardó."                       |
+| The browser can't keep it | Error notice: "Tu navegador no deja guardar avisos. Ingresa para guardarlos en tu cuenta."     |
+
+**List, `/guardados`.** "Tus guardados" in the title band and the home cards in their grid, newest first, without
+numbers. "Comparar guardados" is the primary button of the band, only with two or more to rent, or two or more for sale.
+
+- It works without needs, so a card has no reasons, no "Por confirmar" and no questions that come from them. Amounts are
+  in the advert's currency.
+- "Quitar", a small quiet button, takes the place of "Guardado". It doesn't ask first.
+  If it fails: "No se pudo quitar. Intenta de nuevo."
+- **Removed:** a `card` row takes the home's place until the person leaves the page: "Quitaste Depa entero en Lince."
+  and "Deshacer". Focus goes to "Deshacer", and to the title of the card when it comes back.
+- **Price changed:** the last line of the price, in 14, weight 600: "El alquiler bajó S/ 200: de S/ 2,800 a S/ 2,600";
+  "El precio subió…" for sales and projects. No colour and no arrow.
+- **Gone:** the tile, a `tint-strong` label "Ya no está publicado en encaja", the kind and district ("Habitación en
+  Lince") and "Lo guardaste el 12 dic" in `muted` 14. No price, address, photo, link or details: only "Quitar".
+- **Not loaded:** the same card with a `wait` label, "No se pudo cargar". An error notice over the list says "No pudimos
+  cargar 2 de tus guardados. No se han borrado.", with "Reintentar".
+- **Signed out:** under the title, "Están solo en este navegador: si borras sus datos, se pierden. Ingresa y pasan a tu
+  cuenta."
+- **Didn't fit in the account:** a `wait` notice over the list: "3 guardados siguen solo en este navegador: tu cuenta ya
+  tiene 50, el máximo. Quita alguno y pasarán a tu cuenta."
+- **Loading:** "Cargando tus guardados…" and two blank cards. **Empty:** "Aún no tienes guardados. Toca Guardar en los
+  avisos que te gusten." and "Ver mis opciones".
+
+**Picker in `/comparar`.** In the same card, three groups with their heading, each only if it has homes: "Guardados en
+alquiler", "Guardados en venta", "Otras opciones". Ticking a rental turns off every row for sale, in any group, and the
+other way round, with one sentence that says why. Projects and gone homes aren't offered. An advert the person pasted
+says "Agregado por ti", because "Guardado" now means saved with "Guardar".
+
 ### Comparison
 
 - One `card` table over the edge of the title band. On top, a strip with the photo or tile of each home, edge to
