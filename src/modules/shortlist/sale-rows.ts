@@ -33,7 +33,6 @@ const featureQuestions: Record<(typeof features)[number], string> = {
   furnished: "¿Se entrega amoblado?",
 };
 
-const propertyTypeLabels = { apartment: "Depa", house: "Casa" };
 const conditionLabels = { new: "De estreno", resale: "De segunda" };
 
 const asks: Ask[] = [
@@ -139,31 +138,6 @@ const asks: Ask[] = [
     missing: ({ propertyType }) => propertyType === null,
   },
 ];
-
-export function saleKindLabel(propertyType: SaleFacts["propertyType"]): string {
-  return propertyType ? propertyTypeLabels[propertyType] : "Tipo por confirmar";
-}
-
-export function saleTitle({ propertyType, district }: SaleFacts): string {
-  const kind = saleKindLabel(propertyType);
-  return district ? `${kind} en ${district}` : `${kind}, distrito no indicado`;
-}
-
-function areaPhrase({ areaM2, builtAreaM2 }: SaleFacts): string {
-  if (areaM2 !== null) return `${formatArea(areaM2)} m² totales`;
-  if (builtAreaM2 !== null) return `${formatArea(builtAreaM2)} m² construidos`;
-  return "área no indicada";
-}
-
-function bedroomsPhrase({ bedrooms }: SaleFacts): string {
-  if (bedrooms === null) return "dormitorios no indicados";
-  if (bedrooms === 0) return "monoambiente";
-  return bedrooms === 1 ? "1 dormitorio" : `${bedrooms} dormitorios`;
-}
-
-export function saleSummary(facts: SaleFacts): string {
-  return `${areaPhrase(facts)} · ${bedroomsPhrase(facts)}`;
-}
 
 export function sellerQuestions({
   listing: { facts },

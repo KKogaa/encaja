@@ -108,7 +108,7 @@ describe("compareShortlists", () => {
 
   it("says a home is out of the first 20, not out of the first five", () => {
     expect(left(many([900]), [800])).toEqual([
-      "Lince · S/ 900: quedó fuera de las primeras 20",
+      "Tipo por confirmar en Lince · S/ 900: quedó fuera de las primeras 20",
     ]);
   });
 
@@ -128,11 +128,21 @@ describe("compareShortlists", () => {
   });
 
   it.each([
-    ["a whole home left out of a room search", needs, rooms, "whole_home"],
-    ["a room left out of a whole-home search", rooms, needs, "private_room"],
-  ] as const)("says why it dropped %s", (_, before, after, kind) => {
-    expect(dropped(before, after, kind)).toEqual([
-      "Lince · S/ 900: no cumple Tipo de alquiler",
-    ]);
+    [
+      "a whole home left out of a room search",
+      needs,
+      rooms,
+      "whole_home",
+      "Depa entero en Lince · S/ 900: no cumple Tipo de alquiler",
+    ],
+    [
+      "a room left out of a whole-home search",
+      rooms,
+      needs,
+      "private_room",
+      "Habitación privada en Lince · S/ 900: no cumple Tipo de alquiler",
+    ],
+  ] as const)("says why it dropped %s", (_, before, after, kind, expected) => {
+    expect(dropped(before, after, kind)).toEqual([expected]);
   });
 });

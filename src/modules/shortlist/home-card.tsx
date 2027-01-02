@@ -20,6 +20,7 @@ export const homeGrid = "grid gap-3 md:grid-cols-2 md:gap-4";
 export const hiddenWhenOpen = "group-has-[details[data-why][open]]:hidden";
 export const homeTitleClass =
   "text-[1.1875rem] leading-[1.2] md:text-[1.375rem]";
+export const homeLineClass = "text-[0.9375rem] leading-snug font-medium";
 export const notCalculatedClass = "text-[1.3125rem] text-muted italic";
 
 const diamond =
@@ -69,21 +70,32 @@ export function PlaceLine({
   map,
   number,
   sale = false,
+  fromStreet = false,
 }: {
   address?: string | null;
   map?: MapPlace;
   number?: number;
   sale?: boolean;
+  fromStreet?: boolean;
 }) {
   const repeatedInQuestions = sale && !address && !map;
+  const openOnly = fromStreet && Boolean(address);
   return (
     <>
       <p
-        className={`line-clamp-2 text-[0.9375rem] leading-snug wrap-break-word group-has-[details[data-why][open]]:line-clamp-none ${repeatedInQuestions ? hiddenWhenOpen : ""}`}
+        className={`text-[0.9375rem] leading-snug wrap-break-word ${
+          openOnly
+            ? "hidden group-has-[details[data-why][open]]:block"
+            : "line-clamp-2 group-has-[details[data-why][open]]:line-clamp-none"
+        } ${repeatedInQuestions ? hiddenWhenOpen : ""}`}
       >
         {address ? (
           <>
-            <span className="sr-only">Dirección: </span>
+            {openOnly ? (
+              "Dirección del aviso: "
+            ) : (
+              <span className="sr-only">Dirección: </span>
+            )}
             {address}
           </>
         ) : (

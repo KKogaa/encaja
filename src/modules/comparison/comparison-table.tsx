@@ -6,7 +6,7 @@ import { ComparedMapLink } from "@/modules/shortlist/map-link";
 import { TileRows } from "@/components/tile";
 
 import { useState } from "react";
-import { homeKindLabel } from "@/modules/listings/home-kind";
+import { rentalHeading, saleHeading } from "@/modules/listings/home-title";
 import {
   AdvertColumn,
   AdvertHint,
@@ -15,7 +15,6 @@ import {
 } from "@/modules/listings/listing-facts";
 import type { Advert, SharedSource } from "@/modules/listings/schema";
 import { HomePhoto } from "@/modules/shortlist/home-photo";
-import { saleKindLabel } from "@/modules/shortlist/sale-rows";
 import type { ComparedHomes } from "./compare-homes";
 import {
   addressLabel,
@@ -219,12 +218,14 @@ function Rows({
 type LinkedHome = {
   id?: string;
   title: string;
+  below: string;
+  fullTitle: string;
   facts: { district: string | null };
   source: SharedSource;
 };
 
-function placeName({ title, facts }: LinkedHome): string {
-  return facts.district ? `${title} en ${facts.district}` : title;
+function placeName({ fullTitle }: LinkedHome): string {
+  return fullTitle;
 }
 
 function CellAdverts({
@@ -330,19 +331,32 @@ function view(compared: ComparedHomes) {
   if (compared.operation === "buy")
     return {
       ...compareSaleRows(compared.needs, compared.homes),
-      homes: compared.homes.map(({ listing }) => ({
-        ...listing,
-        title: saleKindLabel(listing.facts.propertyType),
-        photo: undefined,
-      })),
+      homes: compared.homes.map(({ listing }) => {
+        const heading = saleHeading(listing.facts);
+        return {
+          ...listing,
+          title: heading.short,
+          below: heading.shortBelow,
+          fullTitle: heading.title,
+          photo: undefined,
+        };
+      }),
     };
   return {
     ...compareRows(compared.needs, compared.homes),
-    homes: compared.homes.map(({ listing }) => ({
-      ...listing,
-      title: homeKindLabel(listing.facts.homeKind),
-      photo: listing.sharedBy === undefined ? undefined : listing.photos?.first,
-    })),
+    homes: compared.homes.map(({ listing }) => {
+      const address =
+        listing.sharedBy === undefined ? undefined : listing.address;
+      const heading = rentalHeading(listing.facts, address);
+      return {
+        ...listing,
+        title: heading.short,
+        below: heading.shortBelow,
+        fullTitle: heading.title,
+        photo:
+          listing.sharedBy === undefined ? undefined : listing.photos?.first,
+      };
+    }),
   };
 }
 
@@ -391,7 +405,7 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
                     <span
                       className={`block font-sans font-normal text-muted ${size.head} ${size.aside}`}
                     >
-                      {district}
+                      {home.below}
                     </span>
                   </th>
                 );

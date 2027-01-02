@@ -360,7 +360,8 @@ describe("Chat on / (signed out)", () => {
     const costs = screen
       .getAllByRole("heading", { level: 2 })
       .filter(
-        (heading) => heading.textContent === "Tipo por confirmar en Lince",
+        (heading) =>
+          heading.textContent === "Tipo por confirmar, 2\u00a0dormitorios",
       )
       .map(
         (heading) => heading.closest("li")?.querySelector("dd")?.textContent,
@@ -745,12 +746,13 @@ describe("Chat on / (signed out)", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "No pudimos cargar todos los avisos compartidos. Vuelve a intentarlo en unos minutos.",
     );
-    const linceHeadings = screen
+    const sharedHeadings = screen
       .getAllByRole("heading", { level: 2 })
       .filter(
-        (heading) => heading.textContent === "Tipo por confirmar en Lince",
+        (heading) =>
+          heading.textContent === "Tipo por confirmar, 2\u00a0dormitorios",
       );
-    expect(linceHeadings).toHaveLength(2);
+    expect(sharedHeadings).toHaveLength(2);
     expect(
       screen.getAllByText(/S\/ (1,900|2,300)/).length,
     ).toBeGreaterThanOrEqual(2);
