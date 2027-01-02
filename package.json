@@ -43,6 +43,7 @@
     "shots": "node scripts/shots.mjs",
     "sources": "tsx --conditions=react-server --env-file-if-exists=.env scripts/sources.mts",
     "refunds": "tsx --conditions=react-server --env-file-if-exists=.env scripts/refunds.mts",
+    "places": "tsx scripts/places.mts",
     "alerts": "tsx --tsconfig scripts/tsconfig.json --env-file-if-exists=.env scripts/alerts.mts",
     "db:migrate": "node scripts/new-migration.mjs",
     "db:deploy": "tsx --env-file-if-exists=.env scripts/migrate.mts"
