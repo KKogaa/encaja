@@ -4,6 +4,7 @@ import { Button } from "@/components/button";
 import { Hint } from "@/components/field";
 import { AdvertList, SourceLink } from "@/modules/listings/listing-facts";
 import type { Advert } from "@/modules/listings/schema";
+import { SaveButton, SaveOutcomeNote } from "@/modules/saved-homes/save-button";
 import Image from "next/image";
 import {
   useEffect,
@@ -262,18 +263,25 @@ function PhotoViewer({
           <p className="min-w-0 truncate font-display text-lg font-bold">
             {district}
           </p>
-          <Button
-            type="button"
-            kind="quiet"
-            size="small"
-            compact
-            icon="close"
-            className="-mr-3"
-            onClick={() => dialog.current!.close()}
-          >
-            Cerrar
-          </Button>
+          <div className="flex shrink-0 items-center gap-1">
+            <SaveButton id={gallery.id} title={home} />
+            <Button
+              type="button"
+              kind="quiet"
+              size="small"
+              compact
+              icon="close"
+              className="-mr-3"
+              onClick={() => dialog.current!.close()}
+            >
+              Cerrar
+            </Button>
+          </div>
         </div>
+        <SaveOutcomeNote
+          id={gallery.id}
+          className="border-b border-line bg-card px-5 py-2 md:px-8"
+        />
         <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex flex-col md:min-h-0">
             <div

@@ -10,6 +10,7 @@ import { TileArt, colourways } from "@/components/tile";
 const places: Place[] = [
   { href: "/", label: "Buscar", icon: "search" },
   { href: "/opciones", label: "Opciones", icon: "list" },
+  { href: "/guardados", label: "Guardados", icon: "bookmark" },
   { href: "/necesidades", label: "Necesidades", icon: "pencil" },
 ];
 const ownAlerts: Place = { href: "/alertas", label: "Alertas", icon: "bell" };
@@ -73,14 +74,8 @@ export function SiteHeader({
             </nav>
           )}
         </div>
-        {connect && (
-          <div
-            className={
-              isIn
-                ? "max-bar:hidden"
-                : "max-[360px]:order-1 max-[360px]:flex max-[360px]:basis-full max-[360px]:justify-end max-[360px]:pb-2"
-            }
-          >
+        {connect && !isIn && (
+          <div className="max-[360px]:order-1 max-[360px]:flex max-[360px]:basis-full max-[360px]:justify-end max-[360px]:pb-2">
             <ButtonLink
               href={assistant.href}
               kind="band"

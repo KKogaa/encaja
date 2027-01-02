@@ -274,6 +274,19 @@ model AlertedHome {
   @@map("alerted_homes")
 }
 
+model SavedHome {
+  ownerId       String
+  homeId        String
+  kind          String
+  district      String?
+  priceAmount   Float?
+  priceCurrency String?
+  savedAt       DateTime @default(now())
+
+  @@id([ownerId, homeId])
+  @@map("saved_homes")
+}
+
 model ExchangeRate {
   date           DateTime @id
   solesPerDollar Decimal

@@ -268,6 +268,19 @@ How everything looks is in the [design system](design-system.md).
   actions, badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   Older history and receipts open on request.
 
+### Saved homes: built (rent and rooms, signed in), `/guardados`
+
+- **Matters most:** returning to shared homes the person saved from `/opciones` (and its photo viewer), with today's
+  facts, photos, repeated adverts and link. Free, needs no saved needs and uses no credits. Up to 50 homes, gone ones
+  included.
+- **No longer published:** stays in the list as "Ya no está publicado en encaja" with only its kind, its district and
+  the day it was saved — never the old price, address, photo, link or details — until removed.
+- **Could not load:** if a source or home-code read fails, or a row fails validation, its homes show "No se pudo
+  cargar" with a notice above the list and "Reintentar", never as gone.
+- **Removing:** "Quitar" replaces the card with "Quitaste <title>." and "Deshacer".
+- **Getting there:** "Guardados" after "Opciones" in the signed-in top bar (in place of "Conectar IA", which stays in
+  the phone menu, `/cuenta` and the footer) and in the phone menu.
+
 ### Alerts: built, `/alertas`, only when they are turned on
 
 - **Matters most:** the new homes that meet every must-have, up to 5, in the shortlist's order and with the same

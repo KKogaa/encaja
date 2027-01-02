@@ -1,0 +1,37 @@
+import { BusyDiamond } from "@/components/button";
+import { Card } from "@/components/card";
+import { homeGrid } from "@/modules/shortlist/home-card";
+
+const places = ["first", "second"];
+
+function Shape({ className }: { className: string }) {
+  return <div className={`rounded bg-line ${className}`} />;
+}
+
+export function LoadingSaved() {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <p role="status" className="flex items-center gap-2.5 font-bold">
+          <BusyDiamond className="text-primary" />
+          Cargando tus guardados…
+        </p>
+      </Card>
+      <div aria-hidden="true" className={homeGrid}>
+        {places.map((place) => (
+          <div
+            key={place}
+            className="overflow-hidden rounded-card border-2 border-card bg-card"
+          >
+            <div className="h-28 bg-line md:h-35" />
+            <div className="flex flex-col gap-2.5 p-4">
+              <Shape className="h-6 w-[70%]" />
+              <Shape className="h-7.5 w-[40%]" />
+              <Shape className="h-4.5 w-[90%]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

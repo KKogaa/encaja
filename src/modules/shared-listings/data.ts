@@ -154,14 +154,26 @@ async function storedListings(
 async function extractoListings(
   use: SharedUse,
   rooms: boolean,
-): Promise<SharedListings> {
+  codes?: string[],
+): Promise<
+  SharedListings & {
+    extractoNotConnected: boolean;
+    invalidCodes: string[];
+  }
+> {
   const permission = await getDb().listingSource.findFirst({
     where: { id: extractoSourceId, ...activeSource(), ...allowedFor[use] },
   });
-  if (!permission) return { listings: [], extractoUnavailable: false };
+  if (!permission)
+    return {
+      listings: [],
+      extractoUnavailable: false,
+      extractoNotConnected: false,
+      invalidCodes: [],
+    };
   const reads = await Promise.all([
-    readExtractoHomes(),
-    ...(rooms ? [readExtractoRooms()] : []),
+    readExtractoHomes(codes),
+    ...(rooms ? [readExtractoRooms(codes)] : []),
   ]);
   const homes = reads.flatMap((read) =>
     read.status === "read" ? read.homes : [],
@@ -178,9 +190,125 @@ async function extractoListings(
     importedAt: null,
     source,
   }));
+  const validCodes = new Set(homes.map(({ code }) => code));
+  const invalidCodes = [
+    ...new Set(
+      reads.flatMap((read) =>
+        read.status === "read" ? (read.invalidCodes ?? []) : [],
+      ),
+    ),
+  ].filter((code) => !validCodes.has(code));
   return {
     listings,
     extractoUnavailable: reads.some(({ status }) => status === "unavailable"),
+    extractoNotConnected: reads.some(
+      ({ status }) => status === "not-connected",
+    ),
+    invalidCodes,
+  };
+}
+
+export type SharedHomesRead = {
+  listings: SharedListing[];
+  invalidIds: string[];
+  unavailableIds: string[];
+};
+
+function splitHomeId(id: string): { sourceId: string; code: string } | null {
+  const slash = id.indexOf("/");
+  if (slash <= 0 || slash === id.length - 1) return null;
+  return { sourceId: id.slice(0, slash), code: id.slice(slash + 1) };
+}
+
+async function partnerHomesBySource(
+  use: SharedUse,
+  codesBySource: Map<string, string[]>,
+): Promise<{ listings: SharedListing[]; invalidIds: string[] }> {
+  const sourceIds = [...codesBySource.keys()].filter(
+    (id) =>
+      id !== extractoSourceId &&
+      id !== extractoSalesSourceId &&
+      id !== extractoProjectsSourceId,
+  );
+  if (!sourceIds.length) return { listings: [], invalidIds: [] };
+  const permitted = await getDb().listingSource.findMany({
+    where: { id: { in: sourceIds }, ...activeSource(), ...allowedFor[use] },
+    select: { id: true },
+  });
+  if (!permitted.length) return { listings: [], invalidIds: [] };
+  const rows = await getDb().sharedListing.findMany({
+    where: {
+      OR: permitted.map(({ id }) => ({
+        sourceId: id,
+        code: { in: codesBySource.get(id) ?? [] },
+      })),
+    },
+    include: { source: true },
+  });
+  const listings: SharedListing[] = [];
+  const invalidIds: string[] = [];
+  for (const row of rows) {
+    const parsed = factsSchema.safeParse(row.facts);
+    if (!parsed.success) {
+      invalidIds.push(`${row.sourceId}/${row.code}`);
+      continue;
+    }
+    listings.push({
+      sourceId: row.sourceId,
+      code: row.code,
+      facts: parsed.data,
+      url: row.sourceUrl,
+      importedAt: row.importedAt,
+      lastSeenAt: null,
+      source: describeSource(row.source),
+    });
+  }
+  return { listings, invalidIds };
+}
+
+export async function getSharedHomesByIds({
+  use,
+  ids,
+}: {
+  use: SharedUse;
+  ids: string[];
+}): Promise<SharedHomesRead> {
+  const codesBySource = new Map<string, string[]>();
+  for (const id of new Set(ids)) {
+    const parts = splitHomeId(id);
+    if (!parts) continue;
+    const list = codesBySource.get(parts.sourceId) ?? [];
+    list.push(parts.code);
+    codesBySource.set(parts.sourceId, list);
+  }
+  const extractoCodes = codesBySource.get(extractoSourceId) ?? [];
+  const [partner, extracto] = await Promise.all([
+    partnerHomesBySource(use, codesBySource),
+    extractoCodes.length
+      ? extractoListings(use, true, extractoCodes)
+      : undefined,
+  ]);
+  const foundExtracto = new Set(
+    (extracto?.listings ?? []).map(({ code }) => code),
+  );
+  const extractoIncomplete =
+    extracto !== undefined &&
+    (extracto.extractoUnavailable || extracto.extractoNotConnected);
+  const unavailableIds = extractoIncomplete
+    ? extractoCodes
+        .filter((code) => !foundExtracto.has(code))
+        .map((code) => `${extractoSourceId}/${code}`)
+    : [];
+  const invalidIds = [
+    ...partner.invalidIds,
+    ...(!extractoIncomplete && extracto
+      ? extracto.invalidCodes.map((code) => `${extractoSourceId}/${code}`)
+      : []),
+  ];
+  return {
+    listings: [...partner.listings, ...(extracto?.listings ?? [])],
+    invalidIds,
+    unavailableIds,
   };
 }
 
@@ -232,5 +360,8 @@ export async function getActiveSharedListings({
     storedListings(use, undefined),
     extractoListings(use, rooms),
   ]);
-  return { ...extracto, listings: [...stored, ...extracto.listings] };
+  return {
+    extractoUnavailable: extracto.extractoUnavailable,
+    listings: [...stored, ...extracto.listings],
+  };
 }

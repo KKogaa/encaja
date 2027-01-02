@@ -502,6 +502,42 @@ describe("when extracto can't be read", () => {
   });
 });
 
+describe("reading extracto's homes by code", () => {
+  it("asks only for the requested codes and returns nothing when empty", async () => {
+    expect(await readExtractoHomes([])).toEqual({
+      status: "read",
+      homes: [],
+      invalidCodes: [],
+    });
+    expect(client.execute).not.toHaveBeenCalled();
+
+    answers(row);
+    const result = await readExtractoHomes(["home-1", "missing-1"]);
+
+    expect(result.status).toBe("read");
+    const [statement] = client.execute.mock.calls[0] ?? [];
+    expect(statement).toEqual({
+      sql: expect.stringMatching(
+        /^SELECT code, url, [a-z0-9_, ]+ FROM encaja_homes_v1 WHERE code IN \(SELECT value FROM json_each\(\?\)\)$/,
+      ),
+      args: [JSON.stringify(["home-1", "missing-1"])],
+    });
+  });
+
+  it("reports invalid rows by code without logging them", async () => {
+    answers(row, { ...row, code: "bad-1", rent_currency: "EUR" });
+
+    const result = await readExtractoHomes(["home-1", "bad-1"]);
+
+    expect(result).toMatchObject({
+      status: "read",
+      homes: [{ code: "home-1" }],
+      invalidCodes: ["bad-1"],
+    });
+    expect(logged()).not.toContain("bad-1");
+  });
+});
+
 describe("settings", () => {
   it("is not connected without both, and makes no call", async () => {
     vi.stubEnv("EXTRACTO_DATABASE_URL", "");

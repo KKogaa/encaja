@@ -27,6 +27,7 @@ export async function deleteAccountData(ownerId: string): Promise<void> {
     await db.alertSetting.deleteMany({ where: { ownerId } });
     await db.alertedHome.deleteMany({ where: { ownerId } });
     await db.alertDigest.deleteMany({ where: { ownerId } });
+    await db.savedHome.deleteMany({ where: { ownerId } });
     await db.purchase.deleteMany({ where: { ownerId } });
     await db.creditReservation.deleteMany({ where: { ownerId } });
     await db.creditResult.deleteMany({ where: { ownerId } });

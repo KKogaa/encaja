@@ -235,27 +235,64 @@ export function HomeCard({
 
 export function HomeDetails({
   label,
+  action,
+  after,
   children,
 }: {
   label: string;
+  action?: ReactNode;
+  after?: ReactNode;
   children: ReactNode;
 }) {
-  return (
-    <details data-why className="group/why relative mt-auto -mb-1.5 open:pb-14">
-      <summary
-        className={buttonClass({
-          kind: "quiet",
-          size: "small",
-          className:
-            "-mr-3 bottom-0 left-0 list-none group-open/why:absolute [&::-webkit-details-marker]:hidden group-open/why:[&_svg]:rotate-180",
-        })}
+  if (!action) {
+    return (
+      <details
+        data-why
+        className="group/why relative mt-auto -mb-1.5 open:pb-14"
       >
-        <span className="text-left group-open/why:hidden">{label}</span>
-        <span className="hidden group-open/why:inline">Ocultar detalles</span>
-        <Icon name="chevron-down" />
-      </summary>
-      <div className="flex flex-col gap-4">{children}</div>
-    </details>
+        <summary
+          className={buttonClass({
+            kind: "quiet",
+            size: "small",
+            className:
+              "-mr-3 bottom-0 left-0 list-none group-open/why:absolute [&::-webkit-details-marker]:hidden group-open/why:[&_svg]:rotate-180",
+          })}
+        >
+          <span className="text-left group-open/why:hidden">{label}</span>
+          <span className="hidden group-open/why:inline">Ocultar detalles</span>
+          <Icon name="chevron-down" />
+        </summary>
+        <div className="flex flex-col gap-4">{children}</div>
+      </details>
+    );
+  }
+  return (
+    <div className="mt-auto -mb-1.5 flex flex-col gap-2">
+      <div className="relative">
+        <details data-why className="group/why relative open:pb-14">
+          <summary
+            className={buttonClass({
+              kind: "quiet",
+              size: "small",
+              compact: true,
+              className:
+                "-ml-3 max-w-[calc(100%-7.75rem)] justify-start! list-none group-open/why:absolute group-open/why:bottom-0 group-open/why:left-0 [&::-webkit-details-marker]:hidden group-open/why:[&_svg]:rotate-180",
+            })}
+          >
+            <span className="text-left group-open/why:hidden">{label}</span>
+            <span className="hidden group-open/why:inline">
+              Ocultar detalles
+            </span>
+            <Icon name="chevron-down" />
+          </summary>
+          <div className="flex flex-col gap-4">{children}</div>
+        </details>
+        <div className="absolute right-0 bottom-0 -mr-3 flex min-h-11.5 items-center">
+          {action}
+        </div>
+      </div>
+      {after}
+    </div>
   );
 }
 

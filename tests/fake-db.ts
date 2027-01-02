@@ -17,6 +17,7 @@ const uniqueKeys: Record<string, string[][]> = {
   refund: [["purchaseId"]],
   chargeback: [["purchaseId"]],
   alertedHome: [["ownerId", "homeId"]],
+  savedHome: [["ownerId", "homeId"]],
   exchangeRate: [["date"]],
   listingSource: [["id"]],
   sharedListing: [["sourceId", "code"]],
@@ -50,6 +51,7 @@ const defaults: Record<string, Row> = {
   listingSource: { expiresOn: null, withdrawnAt: null },
   connectedAssistant: { name: null, disconnectedAt: null },
   deletedAccount: {},
+  savedHome: { district: null, priceAmount: null, priceCurrency: null },
 };
 
 const withoutUndefined = (row: Row): Row =>
@@ -157,6 +159,7 @@ export function fakeDb() {
       id: `${name}_${++ids}`,
       createdAt: new Date(),
       ...(name === "deletedAccount" ? { deletedAt: new Date() } : {}),
+      ...(name === "savedHome" ? { savedAt: new Date() } : {}),
       ...defaults[name],
       ...withoutUndefined(data),
     };
