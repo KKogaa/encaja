@@ -110,6 +110,17 @@ describe("the photos of the projects found", () => {
     expect(client.execute).toHaveBeenCalledOnce();
   });
 
+  it("are left out for a code that has no address", async () => {
+    const long = "a".repeat(151);
+    client.execute.mockImplementation(async (query) => ({
+      rows: String(query.sql ?? query).includes("photos")
+        ? [{ ...photo, code: long }]
+        : [{ ...project, code: long }],
+    }));
+
+    expect(await found()).toEqual([undefined]);
+  });
+
   it("are left out while their view doesn't exist", async () => {
     views(async () => {
       throw new LibsqlError("no such table", "SQLITE_UNKNOWN");

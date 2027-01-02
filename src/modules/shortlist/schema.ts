@@ -63,7 +63,7 @@ const ownListingSchema = z.intersection(
 
 const photoAddress = z
   .string()
-  .regex(/^\/fotos\/(?:[\w-]{1,64}|p_[\w-]{1,200})\/[0-9a-f]{16}$/);
+  .regex(/^\/fotos\/(?:[\w-]{1,64}|p_[\w-]+)\/[0-9a-f]{16}$/);
 
 export const homePhotosSchema = z.object({
   first: photoAddress,

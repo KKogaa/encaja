@@ -25,7 +25,7 @@ const addNothing: AddPhotos = (home) => home;
 function shownPhotos(
   photos: HomePhoto[],
   credits: Map<string, string>,
-  segment: string | undefined,
+  segment: string,
 ): HomePhotos | undefined {
   const addresses = [
     ...new Set(photos.map(({ id }) => `/fotos/${segment}/${id}`)),
@@ -72,11 +72,9 @@ export async function projectsWithPhotos(
   const byCode = Map.groupBy(read.photos, ({ code }) => code);
   return matches.map((match) => {
     const code = codeOf(match);
-    const photos = shownPhotos(
-      byCode.get(code) ?? [],
-      credits,
-      projectSegment(code),
-    );
+    const segment = projectSegment(code);
+    if (!segment) return match;
+    const photos = shownPhotos(byCode.get(code) ?? [], credits, segment);
     return photos ? { ...match, project: { ...match.project, photos } } : match;
   });
 }
