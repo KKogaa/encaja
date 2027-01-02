@@ -73,6 +73,12 @@ export const homePhotosSchema = z.object({
   site: z.string().optional(),
 });
 
+export const coordinatesSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  approximate: z.boolean(),
+});
+
 export const sharedHomeSchema = z.object({
   id: z.string(),
   facts: factsSchema,
@@ -81,6 +87,7 @@ export const sharedHomeSchema = z.object({
   lastSeenAt: z.coerce.date().optional(),
   photos: homePhotosSchema.optional(),
   address: z.string().optional(),
+  coordinates: coordinatesSchema.optional(),
 });
 
 export const leftOutSchema = z.object({
@@ -128,6 +135,7 @@ export const shortlistSchema = z.object({
   alternatives: alternativesSchema.optional(),
 });
 
+export type Coordinates = z.infer<typeof coordinatesSchema>;
 export type SharedHome = z.infer<typeof sharedHomeSchema>;
 export type HomePhotos = z.infer<typeof homePhotosSchema>;
 export type RankedListing = z.infer<typeof rankedListingSchema>;

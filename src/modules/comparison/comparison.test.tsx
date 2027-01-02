@@ -556,7 +556,13 @@ describe("Comparison", () => {
       compare();
 
       expect(rows().find(([label]) => label === "Dirección")).toEqual(
-        expect.arrayContaining(["Av. Inventada 123", "no indicado"]),
+        expect.arrayContaining([
+          expect.stringMatching(/^Av\. Inventada 123Abrir en Google Maps/),
+          "no indicado",
+        ]),
+      );
+      expect(screen.getAllByRole("link", { name: /Google Maps/ })).toHaveLength(
+        1,
       );
     });
 
@@ -881,11 +887,16 @@ describe("Comparison with a search to buy", () => {
     expect(await screen.findAllByRole("checkbox")).toHaveLength(5);
   });
 
-  it("shows each shared home's address, or that it isn't stated", async () => {
+  it("links shared homes for sale to Google Maps", async () => {
+    const coordinates = {
+      latitude: -12.000001,
+      longitude: -77.000002,
+      approximate: true,
+    };
     const selectSales = vi.fn().mockResolvedValue({
       sales: sales([
         saleHome("S1", { address: "Av. Inventada 123" }),
-        forSale[1]!,
+        { ...forSale[1]!, coordinates },
       ]),
       salesUnavailable: false,
     });
@@ -902,7 +913,15 @@ describe("Comparison with a search to buy", () => {
     fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
 
     expect(rows().find(([label]) => label === "Dirección")).toEqual(
-      expect.arrayContaining(["Av. Inventada 123", "no indicado"]),
+      expect.arrayContaining([
+        expect.stringMatching(/^Av\. Inventada 123Abrir en Google Maps,/),
+        expect.stringMatching(
+          /^no indicadoAbrir en Google Maps \(aprox\.lugar aproximado\),/,
+        ),
+      ]),
+    );
+    expect(screen.getAllByRole("link", { name: /Google Maps/ })).toHaveLength(
+      2,
     );
   });
 

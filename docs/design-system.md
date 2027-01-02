@@ -527,11 +527,11 @@ columns, 16 apart, and cards in a row have the same height; an open one takes bo
    them: "Ver detalles y 12 fotos", or "Ver detalles y foto" when there is one. Open, it reads "Ocultar
    detalles", at the end of the details.
 
-- **Map link, not built (#231):** "Abrir en Google Maps" right under the address, before "Compartido por": a small
+- **Map link (#231):** "Abrir en Google Maps" right under the address, before "Compartido por": a small
   quiet button with the arrow out of a box, 46 tall, pulled 12 to the left and 6 up and down so the lines stay close.
   It stays while the card is open. "(lugar aproximado)" follows in 14, regular, and wraps whole to a second line.
   Screen readers also hear ", aviso 2. Sale de encaja, en otra pestaña".
-- **No address, not built (#231):** "Dirección: _no indicado_" takes the address's place, in 15, with "no indicado"
+- **No address (#231):** "Dirección: _no indicado_" takes the address's place, in 15, with "no indicado"
   in `muted` italic. On a sale without a map link it hides while open, because the
   seller question says it.
 - The price is the biggest thing on the card. "(incompleto)" is always next to it or under it, in 14. A cost
@@ -609,7 +609,7 @@ On desktop 2 and 3 are the left column and 4 the right one, 1.2 to 1, 32 apart.
 - The name of each row goes above its values, in `muted` 14, so columns get the full width on a phone.
 - The "Dirección" row follows the districts. A stated address is regular weight, hyphenated, and cut at four
   lines on a phone.
-- **Map link, not built (#231):** under each address or "no indicado", the card's link in a smaller size: 14 with
+- **Map link (#231):** under each address or "no indicado", the card's link in a smaller size: 14 with
   an icon of 16 on a phone, 16 on desktop (14 with 4 or 5 homes). With 4 or 5 homes on a phone it reads "Google Maps", 12, without an icon;
   screen readers hear all of it. Approximate is "(aprox.)" on a phone and "(lugar aproximado)" on desktop.
 - "No cumple" is written in `danger` bold under the value. Never colour alone.

@@ -217,6 +217,48 @@ describe("homes for sale", () => {
     expect(card().textContent!.match(/Av\. Inventada 123/g)).toHaveLength(1);
   });
 
+  const mapQuery = () => {
+    const link = screen.getByRole("link", {
+      name: "Abrir en Google Maps, aviso 1. Sale de encaja, en otra pestaña",
+    });
+    return new URL(link.getAttribute("href")!).searchParams.get("query");
+  };
+
+  it("links a home's address to Google Maps", () => {
+    show([{}]);
+
+    expect(mapQuery()).toBe("Av. Inventada 123, Lince");
+  });
+
+  it("links the coordinates of a home with no address", () => {
+    const coordinates = {
+      latitude: -12.000001,
+      longitude: -77.000002,
+      approximate: true,
+    };
+    show([{ address: null }], {}, { coordinates });
+
+    expect(card().textContent).toContain("Dirección: no indicado");
+    expect(card().textContent).toContain("(lugar aproximado)");
+    expect(
+      screen.getByRole("link", { name: /Google Maps/ }).getAttribute("href"),
+    ).toContain("query=-12.000001%2C-77.000002");
+  });
+
+  it("has no link without an address or coordinates", () => {
+    show([{ address: null }]);
+
+    expect(card().textContent).toContain("Dirección: no indicado");
+    expect(screen.queryByRole("link", { name: /Google Maps/ })).toBeNull();
+  });
+
+  it("has neither line nor link on the buyer's own advert", () => {
+    show([{}], {}, { sharedBy: undefined });
+
+    expect(card().textContent).not.toContain("Dirección:");
+    expect(screen.queryByRole("link", { name: /Google Maps/ })).toBeNull();
+  });
+
   it("asks about pets only when the buyer needs them", () => {
     show([{ petsAllowed: null }]);
 

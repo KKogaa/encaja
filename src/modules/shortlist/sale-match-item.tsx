@@ -5,18 +5,19 @@ import {
   AdvertFacts,
   Amount,
   Claims,
-  AddressLine,
   hiddenWhenOpen,
   HomeCard,
   HomeDetails,
   homeTitleClass,
   KindLabel,
   notCalculatedClass,
+  PlaceLine,
   SharedBy,
   ToConfirm,
   WhyColumns,
 } from "./home-card";
 import { needLabels } from "./labels";
+import { saleMapPlace } from "./map-place";
 import { seenDay } from "./match-item";
 import {
   pricePerM2Value,
@@ -196,7 +197,12 @@ export function SaleMatchItem({
             {saleTitle(listing.facts)}
           </h2>
           {listing.sharedBy !== undefined && (
-            <AddressLine address={listing.facts.address} />
+            <PlaceLine
+              address={listing.facts.address}
+              map={saleMapPlace(listing)}
+              number={number}
+              sale
+            />
           )}
           <p className={hiddenWhenOpen}>{saleSummary(listing.facts)}</p>
           {listing.sharedBy !== undefined && (

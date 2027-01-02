@@ -560,3 +560,32 @@ describe("district normalization and ordering", () => {
     ]);
   });
 });
+
+describe("coordinates of a sale", () => {
+  it("change no order, price, check or explanation", () => {
+    const coordinates = {
+      latitude: -12.000001,
+      longitude: -77.000002,
+      approximate: false,
+    };
+    const homes = [
+      sale("a", { salePrice: { amount: 190000, currency: "USD" } }),
+      sale("b"),
+    ];
+    const ranked = (listings: SaleHome[]) => {
+      const { result } = run(listings);
+      if (result.status !== "ranked") throw new Error(result.status);
+      return result.matches;
+    };
+    const plain = ranked(homes);
+    const located = ranked([{ ...homes[0]!, coordinates }, homes[1]!]);
+
+    expect(located).toEqual(
+      plain.map((match) =>
+        match.listing.id === "a"
+          ? { ...match, listing: { ...match.listing, coordinates } }
+          : match,
+      ),
+    );
+  });
+});

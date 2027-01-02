@@ -177,15 +177,18 @@ How everything looks is in the [design system](design-system.md).
 - **Shared homes** (rentals, rooms and sales) show the address as the advert wrote it, under the title, in the
   shortlist, the chat and the alerts: two lines at most while closed, whole when open. A screen reader hears
   "Dirección:" first.
-- **Missing:** the details say "Dirección: no indicado" (for a sale, among the seller questions). An address that
-  says only the district, or one longer than 200 characters, counts as missing. The home stays where it was.
+- **Missing:** the closed card says "Dirección: no indicado", and a sale also asks it among the seller questions.
+  An address that says only the district, or one longer than 200 characters, counts as missing. The home stays where
+  it was.
 - **Compare:** a "Dirección" row after the districts, cut at four lines on a phone.
-- **Not built (#231), the map:** "Abrir en Google Maps" under the address, without opening the details, in the
+- **Map link (#231):** "Abrir en Google Maps" under the address, without opening the details, in the
   shortlist, the chat, the alerts and the comparison. It opens another tab. Nothing is sent to Google before that.
   - It searches for the advert's coordinates or, without them, its address. Neither is ever made from the other,
-    and coordinates are never shown.
+    and coordinates are never shown. Coordinates appear once encaja reads them from extracto, which it doesn't yet.
+  - An address search adds the advert's district unless one of the address's comma or line parts already is that
+    name, ignoring case and accents.
   - With coordinates and no address, the card says "Dirección: no indicado" and keeps the link. With neither, or
-    only the district, it says the same without a link. That line moves from the details to the closed card.
+    only the district, it says the same without a link.
   - When the advert's coordinates are approximate, the link adds "(lugar aproximado)".
 - **Leave out:** the address in alert emails and in connected assistants, an embedded map or a picture of one,
   distances and ordering by street. The renter's own adverts and new projects show none of this.
