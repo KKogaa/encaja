@@ -8,6 +8,7 @@ import {
   labelWithAdverts,
   SourceLinks,
 } from "@/modules/listings/listing-facts";
+import { SaveButton, SaveOutcomeNote } from "@/modules/saved-homes/save-button";
 import type { Currency, Needs } from "@/modules/needs/schema";
 import type { ReactNode } from "react";
 import {
@@ -108,6 +109,8 @@ function Details({
   askedKind,
   question,
   openReasons,
+  saveAction,
+  saveAfter,
 }: {
   match: Match;
   gallery?: Gallery;
@@ -115,6 +118,8 @@ function Details({
   askedKind?: Needs["homeKind"];
   question: ReactNode;
   openReasons: boolean;
+  saveAction?: ReactNode;
+  saveAfter?: ReactNode;
 }) {
   const { listing, explanation } = match;
   const { source } = listing;
@@ -132,6 +137,8 @@ function Details({
         detailsLabel(gallery?.addresses.length ?? 0),
         "adverts" in source ? source.adverts : undefined,
       )}
+      action={saveAction}
+      after={saveAfter}
     >
       {gallery && <PhotoGrid gallery={gallery} />}
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
@@ -350,6 +357,16 @@ export function MatchItem({
         askedKind={askedKind}
         question={question}
         openReasons={openReasons}
+        saveAction={
+          listing.sharedBy !== undefined && listing.id ? (
+            <SaveButton id={listing.id} title={heading.title} />
+          ) : undefined
+        }
+        saveAfter={
+          listing.sharedBy !== undefined && listing.id ? (
+            <SaveOutcomeNote id={listing.id} />
+          ) : undefined
+        }
       />
     </HomeCard>
   );

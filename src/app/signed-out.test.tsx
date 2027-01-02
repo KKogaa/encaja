@@ -5,6 +5,7 @@ import AlertsPage from "./alertas/page";
 import PurchasePage from "./compras/[id]/page";
 import CreditsPage from "./creditos/page";
 import AccountPage from "./cuenta/page";
+import SavedHomesPage from "./guardados/page";
 
 const mocks = vi.hoisted(() => ({ openSignIn: vi.fn(), readData: vi.fn() }));
 vi.mock("@clerk/nextjs", () => ({
@@ -44,6 +45,12 @@ vi.mock("@/modules/purchases/config", () => ({
 
 const pages = [
   ["/cuenta", "Ingresa para ver tu cuenta.", "Ingresar", () => AccountPage()],
+  [
+    "/guardados",
+    "Ingresa para ver tus guardados.",
+    "Ingresar",
+    () => SavedHomesPage(),
+  ],
   ["/alertas", "Ingresa para recibir alertas.", "Ingresar", () => AlertsPage()],
   [
     "/creditos",

@@ -55,7 +55,7 @@ describe("PhoneMenu", () => {
     expect(menu()).toBeNull();
     openMenu();
     expect(rowNames()).toEqual([
-      ["Buscar", "Opciones", "Necesidades", "Alertas"],
+      ["Buscar", "Opciones", "Guardados", "Necesidades", "Alertas"],
       ["Tus avisos", "Comparar", "Conectar IA"],
       ["Salir"],
     ]);
@@ -65,7 +65,7 @@ describe("PhoneMenu", () => {
     render(app({ connect: false, alerts: false }));
     openMenu();
     expect(rowNames()).toEqual([
-      ["Buscar", "Opciones", "Necesidades"],
+      ["Buscar", "Opciones", "Guardados", "Necesidades"],
       ["Tus avisos", "Comparar"],
       ["Salir"],
     ]);

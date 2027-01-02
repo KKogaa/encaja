@@ -19,16 +19,23 @@ const paths = {
   trash: "M3.5 5.5h13M8 5.5V3h4v2.5M5 5.5l.8 11.5h8.4L15 5.5M8.5 9v5M11.5 9v5",
   copy: "M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7",
   check: "m4 10.5 4 4 8-9",
+  bookmark: "M5 3.5h10v13l-5-3.5-5 3.5z",
 };
 
 export type IconName = keyof typeof paths;
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({
+  name,
+  filled = false,
+}: {
+  name: IconName;
+  filled?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 20 20"
       className="size-5 shrink-0"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth="1.8"
       strokeLinecap="round"

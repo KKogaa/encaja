@@ -2,6 +2,12 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { listDistricts } from "@/modules/districts/data";
 import { latestExchangeRate } from "@/modules/exchange-rate/data";
+import {
+  removeHomeAction,
+  saveHomeAction,
+} from "@/modules/saved-homes/actions";
+import { getSavedHomeIds } from "@/modules/saved-homes/data";
+import { SavedHomesProvider } from "@/modules/saved-homes/saved-homes-provider";
 import { adjustConfig } from "@/modules/shortlist/adjust-config";
 import {
   adjustShortlistAction,
@@ -22,31 +28,35 @@ import { readingConfig } from "@/server/ai/reading-config";
 export const metadata: Metadata = { title: "Tus opciones · encaja" };
 
 async function ownData(ownerId: string) {
-  const [own, visits] = await Promise.all([
+  const [own, visits, savedIds] = await Promise.all([
     getOwnShortlist(ownerId),
     getOwnVisits(ownerId),
+    getSavedHomeIds(ownerId),
   ]);
   return {
-    ...own,
-    saveNeeds: adjustShortlistAction,
-    open: openShortlistAction,
-    visits,
-    saveVisit: saveVisitAction,
+    account: {
+      ...own,
+      saveNeeds: adjustShortlistAction,
+      open: openShortlistAction,
+      visits,
+      saveVisit: saveVisitAction,
+    },
+    savedIds,
   };
 }
 
 export default async function ShortlistPage() {
   await connection();
   const user = await optionalUser();
-  const [account, districts, rate] = await Promise.all([
+  const [own, districts, rate] = await Promise.all([
     user ? ownData(user.id) : undefined,
     listDistricts(),
     latestExchangeRate(),
   ]);
 
-  return (
+  const list = (
     <Shortlist
-      account={account}
+      account={own?.account}
       selectShared={selectSharedAction}
       selectSales={selectSalesAction}
       selectProjects={selectProjectsAction}
@@ -59,5 +69,17 @@ export default async function ShortlistPage() {
         ...adjustConfig(),
       }}
     />
+  );
+
+  if (!own) return list;
+
+  return (
+    <SavedHomesProvider
+      initialIds={own.savedIds}
+      save={saveHomeAction}
+      remove={removeHomeAction}
+    >
+      {list}
+    </SavedHomesProvider>
   );
 }

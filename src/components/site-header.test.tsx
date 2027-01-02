@@ -51,11 +51,12 @@ describe("SiteHeader", () => {
     ).toEqual([
       ["Buscar", "/"],
       ["Opciones", "/opciones"],
+      ["Guardados", "/guardados"],
       ["Necesidades", "/necesidades"],
       ["Alertas", "/alertas"],
     ]);
     screen.getByRole("link", { name: "Mi cuenta" });
-    screen.getByRole("link", { name: connectName });
+    expect(screen.queryByRole("link", { name: connectName })).toBeNull();
     screen.getByRole("button", { name: "Salir" });
     expect(screen.queryByRole("button", { name: "Ingresar" })).toBeNull();
   });
@@ -84,8 +85,8 @@ describe("SiteHeader", () => {
 
   it.each([
     ["/opciones", ["Opciones"]],
+    ["/guardados", ["Guardados"]],
     ["/cuenta", ["Mi cuenta"]],
-    ["/conectar", ["Conectar IA"]],
     ["/terminos", []],
   ])("marks the current page on %s", (path, marked) => {
     at.path = path;
