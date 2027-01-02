@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { LibsqlError } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readCurrentCodes } from "./codes";
