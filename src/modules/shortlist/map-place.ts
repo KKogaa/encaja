@@ -28,7 +28,7 @@ export function mapPlace({
   district: string | null;
   coordinates?: Coordinates;
 }): MapPlace | undefined {
-  if (coordinates) {
+  if (coordinates && (!coordinates.approximate || !address)) {
     const { latitude, longitude, approximate } = coordinates;
     return search(`${latitude},${longitude}`, approximate);
   }

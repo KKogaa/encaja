@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { todayInLima } from "@/lib/today-in-lima";
 import type { Facts } from "@/modules/listings/schema";
+import type { Coordinates } from "@/modules/shortlist/schema";
 import { redactContacts } from "@/server/ai/redact";
 
 export { todayInLima };
@@ -51,6 +52,7 @@ export type SharedListing = ImportedListing & {
   importedAt: Date | null;
   lastSeenAt: Date | null;
   address?: string;
+  coordinates?: Coordinates;
 };
 
 export type SharedUse = "free" | "paid" | "assistant";

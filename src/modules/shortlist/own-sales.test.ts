@@ -24,6 +24,7 @@ vi.mock("@/modules/extracto-homes/sales", () => ({
           salePrice: { amount: 142000, currency: "USD" },
           district: "Lince",
         },
+        coordinates: { latitude: -12.1, longitude: -77.03, approximate: false },
       },
     ],
     salesUnavailable: false,
@@ -44,6 +45,14 @@ const needs: PurchaseNeeds = {
 };
 
 describe("rankSalesFor", () => {
+  it("keeps the position of a home for sale", async () => {
+    const { sales } = await rankSalesFor(needs, "free", [], 5);
+
+    expect(sales.result).toMatchObject({
+      matches: [{ listing: { coordinates: { latitude: -12.1 } } }],
+    });
+  });
+
   it("lists every advert of a ranked home for sale", async () => {
     const { sales } = await rankSalesFor(needs, "free", [], 5);
 

@@ -1,6 +1,7 @@
 import { LibsqlError } from "@libsql/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nothingStated } from "@/modules/listings/correct-facts";
+import { positionRules } from "./config";
 import { readExtractoHomes, readExtractoRooms } from "./data";
 
 const client = vi.hoisted(() => ({
@@ -36,6 +37,9 @@ const row = {
   washing_machine: 0,
   last_seen_at: "2026-12-24T10:30:00.000Z",
   address: null,
+  latitude: null,
+  longitude: null,
+  location_approximate: null,
 };
 
 const emptyRow = {
@@ -556,4 +560,96 @@ describe("settings", () => {
       expect(client.create).not.toHaveBeenCalled();
     },
   );
+});
+
+const pair = { latitude: -12.1, longitude: -77.03 };
+
+function noColumn(column: string) {
+  return new LibsqlError(`no such column: ${column}`, "SQLITE_ERROR");
+}
+
+function statements(): string[] {
+  return client.execute.mock.calls.map(([query]) => query);
+}
+
+describe("the position of extracto's homes", () => {
+  it.each([
+    ["homes", readHomes, row],
+    ["rooms", roomsRead, roomRow],
+  ])("reads the pair of %s", async (_view, read, stored) => {
+    answers({ ...stored, ...pair, location_approximate: 0 });
+
+    expect((await read())[0]?.coordinates).toEqual({
+      ...pair,
+      approximate: false,
+    });
+    expect(statements()[0]).toContain(
+      "latitude, longitude, location_approximate",
+    );
+  });
+
+  it.each([
+    [1, true],
+    [null, false],
+  ])("reads the mark %s as approximate: %s", async (mark, approximate) => {
+    answers({ ...row, ...pair, location_approximate: mark });
+
+    expect((await readHomes())[0]?.coordinates?.approximate).toBe(approximate);
+  });
+
+  it.each([
+    ["half a pair", { latitude: -12.1 }],
+    ["text", { latitude: "-12.1", longitude: "-77.03" }],
+    ["0/0", { latitude: 0, longitude: 0 }],
+    ["a point outside Peru", { latitude: 40.4, longitude: -3.7 }],
+    ["swapped values", { latitude: -77.03, longitude: -12.1 }],
+  ])("drops %s and keeps the home", async (_case, position) => {
+    answers({ ...row, ...position });
+
+    const homes = await readHomes();
+
+    expect(homes).toHaveLength(1);
+    expect(homes[0]).not.toHaveProperty("coordinates");
+  });
+
+  it("fails one read only while the view lacks the columns", async () => {
+    vi.stubEnv("EXTRACTO_DATABASE_URL", "libsql://old-views.example");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    client.execute.mockRejectedValueOnce(noColumn("latitude"));
+    answers(row);
+
+    expect(await readHomes()).toHaveLength(1);
+    expect(await readHomes()).toHaveLength(1);
+
+    expect(statements()).toHaveLength(3);
+    expect(statements()[1]).not.toContain("latitude");
+    expect(statements()[2]).toBe(statements()[1]);
+    expect(log.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the columns again later", async () => {
+    vi.stubEnv("EXTRACTO_DATABASE_URL", "libsql://updated-views.example");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    client.execute.mockRejectedValueOnce(noColumn("latitude"));
+    answers({ ...row, ...pair });
+    await readHomes();
+
+    vi.advanceTimersByTime(positionRules.recheckColumnsMs);
+    const [home] = await readHomes();
+
+    expect(home?.coordinates).toMatchObject(pair);
+  });
+
+  it("reads a view that lacks the equipment and the position", async () => {
+    vi.stubEnv("EXTRACTO_DATABASE_URL", "libsql://oldest-views.example");
+    client.execute
+      .mockRejectedValueOnce(noColumn("fridge"))
+      .mockRejectedValueOnce(noColumn("latitude"));
+    answers({ ...row, fridge: undefined, washing_machine: undefined });
+
+    const [home] = await readHomes();
+
+    expect(home?.facts).toMatchObject({ fridge: null, washingMachine: null });
+    expect(statements()[2]).not.toMatch(/fridge|latitude/);
+  });
 });
