@@ -18,7 +18,8 @@ import {
   currentIds,
   isExtractoId,
 } from "@/modules/shared-listings/current-ids";
-import { photosFor } from "@/modules/shortlist/home-photos";
+import { advertsFor } from "@/modules/shortlist/home-adverts";
+import { extrasFor } from "@/modules/shortlist/home-photos";
 import { isSaleHomeId, saleSearch } from "@/modules/shortlist/own-sales";
 import { homesFor, requestFor } from "@/modules/shortlist/own-shortlist";
 import { assessSales, rankSales } from "@/modules/shortlist/rank-sales";
@@ -37,6 +38,7 @@ import {
   sharedInOptions,
   type ComparedHomes,
   type ComparedRentals,
+  type ComparedSales,
 } from "./compare-homes";
 import { compareLimits } from "./compare-rows";
 
@@ -91,17 +93,17 @@ function missingStatus(
   return { status: "homes_unavailable" };
 }
 
-async function compareWithPhotos(
+async function compareWithExtras(
   compared: ComparedRentals,
 ): Promise<ComparedRentals> {
-  const addPhotos = await photosFor(
+  const addExtras = await extrasFor(
     compared.homes.map(({ listing }) => listing),
   );
   return {
     ...compared,
     homes: compared.homes.map((match) => ({
       ...match,
-      listing: addPhotos(match.listing),
+      listing: addExtras(match.listing),
     })),
   };
 }
@@ -266,6 +268,21 @@ async function askedNow(
   return { status: "current", ids: current, request, currentId };
 }
 
+async function compareSalesWithAdverts(
+  compared: ComparedSales,
+): Promise<ComparedSales> {
+  const addAdverts = await advertsFor(
+    compared.homes.map(({ listing }) => listing),
+  );
+  return {
+    ...compared,
+    homes: compared.homes.map((match) => ({
+      ...match,
+      listing: addAdverts(match.listing),
+    })),
+  };
+}
+
 async function openSales(
   ownerId: string,
   ownSales: SavedSaleListing[],
@@ -290,10 +307,8 @@ async function openSales(
     (id) => salesUnavailable && isSaleHomeId(id),
   );
   if (refused) return refused;
-  return deliverResult(
-    ownerId,
-    { kind: "comparison", request, pay },
-    async () => compared,
+  return deliverResult(ownerId, { kind: "comparison", request, pay }, () =>
+    compareSalesWithAdverts(compared),
   );
 }
 
@@ -324,7 +339,7 @@ async function openRentals(
     ids,
   );
   return deliverResult(ownerId, { kind: "comparison", request, pay }, () =>
-    compareWithPhotos(compared),
+    compareWithExtras(compared),
   );
 }
 

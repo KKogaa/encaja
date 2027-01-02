@@ -16,7 +16,8 @@ import {
   isExtractoId,
 } from "@/modules/shared-listings/current-ids";
 import { startOfMonthInLima } from "@/modules/shared-listings/schema";
-import { matchesWithPhotos } from "@/modules/shortlist/home-photos";
+import { matchesWithAdverts } from "@/modules/shortlist/home-adverts";
+import { matchesWithExtras } from "@/modules/shortlist/home-photos";
 import { activeSaleHomes } from "@/modules/shortlist/own-sales";
 import {
   assessListings,
@@ -244,12 +245,17 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       rate: assessed.rate,
     };
   });
-  const rentals = await matchesWithPhotos(
+  const rentals = await matchesWithExtras(
     digests.filter(
       (digest): digest is RentDigest => digest.operation === "rent",
     ),
   );
-  const pictured = new Map(rentals.map((digest) => [digest.id, digest]));
+  const purchases = await matchesWithAdverts(
+    digests.filter((digest) => digest.operation === "buy"),
+  );
+  const filled = new Map<string, Digest>(
+    [...rentals, ...purchases].map((digest) => [digest.id, digest]),
+  );
   return {
     limit,
     pause: limit && (await pauseOf(ownerId, balance)),
@@ -260,6 +266,6 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       digests.some(
         (digest) => digest.operation === "buy" && digest.notLoaded > 0,
       ),
-    digests: digests.map((digest) => pictured.get(digest.id) ?? digest),
+    digests: digests.map((digest) => filled.get(digest.id) ?? digest),
   };
 }

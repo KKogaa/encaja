@@ -1,13 +1,19 @@
 "use client";
 
-import { Button } from "@/components/button";
+import { Button, buttonClass } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { ComparedMapLink } from "@/modules/shortlist/map-link";
 import { TileRows } from "@/components/tile";
 
 import { useState } from "react";
 import { homeKindLabel } from "@/modules/listings/home-kind";
-import { SourceLink } from "@/modules/listings/listing-facts";
+import {
+  AdvertColumn,
+  AdvertHint,
+  AdvertRows,
+  SourceLink,
+} from "@/modules/listings/listing-facts";
+import type { Advert, SharedSource } from "@/modules/listings/schema";
 import { HomePhoto } from "@/modules/shortlist/home-photo";
 import { saleKindLabel } from "@/modules/shortlist/sale-rows";
 import type { ComparedHomes } from "./compare-homes";
@@ -210,6 +216,116 @@ function Rows({
   ));
 }
 
+type LinkedHome = {
+  id?: string;
+  title: string;
+  facts: { district: string | null };
+  source: SharedSource;
+};
+
+function placeName({ title, facts }: LinkedHome): string {
+  return facts.district ? `${title} en ${facts.district}` : title;
+}
+
+function CellAdverts({
+  home,
+  adverts,
+  many,
+  open,
+  onToggle,
+}: {
+  home: LinkedHome;
+  adverts: Advert[];
+  many: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const count = `${adverts.length} avisos`;
+  const look = buttonClass({
+    kind: "quiet",
+    size: "small",
+    compact: true,
+    className: `-ml-3 inline-flex w-fit max-md:-ml-1.5 max-md:gap-0.5! max-md:px-1.5 max-md:text-left max-md:text-sm max-md:[&>svg]:size-4 md:hidden! ${open ? "[&>svg]:rotate-180" : ""}`,
+  });
+  return (
+    <>
+      {many && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className={look}
+        >
+          {count}
+          <span className="sr-only"> de {placeName(home)}</span>
+          <Icon name="chevron-down" />
+        </button>
+      )}
+      <div className={`pt-2 ${many ? "max-md:hidden" : ""}`}>
+        <p className="font-semibold">{count}</p>
+        <AdvertColumn
+          adverts={adverts}
+          linkClass={many ? "max-md:text-xs!" : ""}
+        />
+      </div>
+    </>
+  );
+}
+
+function Links({
+  homes,
+  size,
+  many,
+  sale,
+}: {
+  homes: LinkedHome[];
+  size: Sizes;
+  many: boolean;
+  sale: boolean;
+}) {
+  const [openId, setOpenId] = useState<string>();
+  const opened = homes.find(({ id }) => id !== undefined && id === openId);
+  const adverts = opened?.source.adverts;
+  return (
+    <tfoot className="border-t border-line">
+      <tr>
+        {homes.map((home) => (
+          <td
+            key={home.id}
+            className={`py-1 align-top max-md:[&_a]:-ml-1.5 max-md:[&_a]:gap-1 max-md:[&_a]:px-1.5 max-md:[&_a]:text-left max-md:[&_a]:text-sm ${size.cell} ${size.aside}`}
+          >
+            {home.source.adverts && (
+              <CellAdverts
+                home={home}
+                adverts={home.source.adverts}
+                many={many}
+                open={home === opened}
+                onToggle={() =>
+                  setOpenId(home === opened ? undefined : home.id)
+                }
+              />
+            )}
+            {!home.source.adverts && home.source.url && (
+              <SourceLink url={home.source.url} />
+            )}
+          </td>
+        ))}
+      </tr>
+      {opened && adverts && (
+        <tr className="border-t border-line md:hidden">
+          <td colSpan={homes.length} className="px-2.5 py-3 md:px-4.5">
+            <section className="max-w-[26rem]">
+              <h3 className="text-lg font-bold">{placeName(opened)}</h3>
+              <AdvertHint adverts={adverts} sale={sale} />
+              <AdvertRows adverts={adverts} />
+            </section>
+          </td>
+        </tr>
+      )}
+    </tfoot>
+  );
+}
+
 function view(compared: ComparedHomes) {
   if (compared.operation === "buy")
     return {
@@ -285,18 +401,7 @@ export function ComparisonTable({ compared }: { compared: ComparedHomes }) {
           <Rows rows={rows} size={size} many={many} />
           {showSame && <Rows rows={same} size={size} many={many} />}
           {homes.some(({ source }) => source.url) && (
-            <tfoot className="border-t border-line">
-              <tr>
-                {homes.map(({ id, source }) => (
-                  <td
-                    key={id}
-                    className={`py-1 align-top max-md:[&_a]:-ml-1.5 max-md:[&_a]:gap-1 max-md:[&_a]:px-1.5 max-md:[&_a]:text-left max-md:[&_a]:text-sm ${size.cell} ${size.aside}`}
-                  >
-                    {source.url && <SourceLink url={source.url} />}
-                  </td>
-                ))}
-              </tr>
-            </tfoot>
+            <Links homes={homes} size={size} many={many} sale={sale} />
           )}
         </table>
       </div>

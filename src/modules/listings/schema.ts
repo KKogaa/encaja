@@ -60,6 +60,26 @@ export const factsSchema = z.object({
 
 export const sourceUrlSchema = z.url({ protocol: /^https?$/ }).max(2048);
 
+export const advertSchema = z.object({
+  site: z.string().min(1).max(253),
+  url: sourceUrlSchema,
+  price: z
+    .object({
+      amount: z.number().positive(),
+      currency: currencySchema.nullable(),
+    })
+    .optional(),
+});
+
+export type Advert = z.infer<typeof advertSchema>;
+
+export const sharedSourceSchema = z.object({
+  url: sourceUrlSchema.nullable(),
+  adverts: z.array(advertSchema).min(2).optional(),
+});
+
+export type SharedSource = z.infer<typeof sharedSourceSchema>;
+
 export const factKeySchema = factsSchema.keyof();
 
 export const listingSchema = z

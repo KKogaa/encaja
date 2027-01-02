@@ -9,6 +9,7 @@ export const matchConfig = {
   maxBrowserSales: 100,
   photoPatienceMs: 4_000,
   homesPerPhotoRead: 50,
+  homesPerAdvertRead: 50,
   photosPerHome: 50,
   photoScrollSettleMs: 80,
   widePhoto: {

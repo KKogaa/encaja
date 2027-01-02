@@ -14,7 +14,7 @@ import type { StoredNeeds } from "@/modules/needs/storage";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import type { SharedUse } from "@/modules/shared-listings/schema";
 import { findAlternatives } from "./alternatives";
-import { shortlistWithPhotos } from "./home-photos";
+import { shortlistWithExtras } from "./home-photos";
 import { rankListings } from "./rank-listings";
 import {
   maxListed,
@@ -113,7 +113,7 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
   const free = isFree(shortlist.result.status);
   return {
     ...page,
-    shortlist: free ? await shortlistWithPhotos(shortlist) : undefined,
+    shortlist: free ? await shortlistWithExtras(shortlist) : undefined,
     extractoUnavailable,
   };
 }

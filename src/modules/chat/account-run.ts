@@ -9,7 +9,7 @@ import {
   type SearchNeeds,
 } from "@/modules/needs/schema";
 import { openSalesFor, type SalesOpening } from "@/modules/shortlist/own-sales";
-import { shortlistWithPhotos } from "@/modules/shortlist/home-photos";
+import { shortlistWithExtras } from "@/modules/shortlist/home-photos";
 import {
   openShortlistFor,
   requestFor,
@@ -81,9 +81,9 @@ function salesResultOf(
   }
 }
 
-async function withPhotos(opening: Opening): Promise<Opening> {
+async function withExtras(opening: Opening): Promise<Opening> {
   if (opening.status !== "delivered") return opening;
-  return { ...opening, result: await shortlistWithPhotos(opening.result) };
+  return { ...opening, result: await shortlistWithExtras(opening.result) };
 }
 
 type OpeningTerms = {
@@ -109,7 +109,7 @@ async function openResult(
     onlyIfPaid,
     signal,
   );
-  return resultOf(needs, await withPhotos(opening));
+  return resultOf(needs, await withExtras(opening));
 }
 
 async function* openHomes(

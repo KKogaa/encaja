@@ -13,7 +13,12 @@ import type {
   SaleMatch,
   SaleShortlistResult,
 } from "@/modules/shortlist/sale-schema";
-import { claimLines, rowLines, siteOnlyText } from "./shortlist-text";
+import {
+  claimLines,
+  linkLines,
+  rowLines,
+  siteOnlyText,
+} from "./shortlist-text";
 
 const totalPriceNote =
   "Cada precio total es lo que cuesta comprar la casa, no un alquiler mensual. No incluye alcabala ni gastos notariales.";
@@ -31,7 +36,6 @@ function totalPriceText({ totalPrice, listing }: SaleMatch): string {
 
 function saleHomeText(match: SaleMatch, position: number): string {
   const { listing, explanation } = match;
-  const { url } = listing.source;
   const questions = sellerQuestions(match).map(
     ({ label, text, must }) =>
       `${label}${must ? " (obligatorio)" : ""}: ${notStated}. ${text}`,
@@ -53,7 +57,7 @@ function saleHomeText(match: SaleMatch, position: number): string {
       ? [`Preguntas para el vendedor: ${questions.join(" ")}`]
       : []),
     ...rowLines(saleOtherRows(match)),
-    ...(url ? [`Aviso original: ${url}`] : []),
+    ...linkLines(listing.source, "precio"),
   ].join("\n");
 }
 

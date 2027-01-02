@@ -16,7 +16,7 @@ import {
 } from "@/modules/shortlist/schema";
 
 export const chatPath = "/api/chat";
-export const chatContract = 9;
+export const chatContract = 10;
 export const protocolVersion = "1.0";
 
 export const chatIntentSchema = z.enum([

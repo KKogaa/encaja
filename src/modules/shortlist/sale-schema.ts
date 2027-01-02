@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { exchangeRateSchema } from "@/modules/exchange-rate/schema";
 import { saleFactsSchema } from "@/modules/listings/sale-facts";
-import { sourceUrlSchema } from "@/modules/listings/schema";
+import { sharedSourceSchema } from "@/modules/listings/schema";
 import {
   currencySchema,
   prioritySchema,
@@ -65,7 +65,7 @@ export const saleExplanationSchema = z.object({
 export const saleHomeSchema = z.object({
   id: z.string(),
   facts: saleFactsSchema,
-  source: z.object({ url: sourceUrlSchema.nullable() }),
+  source: sharedSourceSchema,
   sharedBy: z.string().optional(),
   lastSeenAt: z.coerce.date().optional(),
   coordinates: coordinatesSchema.optional(),

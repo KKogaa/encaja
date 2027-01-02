@@ -18,6 +18,7 @@ import {
   type Needs,
   type PurchaseNeeds,
 } from "@/modules/needs/schema";
+import { shortlistWithAdverts } from "@/modules/shortlist/home-adverts";
 import { rankSalesFor } from "@/modules/shortlist/own-sales";
 import { rankOwn, requestFor } from "@/modules/shortlist/own-shortlist";
 import type { SaleShortlistResult } from "@/modules/shortlist/sale-schema";
@@ -70,11 +71,12 @@ async function rankRentals(
   needs: Needs,
   siteUrl: string,
 ): Promise<Ranking> {
-  const { shortlist, extractoUnavailable } = await rankOwn(
+  const { shortlist: ranked, extractoUnavailable } = await rankOwn(
     ownerId,
     needs,
     "assistant",
   );
+  const shortlist = await shortlistWithAdverts(ranked);
   return {
     answer: shortlistText(
       shortlist,

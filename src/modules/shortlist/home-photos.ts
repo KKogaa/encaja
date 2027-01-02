@@ -7,6 +7,7 @@ import {
   getExtractoProjectPhotos,
 } from "@/modules/shared-listings/data";
 import { extractoProjectsSourceId } from "@/modules/shared-listings/schema";
+import { advertsFor } from "./home-adverts";
 import { matchConfig } from "./match-config";
 import type { ProjectMatch } from "./project-matches";
 import {
@@ -44,7 +45,7 @@ function shownPhotos(
   }).data;
 }
 
-export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
+async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
   const codes = new Set(homes.flatMap(({ id }) => extractoCode(id) ?? []));
   if (codes.size === 0) return addNothing;
   const credits = photoCredits();
@@ -58,6 +59,14 @@ export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
     const photos = shownPhotos(byCode.get(code) ?? [], credits, code);
     return photos ? { ...home, photos } : home;
   };
+}
+
+export async function extrasFor(homes: RankedListing[]): Promise<AddPhotos> {
+  const [addPhotos, addAdverts] = await Promise.all([
+    photosFor(homes),
+    advertsFor(homes),
+  ]);
+  return (home) => addAdverts(addPhotos(home));
 }
 
 export async function projectsWithPhotos(
@@ -79,26 +88,26 @@ export async function projectsWithPhotos(
   });
 }
 
-export async function matchesWithPhotos<Group extends { matches: Match[] }>(
+export async function matchesWithExtras<Group extends { matches: Match[] }>(
   groups: Group[],
 ): Promise<Group[]> {
   const listings = groups.flatMap(({ matches }) =>
     matches.map(({ listing }) => listing),
   );
-  const addPhotos = await photosFor(listings);
+  const addExtras = await extrasFor(listings);
   return groups.map((group) => ({
     ...group,
     matches: group.matches.map((match) => ({
       ...match,
-      listing: addPhotos(match.listing),
+      listing: addExtras(match.listing),
     })),
   }));
 }
 
-export async function shortlistWithPhotos(
+export async function shortlistWithExtras(
   shortlist: ShortlistResult,
 ): Promise<ShortlistResult> {
   if (shortlist.result.status !== "ranked") return shortlist;
-  const [result] = await matchesWithPhotos([shortlist.result]);
+  const [result] = await matchesWithExtras([shortlist.result]);
   return { ...shortlist, result: result! };
 }

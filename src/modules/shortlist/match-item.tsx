@@ -3,7 +3,10 @@ import {
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { homeTitle, isRoom } from "@/modules/listings/home-kind";
-import { SourceLink } from "@/modules/listings/listing-facts";
+import {
+  labelWithAdverts,
+  SourceLinks,
+} from "@/modules/listings/listing-facts";
 import type { Currency, Needs } from "@/modules/needs/schema";
 import type { ReactNode } from "react";
 import {
@@ -112,7 +115,7 @@ function Details({
   openReasons: boolean;
 }) {
   const { listing, explanation } = match;
-  const { url } = listing.source;
+  const { source } = listing;
   const asked = askedRows(match);
   const others = otherRows(match, currency, askedKind).filter(
     ({ label, value }) =>
@@ -122,7 +125,12 @@ function Details({
     ? tenantConditionText(listing.facts.tenantPreference)
     : undefined;
   return (
-    <HomeDetails label={detailsLabel(gallery?.addresses.length ?? 0)}>
+    <HomeDetails
+      label={labelWithAdverts(
+        detailsLabel(gallery?.addresses.length ?? 0),
+        "adverts" in source ? source.adverts : undefined,
+      )}
+    >
       {gallery && <PhotoGrid gallery={gallery} />}
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
         {!openReasons && (
@@ -153,11 +161,7 @@ function Details({
             El aviso pide: <strong>{condition}</strong>.
           </p>
         )}
-        {url && (
-          <div>
-            <SourceLink url={url} tight />
-          </div>
-        )}
+        <SourceLinks source={source} />
       </div>
     </HomeDetails>
   );
@@ -291,7 +295,7 @@ export function MatchItem({
       id: listing.id ?? "",
       district,
       home: `${home}, ${district}`,
-      url: listing.source.url,
+      ...listing.source,
     });
   return (
     <HomeCard

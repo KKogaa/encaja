@@ -5,7 +5,7 @@ import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { findAlternatives } from "./alternatives";
-import { photosFor } from "./home-photos";
+import { extrasFor } from "./home-photos";
 import { selectSharedHomes, type SharedSelection } from "./rank-listings";
 import type { Alternatives } from "./schema";
 import { sharedHome } from "./shared-home";
@@ -42,9 +42,9 @@ export async function selectShared(needs: Needs): Promise<SharedSearchResult> {
   };
   const selection = selectSharedHomes(search);
   const alternatives = findAlternatives(search);
-  const addPhotos = await photosFor(selection.homes);
+  const addExtras = await extrasFor(selection.homes);
   return {
-    homes: selection.homes.map((home) => addPhotos(home)),
+    homes: selection.homes.map((home) => addExtras(home)),
     leftOut: selection.leftOut,
     extractoUnavailable: shared.extractoUnavailable,
     rate,
