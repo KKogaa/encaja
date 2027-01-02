@@ -5,6 +5,7 @@ import { Hint } from "@/components/field";
 import { AdvertList, SourceLink } from "@/modules/listings/listing-facts";
 import type { Advert } from "@/modules/listings/schema";
 import { SaveButton, SaveOutcomeNote } from "@/modules/saved-homes/save-button";
+import type { HomeFacts } from "@/modules/saved-homes/schema";
 import Image from "next/image";
 import {
   useEffect,
@@ -33,6 +34,7 @@ export type Gallery = {
   site?: string;
   url: string | null;
   adverts?: Advert[];
+  facts?: HomeFacts;
 };
 
 export function galleryOf(
@@ -204,7 +206,7 @@ function PhotoViewer({
   start: number;
   onClose: () => void;
 }) {
-  const { addresses, district, home, site, url, adverts } = gallery;
+  const { addresses, district, home, site, url, adverts, facts } = gallery;
   const [at, setAt] = useState(start);
   const dialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -264,7 +266,7 @@ function PhotoViewer({
             {district}
           </p>
           <div className="flex shrink-0 items-center gap-1">
-            <SaveButton id={gallery.id} title={home} />
+            {facts && <SaveButton id={gallery.id} title={home} facts={facts} />}
             <Button
               type="button"
               kind="quiet"

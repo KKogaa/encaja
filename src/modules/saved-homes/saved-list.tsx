@@ -40,6 +40,7 @@ import { PhotoGrid } from "@/modules/shortlist/photo-gallery";
 import { galleryOf } from "@/modules/shortlist/photo-viewer";
 import type { SharedHome } from "@/modules/shortlist/schema";
 import { savedHomesConfig } from "./config";
+import { removeFromBrowser } from "./storage";
 import type {
   RemoveHomeResult,
   SavedHomeView,
@@ -332,17 +333,21 @@ function reconcileItems(
     state: "shown",
     view,
   }));
-  return [...added, ...updated];
+  return [...added, ...updated].toSorted((a, b) =>
+    b.view.savedAt.localeCompare(a.view.savedAt),
+  );
 }
 
 export function SavedList({
   initialHomes,
   remove,
   undo,
+  reload,
 }: {
   initialHomes: SavedHomeView[];
   remove: (input: { id: string }) => Promise<RemoveHomeResult>;
   undo: (input: UndoRemoveInput) => Promise<UndoRemoveResult>;
+  reload?: () => void;
 }) {
   const router = useRouter();
   const [prevInitial, setPrevInitial] = useState(initialHomes);
@@ -387,6 +392,7 @@ export function SavedList({
     patchItem(view.id, () => ({ state: "removed", view, title }));
     try {
       await remove({ id: view.id });
+      removeFromBrowser([view.id, ...view.storedIds]);
     } catch {
       patchItem(view.id, () => ({ state: "shown", view, error: "remove" }));
     }
@@ -443,7 +449,7 @@ export function SavedList({
             compact
             icon="restart"
             className="mt-1"
-            onClick={() => router.refresh()}
+            onClick={reload ?? (() => router.refresh())}
           >
             Reintentar
           </Button>

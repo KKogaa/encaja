@@ -7,10 +7,15 @@ import { ButtonLink } from "@/components/button";
 import { PhoneMenu, type Place } from "@/components/phone-menu";
 import { TileArt, colourways } from "@/components/tile";
 
+const saved: Place = {
+  href: "/guardados",
+  label: "Guardados",
+  icon: "bookmark",
+};
 const places: Place[] = [
   { href: "/", label: "Buscar", icon: "search" },
   { href: "/opciones", label: "Opciones", icon: "list" },
-  { href: "/guardados", label: "Guardados", icon: "bookmark" },
+  saved,
   { href: "/necesidades", label: "Necesidades", icon: "pencil" },
 ];
 const ownAlerts: Place = { href: "/alertas", label: "Alertas", icon: "bell" };
@@ -74,18 +79,17 @@ export function SiteHeader({
             </nav>
           )}
         </div>
-        {connect && !isIn && (
+        {!isIn && (
           <div className="max-[360px]:order-1 max-[360px]:flex max-[360px]:basis-full max-[360px]:justify-end max-[360px]:pb-2">
             <ButtonLink
-              href={assistant.href}
+              href={saved.href}
               kind="band"
               size="small"
               compact
-              aria-label={assistant.spokenLabel}
-              aria-current={currentOn(path, assistant.href)}
+              aria-current={currentOn(path, saved.href)}
               className="whitespace-nowrap"
             >
-              {assistant.label}
+              {saved.label}
             </ButtonLink>
           </div>
         )}

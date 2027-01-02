@@ -64,7 +64,10 @@ describe("SiteHeader", () => {
   it("offers signing in, and no places, while signed out", () => {
     show({ state: "out" });
     screen.getByRole("button", { name: "Ingresar" });
-    screen.getByRole("link", { name: connectName });
+    expect(
+      screen.getByRole("link", { name: "Guardados" }).getAttribute("href"),
+    ).toBe("/guardados");
+    expect(screen.queryByRole("link", { name: connectName })).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByRole("link", { name: "Mi cuenta" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Salir" })).toBeNull();
@@ -73,7 +76,9 @@ describe("SiteHeader", () => {
 
   it("offers no account button while accounts are off", () => {
     show({ state: "off", connect: false });
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      ["encaja", "Guardados"],
+    );
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 

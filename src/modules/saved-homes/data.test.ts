@@ -5,11 +5,18 @@ import type { SharedListing } from "@/modules/shared-listings/schema";
 import { accountMark } from "@/server/account-mark";
 import { fakeDb } from "../../../tests/fake-db";
 import { joinedHomes } from "../../../tests/joined-homes";
-import { removeHomeAction, saveHomeAction, undoRemoveAction } from "./actions";
+import {
+  moveSavedHomesAction,
+  readSavedHomesAction,
+  removeHomeAction,
+  saveHomeAction,
+  undoRemoveAction,
+} from "./actions";
 import { savedHomesConfig } from "./config";
 import {
   getSavedHomeIds,
   getSavedHomes,
+  moveSavedHomes,
   removeHome,
   saveHome,
   undoRemoveHome,
@@ -159,6 +166,7 @@ describe("saving and reading saved homes", () => {
     expect(item).toEqual({
       status: "gone",
       id: "extracto/GONE",
+      storedIds: ["extracto/GONE"],
       savedAt: "2026-12-12T10:00:00.000Z",
       kind: "room",
       districtSlug: "lince",
@@ -379,5 +387,158 @@ describe("ownership, validation and undo", () => {
         savedAt: "2026-12-12T10:00:00.000Z",
       }),
     ).rejects.toThrow("Authentication");
+  });
+});
+
+describe("moving the browser copy to the account", () => {
+  const browserHome = {
+    id: "extracto/H1",
+    kind: "room" as const,
+    district: "san-isidro",
+    savedAt: "2026-12-10T10:00:00.000Z",
+  };
+
+  function savedRow(homeId: string) {
+    return { ownerId: "owner-1", homeId, kind: "home", district: "lince" };
+  }
+
+  it("rebuilds the facts of a live home from the server and keeps its date", async () => {
+    availableListings = [makeListing("extracto", "H1")];
+
+    expect(await moveSavedHomes("owner-1", [browserHome])).toEqual({
+      handledIds: ["extracto/H1"],
+    });
+    expect(fake.rows("savedHome")).toMatchObject([
+      {
+        ...savedRow("extracto/H1"),
+        priceAmount: 2500,
+        priceCurrency: "PEN",
+        savedAt: new Date(browserHome.savedAt),
+      },
+    ]);
+  });
+
+  it("repeats nothing when the same homes are sent again", async () => {
+    availableListings = [makeListing("extracto", "H1")];
+    await moveSavedHomes("owner-1", [browserHome]);
+
+    expect(await moveSavedHomes("owner-1", [browserHome])).toEqual({
+      handledIds: ["extracto/H1"],
+    });
+    expect(fake.rows("savedHome")).toHaveLength(1);
+  });
+
+  it("handles a home the account already has, under either of its codes", async () => {
+    mocks.readCodes.mockImplementation(joinedHomes({ OLD: "NEW" }));
+    fake.insert("savedHome", savedRow("extracto/NEW"));
+
+    expect(
+      await moveSavedHomes("owner-1", [{ ...browserHome, id: "extracto/OLD" }]),
+    ).toEqual({ handledIds: ["extracto/OLD"] });
+    expect(fake.rows("savedHome")).toHaveLength(1);
+  });
+
+  it("keeps a gone or not loaded home without a price, an unknown district or a future date", async () => {
+    unavailableIds = ["extracto/DOWN"];
+    await moveSavedHomes("owner-1", [
+      { ...browserHome, id: "extracto/GONE" },
+      {
+        ...browserHome,
+        id: "extracto/DOWN",
+        district: "not-a-slug",
+        savedAt: "2999-01-01T00:00:00.000Z",
+      },
+    ]);
+
+    const rows = new Map(
+      fake.rows("savedHome").map((row) => [row.homeId, row]),
+    );
+    expect(rows.get("extracto/GONE")).toMatchObject({
+      kind: "room",
+      district: "san-isidro",
+      priceAmount: null,
+      savedAt: new Date(browserHome.savedAt),
+    });
+    expect(rows.get("extracto/DOWN")).toMatchObject({
+      district: null,
+      priceAmount: null,
+    });
+    const savedAt = rows.get("extracto/DOWN")!.savedAt as Date;
+    expect(savedAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("moves the newest first up to the limit and reports only what it handled", async () => {
+    for (let index = 1; index < savedHomesConfig.maxSaved; index += 1) {
+      fake.insert("savedHome", savedRow(`extracto/K${index}`));
+    }
+
+    expect(
+      await moveSavedHomes("owner-1", [
+        { ...browserHome, id: "extracto/OLDER" },
+        {
+          ...browserHome,
+          id: "extracto/NEWER",
+          savedAt: "2026-12-20T10:00:00.000Z",
+        },
+        { ...browserHome, id: "extracto/K1" },
+      ]),
+    ).toEqual({ handledIds: ["extracto/NEWER", "extracto/K1"] });
+    expect(fake.rows("savedHome")).toHaveLength(savedHomesConfig.maxSaved);
+  });
+
+  it("refuses the move after account deletion and while signed out", async () => {
+    fake.insert("deletedAccount", { mark: accountMark("owner-1") });
+    await expect(moveSavedHomes("owner-1", [browserHome])).rejects.toThrow(
+      "Account deleted",
+    );
+
+    mocks.user.mockRejectedValueOnce(new Error("Authentication required"));
+    await expect(moveSavedHomesAction([browserHome])).rejects.toThrow(
+      "Authentication",
+    );
+    expect(fake.rows("savedHome")).toEqual([]);
+  });
+
+  it("refreshes /guardados only when something was handled", async () => {
+    await moveSavedHomesAction([]);
+    expect(mocks.revalidate).not.toHaveBeenCalled();
+
+    await moveSavedHomesAction([browserHome]);
+    expect(mocks.revalidate).toHaveBeenCalledWith("/guardados");
+  });
+
+  it("reads browser homes without an account or a write, at most 50", async () => {
+    mocks.user.mockRejectedValue(new Error("Authentication required"));
+    mocks.readCodes.mockImplementation(joinedHomes({ OLD: "H1" }));
+    availableListings = [makeListing("extracto", "H1")];
+
+    expect(
+      await readSavedHomesAction([
+        browserHome,
+        { ...browserHome, id: "extracto/OLD" },
+        {
+          ...browserHome,
+          id: "extracto/GONE",
+          savedAt: "2026-12-01T10:00:00.000Z",
+        },
+      ]),
+    ).toMatchObject([
+      {
+        status: "live",
+        id: "extracto/H1",
+        storedIds: ["extracto/H1", "extracto/OLD"],
+      },
+      { status: "gone", id: "extracto/GONE", districtName: "San Isidro" },
+    ]);
+    expect(fake.rows("savedHome")).toEqual([]);
+
+    const tooMany = Array.from({ length: 51 }, (_, index) => ({
+      ...browserHome,
+      id: `extracto/K${index}`,
+    }));
+    await expect(readSavedHomesAction(tooMany)).rejects.toThrow();
+    await expect(
+      readSavedHomesAction([{ ...browserHome, id: "extracto-sales/S1" }]),
+    ).rejects.toThrow();
   });
 });

@@ -6,6 +6,7 @@ import { Icon } from "@/components/icon";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { savedHomesConfig } from "./config";
 import { useSavedHomes } from "./saved-homes-provider";
+import { isValidSavedHomeId, type HomeFacts } from "./schema";
 
 const viewSavedLinkClass =
   "inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-4 hover:decoration-2";
@@ -13,14 +14,16 @@ const viewSavedLinkClass =
 export function SaveButton({
   id,
   title,
+  facts,
   className = "",
 }: {
   id: string;
   title: string;
+  facts: HomeFacts;
   className?: string;
 }) {
   const ctx = useSavedHomes();
-  if (!ctx || !id.includes("/")) return null;
+  if (!ctx || !isValidSavedHomeId(id)) return null;
   const isSaved = ctx.savedIds.has(id);
   const label = isSaved ? "Guardado" : "Guardar";
   return (
@@ -28,7 +31,7 @@ export function SaveButton({
       type="button"
       aria-pressed={isSaved}
       aria-label={`${label}: ${title}`}
-      onClick={() => ctx.toggle(id)}
+      onClick={() => ctx.toggle(id, facts)}
       className={buttonClass({
         kind: "quiet",
         size: "small",
@@ -55,7 +58,10 @@ export function SaveOutcomeNote({
 
   if (outcome === "saved") {
     return (
-      <div className={`flex justify-end ${className}`}>
+      <div
+        className={`flex flex-wrap items-center justify-end gap-x-1 text-sm ${className}`}
+      >
+        {ctx.inBrowser && <p>Solo en este navegador.</p>}
         <Link href="/guardados" className={viewSavedLinkClass}>
           Ver guardados
         </Link>
@@ -77,6 +83,19 @@ export function SaveOutcomeNote({
           Ver guardados
         </Link>
       </WaitNotice>
+    );
+  }
+
+  if (outcome === "blocked") {
+    return (
+      <div className={className}>
+        <ErrorNotice>
+          <p className="text-sm">
+            Tu navegador no deja guardar avisos. Ingresa para guardarlos en tu
+            cuenta.
+          </p>
+        </ErrorNotice>
+      </div>
     );
   }
 

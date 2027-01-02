@@ -6,6 +6,8 @@ import { getCredits } from "@/modules/credits/data";
 import { listDistricts } from "@/modules/districts/data";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { StartNeeds } from "@/modules/needs/start-needs";
+import { getSavedHomeIds } from "@/modules/saved-homes/data";
+import { WithSavedHomes } from "@/modules/saved-homes/with-saved-homes";
 import { explainShortlistAction } from "@/modules/shortlist/actions";
 import { requestFor } from "@/modules/shortlist/own-shortlist";
 import { saveVisitAction } from "@/modules/visits/actions";
@@ -39,7 +41,9 @@ export default async function HomePage() {
     optionalUser(),
     listDistricts(),
   ]);
-  const account = user ? await accountData(user.id) : undefined;
+  const [account, savedIds] = user
+    ? await Promise.all([accountData(user.id), getSavedHomeIds(user.id)])
+    : [];
   if (account?.needs.status === "unreadable") redirect("/necesidades");
 
   return (
@@ -52,14 +56,16 @@ export default async function HomePage() {
           </h1>
         </div>
       </div>
-      <StartNeeds
-        key={user?.id}
-        account={account}
-        alerts={alertsConfig().enabled}
-        districts={districts}
-        explain={explainShortlistAction}
-        maxTextLength={readingConfig().maxTextLength}
-      />
+      <WithSavedHomes accountIds={savedIds} districts={districts}>
+        <StartNeeds
+          key={user?.id}
+          account={account}
+          alerts={alertsConfig().enabled}
+          districts={districts}
+          explain={explainShortlistAction}
+          maxTextLength={readingConfig().maxTextLength}
+        />
+      </WithSavedHomes>
     </main>
   );
 }

@@ -2,14 +2,43 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/server/auth";
-import { removeHome, saveHome, undoRemoveHome } from "./data";
+import { moveSavedHomes, removeHome, saveHome, undoRemoveHome } from "./data";
+import { readLiveSavedHomes } from "./live-homes";
 import {
+  browserHomesInputSchema,
   saveHomeInputSchema,
   undoRemoveInputSchema,
+  type MoveHomesResult,
   type RemoveHomeResult,
+  type SavedHomeView,
   type SaveHomeResult,
+  type UndoRemoveInput,
   type UndoRemoveResult,
 } from "./schema";
+
+export async function readSavedHomesAction(
+  input: UndoRemoveInput[],
+): Promise<SavedHomeView[]> {
+  const homes = browserHomesInputSchema.parse(input);
+  return readLiveSavedHomes(
+    homes.map(({ id, kind, district, savedAt }) => ({
+      homeId: id,
+      kind,
+      district,
+      savedAt: new Date(savedAt),
+    })),
+  );
+}
+
+export async function moveSavedHomesAction(
+  input: UndoRemoveInput[],
+): Promise<MoveHomesResult> {
+  const user = await requireUser();
+  const homes = browserHomesInputSchema.parse(input);
+  const result = await moveSavedHomes(user.id, homes);
+  if (result.handledIds.length > 0) revalidatePath("/guardados");
+  return result;
+}
 
 export async function saveHomeAction(input: {
   id: string;
