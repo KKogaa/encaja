@@ -18,7 +18,8 @@ import {
 import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Listing } from "@/modules/listings/schema";
 import { StartNeeds } from "@/modules/needs/start-needs";
-import type { Needs } from "@/modules/needs/schema";
+import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
+import { rankSales } from "@/modules/shortlist/rank-sales";
 import { nothingLeftOut } from "@/modules/shortlist/rank-listings";
 import { orderExplanation } from "@/modules/shortlist/rank-reason";
 import { encodeEvent, type ChatEvent } from "./events";
@@ -246,6 +247,55 @@ describe("Chat on / (signed out)", () => {
     expect(screen.queryByText("No usa créditos.")).toBeNull();
     expect(screen.getByText("Estos 5 avisos encajan mejor.")).toBeDefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts five homes for sale and offers the rest", async () => {
+    const buying: PurchaseNeeds = {
+      operation: "buy",
+      budget: { maxTotal: 200000, currency: "USD", priority: "must" },
+      districts: { slugs: ["lince"], priority: "must" },
+    };
+    const sales = rankSales({
+      needs: buying,
+      listings: Array.from({ length: 22 }, (_, n) => ({
+        id: `S${n}`,
+        facts: {
+          propertyType: "apartment" as const,
+          salePrice: { amount: 100000 + n, currency: "USD" as const },
+          maintenance: null,
+          areaM2: 80,
+          builtAreaM2: null,
+          ageYears: null,
+          saleCondition: null,
+          bedrooms: 2,
+          district: "Lince",
+          balcony: null,
+          parking: null,
+          petsAllowed: null,
+          furnished: null,
+          address: null,
+        },
+        source: { url: null },
+        sharedBy: "Inmobiliaria de Prueba",
+      })),
+      districts,
+      rate: null,
+      limit: 20,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sseResponse(selectionEvents({ status: "sales", needs: buying, sales })),
+      ),
+    );
+
+    renderChat();
+    sendFirst();
+
+    expect(
+      await screen.findByText("Estos 5 avisos en venta encajan mejor."),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "Ver 15 más" })).toBeDefined();
   });
 
   it("shows ranked homes with own listings merged and never sent, saves needs, and stays open", async () => {

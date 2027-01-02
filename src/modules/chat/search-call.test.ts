@@ -3,6 +3,7 @@ import { EventType } from "@ag-ui/core";
 import { EventSchemas } from "@ag-ui/core/schemas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resultPrice } from "@/modules/credits/schema";
+import * as extractoSales from "@/modules/extracto-homes/sales";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import { needsSchema, type Needs } from "@/modules/needs/schema";
 import { rankListings } from "@/modules/shortlist/rank-listings";
@@ -418,6 +419,57 @@ it("asks before searching when a monthly budget comes with buying", async () => 
     outcome: { type: "interrupt" },
   });
   expect(readShared).not.toHaveBeenCalled();
+});
+
+it("lists up to 20 homes for sale to a visitor", async () => {
+  vi.spyOn(extractoSales, "getActiveExtractoSales").mockResolvedValue({
+    homes: Array.from({ length: 25 }, (_, n) => ({
+      code: `S${n}`,
+      url: null,
+      lastSeenAt: new Date(),
+      facts: {
+        propertyType: "apartment" as const,
+        salePrice: { amount: 100000 + n, currency: "USD" as const },
+        maintenance: null,
+        areaM2: 80,
+        builtAreaM2: null,
+        ageYears: null,
+        saleCondition: null,
+        bedrooms: 2,
+        district: "Lince",
+        balcony: null,
+        parking: null,
+        petsAllowed: null,
+        furnished: null,
+        address: null,
+      },
+    })),
+    salesUnavailable: false,
+    source: {
+      name: "Fuente inventada",
+      allows: { photos: false, paidUse: true, assistant: false },
+    },
+  });
+  const args = {
+    ...stated,
+    operation: "buy",
+    budget: {
+      ...stated.budget,
+      maxMonthly: 150000,
+      currency: "USD",
+      period: "total",
+    },
+  };
+  modelReplies([{ functionCall: { name: "search_homes", args } }]);
+
+  const events = await signedOut({
+    text: "comprar en Lince hasta 150000 dólares",
+  });
+
+  expect(resultIn(events)?.result).toHaveProperty(
+    "sales.result.matches.length",
+    20,
+  );
 });
 
 describe("changing a search", () => {

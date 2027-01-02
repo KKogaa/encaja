@@ -307,6 +307,20 @@ describe("a search to buy", () => {
     expect(shown).not.toContain("theirs");
   });
 
+  it("holds up to 20 homes for sale", async () => {
+    readSales.mockResolvedValue({
+      homes: Array.from({ length: 25 }, (_, n) => ({ ...sale, code: `S${n}` })),
+      salesUnavailable: false,
+      source: { name: "Fuente inventada" },
+    });
+
+    const opened = await openOwnShortlist("renter", true);
+    const page = await getOwnShortlist("renter");
+
+    expect(opened).toHaveProperty("sales.result.matches.length", 20);
+    expect(page).toHaveProperty("sales.result.matches.length", 20);
+  });
+
   it("charges nothing when the homes for sale can't be read", async () => {
     readSales.mockResolvedValue({
       homes: [],
