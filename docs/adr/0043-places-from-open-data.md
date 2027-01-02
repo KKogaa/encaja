@@ -1,6 +1,6 @@
 # 0043. Places come from our own file of open data
 
-- **Status:** accepted; amends [ADR 0005](0005-ai-provider-and-models.md)
+- **Status:** accepted; amends [ADR 0005](0005-ai-provider-and-models.md); extended by [ADR 0044](0044-rank-near-a-place.md)
 - **Date:** 2027-01-02
 - **Deciders:** Andrés approved the plan; details by the developer agent, unattended (codemaxxing)
 
