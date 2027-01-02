@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ErrorNotice } from "@/components/notice";
 import type { District } from "@/modules/districts/schema";
 import { LoadingSaved } from "./loading-saved";
 import { withoutPrice } from "./move";
@@ -18,6 +17,7 @@ import {
   removeFromBrowser,
   saveInBrowser,
 } from "./storage";
+import { UnreadableNotice } from "./unreadable-notice";
 import { useBrowserHomes } from "./use-browser-homes";
 
 type ReadHomes = (homes: UndoRemoveInput[]) => Promise<SavedHomeView[]>;
@@ -86,14 +86,7 @@ export function BrowserSavedList({
   }, [read, districts]);
 
   if (!homes) return <LoadingSaved />;
-  if (homes === "unreadable") {
-    return (
-      <ErrorNotice>
-        No pudimos leer los guardados de este navegador. No los hemos borrado.
-        {canSignIn && " Ingresa para guardar avisos en tu cuenta."}
-      </ErrorNotice>
-    );
-  }
+  if (homes === "unreadable") return <UnreadableNotice canSignIn={canSignIn} />;
   const viewFor = (id: string) => homes.find((view) => view.id === id);
 
   async function remove({ id }: { id: string }) {

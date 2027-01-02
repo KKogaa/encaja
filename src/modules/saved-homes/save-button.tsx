@@ -91,8 +91,8 @@ export function SaveOutcomeNote({
       <div className={className}>
         <ErrorNotice>
           <p className="text-sm">
-            Tu navegador no deja guardar avisos. Ingresa para guardarlos en tu
-            cuenta.
+            Tu navegador no deja guardar avisos.
+            {ctx.canSignIn && " Ingresa para guardarlos en tu cuenta."}
           </p>
         </ErrorNotice>
       </div>

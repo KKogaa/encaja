@@ -14,9 +14,9 @@ How everything looks is in the [design system](design-system.md).
 
 ## Getting around
 
-- **On every page,** signed in: search, options, needs and alerts are one tap away in the top bar, with
-  "Conectar IA", "Mi cuenta" and "Salir". On a phone the bar has "Mi cuenta" and a menu with the rest, plus own
-  listings and comparing.
+- **On every page,** signed in: search, options, saved homes, needs and alerts are one tap away in the top bar, with
+  "Mi cuenta" and "Salir". On a phone the bar has "Mi cuenta" and a menu with the rest, plus own listings, comparing
+  and "Conectar IA".
 - **Signed out:** "Guardados" and "Ingresar". The start page leads to the rest, and the footer to "Conectar IA".
 - "Salir" is always written, never an icon alone, and never next to the button people use most on a phone.
 - **Footer:** what it costs, connecting an assistant, the terms and complaints book once there is a seller, and

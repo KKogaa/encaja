@@ -8,7 +8,7 @@ import {
 export type MoveHomes = (homes: UndoRemoveInput[]) => Promise<MoveHomesResult>;
 
 export type MoveOutcome = {
-  status: "done" | "failed";
+  status: "done" | "failed" | "unreadable";
   handledIds: string[];
   left: number;
 };
@@ -24,6 +24,8 @@ export function withoutPrice({
 
 export async function moveFromBrowser(move: MoveHomes): Promise<MoveOutcome> {
   const stored = browserHomesIn(readBrowserHomesText());
+  if (stored.status === "unreadable")
+    return { status: "unreadable", handledIds: [], left: 0 };
   const homes = stored.status === "saved" ? stored.value : [];
   if (homes.length === 0) return { status: "done", handledIds: [], left: 0 };
   try {

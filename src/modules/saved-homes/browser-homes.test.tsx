@@ -88,9 +88,9 @@ afterEach(() => {
 });
 
 describe("saving while signed out", () => {
-  function showButton(id = "extracto/H1") {
+  function showButton(id = "extracto/H1", canSignIn = true) {
     render(
-      <BrowserSavedHomesProvider districts={districts}>
+      <BrowserSavedHomesProvider districts={districts} canSignIn={canSignIn}>
         <SaveButton id={id} title="Habitación en Lince" facts={facts} />
         <SaveOutcomeNote id={id} />
       </BrowserSavedHomesProvider>,
@@ -156,8 +156,17 @@ describe("saving while signed out", () => {
     const button = showButton();
     fireEvent.click(button);
 
-    screen.getByText(/Tu navegador no deja guardar avisos\./);
+    screen.getByText(
+      "Tu navegador no deja guardar avisos. Ingresa para guardarlos en tu cuenta.",
+    );
     expect(button.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("doesn't ask to sign in while accounts are off", () => {
+    blockWrites();
+    fireEvent.click(showButton("extracto/H1", false));
+
+    screen.getByText("Tu navegador no deja guardar avisos.");
   });
 
   it("says when the browser's storage can't be read", () => {
@@ -340,9 +349,26 @@ describe("moving to the account after signing in", () => {
     );
 
     await screen.findByText(
-      "2 guardados siguen solo en este navegador: tu cuenta ya tiene 50, el máximo. Quita alguno y pasarán a tu cuenta.",
+      "2 guardados siguen solo en este navegador: tu cuenta ya tiene 50, el máximo. Quita alguno y pasarán a tu cuenta la próxima vez que entres a esta página.",
     );
     expect(storedIds()).toEqual(["extracto/B", "extracto/C"]);
+  });
+
+  it("says when the copy can't be read, and sends nothing", async () => {
+    window.localStorage.setItem(key, "not json");
+    const move = vi.fn();
+    render(
+      <MoveFromBrowser move={move} isAccountEmpty>
+        <p>Lista</p>
+      </MoveFromBrowser>,
+    );
+
+    await screen.findByText(
+      "No pudimos leer los guardados de este navegador. No los hemos borrado.",
+    );
+    screen.getByText("Lista");
+    expect(move).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(key)).toBe("not json");
   });
 
   it("keeps everything after a lost reply, and sends it again", async () => {

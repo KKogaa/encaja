@@ -6,13 +6,14 @@ import { ErrorNotice, WaitNotice } from "@/components/notice";
 import { savedHomesConfig } from "./config";
 import { LoadingSaved } from "./loading-saved";
 import { moveFromBrowser, type MoveHomes, type MoveOutcome } from "./move";
+import { UnreadableNotice } from "./unreadable-notice";
 
 function leftMessage(count: number): string {
   const [subject, verb] =
     count === 1
       ? ["1 guardado sigue", "pasará"]
       : [`${count} guardados siguen`, "pasarán"];
-  return `${subject} solo en este navegador: tu cuenta ya tiene ${savedHomesConfig.maxSaved}, el máximo. Quita alguno y ${verb} a tu cuenta.`;
+  return `${subject} solo en este navegador: tu cuenta ya tiene ${savedHomesConfig.maxSaved}, el máximo. Quita alguno y ${verb} a tu cuenta la próxima vez que entres a esta página.`;
 }
 
 function failedMessage(count: number): string {
@@ -45,6 +46,7 @@ export function MoveFromBrowser({
       {outcome?.status === "done" && outcome.left > 0 && (
         <WaitNotice role="status">{leftMessage(outcome.left)}</WaitNotice>
       )}
+      {outcome?.status === "unreadable" && <UnreadableNotice />}
       {outcome?.status === "failed" && (
         <ErrorNotice>
           <p>{failedMessage(outcome.left)}</p>

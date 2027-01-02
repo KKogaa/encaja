@@ -25,6 +25,7 @@ export type SaveOutcome =
 
 type SavedHomesContextValue = {
   inBrowser: boolean;
+  canSignIn: boolean;
   savedIds: Set<string>;
   outcomes: Record<string, SaveOutcome | undefined>;
   toggle: (id: string, facts: HomeFacts) => void;
@@ -152,7 +153,13 @@ export function SavedHomesProvider({
 
   return (
     <SavedHomesContext.Provider
-      value={{ inBrowser: false, savedIds, outcomes, toggle }}
+      value={{
+        inBrowser: false,
+        canSignIn: false,
+        savedIds,
+        outcomes,
+        toggle,
+      }}
     >
       {children}
     </SavedHomesContext.Provider>
@@ -161,9 +168,11 @@ export function SavedHomesProvider({
 
 export function BrowserSavedHomesProvider({
   districts,
+  canSignIn,
   children,
 }: {
   districts: District[];
+  canSignIn: boolean;
   children: ReactNode;
 }) {
   const stored = useBrowserHomes();
@@ -195,7 +204,7 @@ export function BrowserSavedHomesProvider({
 
   return (
     <SavedHomesContext.Provider
-      value={{ inBrowser: true, savedIds, outcomes, toggle }}
+      value={{ inBrowser: true, canSignIn, savedIds, outcomes, toggle }}
     >
       {children}
     </SavedHomesContext.Provider>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { District } from "@/modules/districts/schema";
+import { isClerkConfigured } from "@/server/auth/config";
 import {
   moveSavedHomesAction,
   removeHomeAction,
@@ -21,7 +22,10 @@ export function WithSavedHomes({
 }) {
   if (!accountIds)
     return (
-      <BrowserSavedHomesProvider districts={districts}>
+      <BrowserSavedHomesProvider
+        districts={districts}
+        canSignIn={isClerkConfigured()}
+      >
         {children}
       </BrowserSavedHomesProvider>
     );
