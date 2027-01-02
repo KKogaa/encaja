@@ -175,6 +175,17 @@ describe("findPlace", () => {
     });
   });
 
+  it("reads the suggested names when what was said is another type of street", () => {
+    expect(findPlace("av. tacna", ["Av. Jorge Tacna"])).toEqual({
+      status: "found",
+      place: avTacna,
+    });
+    expect(findPlace("calle tacna", ["Av. Jorge Tacna"])).toEqual({
+      status: "found",
+      place: calleTacna,
+    });
+  });
+
   it("offers every station of a name, written with its type or not", () => {
     expect(findPlace("estación angamos", [])).toEqual({
       status: "ambiguous",

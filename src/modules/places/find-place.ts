@@ -29,6 +29,8 @@ function nameOf(text: string): Name {
   };
 }
 
+const namesOf = ({ name, aliases }: Place) => [name, ...aliases].map(nameOf);
+
 function nextRow(
   row: number[],
   letter: string,
@@ -78,6 +80,16 @@ const isNamed =
       .filter(({ kind }) => !kind || kind === place.kind)
       .some((said) => names.some(({ key }) => isSame(key, said.key)));
 
+const isSameType =
+  (wanted: Name[]) =>
+  ({ names }: Pick<NamedPlace, "names">) =>
+    names.some(({ key, type }) =>
+      wanted.some(
+        (said) =>
+          key === said.key && (said.kind !== "street" || type === said.type),
+      ),
+    );
+
 function prefer(
   places: NamedPlace[],
   isBetter: (named: NamedPlace) => boolean,
@@ -97,7 +109,7 @@ function toMatch(named: NamedPlace[]): PlaceMatch {
 export function placeFinder({ places, retired }: PlacesFile) {
   const named = places.map((place) => ({
     place,
-    names: [place.name, ...place.aliases].map(nameOf),
+    names: namesOf(place),
   }));
   const byId = new Map(places.map((place) => [place.id, place]));
 
@@ -124,15 +136,8 @@ export function placeFinder({ places, retired }: PlacesFile) {
           ({ key, kind }) =>
             key && (kind || !tooGeneral.some((word) => isSame(word, key))),
         );
-        const isSameType = ({ names }: NamedPlace) =>
-          names.some(({ key, type }) =>
-            wanted.some(
-              (one) =>
-                key === one.key && (one.kind !== "street" || type === one.type),
-            ),
-          );
         return toMatch(
-          [isInDistrict, isSameType].reduce(
+          [isInDistrict, isSameType(wanted)].reduce(
             prefer,
             within.filter(isNamed(wanted, isSame)),
           ),
@@ -142,6 +147,7 @@ export function placeFinder({ places, retired }: PlacesFile) {
       const spoken = matching([asked]);
       const isSettled =
         spoken.status === "found" &&
+        isSameType([asked])({ names: namesOf(spoken.place) }) &&
         (!districtSlug || spoken.place.districts.includes(districtSlug));
       if (isSettled) return spoken;
       const suggested = matching([asked, ...officialNames.map(nameOf)]);

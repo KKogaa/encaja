@@ -29,8 +29,8 @@ Option 1. A service is considered only if too many usual phrases aren't found.
   streets come later. `places-extra.json` has the aliases and zones that OpenStreetMap lacks.
 - **The AI returns only words:** what the person said, possible official names and a district they said. Code finds the
   place and measures. This keeps the rule of ADR 0005: the AI never gives a position.
-- **Finding a place:** first the exact name or alias of what was said, if it is in the stated district or none was
-  stated; then the suggested names too; then a small typo, only when one place fits. Accents, capitals and articles don't
+- **Finding a place:** first the exact name or alias of what was said, if it has the stated type of street and is in the
+  stated district; then the suggested names too; then a small typo, only when one place fits. Accents, capitals and articles don't
   matter. A stated type ("av.", "estación") looks only among streets or stations. District names and common words
   ("aeropuerto", "parque") count only with a type. A stated district settles namesakes and leaves out places more than 5 km
   from it. If several still fit, all are returned so that encaja can ask.
