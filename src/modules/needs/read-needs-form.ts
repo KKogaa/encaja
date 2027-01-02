@@ -4,6 +4,7 @@ import {
   askedKindSchema,
   needsSchema,
   purchaseNeedsSchema,
+  type Near,
   type SearchNeeds,
 } from "./schema";
 
@@ -73,11 +74,13 @@ function budgetOf(form: FormData, amount: "maxMonthly" | "maxTotal") {
   };
 }
 
-function districtsOf(form: FormData) {
-  return {
-    slugs: form.getAll("districts"),
-    priority: form.get("districtsPriority"),
-  };
+function whereOf(form: FormData, savedNear: Near | undefined) {
+  const slugs = form.getAll("districts");
+  const districts = { slugs, priority: form.get("districtsPriority") };
+  if (!savedNear) return { districts };
+  return slugs.length > 0
+    ? { districts, near: savedNear }
+    : { near: savedNear };
 }
 
 function refused(form: FormData, paths: PropertyKey[][]): NeedsFormResult {
@@ -90,13 +93,16 @@ function refused(form: FormData, paths: PropertyKey[][]): NeedsFormResult {
   };
 }
 
-function readPurchaseForm(form: FormData): NeedsFormResult {
+function readPurchaseForm(
+  form: FormData,
+  savedNear: Near | undefined,
+): NeedsFormResult {
   const bedrooms = minimum(form, "bedrooms");
   const areaM2 = minimum(form, "areaM2");
   const parsed = purchaseNeedsSchema.safeParse({
     operation: "buy",
     budget: budgetOf(form, "maxTotal"),
-    districts: districtsOf(form),
+    ...whereOf(form, savedNear),
     ...(bedrooms && { bedrooms }),
     ...(areaM2 && { areaM2 }),
     ...statedFeatures(
@@ -111,15 +117,18 @@ function readPurchaseForm(form: FormData): NeedsFormResult {
   );
 }
 
-export function readNeedsForm(form: FormData): NeedsFormResult {
-  if (buys(form)) return readPurchaseForm(form);
+export function readNeedsForm(
+  form: FormData,
+  savedNear?: Near,
+): NeedsFormResult {
+  if (buys(form)) return readPurchaseForm(form, savedNear);
   const kindParsed = askedKindSchema.safeParse(form.get("homeKind"));
   const homeKind = kindParsed.success ? kindParsed.data : "whole_home";
   const bedrooms = homeKind === "room" ? undefined : minimum(form, "bedrooms");
   const areaM2 = homeKind === "room" ? undefined : minimum(form, "areaM2");
   const parsed = needsSchema.safeParse({
     budget: budgetOf(form, "maxMonthly"),
-    districts: districtsOf(form),
+    ...whereOf(form, savedNear),
     ...(bedrooms && { bedrooms }),
     ...(areaM2 && { areaM2 }),
     ...statedFeatures(form, features),

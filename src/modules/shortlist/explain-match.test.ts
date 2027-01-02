@@ -7,10 +7,10 @@ import { rankListings } from "./rank-listings";
 import type { Claim, Explanation } from "./schema";
 
 const districts = [{ slug: "lince", name: "Lince" }];
-const needs: Needs = {
+const needs = {
   budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
   districts: { slugs: ["lince"], priority: "must" },
-};
+} satisfies Needs;
 
 function soles(amount: number) {
   return { amount, currency: "PEN" as const };

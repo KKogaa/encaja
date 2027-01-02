@@ -17,6 +17,7 @@ import {
 } from "@/modules/shared-listings/current-ids";
 import { startOfMonthInLima } from "@/modules/shared-listings/schema";
 import { matchesWithAdverts } from "@/modules/shortlist/home-adverts";
+import { withDistances } from "@/modules/shortlist/home-distances";
 import { matchesWithExtras } from "@/modules/shortlist/home-photos";
 import { activeSaleHomes } from "@/modules/shortlist/own-sales";
 import {
@@ -204,7 +205,12 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
   const codes = await currentIds(
     saved.flatMap(({ homes }) => homes.map(({ homeId }) => homeId)),
   );
-  const digests = rows.map(({ id, createdAt, homes, needs }): Digest => {
+  const digestOf = async ({
+    id,
+    createdAt,
+    homes,
+    needs,
+  }: (typeof rows)[number]): Promise<Digest> => {
     const ids = new Set(
       homes.map(({ homeId }) =>
         codes.status === "read" ? codes.currentId(homeId) : homeId,
@@ -231,7 +237,9 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       };
     }
     const listings = ofAskedKind(needs, available.homes.filter(listed));
-    const assessed = assessListings({ needs, listings, districts, rate });
+    const assessed = assessListings(
+      await withDistances({ needs, listings, districts, rate }),
+    );
     const matches = possibleMatches(assessed.homes);
     const notLoaded = unread(available.extractoUnavailable, listings);
     return {
@@ -244,7 +252,8 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       notLoaded,
       rate: assessed.rate,
     };
-  });
+  };
+  const digests = await Promise.all(rows.map(digestOf));
   const [rentals, purchases] = await Promise.all([
     matchesWithExtras(
       digests.filter(

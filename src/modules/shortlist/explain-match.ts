@@ -9,17 +9,24 @@ import {
 } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
+import { nearText, positionNotStated } from "./nearness";
 import type {
   Check,
   Claim,
   Explanation,
+  HomeDistance,
   Importance,
   Match,
   MonthlyCost,
   NeedKey,
 } from "./schema";
 
-type Subject = { needs: Needs; facts: Facts; cost: MonthlyCost };
+type Subject = {
+  needs: Needs;
+  facts: Facts;
+  cost: MonthlyCost;
+  distance?: HomeDistance;
+};
 
 function budgetText({ needs, cost }: Subject): string | null {
   if (cost.status === "unknown") return null;
@@ -49,12 +56,19 @@ function areaText({ needs, facts }: Subject): string | null {
 }
 
 function districtText({ needs, facts }: Subject, met: boolean): string | null {
-  if (facts.district === null) return null;
+  if (facts.district === null || !needs.districts) return null;
   if (needs.districts.slugs.length === 1)
     return met ? "Está en el distrito que pediste" : "Está en otro distrito";
   return met
     ? "Está en uno de los distritos que pediste"
     : "Está fuera de los distritos que pediste";
+}
+
+function distanceText(
+  { needs: { near }, distance }: Subject,
+  met: boolean,
+): string | null {
+  return near && distance ? nearText(near, distance, met) : null;
 }
 
 const featureTexts: Record<Feature, { yes: string; no: string }> = {
@@ -78,6 +92,8 @@ function factText({ need, outcome }: Check, subject: Subject): string | null {
       return budgetText(subject);
     case "districts":
       return districtText(subject, outcome === "met");
+    case "near":
+      return distanceText(subject, outcome === "met");
     case "bedrooms":
       return bedroomsText(subject);
     case "areaM2":
@@ -96,8 +112,13 @@ export function missingFromCost({ rent, maintenance }: Facts): string {
   return "falta el tipo de cambio";
 }
 
+function missingText(need: NeedKey, facts: Facts): string {
+  if (need === "budget") return missingFromCost(facts);
+  return need === "near" ? positionNotStated : notStated;
+}
+
 function unfactText({ need, priority }: Check, facts: Facts): string {
-  const missing = need === "budget" ? missingFromCost(facts) : notStated;
+  const missing = missingText(need, facts);
   const label = needLabels[need];
   return priority === "must"
     ? `${label} (obligatorio): ${missing}`
@@ -126,13 +147,14 @@ export function explainMatch({
   facts,
   cost,
   checks,
+  distance,
 }: Subject & { checks: Check[] }): Explanation {
   function claim(check: Check): Claim[] {
     const { need, priority, outcome } = check;
     const text =
       outcome === "unknown"
         ? unfactText(check, facts)
-        : factText(check, { needs, facts, cost });
+        : factText(check, { needs, facts, cost, distance });
     return text ? [{ need, priority, text }] : [];
   }
   function claims(outcome: Check["outcome"]): Claim[] {

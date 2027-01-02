@@ -1,6 +1,6 @@
 # 0032. A shared home with no known district is not a match
 
-- **Status:** accepted; amends [ADR 0005](0005-ai-provider-and-models.md) and [ADR 0021](0021-ranking-extracto-homes.md)
+- **Status:** accepted; amends [ADR 0005](0005-ai-provider-and-models.md) and [ADR 0021](0021-ranking-extracto-homes.md); extended by [ADR 0044](0044-rank-near-a-place.md)
 - **Date:** 2026-12-26
 - **Deciders:** Andrés
 

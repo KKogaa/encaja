@@ -132,7 +132,7 @@ describe("applyRequest", () => {
 
     expect(next.balcony).toBeUndefined();
     expect(next.parking).toEqual({ priority: "must" });
-    expect(next.districts.slugs).toEqual(["lince", "miraflores"]);
+    expect(next.districts?.slugs).toEqual(["lince", "miraflores"]);
     expect(notes).toEqual(["Aún no cubrimos Chosica."]);
   });
 
@@ -346,7 +346,7 @@ describe("applyPurchaseRequest", () => {
 
     expect(next.balcony).toBeUndefined();
     expect(next.petsAllowed).toEqual({ priority: "must" });
-    expect(next.districts.slugs).toEqual(["lince", "miraflores"]);
+    expect(next.districts?.slugs).toEqual(["lince", "miraflores"]);
     expect(next.bedrooms?.min).toBe(3);
     expect(notes).toEqual([
       "No podemos juzgar la cercanía («un parque»): de cada aviso solo sabemos el distrito.",

@@ -28,6 +28,19 @@ describe("missingNeeds", () => {
     ).toEqual(["budget"]);
   });
 
+  it("takes a place instead of a district", () => {
+    expect(
+      missingNeeds({
+        near: {
+          place: "parque-inventado",
+          name: "Parque Inventado",
+          maxMeters: 1_000,
+          priority: "must",
+        },
+      }),
+    ).toEqual(["budget"]);
+  });
+
   it("reports nothing when both are present", () => {
     expect(
       missingNeeds({

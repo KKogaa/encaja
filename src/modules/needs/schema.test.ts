@@ -58,6 +58,47 @@ describe("needsSchema", () => {
   });
 });
 
+describe("a place in a search", () => {
+  const near = { place: "parque-inventado", name: "Parque Inventado" };
+  const { budget } = required;
+
+  it("is 1 km and a must unless another is stated", () => {
+    expect(
+      needsSchema.parse({ budget, near: { ...near, maxMeters: 1_000 } }),
+    ).toMatchObject({ near: { maxMeters: 1_000, priority: "must" } });
+    expect(needsSchema.parse({ budget, near })).toMatchObject({
+      near: { maxMeters: 1_000, priority: "must" },
+    });
+  });
+
+  it.each([200, 5_000])("accepts %i m", (maxMeters) => {
+    expect(
+      needsSchema.safeParse({ budget, near: { ...near, maxMeters } }).success,
+    ).toBe(true);
+  });
+
+  it.each([199, 5_001, 600.5])("rejects %d m", (maxMeters) => {
+    expect(
+      needsSchema.safeParse({ budget, near: { ...near, maxMeters } }).success,
+    ).toBe(false);
+  });
+
+  it("stands in for the district, but one of them is required", () => {
+    const { districts, ...buying } = purchase;
+
+    expect(purchaseNeedsSchema.safeParse({ ...buying, near }).success).toBe(
+      true,
+    );
+    expect(
+      purchaseNeedsSchema.safeParse({ ...buying, near, districts }).success,
+    ).toBe(true);
+    expect(purchaseNeedsSchema.safeParse(buying).success).toBe(false);
+    expect(needsSchema.safeParse({ budget }).error?.issues[0]?.path).toEqual([
+      "districts",
+    ]);
+  });
+});
+
 describe("purchaseNeedsSchema", () => {
   it("parses a purchase need with maxTotal, currency, and optional criteria", () => {
     const full = {

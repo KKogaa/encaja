@@ -144,6 +144,37 @@ describe("NeedsForm", () => {
     expect(window.localStorage.length).toBe(0);
   });
 
+  it.each([[[]], [["miraflores"]]])(
+    "keeps the place it can't show yet, with districts %j",
+    async (slugs) => {
+      const near = {
+        place: "parque-inventado",
+        name: "el Parque Inventado",
+        maxMeters: 1_000,
+        priority: "must",
+      };
+      const saved = {
+        budget: { maxMonthly: 1800, currency: "PEN", priority: "must" },
+        ...(slugs.length > 0 && { districts: { slugs, priority: "must" } }),
+        near,
+      };
+      window.localStorage.setItem("encaja:needs:v1", JSON.stringify(saved));
+      render(<NeedsForm />);
+      await screen.findByText("A 1 km o menos del Parque Inventado");
+      fireEvent.click(screen.getByRole("button", { name: "Cambiar" }));
+      await districtField();
+      type("Presupuesto máximo", "2000");
+      save();
+
+      expect(listed("Obligatorio")).toContain(
+        "A 1 km o menos del Parque Inventado",
+      );
+      expect(
+        JSON.parse(window.localStorage.getItem("encaja:needs:v1") ?? ""),
+      ).toEqual({ ...saved, budget: { ...saved.budget, maxMonthly: 2000 } });
+    },
+  );
+
   it("says when saved needs cannot be read", async () => {
     window.localStorage.setItem("encaja:needs:v1", "not json");
     await openForm();

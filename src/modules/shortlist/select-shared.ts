@@ -5,6 +5,7 @@ import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
 import { findAlternatives } from "./alternatives";
+import { withDistances } from "./home-distances";
 import { extrasFor } from "./home-photos";
 import { selectSharedHomes, type SharedSelection } from "./rank-listings";
 import type { Alternatives } from "./schema";
@@ -25,21 +26,23 @@ export async function selectShared(needs: Needs): Promise<SharedSearchResult> {
     listDistricts(),
     latestExchangeRate(),
   ]);
-  const chosen = new Set(needs.districts.slugs);
+  const chosen = new Set(needs.districts?.slugs);
   const covered = districts.filter(({ slug }) => chosen.has(slug));
-  const search = {
+  const search = await withDistances({
     // Each home is checked against this list, so its length can't be the caller's.
     needs: {
       ...needs,
-      districts: {
-        ...needs.districts,
-        slugs: covered.map(({ slug }) => slug),
-      },
+      ...(needs.districts && {
+        districts: {
+          ...needs.districts,
+          slugs: covered.map(({ slug }) => slug),
+        },
+      }),
     },
     listings: shared.listings.map(sharedHome),
     districts,
     rate,
-  };
+  });
   const selection = selectSharedHomes(search);
   const alternatives = findAlternatives(search);
   const addExtras = await extrasFor(selection.homes);

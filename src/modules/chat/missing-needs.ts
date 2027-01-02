@@ -7,7 +7,7 @@ export type MissingNeed = "budget" | "districts";
 export function missingNeeds(draft: DraftNeeds): MissingNeed[] {
   const missing: MissingNeed[] = [];
   if (!draft.budget) missing.push("budget");
-  if (!draft.districts?.slugs.length) missing.push("districts");
+  if (!draft.near && !draft.districts?.slugs.length) missing.push("districts");
   return missing;
 }
 

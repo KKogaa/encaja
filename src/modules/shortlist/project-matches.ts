@@ -11,8 +11,10 @@ import type {
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
 import { featureLabels } from "@/modules/needs/labels";
 import type { Currency, PurchaseNeeds } from "@/modules/needs/schema";
+import { needLabels } from "./labels";
 import { matchConfig } from "./match-config";
 import { convertMoney } from "./monthly-cost";
+import { ofPlace } from "./nearness";
 import { formatArea, isSaleUnconfirmed } from "./rank-sales";
 import type { HomePhotos } from "./schema";
 
@@ -72,6 +74,7 @@ function districtOutcome(
   name: string | null,
   findDistrict: Finder,
 ): Outcome {
+  if (!needs.districts) return "not_asked";
   if (name === null) return "unknown";
   const slug = findDistrict(name)?.slug;
   return slug !== undefined && needs.districts.slugs.includes(slug)
@@ -138,6 +141,13 @@ function fitText(
   }
 }
 
+const districtNotes: Record<Outcome, string> = {
+  met: ", uno de tus distritos",
+  broken: ", fuera de tus distritos",
+  unknown: "",
+  not_asked: "",
+};
+
 function bedroomNoun(count: number): string {
   return count === 1 ? "dormitorio" : "dormitorios";
 }
@@ -150,13 +160,10 @@ function knownTexts(
 ): string[] {
   const { district, bedrooms, areaM2 } = facts;
   const texts: string[] = [];
-  if (district !== null) {
-    const chosen =
-      districtOutcome(needs, district, findDistrict) === "met"
-        ? "uno de tus distritos"
-        : "fuera de tus distritos";
-    texts.push(`Está en ${district}, ${chosen}.`);
-  }
+  if (district !== null)
+    texts.push(
+      `Está en ${district}${districtNotes[districtOutcome(needs, district, findDistrict)]}.`,
+    );
   if (bedrooms && needs.bedrooms)
     texts.push(
       bedrooms.max === 0
@@ -214,6 +221,16 @@ function questionsFor(
           },
         ]
       : [];
+  const near: ProjectQuestion[] = needs.near
+    ? [
+        {
+          key: "near",
+          label: needLabels.near,
+          text: `¿Queda cerca ${ofPlace(needs.near)}?`,
+          must: needs.near.priority === "must",
+        },
+      ]
+    : [];
   const asked = features
     .filter((feature) => feature === "parking" || needs[feature])
     .map((feature) => ({
@@ -222,7 +239,7 @@ function questionsFor(
       text: featureQuestions[feature],
       must: needs[feature]?.priority === "must",
     }));
-  return [...price, ...unitQuestions(needs, facts), ...asked].toSorted(
+  return [...price, ...near, ...unitQuestions(needs, facts), ...asked].toSorted(
     (a, b) => Number(b.must) - Number(a.must),
   );
 }
@@ -251,7 +268,8 @@ export function matchProjects({
   const findDistrict = districtFinder(districts);
   const officialName = officialNamer(districts);
   const { currency } = needs.budget;
-  const matches = projects
+  const searchable = needs.near && !needs.districts ? [] : projects;
+  const matches = searchable
     .flatMap((project): ProjectMatch[] => {
       const district =
         project.facts.district === null

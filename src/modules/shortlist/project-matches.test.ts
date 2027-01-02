@@ -92,6 +92,35 @@ describe("matchProjects", () => {
     ).toEqual([]);
   });
 
+  it("asks whether it is near the place, which it never claims", () => {
+    const near = {
+      place: "parque-inventado",
+      name: "el Parque Inventado",
+      maxMeters: 1_000,
+      priority: "must",
+    } as const;
+    const [found] = match([project("a")], { ...needs, near });
+
+    expect(found?.questions).toContainEqual({
+      key: "near",
+      label: "Cercanía",
+      text: "¿Queda cerca del Parque Inventado?",
+      must: true,
+    });
+  });
+
+  it("lists none for a place without a district", () => {
+    const { budget, operation } = needs;
+    const near = {
+      place: "parque-inventado",
+      name: "el Parque Inventado",
+      maxMeters: 1_000,
+      priority: "nice",
+    } as const;
+
+    expect(match([project("a")], { operation, budget, near })).toEqual([]);
+  });
+
   it("keeps a project whose facts are unknown, and says so", () => {
     const found = first([
       project("a", { priceFrom: null, bedrooms: null, areaM2: null }),
