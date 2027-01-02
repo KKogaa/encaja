@@ -631,7 +631,8 @@ district. The "Dirección" row stays.
 - **Saved adverts and the comparison's picker:** the title, the district if the title doesn't say it, and the price:
   "Depa de 2 dormitorios, 85 m² · San Isidro · S/ 2,500". A saved sale keeps "En venta" first; in the picker its group's
   heading already says it.
-- **The card that confirms a sale advert before saving it:** the same title.
+- **The card that confirms a sale advert before saving it:** the same title, with the district below if the title doesn't
+  say it, because that card shows it nowhere else.
 - **Homes that left the list after an adjustment:** the title, the district if the title doesn't say it, and the cost,
   before the reason.
 - **New projects:** no change. Their card and their photo viewer keep the district.
