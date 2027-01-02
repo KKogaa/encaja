@@ -1,0 +1,68 @@
+{
+  "aliases": {
+    "av-alfredo-benavides-miraflores": ["Av. Benavides"],
+    "av-almirante-miguel-grau-barranco": ["Av. Grau"],
+    "av-almirante-miguel-grau-bellavista": ["Av. Grau"],
+    "av-almirante-miguel-grau-comas": ["Av. Grau"],
+    "av-almirante-miguel-grau-el-agustino": ["Av. Grau"],
+    "av-almirante-miguel-grau-pachacamac": ["Av. Grau"],
+    "av-defensores-del-morro-chorrillos": ["Av. Huaylas"],
+    "av-javier-prado-este-ate": ["Av. Javier Prado"],
+    "av-javier-prado-oeste-magdalena-del-mar": ["Av. Javier Prado"],
+    "av-jose-larco-miraflores": ["Av. Larco"],
+    "av-jose-pardo-miraflores": ["Av. Pardo"],
+    "av-ricardo-rivera-navarrete-lince": ["Av. Rivera Navarrete"],
+    "ciudad-universitaria-de-la-universidad-nacional-mayor-de-san-marcos-bellavista": [
+      "Universidad San Marcos",
+      "San Marcos"
+    ],
+    "hospital-jose-casimiro-ulloa-miraflores": [
+      "Hospital Casimiro Ulloa",
+      "Casimiro Ulloa"
+    ],
+    "hospital-nacional-guillermo-almenara-irigoyen-la-victoria": [
+      "Hospital Almenara"
+    ],
+    "instituto-nacional-de-enfermedades-neoplasicas-san-borja": [
+      "Neoplásicas",
+      "INEN"
+    ],
+    "instituto-nacional-de-salud-del-nino-brena": ["Hospital del Niño"],
+    "jockey-plaza-shopping-center-santiago-de-surco": ["Jockey Plaza"],
+    "la-rambla-brena": ["La Rambla de Breña"],
+    "la-rambla-san-borja": ["La Rambla de San Borja"],
+    "megaplaza-lima-norte-independencia": ["Mega Plaza", "MegaPlaza"],
+    "parque-el-olivar-san-isidro": ["El Olivar"],
+    "plaza-centroamerica-miraflores": ["Óvalo Pardo"],
+    "pontificia-universidad-catolica-del-peru-lima": [
+      "Universidad Católica",
+      "La Católica"
+    ],
+    "universidad-del-pacifico-jesus-maria": ["La Pacífico"],
+    "universidad-nacional-agraria-la-molina-la-molina": [
+      "Universidad Agraria",
+      "La Agraria"
+    ],
+    "universidad-nacional-federico-villareal-lima": ["La Villarreal"],
+    "universidad-nacional-federico-villarreal-el-agustino": ["La Villarreal"],
+    "universidad-peruana-cayetano-heredia-campo-central-san-martin-de-porres": [
+      "Universidad Peruana Cayetano Heredia",
+      "Universidad Cayetano Heredia",
+      "La Cayetano"
+    ],
+    "universidad-peruana-de-ciencias-aplicadas-santiago-de-surco": [
+      "UPC de Monterrico"
+    ],
+    "urb-chacarilla-del-estanque-san-borja-san-borja": [
+      "Chacarilla del Estanque",
+      "Chacarilla"
+    ],
+    "urb-chacarilla-del-estanque-surco-santiago-de-surco": [
+      "Chacarilla del Estanque",
+      "Chacarilla"
+    ]
+  },
+  "zones": [],
+  "skipped": ["Centro financiero de San Isidro"],
+  "retired": {}
+}

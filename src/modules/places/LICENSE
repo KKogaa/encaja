@@ -1,0 +1,8 @@
+places-lima.json is a database derived from OpenStreetMap.
+
+Contains information from OpenStreetMap (https://www.openstreetmap.org/copyright),
+(c) OpenStreetMap contributors, which is made available under the Open Database
+License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+places-lima.json and places-extra.json are made available under the same licence.
+The AGPL-3.0 licence of this repository covers the code, not these two files.

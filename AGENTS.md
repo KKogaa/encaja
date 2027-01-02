@@ -19,6 +19,7 @@ Spanish (Peru); code, docs, commits and issues in English.
 | Import a shared CSV               | `pnpm sources` (docs/shared-listings.md)       |
 | Refund a purchase                 | `pnpm refunds` (docs/deploy.md)                |
 | Check for new matches             | `pnpm alerts` (docs/deploy.md)                 |
+| Rebuild the places file           | `pnpm places <file>` (docs/places.md)          |
 | Build, then check the built app   | `pnpm build && pnpm smoke`                     |
 | Screenshot a screen (by hand)     | `pnpm shots <path>...`                         |
 

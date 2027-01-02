@@ -7,3 +7,4 @@ next-env.d.ts
 LICENSE
 .workmux/
 PROMPT-*.md
+src/modules/places/places-lima.json
