@@ -245,14 +245,14 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
       rate: assessed.rate,
     };
   });
-  const rentals = await matchesWithExtras(
-    digests.filter(
-      (digest): digest is RentDigest => digest.operation === "rent",
+  const [rentals, purchases] = await Promise.all([
+    matchesWithExtras(
+      digests.filter(
+        (digest): digest is RentDigest => digest.operation === "rent",
+      ),
     ),
-  );
-  const purchases = await matchesWithAdverts(
-    digests.filter((digest) => digest.operation === "buy"),
-  );
+    matchesWithAdverts(digests.filter((digest) => digest.operation === "buy")),
+  ]);
   const filled = new Map<string, Digest>(
     [...rentals, ...purchases].map((digest) => [digest.id, digest]),
   );
