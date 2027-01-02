@@ -4,6 +4,7 @@ import {
   render,
   screen,
   act,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { PhotoGrid, TilePhoto } from "./photo-gallery";
@@ -143,6 +144,24 @@ describe("the photos in the details", () => {
     open("Reintentar");
     expect(inViewer()).toHaveLength(1);
     expect(shown).toBeDefined();
+  });
+});
+
+describe("the adverts in the viewer", () => {
+  it("lists them instead of the single link", () => {
+    const adverts = ["uno", "dos"].map((name) => ({
+      site: `${name}.example`,
+      url: `https://${name}.example/aviso`,
+    }));
+    openDetails(gallery(2, { site: "uno.example", adverts }));
+
+    open("Ver la foto 1 de 2 del aviso 1, Lince");
+    const viewer = within(screen.getByRole("dialog"));
+
+    expect(viewer.getByText("Publicado en 2 avisos")).toBeDefined();
+    expect(
+      viewer.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual(adverts.map(({ url }) => url));
   });
 });
 

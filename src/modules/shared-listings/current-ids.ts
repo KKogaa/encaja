@@ -16,11 +16,13 @@ export function isExtractoId(id: string): boolean {
   return prefixOf(id) !== undefined;
 }
 
+export function codeOfId(id: string): string | undefined {
+  const prefix = prefixOf(id);
+  return prefix && id.slice(prefix.length);
+}
+
 export async function currentIds(ids: string[]): Promise<CurrentIds> {
-  const codes = ids.flatMap((id) => {
-    const prefix = prefixOf(id);
-    return prefix ? [id.slice(prefix.length)] : [];
-  });
+  const codes = ids.flatMap((id) => codeOfId(id) ?? []);
   const found = await readCurrentCodes([...new Set(codes)]);
   if (found.status === "unavailable") return found;
   return {

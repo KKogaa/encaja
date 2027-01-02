@@ -593,12 +593,27 @@ It opens in the same card, after a `line`, in this order:
    datos", a small quiet button, opens the rest under them.
 5. A `line` and "¿Lo visitarías?" with Sí and No on the same row, the reason and "Guardar respuesta"
    (secondary).
-6. "Ver aviso original", a quiet button with the arrow out of a box, and "Ocultar detalles".
+6. "Ver aviso original", a quiet button with the arrow out of a box, and "Ocultar detalles". A home with
+   several adverts has the advert list instead.
 
 On desktop 2 and 3 are the left column and 4 the right one, 1.2 to 1, 32 apart.
 
 **For sale:** the `wait` box is "Preguntas para el vendedor", each one with its name in bold: "**Cochera
 (obligatorio):** no indicado. ¿Incluye cochera o se vende aparte?". There is no visit question.
+
+### Advert list
+
+For a shared home published in two or more adverts. A home with one advert keeps "Ver aviso original".
+
+- "Publicado en 4 avisos" and one row per advert, all shown, with a `line` between them: the arrow out of a
+  box and the site's domain, as a `primary` link of at least 46. The same site twice is two rows.
+- The advert the card's data comes from goes first.
+- Only when the amounts differ: each on the right of its row, dollars in dollars, and above them "El alquiler
+  cambia según el aviso." ("El precio…" for sales).
+- The closed card says how many: "Ver detalles, 12 fotos y 4 avisos".
+- In the photo viewer it sits under the thumbnails.
+- In a comparison each column lists the sites, without arrows. With 4 or 5 homes on a phone the column has an
+  "4 avisos" button that opens the list under the table, one home at a time.
 
 ### Comparison
 

@@ -3,7 +3,7 @@ import { exchangeRateSchema } from "@/modules/exchange-rate/schema";
 import {
   factsSchema,
   listingSchema,
-  sourceUrlSchema,
+  sharedSourceSchema,
 } from "@/modules/listings/schema";
 import {
   currencySchema,
@@ -82,7 +82,7 @@ export const coordinatesSchema = z.object({
 export const sharedHomeSchema = z.object({
   id: z.string(),
   facts: factsSchema,
-  source: z.object({ url: sourceUrlSchema.nullable() }),
+  source: sharedSourceSchema,
   sharedBy: z.string(),
   lastSeenAt: z.coerce.date().optional(),
   photos: homePhotosSchema.optional(),

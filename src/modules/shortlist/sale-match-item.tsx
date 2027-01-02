@@ -1,5 +1,8 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
-import { SourceLink } from "@/modules/listings/listing-facts";
+import {
+  labelWithAdverts,
+  SourceLinks,
+} from "@/modules/listings/listing-facts";
 import { MortgageEstimate } from "@/modules/mortgage/mortgage-estimate";
 import {
   AdvertFacts,
@@ -134,13 +137,15 @@ function detailsLabel(questions: number): string {
 
 function SaleDetails({ match }: { match: SaleMatch }) {
   const { listing, totalPrice, explanation } = match;
-  const { url } = listing.source;
+  const { source } = listing;
   const { tradeoffs, reasons } = explanation;
   const questions = sellerQuestions(match);
   const size = saleSizeRows(listing.facts);
   const others = saleOtherRows(match);
   return (
-    <HomeDetails label={detailsLabel(questions.length)}>
+    <HomeDetails
+      label={labelWithAdverts(detailsLabel(questions.length), source.adverts)}
+    >
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
         <Claims
           kind="unknown"
@@ -166,11 +171,7 @@ function SaleDetails({ match }: { match: SaleMatch }) {
             currency={totalPrice.currency}
           />
         )}
-        {url && (
-          <div>
-            <SourceLink url={url} tight />
-          </div>
-        )}
+        <SourceLinks source={source} sale />
       </div>
     </HomeDetails>
   );

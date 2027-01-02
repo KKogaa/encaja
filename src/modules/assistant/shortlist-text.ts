@@ -7,11 +7,12 @@ import {
 } from "@/modules/credits/labels";
 import { resultPrice } from "@/modules/credits/schema";
 import {
+  formatMoney,
   tenantConditionText,
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
-import type { Facts } from "@/modules/listings/schema";
+import type { Facts, SharedSource } from "@/modules/listings/schema";
 import type { Currency, Needs, Operation } from "@/modules/needs/schema";
 import {
   homesNotLoaded,
@@ -29,6 +30,18 @@ export function claimLines(
 ): string[] {
   if (claims.length === 0) return [];
   return [`${title}: ${claims.map(({ text }) => text).join("; ")}`];
+}
+
+export function linkLines(
+  { url, adverts }: SharedSource,
+  priceName: string,
+): string[] {
+  if (adverts)
+    return adverts.map(({ site, url, price }) => {
+      const stated = price ? ` (${priceName} ${formatMoney(price)})` : "";
+      return `Aviso en ${site}: ${url}${stated}`;
+    });
+  return url ? [`Aviso original: ${url}`] : [];
 }
 
 export function rowLines(rows: FactRow[]): string[] {
@@ -56,7 +69,6 @@ function homeText(
   askedKind?: Needs["homeKind"],
 ): string {
   const { listing, explanation } = match;
-  const { url } = listing.source;
   const condition = isRoom(listing.facts.homeKind)
     ? tenantConditionText(listing.facts.tenantPreference)
     : undefined;
@@ -70,7 +82,7 @@ function homeText(
     ...claimLines("Por qué encaja", explanation.reasons),
     ...(condition ? [`El aviso pide: ${condition}`] : []),
     ...rowLines(otherRows(match, currency, askedKind)),
-    ...(url ? [`Aviso original: ${url}`] : []),
+    ...linkLines(listing.source, "alquiler"),
   ].join("\n");
 }
 

@@ -22,6 +22,10 @@ vi.mock("@/modules/extracto-homes/sales", () => ({
 vi.mock("@/modules/extracto-homes/codes", () => ({
   readCurrentCodes: readCodes,
 }));
+const readAdverts = vi.hoisted(() => vi.fn(async () => [] as object[]));
+vi.mock("@/modules/extracto-homes/adverts", () => ({
+  readHomeAdverts: readAdverts,
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/shared-listings/data", () => ({
@@ -526,6 +530,35 @@ describe("comparing with a search to buy", () => {
     });
     expect(await getBalance("buyer")).toBe(2);
     expect(readSales).toHaveBeenCalledWith({ use: "paid" });
+  });
+
+  it("lists every advert of a compared home for sale", async () => {
+    sell([{ ...sale("S1"), url: "https://uno.example/aviso/1" }, sale("S2")]);
+    readAdverts.mockResolvedValueOnce(
+      ["uno", "dos"].map((name) => ({
+        code: "S1",
+        site: `${name}.example`,
+        url: `https://${name}.example/${"aviso"}/1`,
+        price: null,
+      })),
+    );
+
+    expect(
+      await openOwnComparison("buyer", { ids: saleIds, pay: true }),
+    ).toMatchObject({
+      result: {
+        homes: [
+          {
+            listing: {
+              source: {
+                adverts: [{ site: "uno.example" }, { site: "dos.example" }],
+              },
+            },
+          },
+          { listing: { id: saleIds[1] } },
+        ],
+      },
+    });
   });
 
   it("opens paid homes for sale that are now one, without a second charge", async () => {

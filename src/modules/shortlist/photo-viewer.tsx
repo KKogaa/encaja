@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/button";
 import { Hint } from "@/components/field";
-import { SourceLink } from "@/modules/listings/listing-facts";
+import { AdvertList, SourceLink } from "@/modules/listings/listing-facts";
+import type { Advert } from "@/modules/listings/schema";
 import Image from "next/image";
 import {
   useEffect,
@@ -30,6 +31,7 @@ export type Gallery = {
   addresses: string[];
   site?: string;
   url: string | null;
+  adverts?: Advert[];
 };
 
 export function galleryOf(
@@ -201,7 +203,7 @@ function PhotoViewer({
   start: number;
   onClose: () => void;
 }) {
-  const { addresses, district, home, site, url } = gallery;
+  const { addresses, district, home, site, url, adverts } = gallery;
   const [at, setAt] = useState(start);
   const dialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -308,7 +310,7 @@ function PhotoViewer({
                 {site && (
                   <>
                     <Hint>Fotos: {site}</Hint>
-                    {url && <SourceLink url={url} tight />}
+                    {url && !adverts && <SourceLink url={url} tight />}
                   </>
                 )}
               </div>
@@ -322,7 +324,19 @@ function PhotoViewer({
               )}
             </div>
           </div>
-          {hasSeveral && <Thumbnails gallery={gallery} at={at} onPick={go} />}
+          {(hasSeveral || adverts) && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              {hasSeveral && (
+                <Thumbnails gallery={gallery} at={at} onPick={go} />
+              )}
+              {adverts && (
+                <AdvertList
+                  adverts={adverts}
+                  className="mt-auto max-w-none! shrink-0 border-t border-line bg-card px-5 py-3 md:px-4"
+                />
+              )}
+            </div>
+          )}
         </div>
       </div>
     </dialog>

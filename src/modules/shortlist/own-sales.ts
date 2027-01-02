@@ -11,6 +11,7 @@ import {
   extractoSalesSourceId,
   type SharedUse,
 } from "@/modules/shared-listings/schema";
+import { salesWithAdverts } from "./home-adverts";
 import { rankSales } from "./rank-sales";
 import { requestFor } from "./request-for";
 import type { SaleHome, SaleShortlistResult } from "./sale-schema";
@@ -96,7 +97,8 @@ export async function rankSalesFor(
   limit = maxMatches,
 ): Promise<SalesSelection> {
   const { search, salesUnavailable } = await saleSearch(needs, use, own);
-  return { sales: rankSales({ ...search, limit }), salesUnavailable };
+  const sales = await salesWithAdverts(rankSales({ ...search, limit }));
+  return { sales, salesUnavailable };
 }
 
 export async function openSalesFor(

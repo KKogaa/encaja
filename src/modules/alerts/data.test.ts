@@ -18,6 +18,10 @@ const readSales = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/extracto-homes/sales", () => ({
   getActiveExtractoSales: readSales,
 }));
+const readAdverts = vi.hoisted(() => vi.fn(async () => [] as object[]));
+vi.mock("@/modules/extracto-homes/adverts", () => ({
+  readHomeAdverts: readAdverts,
+}));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
 vi.mock("@/modules/districts/data", () => ({
@@ -200,6 +204,35 @@ describe("getOwnAlerts", () => {
     ]);
   });
 
+  it("lists every advert of a rental", async () => {
+    listings.mockResolvedValue({
+      listings: [
+        {
+          ...partnerHome,
+          sourceId: "extracto",
+          code: "x",
+          url: "https://uno.example/aviso/1",
+        },
+      ],
+      extractoUnavailable: false,
+    });
+    readPhotos.mockResolvedValue({ status: "off" });
+    readAdverts.mockResolvedValue(
+      ["uno", "dos"].map((name) => ({
+        code: "x",
+        site: `${name}.example`,
+        url: `https://${name}.example/aviso/1`,
+        price: null,
+      })),
+    );
+
+    const { digests } = await getOwnAlerts("renter");
+
+    expect(digests[0]!.matches[0]!.listing.source).toMatchObject({
+      adverts: [{ site: "uno.example" }, { site: "dos.example" }],
+    });
+  });
+
   it("counts a home as not loaded, not gone, while the codes can't be read", async () => {
     listings.mockResolvedValue({
       listings: [partnerHome],
@@ -366,6 +399,28 @@ describe("getOwnAlerts for homes for sale", () => {
       notLoaded,
     });
     expect(alerts.digests[0]!.matches).toHaveLength(shown);
+  });
+
+  it("lists every advert of a home for sale", async () => {
+    readSales.mockResolvedValue({
+      homes: [{ ...sale, url: "https://uno.example/aviso/1" }],
+      salesUnavailable: false,
+      source: { name: "Partner" },
+    });
+    readAdverts.mockResolvedValue(
+      ["uno", "dos"].map((name) => ({
+        code: "s1",
+        site: `${name}.example`,
+        url: `https://${name}.example/${"aviso"}/1`,
+        price: null,
+      })),
+    );
+
+    const { digests } = await getOwnAlerts("buyer");
+
+    expect(digests[0]!.matches[0]!.listing.source).toMatchObject({
+      adverts: [{ site: "uno.example" }, { site: "dos.example" }],
+    });
   });
 
   it("says sales weren't loaded when one is missing and the codes can't be read", async () => {
