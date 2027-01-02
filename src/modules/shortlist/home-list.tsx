@@ -6,7 +6,6 @@ import { Hint } from "@/components/field";
 import { homeGrid } from "./home-card";
 import { maxMatches } from "./schema";
 
-/** The first homes that fit and, on request, the rest that already came with them. */
 export function HomeList({
   ids,
   cards,
