@@ -16,10 +16,10 @@ const districts = [
 ];
 const must = { priority: "must" } as const;
 const nice = { priority: "nice" } as const;
-const base: Needs = {
+const base = {
   budget: { maxMonthly: 3000, currency: "PEN", ...must },
   districts: { slugs: ["lince"], ...must },
-};
+} satisfies Needs;
 const optional: Needs = {
   budget: { ...base.budget, ...nice },
   districts: { ...base.districts, ...nice },

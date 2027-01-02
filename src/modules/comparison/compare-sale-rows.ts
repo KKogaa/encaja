@@ -13,6 +13,7 @@ import type { SaleMatch, SaleNeedKey } from "@/modules/shortlist/sale-schema";
 import {
   addressFact,
   addressLabel,
+  nearLabel,
   outcomeOf,
   rankedRows,
   verdicts,
@@ -128,12 +129,26 @@ function subjects(
       fact: ({ listing }) => age(listing.facts),
       alwaysShown: true,
     },
-    {
-      label: needLabels.districts,
-      need: "districts",
-      fact: (home) => verdicts[outcomeOf(home, "districts") ?? "unknown"],
-    },
+    ...(needs.districts
+      ? [
+          {
+            label: needLabels.districts,
+            need: "districts" as const,
+            fact: (home: SaleMatch) =>
+              verdicts[outcomeOf(home, "districts") ?? "unknown"],
+          },
+        ]
+      : []),
     ...addressSubjects(homes),
+    ...(needs.near
+      ? [
+          {
+            label: nearLabel,
+            need: "near" as const,
+            fact: () => verdicts.unknown,
+          },
+        ]
+      : []),
     {
       label: needLabels.bedrooms,
       need: "bedrooms",

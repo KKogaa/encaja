@@ -21,6 +21,10 @@ import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "@/modules/shortlist/labels";
 import { rentalMapPlace, type MapPlace } from "@/modules/shortlist/map-place";
 import { costRow } from "@/modules/shortlist/match-rows";
+import {
+  distanceFromAskedPlace,
+  shortNearText,
+} from "@/modules/shortlist/nearness";
 import type { Check, Match, NeedKey } from "@/modules/shortlist/schema";
 
 export const compareLimits = { min: 2, max: 5 };
@@ -164,6 +168,27 @@ function equipmentFact(home: Match, things: Equipment[]): Fact {
   };
 }
 
+export const nearLabel = "Cerca de";
+
+function nearSubjects(needs: Needs): Subject<Match, NeedKey>[] {
+  if (!needs.near) return [];
+  return [
+    {
+      label: nearLabel,
+      need: "near",
+      fact: (home) => {
+        const distance = distanceFromAskedPlace(needs, home.listing);
+        const outcome = outcomeOf(home, "near");
+        if (!distance || outcome === "unknown") return verdicts.unknown;
+        return {
+          value: shortNearText(distance, outcome === "met"),
+          missing: false,
+        };
+      },
+    },
+  ];
+}
+
 function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
   const converted = (money: (home: Match) => string | null | undefined) =>
     homes.some((home) => {
@@ -177,11 +202,16 @@ function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
       need: "budget",
       fact: ({ cost }) => costRow(cost),
     },
-    {
-      label: needLabels.districts,
-      need: "districts",
-      fact: (home) => verdicts[outcomeOf(home, "districts") ?? "unknown"],
-    },
+    ...(needs.districts
+      ? [
+          {
+            label: needLabels.districts,
+            need: "districts" as const,
+            fact: (home: Match) =>
+              verdicts[outcomeOf(home, "districts") ?? "unknown"],
+          },
+        ]
+      : []),
     ...(homes.some(({ listing }) => listing.sharedBy !== undefined)
       ? [
           {
@@ -191,6 +221,7 @@ function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
           },
         ]
       : []),
+    ...nearSubjects(needs),
     {
       label: "Alquiler",
       fact: ({ listing }) => moneyRow("Alquiler", listing.facts.rent),

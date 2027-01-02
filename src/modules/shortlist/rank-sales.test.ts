@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import type { SaleFacts } from "@/modules/listings/sale-facts";
+import { compareSaleRows } from "@/modules/comparison/compare-sale-rows";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
 import { matchConfig } from "./match-config";
 import {
@@ -587,5 +588,43 @@ describe("coordinates of a sale", () => {
           : match,
       ),
     );
+  });
+});
+
+describe("sales in a search near a place", () => {
+  const near = {
+    place: "parque-inventado",
+    name: "el Parque Inventado",
+    maxMeters: 1_000,
+    priority: "must",
+  } as const;
+
+  it("never says that a sale is near", () => {
+    const { result } = run([sale("a")], { near });
+    if (result.status !== "ranked") throw new Error(result.status);
+    const [match] = result.matches;
+
+    expect(match?.checks).toContainEqual({
+      need: "near",
+      priority: "must",
+      outcome: "unknown",
+    });
+    expect(match?.explanation.unknowns).toContainEqual({
+      need: "near",
+      priority: "must",
+      text: "Cercanía (obligatorio): todavía no la calculamos en casas en venta",
+    });
+  });
+
+  it("compares sales without a distance", () => {
+    const { result } = run([sale("a"), sale("b")], { near });
+    if (result.status !== "ranked") throw new Error(result.status);
+    const { rows } = compareSaleRows({ ...baseNeeds, near }, result.matches);
+
+    expect(
+      rows
+        .find(({ label }) => label === "Cerca de (obligatorio)")
+        ?.cells.map(({ value }) => value),
+    ).toEqual(["no indicado", "no indicado"]);
   });
 });

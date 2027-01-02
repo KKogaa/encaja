@@ -7,14 +7,14 @@ import {
 } from "@/modules/listings/schema";
 import {
   currencySchema,
-  needsSchema,
+  needFieldsSchema,
   prioritySchema,
 } from "@/modules/needs/schema";
 
 export const maxMatches = 5;
 export const maxListed = 20;
 
-export const needKeySchema = needsSchema
+export const needKeySchema = needFieldsSchema
   .omit({ homeKind: true, operation: true })
   .keyof();
 export const monthlyCostSchema = z.discriminatedUnion("status", [
@@ -40,7 +40,7 @@ export const checkSchema = z.object({
 const claimSchema = z.object({
   need: needKeySchema,
   priority: prioritySchema,
-  text: z.string().min(1).max(120),
+  text: z.string().min(1).max(160),
   alsoAbout: z.array(needKeySchema).optional(),
 });
 const claimsSchema = z.array(claimSchema).max(needKeySchema.options.length);
@@ -79,6 +79,17 @@ export const coordinatesSchema = z.object({
   approximate: z.boolean(),
 });
 
+export const homeDistanceSchema = z.object({
+  place: z.string(),
+  meters: z.int().min(0),
+  kind: z.enum(["inside", "measured", "at_least"]),
+});
+
+export const nearCountsSchema = z.object({
+  confirmed: z.int().min(0),
+  unconfirmed: z.int().min(0),
+});
+
 export const sharedHomeSchema = z.object({
   id: z.string(),
   facts: factsSchema,
@@ -88,12 +99,14 @@ export const sharedHomeSchema = z.object({
   photos: homePhotosSchema.optional(),
   address: z.string().optional(),
   coordinates: coordinatesSchema.optional(),
+  distance: homeDistanceSchema.optional(),
 });
 
 export const leftOutSchema = z.object({
   total: z.int().min(0),
   excluded: z.partialRecord(needKeySchema, z.int().min(0)),
   converts: z.boolean(),
+  near: nearCountsSchema.optional(),
 });
 
 const rankedListingSchema = z.union([ownListingSchema, sharedHomeSchema]);
@@ -105,12 +118,14 @@ export const matchSchema = z.object({
   explanation: explanationSchema,
   assumedCost: z.number().positive().optional(),
   wishesCountedAsMet: z.int().positive().optional(),
+  distanceBand: z.int().min(0).optional(),
 });
 
 export const alternativesSchema = z.object({
   wholeHomes: z.int().min(0),
   wholeHomesFrom: z.number().positive().optional(),
   districts: z.array(z.object({ slug: z.string(), homes: z.int().positive() })),
+  outOfReach: z.literal(true).optional(),
 });
 
 export const shortlistSchema = z.object({
@@ -133,9 +148,12 @@ export const shortlistSchema = z.object({
     }),
   ]),
   alternatives: alternativesSchema.optional(),
+  near: nearCountsSchema.optional(),
 });
 
 export type Coordinates = z.infer<typeof coordinatesSchema>;
+export type HomeDistance = z.infer<typeof homeDistanceSchema>;
+export type NearCounts = z.infer<typeof nearCountsSchema>;
 export type SharedHome = z.infer<typeof sharedHomeSchema>;
 export type HomePhotos = z.infer<typeof homePhotosSchema>;
 export type RankedListing = z.infer<typeof rankedListingSchema>;

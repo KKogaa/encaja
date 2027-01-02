@@ -23,6 +23,29 @@ export function mismatchQuestion(
   return `${question} Todavía no buscamos ni cobramos nada.`;
 }
 
+export function samePurchaseNeeds(a: PurchaseNeeds, b: PurchaseNeeds): boolean {
+  return (
+    a.budget.maxTotal === b.budget.maxTotal &&
+    a.budget.currency === b.budget.currency &&
+    a.budget.priority === b.budget.priority &&
+    a.near?.place === b.near?.place &&
+    a.near?.maxMeters === b.near?.maxMeters &&
+    a.near?.priority === b.near?.priority &&
+    a.districts?.priority === b.districts?.priority &&
+    a.districts?.slugs.length === b.districts?.slugs.length &&
+    (a.districts?.slugs ?? []).every(
+      (slug, index) => slug === b.districts?.slugs[index],
+    ) &&
+    a.bedrooms?.min === b.bedrooms?.min &&
+    a.bedrooms?.priority === b.bedrooms?.priority &&
+    a.areaM2?.min === b.areaM2?.min &&
+    a.areaM2?.priority === b.areaM2?.priority &&
+    a.balcony?.priority === b.balcony?.priority &&
+    a.parking?.priority === b.parking?.priority &&
+    a.petsAllowed?.priority === b.petsAllowed?.priority
+  );
+}
+
 const rentalOnly = {
   furnished: "amoblado",
   fridge: "refrigeradora",
@@ -38,7 +61,7 @@ export function toPurchaseDraft({
   draft: Partial<PurchaseNeeds> & { operation: "buy" };
   ignored: string[];
 } {
-  const { budget, districts, bedrooms, areaM2 } = draft;
+  const { budget, districts, near, bedrooms, areaM2 } = draft;
   const { balcony, parking, petsAllowed, homeKind } = draft;
   const dropped = [
     ...(homeKind ? ["una habitación"] : []),
@@ -55,6 +78,7 @@ export function toPurchaseDraft({
         },
       }),
       ...(districts && { districts }),
+      ...(near && { near }),
       ...(bedrooms && { bedrooms }),
       ...(areaM2 && { areaM2 }),
       ...(balcony && { balcony }),

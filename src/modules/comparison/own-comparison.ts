@@ -19,6 +19,7 @@ import {
   isExtractoId,
 } from "@/modules/shared-listings/current-ids";
 import { advertsFor } from "@/modules/shortlist/home-adverts";
+import { withDistances } from "@/modules/shortlist/home-distances";
 import { extrasFor } from "@/modules/shortlist/home-photos";
 import { isSaleHomeId, saleSearch } from "@/modules/shortlist/own-sales";
 import { homesFor, requestFor } from "@/modules/shortlist/own-shortlist";
@@ -109,20 +110,18 @@ async function compareWithExtras(
 }
 
 function pickerHomes(
-  homes: RankedListing[],
+  search: Parameters<typeof sharedInOptions>[0],
   paidOptions: boolean,
   comparedIds: string[],
-  search: Omit<Parameters<typeof sharedInOptions>[0], "listings">,
 ): RankedListing[] {
+  const { listings: homes } = search;
   const own = homes.filter((home) => home.sharedBy === undefined);
   const shared = new Map(
     homes.flatMap((home) =>
       home.sharedBy === undefined ? [] : [[home.id, home] as const],
     ),
   );
-  const options = paidOptions
-    ? sharedInOptions({ ...search, listings: homes })
-    : [];
+  const options = paidOptions ? sharedInOptions(search) : [];
   const chosen = new Map(options.map((home) => [home.id, home]));
   const previouslyCompared = comparedIds.flatMap((id) => {
     const home = shared.get(id);
@@ -224,13 +223,15 @@ export async function getOwnComparison(
     listDistricts(),
     latestExchangeRate(),
   ]);
+  const search = await withDistances({
+    needs: needs.needs,
+    listings: homes,
+    districts,
+    rate,
+  });
   return {
     needs,
-    homes: pickerHomes(homes, paidOptions, comparedIds, {
-      needs: needs.needs,
-      districts,
-      rate,
-    }),
+    homes: pickerHomes(search, paidOptions, comparedIds),
     credits,
     extractoUnavailable: extractoUnavailable || codesUnavailable,
   };
@@ -335,7 +336,7 @@ async function openRentals(
     ? rentalNeeds(stored.needs)
     : stored.needs;
   const compared = compareHomes(
-    { needs, listings: homes, districts, rate },
+    await withDistances({ needs, listings: homes, districts, rate }),
     ids,
   );
   return deliverResult(ownerId, { kind: "comparison", request, pay }, () =>

@@ -52,6 +52,7 @@ export function compareSales(
 
 export function rentalNeeds({
   districts,
+  near,
   bedrooms,
   areaM2,
   balcony,
@@ -62,6 +63,7 @@ export function rentalNeeds({
 }: PurchaseNeeds): Needs {
   return {
     districts,
+    ...(near && { near }),
     bedrooms,
     areaM2,
     balcony,

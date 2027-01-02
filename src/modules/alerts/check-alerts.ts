@@ -7,6 +7,7 @@ import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { getOwnNeeds } from "@/modules/needs/data";
 import { isPurchase, type SearchNeeds } from "@/modules/needs/schema";
 import { currentIds } from "@/modules/shared-listings/current-ids";
+import { withDistances } from "@/modules/shortlist/home-distances";
 import { activeSaleHomes } from "@/modules/shortlist/own-sales";
 import {
   assessListings,
@@ -37,7 +38,7 @@ type Market = {
   currentId: (id: string) => string;
 };
 
-function matchesFor(
+async function matchesFor(
   needs: SearchNeeds,
   seen: Set<string>,
   { homes, sales, districts, rate, currentId }: Market,
@@ -49,9 +50,8 @@ function matchesFor(
     return saleMatches({ needs, listings, districts, rate }).matches;
   }
   const listings = ofAskedKind(needs, homes.filter(unsent));
-  return possibleMatches(
-    assessListings({ needs, listings, districts, rate }).homes,
-  );
+  const search = await withDistances({ needs, listings, districts, rate });
+  return possibleMatches(assessListings(search).homes);
 }
 
 async function findNewHomes(
@@ -64,7 +64,8 @@ async function findNewHomes(
   const { needs } = stored;
   const sent = await sentHomeIds(ownerId);
   const seen = new Set([...sent, ...sent.map(market.currentId)]);
-  const homeIds = matchesFor(needs, seen, market)
+  const matches = await matchesFor(needs, seen, market);
+  const homeIds = matches
     .filter(meetsEveryMust)
     .flatMap(({ listing }) => listing.id ?? []);
   return homeIds.length > 0 ? { id, needs, homeIds } : null;

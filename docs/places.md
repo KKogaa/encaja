@@ -8,7 +8,7 @@ encaja knows the streets, zones and landmarks of Lima and Callao from two files 
 | `places-extra.json` | Our aliases and zones, the map names we skip, and the retired ids            | By hand       |
 
 The data comes from OpenStreetMap under the ODbL (`src/modules/places/LICENSE`). Decision:
-[ADR 0043](adr/0043-places-from-open-data.md). Nothing reads these files in production yet.
+[ADR 0043](adr/0043-places-from-open-data.md). A search with a place reads them ([ADR 0044](adr/0044-rank-near-a-place.md)); no screen can add one yet.
 
 ## Rebuild the file
 

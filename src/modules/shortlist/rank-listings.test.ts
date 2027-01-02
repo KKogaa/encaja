@@ -11,10 +11,10 @@ const districts = [
   { slug: "jesus-maria", name: "Jesús María" },
 ];
 const rate = { date: "2026-12-21", solesPerDollar: 3.5 };
-const needs: Needs = {
+const needs = {
   budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
   districts: { slugs: ["lince", "jesus-maria"], priority: "must" },
-};
+} satisfies Needs;
 
 function soles(amount: number) {
   return { amount, currency: "PEN" as const };

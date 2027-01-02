@@ -26,6 +26,7 @@ export function inventedFields(
 const factOfNeed: Record<NeedKey, (facts: Facts) => unknown> = {
   budget: (facts) => facts.rent?.currency,
   districts: (facts) => facts.district,
+  near: () => null,
   bedrooms: (facts) => facts.bedrooms,
   areaM2: (facts) => facts.areaM2,
   ...byFeature((feature) => (facts: Facts) => facts[feature]),

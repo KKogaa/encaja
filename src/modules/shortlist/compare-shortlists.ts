@@ -13,6 +13,7 @@ import {
 } from "@/modules/needs/labels";
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
+import { distanceFromAskedPlace, nearNeedText, ofPlace } from "./nearness";
 import { rankListings } from "./rank-listings";
 import {
   maxListed,
@@ -41,17 +42,22 @@ function values(
   needs: Needs,
   districts: District[],
 ): Record<NeedKey, string | undefined> {
-  const { budget, bedrooms, areaM2 } = needs;
+  const { budget, near, bedrooms, areaM2 } = needs;
   const names = new Map(districts.map(({ slug, name }) => [slug, name]));
   return {
     budget: prioritized(
       formatMoney({ amount: budget.maxMonthly, currency: budget.currency }),
       budget.priority,
     ),
-    districts: prioritized(
-      needs.districts.slugs.map((slug) => names.get(slug) ?? slug).join(" o "),
-      needs.districts.priority,
-    ),
+    districts:
+      needs.districts &&
+      prioritized(
+        needs.districts.slugs
+          .map((slug) => names.get(slug) ?? slug)
+          .join(" o "),
+        needs.districts.priority,
+      ),
+    near: near && prioritized(nearNeedText(near), near.priority),
     bedrooms:
       bedrooms && prioritized(`${bedrooms.min} o más`, bedrooms.priority),
     areaM2: areaM2 && prioritized(`${areaM2.min} m²`, areaM2.priority),
@@ -112,14 +118,23 @@ export function movement(
 
 function whyDropped(
   match: Match,
-  setup: Omit<Parameters<typeof rankListings>[0], "listings">,
+  setup: Omit<Parameters<typeof rankListings>[0], "listings"> & {
+    isNewPlace: boolean;
+  },
 ): string {
+  const { near } = setup.needs;
   if (!fitsKind(setup.needs.homeKind, match.listing.facts.homeKind))
     return `${homeName(match)}: no cumple ${kindLabel}`;
   const { result } = rankListings({ ...setup, listings: [match.listing] });
-  return result.status === "nothing_fits"
-    ? `${homeName(match)}: no cumple ${needLabels[result.need]}`
-    : `${homeName(match)}: quedó fuera de las primeras ${maxListed}`;
+  if (result.status === "nothing_fits")
+    return `${homeName(match)}: no cumple ${needLabels[result.need]}`;
+  if (
+    near &&
+    setup.isNewPlace &&
+    !distanceFromAskedPlace(setup.needs, match.listing)
+  )
+    return `${homeName(match)}: salió de la lista al buscar cerca ${ofPlace(near)}`;
+  return `${homeName(match)}: quedó fuera de las primeras ${maxListed}`;
 }
 
 function droppedLines(
@@ -156,7 +171,12 @@ export function compareShortlists({
   const left = (previous ?? []).filter(
     (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
   );
-  const dropped = droppedLines(left, { needs: after, districts, rate });
+  const dropped = droppedLines(left, {
+    needs: after,
+    districts,
+    rate,
+    isNewPlace: before.near?.place !== after.near?.place,
+  });
   const sameOrder =
     previous !== undefined &&
     previous.length > 0 &&

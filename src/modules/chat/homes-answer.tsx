@@ -14,7 +14,7 @@ import type { Alternatives } from "@/modules/shortlist/schema";
 import { formatDistricts } from "./missing-needs";
 import type { RentalSelection } from "./use-chat";
 
-function OrderBlock({ homeKind }: { homeKind?: Needs["homeKind"] }) {
+function OrderBlock({ homeKind, near }: Pick<Needs, "homeKind" | "near">) {
   return (
     <details className="group/order rounded-card bg-card px-4 py-0.5 md:px-5.5">
       <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-1 font-semibold [&::-webkit-details-marker]:hidden group-open/order:text-primary group-open/order:[&_svg]:rotate-180">
@@ -27,7 +27,7 @@ function OrderBlock({ homeKind }: { homeKind?: Needs["homeKind"] }) {
         <Icon name="chevron-down" />
       </summary>
       <p className="max-w-160 border-t border-line py-3">
-        {orderExplanationFor(homeKind)}
+        {orderExplanationFor(homeKind, near)}
       </p>
     </details>
   );
@@ -61,7 +61,7 @@ function buildSuggestions(
   });
   if (needs.homeKind !== "room") return rows;
   const chosen = formatDistricts(
-    districts.filter(({ slug }) => needs.districts.slugs.includes(slug)),
+    districts.filter(({ slug }) => needs.districts?.slugs.includes(slug)),
   );
   const label = chosen ? `Depas enteros en ${chosen}` : "Depas enteros";
   if (alternatives.wholeHomes > 0) {
@@ -242,12 +242,14 @@ export function HomesAnswer({
               hidden={!orderOpen}
               className="rounded-card bg-card p-4"
             >
-              {orderExplanationFor(needs.homeKind)}
+              {orderExplanationFor(needs.homeKind, needs.near)}
             </p>
           )}
         </>
       ) : (
-        matches.length > 1 && <OrderBlock homeKind={needs.homeKind} />
+        matches.length > 1 && (
+          <OrderBlock homeKind={needs.homeKind} near={needs.near} />
+        )
       )}
       <Matches
         matches={matches}

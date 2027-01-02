@@ -10,10 +10,10 @@ import type { SharedHome } from "@/modules/shortlist/schema";
 import { OwnAlertsView } from "./own-alerts";
 import type { AlertLimit, Digest, OwnAlerts } from "./schema";
 
-const needs: Needs = {
+const needs = {
   budget: { maxMonthly: 3000, currency: "PEN", priority: "must" },
   districts: { slugs: ["miraflores"], priority: "must" },
-};
+} satisfies Needs;
 const off: OwnAlerts = {
   limit: undefined,
   pause: undefined,
