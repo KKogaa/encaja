@@ -873,6 +873,9 @@ numbers.
   If it fails: "No se pudo quitar. Intenta de nuevo."
 - **Removed:** a `card` row takes the home's place until the person leaves the page: "Quitaste Depa entero en Lince."
   and "Deshacer". Focus goes to "Deshacer", and to the title of the card when it comes back.
+- **Price changed:** one line in weight 600 at 14, under the card's amounts: "El alquiler bajó S/ 200 desde que lo
+  guardaste: de S/ 2,800 a S/ 2,600". "El precio" for a home for sale, "El precio «desde»" for a project, and "subió"
+  when it went up. An amount doesn't wrap. Never on a gone or not loaded home.
 - **Gone:** the tile, a `tint-strong` label "Ya no está publicado en encaja", the kind and district ("Habitación en
   Lince", "Aviso en venta en Lince", "Proyecto en Lince") and "Lo guardaste el 12 dic" in `muted` 14. No price,
   address, photo, link or details: only "Quitar".

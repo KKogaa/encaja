@@ -13,6 +13,10 @@ function rounded({ amount, currency }: Money): Money {
   return { amount: Math.round(amount), currency };
 }
 
+function unbroken(money: Money): string {
+  return formatMoney(money).replaceAll(" ", "\u00a0");
+}
+
 export function PriceChange({
   view,
 }: {
@@ -26,8 +30,8 @@ export function PriceChange({
   return (
     <p className="text-sm font-semibold">
       {priceNames[view.kind]} {difference < 0 ? "bajó" : "subió"}{" "}
-      {formatMoney({ ...now, amount: Math.abs(difference) })} desde que lo
-      guardaste: de {formatMoney(before)} a {formatMoney(now)}
+      {unbroken({ ...now, amount: Math.abs(difference) })} desde que lo
+      guardaste: de {unbroken(before)} a {unbroken(now)}
     </p>
   );
 }
