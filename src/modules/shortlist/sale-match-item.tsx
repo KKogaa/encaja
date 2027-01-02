@@ -138,7 +138,7 @@ function detailsLabel(questions: number): string {
     : `Ver detalles y ${questions} preguntas al vendedor`;
 }
 
-type Foot = { action?: ReactNode; after?: ReactNode };
+type Foot = { note?: ReactNode; action?: ReactNode; after?: ReactNode };
 
 function SaleDetails({
   match,
@@ -242,6 +242,7 @@ export function SaleMatchItem({
       }
       price={<SalePriceBlock match={match} />}
     >
+      {foot?.note}
       <CardSummary match={match} />
       <SaleDetails match={match} title={heading.title} foot={foot} />
     </HomeCard>

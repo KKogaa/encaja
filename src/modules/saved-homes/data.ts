@@ -139,7 +139,14 @@ export async function getSavedHomeIds(ownerId: string): Promise<string[]> {
 export async function getSavedHomes(ownerId: string): Promise<SavedHomeView[]> {
   const rows = await getDb().savedHome.findMany({
     where: { ownerId },
-    select: { homeId: true, kind: true, district: true, savedAt: true },
+    select: {
+      homeId: true,
+      kind: true,
+      district: true,
+      savedAt: true,
+      priceAmount: true,
+      priceCurrency: true,
+    },
     orderBy: { savedAt: "desc" },
   });
   return readLiveSavedHomes(rows);

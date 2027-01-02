@@ -352,3 +352,47 @@ describe("SavedList", () => {
     ).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("the price line on the saved list", () => {
+  const line =
+    "El alquiler bajó S/ 200 desde que lo guardaste: de S/ 2,700 a S/ 2,500";
+  const changed: SavedHomeView = {
+    ...liveHome,
+    priceWhenSaved: { amount: 2700, currency: "PEN" },
+  };
+
+  it("gives the difference and both rents, not the monthly cost", () => {
+    render(
+      <SavedList initialHomes={[changed]} remove={vi.fn()} undo={vi.fn()} />,
+    );
+
+    screen.getByText("S/ 2,700");
+    screen.getByText(line);
+  });
+
+  it("says nothing when the price did not change", () => {
+    render(
+      <SavedList initialHomes={[liveHome]} remove={vi.fn()} undo={vi.fn()} />,
+    );
+
+    expect(screen.queryByText(/desde que lo guardaste/)).toBeNull();
+  });
+
+  it("starts the comparison again after an undo", async () => {
+    render(
+      <SavedList
+        initialHomes={[changed]}
+        remove={vi.fn().mockResolvedValue("removed")}
+        undo={vi.fn().mockResolvedValue("saved")}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /^Quitar/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Deshacer" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Quitar/ })).toBeTruthy(),
+    );
+    expect(screen.queryByText(/desde que lo guardaste/)).toBeNull();
+  });
+});

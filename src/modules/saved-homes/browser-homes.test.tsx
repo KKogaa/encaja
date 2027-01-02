@@ -187,9 +187,7 @@ describe("saving while signed out", () => {
 });
 
 describe("/guardados while signed out", () => {
-  function showList(
-    read: (homes: UndoRemoveInput[]) => Promise<SavedHomeView[]>,
-  ) {
+  function showList(read: (homes: BrowserHome[]) => Promise<SavedHomeView[]>) {
     render(
       <>
         <BrowserOnlyNote canSignIn />
@@ -198,9 +196,9 @@ describe("/guardados while signed out", () => {
     );
   }
 
-  it("reads the homes without sending their price, and says where they are", async () => {
+  it("reads the homes with the price they were saved at, and says where they are", async () => {
     keep([kept("extracto/G1")]);
-    const read = vi.fn(async (homes: UndoRemoveInput[]) => homes.map(goneView));
+    const read = vi.fn(async (homes: BrowserHome[]) => homes.map(goneView));
     showList(read);
 
     await screen.findByText("Habitación en Lince");
@@ -212,6 +210,7 @@ describe("/guardados while signed out", () => {
         id: "extracto/G1",
         kind: "room",
         district: "lince",
+        price: { amount: 1200, currency: "PEN" },
         savedAt: "2026-12-12T12:00:00.000Z",
       },
     ]);

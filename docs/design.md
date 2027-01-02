@@ -285,6 +285,9 @@ How everything looks is in the [design system](design-system.md).
   does everything when the move fails, with "Reintentar".
 - **A browser that can't keep them:** the card says so and nothing is saved. A copy that can't be read is never
   overwritten.
+- **Price changes:** a published home whose rent, sale price or "desde" differs from the one saved says how much it
+  went up or down, with both figures. Nothing when the currency differs, a price isn't stated, or the code it was saved
+  under was joined into another.
 - **No longer published:** stays in the list as "Ya no está publicado en encaja" with only its kind, its district and
   the day it was saved — never the old price, address, photo, link or details — until removed.
 - **Could not load:** if a source or home-code read fails, or a row fails validation, its homes show "No se pudo

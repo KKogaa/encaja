@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { ErrorNotice, WaitNotice } from "@/components/notice";
@@ -52,6 +52,7 @@ import { PhotoGrid } from "@/modules/shortlist/photo-gallery";
 import { galleryOf } from "@/modules/shortlist/photo-viewer";
 import type { SharedHome } from "@/modules/shortlist/schema";
 import { savedHomesConfig } from "./config";
+import { PriceChange } from "./price-change";
 import { removeFromBrowser } from "./storage";
 import type {
   RemoveHomeResult,
@@ -235,10 +236,12 @@ function savedProjectMatch(project: ProjectHome) {
 
 function LiveSavedCard({
   home,
+  note,
   onRemove,
   error,
 }: {
   home: SharedHome;
+  note: ReactNode;
   onRemove: () => void;
   error?: "remove";
 }) {
@@ -300,6 +303,7 @@ function LiveSavedCard({
         </dl>
       }
     >
+      {note}
       <HomeDetails
         label={labelWithAdverts(
           detailsLabel(gallery?.addresses.length ?? 0),
@@ -420,7 +424,9 @@ function LiveSavedItem({
   error?: "remove";
   onRemove: () => void;
 }) {
+  const note = <PriceChange view={view} />;
   const foot = {
+    note,
     action: <RemoveButton title={titleOf(view)} onRemove={onRemove} />,
     after: removeError(error),
   };
@@ -428,7 +434,14 @@ function LiveSavedItem({
     return <SaleMatchItem match={savedSaleMatch(view.home)} foot={foot} />;
   if (view.kind === "project")
     return <ProjectCard match={savedProjectMatch(view.home)} foot={foot} />;
-  return <LiveSavedCard home={view.home} error={error} onRemove={onRemove} />;
+  return (
+    <LiveSavedCard
+      home={view.home}
+      note={note}
+      error={error}
+      onRemove={onRemove}
+    />
+  );
 }
 
 export function SavedList({
@@ -493,7 +506,9 @@ export function SavedList({
 
   async function handleUndo(view: SavedHomeView, title: string) {
     focusTargetRef.current = { id: view.id, kind: "title" };
-    patchItem(view.id, () => ({ state: "shown", view }));
+    const restored =
+      view.status === "live" ? { ...view, priceWhenSaved: undefined } : view;
+    patchItem(view.id, () => ({ state: "shown", view: restored }));
     try {
       const result = await undo({
         id: view.id,
