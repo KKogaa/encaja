@@ -7,10 +7,9 @@ import type { SharedHome } from "@/modules/shortlist/schema";
 import {
   extractoProjectsSourceId,
   extractoSalesSourceId,
+  sourceIdPattern,
 } from "@/modules/shared-listings/schema";
 import { savedHomesConfig } from "./config";
-
-const sourceSlugPattern = /^[a-z0-9-]{1,40}$/;
 
 export const savedHomeKindSchema = z.enum(["home", "room"]);
 export type SavedHomeKind = z.infer<typeof savedHomeKindSchema>;
@@ -20,7 +19,7 @@ export function isValidSavedHomeId(id: string): boolean {
   if (slash <= 0 || slash === id.length - 1) return false;
   const sourceId = id.slice(0, slash);
   const code = id.slice(slash + 1);
-  if (!sourceSlugPattern.test(sourceId)) return false;
+  if (!sourceIdPattern.test(sourceId)) return false;
   if (
     sourceId === extractoSalesSourceId ||
     sourceId === extractoProjectsSourceId

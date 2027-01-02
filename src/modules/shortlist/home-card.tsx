@@ -276,7 +276,7 @@ export function HomeDetails({
               size: "small",
               compact: true,
               className:
-                "-ml-3 max-w-[calc(100%-6.75rem)] justify-start! list-none group-open/why:absolute group-open/why:bottom-0 group-open/why:left-0 [&::-webkit-details-marker]:hidden group-open/why:[&_svg]:rotate-180",
+                "-ml-3 max-w-[calc(100%-7.75rem)] justify-start! list-none group-open/why:absolute group-open/why:bottom-0 group-open/why:left-0 [&::-webkit-details-marker]:hidden group-open/why:[&_svg]:rotate-180",
             })}
           >
             <span className="text-left group-open/why:hidden">{label}</span>

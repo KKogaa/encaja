@@ -120,10 +120,7 @@ function priceSummary(facts: Facts): {
     label: "Costo al mes",
     money: rent,
     incomplete: true,
-    extra:
-      maintenance && maintenance.currency !== rent.currency
-        ? [moneyRow("Mantenimiento", maintenance)]
-        : [],
+    extra: maintenance ? [moneyRow("Mantenimiento", maintenance)] : [],
   };
 }
 
@@ -316,6 +313,28 @@ function notLoadedMessage(count: number): string {
     : `No pudimos cargar ${count} de tus guardados. No se han borrado.`;
 }
 
+function reconcileItems(
+  previous: ItemState[],
+  initialHomes: SavedHomeView[],
+): ItemState[] {
+  const freshById = new Map(initialHomes.map((view) => [view.id, view]));
+  const updated = previous.flatMap((item): ItemState[] => {
+    if (item.state === "removed") {
+      freshById.delete(item.view.id);
+      return [item];
+    }
+    const fresh = freshById.get(item.view.id);
+    if (!fresh) return [];
+    freshById.delete(item.view.id);
+    return [{ state: "shown", view: fresh }];
+  });
+  const added: ItemState[] = [...freshById.values()].map((view) => ({
+    state: "shown",
+    view,
+  }));
+  return [...added, ...updated];
+}
+
 export function SavedList({
   initialHomes,
   remove,
@@ -326,9 +345,14 @@ export function SavedList({
   undo: (input: UndoRemoveInput) => Promise<UndoRemoveResult>;
 }) {
   const router = useRouter();
+  const [prevInitial, setPrevInitial] = useState(initialHomes);
   const [items, setItems] = useState<ItemState[]>(() =>
     initialHomes.map((view) => ({ state: "shown", view })),
   );
+  if (initialHomes !== prevInitial) {
+    setPrevInitial(initialHomes);
+    setItems((current) => reconcileItems(current, initialHomes));
+  }
   const focusTargetRef = useRef<{ id: string; kind: "undo" | "title" }>(
     undefined,
   );

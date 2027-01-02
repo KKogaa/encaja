@@ -93,7 +93,9 @@ describe("SaveButton", () => {
 
     fireEvent.click(button);
     expect(button.getAttribute("aria-pressed")).toBe("false");
-    expect(remove).toHaveBeenCalledWith({ id: "extracto/H1" });
+    await waitFor(() => {
+      expect(remove).toHaveBeenCalledWith({ id: "extracto/H1" });
+    });
   });
 
   it.each([
@@ -133,6 +135,48 @@ describe("SaveButton", () => {
 
     await screen.findByText("No se pudo guardar. Intenta de nuevo.");
     expect(button.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("serializes rapid save then remove so remove runs after save settles", async () => {
+    let finishSave!: (result: "saved") => void;
+    const order: string[] = [];
+    const save = vi.fn(
+      () =>
+        new Promise<"saved">((resolve) => {
+          order.push("save-start");
+          finishSave = (result) => {
+            order.push("save-end");
+            resolve(result);
+          };
+        }),
+    );
+    const remove = vi.fn(async () => {
+      order.push("remove");
+      return "removed" as const;
+    });
+
+    render(
+      <SavedHomesProvider initialIds={[]} save={save} remove={remove}>
+        <SaveButton id="extracto/H1" title="Depa en Lince" />
+        <SaveOutcomeNote id="extracto/H1" />
+      </SavedHomesProvider>,
+    );
+
+    const button = screen.getByRole("button", { name: /Depa en Lince/ });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(remove).not.toHaveBeenCalled();
+
+    finishSave("saved");
+    await waitFor(() => {
+      expect(remove).toHaveBeenCalledWith({ id: "extracto/H1" });
+    });
+    expect(order).toEqual(["save-start", "save-end", "remove"]);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("link", { name: "Ver guardados" })).toBeNull();
   });
 });
 
@@ -211,5 +255,65 @@ describe("SavedList", () => {
     );
     await screen.findByText("No se pudo quitar. Intenta de nuevo.");
     screen.getByText("Habitación en Lince");
+  });
+
+  it("updates items when initialHomes changes after retry while keeping removed rows", async () => {
+    const remove = vi.fn().mockResolvedValue("removed");
+    const recovered: SavedHomeView = {
+      ...liveHome,
+      id: "extracto/N1",
+      home: { ...liveHome.home, id: "extracto/N1" },
+    };
+    const { rerender } = render(
+      <SavedList
+        initialHomes={[goneHome, notLoadedHome]}
+        remove={remove}
+        undo={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Quitar Habitación en Lince" }),
+    );
+    await screen.findByText("Quitaste Habitación en Lince.");
+    screen.getByText(
+      "No pudimos cargar 1 de tus guardados. No se han borrado.",
+    );
+
+    rerender(
+      <SavedList initialHomes={[recovered]} remove={remove} undo={vi.fn()} />,
+    );
+
+    screen.getByText("Depa en Av. Los Cedros 1480");
+    screen.getByText("Quitaste Habitación en Lince.");
+    expect(
+      screen.queryByText(
+        "No pudimos cargar 1 de tus guardados. No se han borrado.",
+      ),
+    ).toBeNull();
+  });
+
+  it("shows maintenance when both rent and maintenance have no currency", () => {
+    const noCurrency: SavedHomeView = {
+      ...liveHome,
+      home: {
+        ...liveHome.home,
+        facts: {
+          ...liveHome.home.facts,
+          rent: { amount: 2500, currency: null },
+          maintenance: { amount: 200, currency: null },
+        },
+      },
+    };
+    render(
+      <SavedList initialHomes={[noCurrency]} remove={vi.fn()} undo={vi.fn()} />,
+    );
+
+    expect(screen.getAllByText("Mantenimiento").length).toBeGreaterThanOrEqual(
+      1,
+    );
+    expect(
+      screen.getAllByText("200 (moneda no indicada)").length,
+    ).toBeGreaterThanOrEqual(1);
   });
 });

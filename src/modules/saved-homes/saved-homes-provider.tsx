@@ -62,6 +62,7 @@ export function SavedHomesProvider({
     Record<string, SaveOutcome | undefined>
   >({});
   const seqRef = useRef<Record<string, number>>({});
+  const inFlightRef = useRef<Record<string, Promise<void>>>({});
 
   function isLatest(id: string, seq: number): boolean {
     return seqRef.current[id] === seq;
@@ -78,6 +79,15 @@ export function SavedHomesProvider({
     setOutcomes((prev) => setOutcome(prev, id, outcome));
   }
 
+  function enqueue(id: string, run: () => Promise<void>) {
+    const previous = inFlightRef.current[id];
+    const work = previous ? previous.catch(() => {}).then(run) : run();
+    const settled = work.finally(() => {
+      if (inFlightRef.current[id] === settled) delete inFlightRef.current[id];
+    });
+    inFlightRef.current[id] = settled;
+  }
+
   function toggle(id: string) {
     const saving = !savedIds.has(id);
     const seq = (seqRef.current[id] ?? 0) + 1;
@@ -87,24 +97,31 @@ export function SavedHomesProvider({
     setOutcomes((prev) => setOutcome(prev, id, undefined));
 
     if (saving) {
-      save({ id }).then(
-        (result) => {
-          if (isLatest(id, seq)) applySaveResult(id, result);
-        },
-        () => {
-          if (!isLatest(id, seq)) return;
-          setSavedIds((prev) => withId(prev, id, false));
-          setOutcomes((prev) => setOutcome(prev, id, "failed"));
-        },
+      enqueue(id, () =>
+        save({ id }).then(
+          (result) => {
+            if (isLatest(id, seq)) applySaveResult(id, result);
+          },
+          () => {
+            if (!isLatest(id, seq)) return;
+            setSavedIds((prev) => withId(prev, id, false));
+            setOutcomes((prev) => setOutcome(prev, id, "failed"));
+          },
+        ),
       );
       return;
     }
 
-    remove({ id }).catch(() => {
-      if (!isLatest(id, seq)) return;
-      setSavedIds((prev) => withId(prev, id, true));
-      setOutcomes((prev) => setOutcome(prev, id, "failed_remove"));
-    });
+    enqueue(id, () =>
+      remove({ id }).then(
+        () => {},
+        () => {
+          if (!isLatest(id, seq)) return;
+          setSavedIds((prev) => withId(prev, id, true));
+          setOutcomes((prev) => setOutcome(prev, id, "failed_remove"));
+        },
+      ),
+    );
   }
 
   return (

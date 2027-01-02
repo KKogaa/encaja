@@ -17,8 +17,10 @@ export const expiryDateSchema = z.iso
   .date()
   .refine((date) => date >= todayInLima());
 
+export const sourceIdPattern = /^[a-z0-9-]{1,40}$/;
+
 export const sourceRecordSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  id: z.string().regex(sourceIdPattern),
   name: z.string().trim().min(1).max(80).transform(redactContacts),
   evidence: z.string().trim().min(1).max(200),
   grantedOn: z.iso.date(),
