@@ -651,6 +651,127 @@ district. The "Dirección" row stays.
 
 **Additions:** none. The line uses the card's 15 text, and no token or component is new.
 
+### Search near a place, approved on 2027-01-02, not built yet
+
+A place the person names ("cerca al centro financiero") is one more need. It stands where the other needs do, and each
+card says how far the home is. Nothing takes the place of the list: no map, no photo of a map, no walking minutes for a
+home.
+
+**How a place reads.** Always its official name, with the article Spanish needs: "del centro financiero", "de Av.
+Ricardo Rivera Navarrete".
+
+| Where                                                  | Text                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| The need: "Entendimos", "Tu búsqueda", "Lo que buscas" | "A 1 km o menos del centro financiero"                     |
+| A change, and a saved search in one line               | "Cerca de: centro financiero, hasta 1 km (obligatorio)"    |
+| Card, inside a zone or campus                          | "Está en el centro financiero"                             |
+| Card, under 100 m                                      | "A menos de 100 m de Av. Ricardo Rivera Navarrete"         |
+| Card, farther                                          | "A unos 300 m del centro financiero", "A unos 1.4 km de …" |
+
+Metres go in steps of 100. From 950 m it is kilometres, with one decimal unless it is zero: "1 km", "1.4 km".
+
+**Needs.** The place comes right after the district, under "Obligatorio" or "Deseable". At the foot of the card, two
+small quiet buttons pulled 12 to the left: "Cambiar lugar" and "Quitar lugar".
+
+- "Tu búsqueda" shows the need in its flow of needs and the two buttons in a row of their own below.
+- While encaja asks for the budget, "Entendimos" already shows above the question, with the place and without the two
+  buttons.
+- **"Cambiar lugar"** opens in the same card, above the buttons, after a `line`: "Cerca de" with the place field, then
+  the distance and "Buscar" (secondary) on one row, then "Usa 1 ajuste." in `muted` 14. The button now reads "Cancelar",
+  and "Quitar lugar" hides.
+- **"Quitar lugar"** searches again with the district. Without a district there is nothing left to search by, so it
+  writes "Sin lugar, en " in the message box and puts the cursor there.
+
+**Place field.** The field and list of "Districts", with one place at a time. The hint inside is "Avenida, zona,
+universidad o estación". From three letters it lists up to six places in rows of 56: the name, and its district in
+`muted` 14. Arrows, Enter and Escape work as in that list. Nothing matches: "No encontramos ese lugar. Prueba con una
+avenida o un lugar conocido." in the list's place. Sent without choosing one: "Elige un lugar de la lista." as a field
+error. The distance is a select: "Hasta 200 m", "500 m", "1 km", "2 km", "3 km", "5 km"; a distance the person said that
+isn't there joins it in order.
+
+**Results.** In this order:
+
+1. The answer line: "Encontré 4 avisos que quedan cerca del centro financiero." For a returning visitor and on
+   `/opciones` it is the heading: "4 avisos cerca del centro financiero". More than 20: "Más de 20 avisos".
+2. "Distancias en línea recta: caminando es más." in `muted` 14, once.
+3. "Cómo los ordenamos", which now starts "Primero, los que sabemos que quedan cerca." and ends "Entre iguales, por
+   distancia, de 500 en 500 m, y luego el más barato." On a phone, when it doesn't fit beside the heading, it goes
+   below.
+4. The near homes.
+5. "Dejamos fuera 5 avisos a más distancia." in `muted` 14. It counts both the homes known to be farther and the ones
+   left out because of their district. None, no sentence.
+6. "No sabemos si quedan cerca (2)", a heading of the same size, with "Cumplen lo demás, pero no tenemos su ubicación
+   exacta." below. The numbers go on from the near homes, and these cards have no distance.
+7. "Ubicación de los lugares: © colaboradores de OpenStreetMap." in `muted` 14, with a link. Also below the form, and
+   anywhere else a distance shows.
+
+- **More homes:** the first five count both groups, near ones first, and one "Ver N más" ends the list. If the near
+  homes fill the five, "De 2 no sabemos la distancia." in `muted` 14 goes under the button, because the second group is
+  still hidden, and 5 goes below it.
+- **"Deseable":** there is one list and no second group. A home that is farther stays, with its distance. One without a
+  position has no distance line. The answer line is today's.
+- **A pasted advert** without a position always stays, in the second group.
+
+**Card.** One line of 16 in weight 600, 6 below the map link and above "Compartido por". It stays while the card is
+open. It may take two lines. It doesn't say that a position is approximate: the map link says "(lugar aproximado)"
+whenever the advert marks it so.
+
+**A place instead of the district.** When an adjustment names only a place, the district goes. The card of changes
+starts with "Buscamos alrededor de la avenida, también fuera de San Isidro." ("de la zona", "del lugar" for the rest).
+"Cambiamos" has both lines, the place and "Distrito: San Isidro (obligatorio) → sin pedir". Beside "Deshacer", which
+undoes both, "Solo en San Isidro", a small quiet button, brings the district back and keeps the place. In the compact
+card it goes below the lines.
+
+**When it isn't simple.** `wait` is only for what the person has to answer or check.
+
+| Case                                 | What it says                                                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Several places share the name        | `wait` bubble: "¿Cuál Av. Grau, y cuánto puedes pagar al mes, como máximo?", without what it already knows                                                |
+| Still unclear after the answer       | `wait` notice: "No sabemos cuál Av. Grau buscas. Escríbela con su distrito."                                                                              |
+| Not found, with a district           | `wait` notice: "No encontramos «av. Los Cipresales». Prueba con una avenida o un lugar conocido." Then "Por ahora, encontré 4 avisos en todo San Isidro." |
+| Not found, without a district        | `wait` bubble: "No encontramos «av. Los Cipresales». ¿Cerca de qué otra avenida o lugar conocido, o en qué distrito?"                                     |
+| "Cerca a mi trabajo"                 | `wait` bubble: "No sabemos dónde queda tu trabajo. ¿Cerca de qué avenida o lugar conocido está, o en qué distrito?"                                       |
+| Too far from the chosen district     | "Av. Ricardo Rivera Navarrete queda a más de 1 km de Barranco." Then "También puedes ver", with "Buscar sin el distrito"                                  |
+| No home near                         | "No encontré avisos a 1 km o menos de Av. Ricardo Rivera Navarrete." Then "Un poco más lejos", then the second group                                      |
+| Under 200 m, over 5 km               | "Buscamos hasta 200 m: es lo mínimo." or "Buscamos hasta 5 km: es lo máximo."                                                                             |
+| "A 10 minutos"                       | "Tomamos 10 minutos como caminando: unos 600 m en línea recta."                                                                                           |
+| Minutes by car or bus                | "No podemos calcular minutos en carro o bus. Buscamos hasta 1 km."                                                                                        |
+| More than one place                  | The first is used; the others go in "No lo tomamos en cuenta"                                                                                             |
+| A saved place that no longer exists  | `wait` notice: "Ya no tenemos ese lugar. Elige otro.", with "Cambiar lugar". It doesn't search wider                                                      |
+| To buy, while it is only for rentals | `wait` notice: "Por ahora, la cercanía solo funciona en alquileres."                                                                                      |
+
+- **Choices of the question:** a card under the bubble, up to 520 wide, with up to four rows of 56: the name, its
+  district in `muted` 14, and an arrow. A tap writes the start of the answer in the message box, "La de Barranco, hasta
+  S/ ", and puts the cursor there. With nothing else to ask, it sends "La de Barranco".
+- **"Un poco más lejos":** the card of "También puedes ver", with one row, "Buscar hasta 2 km" and "3 avisos hasta S/
+  1,500", and "Usa 1 ajuste." below. It offers the first longer distance with more homes. With one or two near homes,
+  the same row comes first in "Para ver más". No longer distance has more: no row.
+- The sentences about distance and minutes are normal text, under "Entendimos" or first in the card of changes.
+
+**Before paying.** "4 avisos encajan y quedan cerca del centro financiero." in weight 600, then "De otros 2 no sabemos
+la distancia." None near: "Ningún aviso queda cerca del centro financiero." and the same second line. The button and its
+hint don't change.
+
+**Needs form.** "Cerca de", with Deseable and Obligatorio, goes between "Presupuesto" and "Distrito". The place field
+takes the row and the distance 176 at its right; on a phone, one below the other. Hint: "En línea recta. Con un lugar,
+el distrito es opcional." Empty field, no place. With neither: "Elige un distrito o un lugar." as the error of
+"Distrito".
+
+**Everywhere else.** Not mocked; these follow the rules above.
+
+- **Alerts:** only homes known to be near, with the card's line. The email adds the same line.
+- **Comparison:** a "Cerca de" row after the address: "A unos 300 m", "En la zona" or "no indicado".
+- **Saved adverts and saved homes:** no distance, because those lists aren't a search.
+- **Connected assistants:** the same need, line and groups, in text.
+- **New projects:** no distance yet. Their block says "No sabemos a qué distancia quedan." once.
+
+**States.** Loading, errors and their "Reintentar" are today's for a search or an adjustment. If the change of place
+fails, the error notice goes above "Cerca de" and what the person chose stays.
+
+**Additions:** the place field (it lists one place with its district, and the district field picks several), the card of
+choices for a question, and the group heading with a count. All use today's tokens; there is no new colour, size or
+icon.
+
 ### More homes, built (#230)
 
 Under the fifth home, 12 below the grid (16 on desktop):
