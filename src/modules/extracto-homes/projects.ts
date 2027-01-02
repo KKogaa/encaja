@@ -8,17 +8,24 @@ import {
   projectColumns,
   type ExtractoProject,
 } from "./projects-schema";
-import { loggableKind, readView } from "./read-view";
+import { loggableKind, parseRows, readView, withCodes } from "./read-view";
 
 const query = `SELECT ${projectColumns.join(", ")} FROM encaja_projects_v1`;
 
 export type ExtractoProjects =
-  | { status: "off" }
+  | { status: "off"; notConnected?: boolean }
   | { status: "unavailable" }
-  | { status: "read"; sourceName: string; projects: ExtractoProject[] };
+  | {
+      status: "read";
+      sourceName: string;
+      projects: ExtractoProject[];
+      invalidCodes?: string[];
+    };
 
 /** Off without an active `extracto-projects` permission or a connection. */
-export async function getActiveExtractoProjects(): Promise<ExtractoProjects> {
+export async function getActiveExtractoProjects(
+  codes?: string[],
+): Promise<ExtractoProjects> {
   const permission = await getDb().listingSource.findFirst({
     where: {
       id: extractoProjectsSourceId,
@@ -28,16 +35,20 @@ export async function getActiveExtractoProjects(): Promise<ExtractoProjects> {
   });
   if (!permission) return { status: "off" };
   const config = extractoConfig();
-  if (!config) return { status: "off" };
+  if (!config) return { status: "off", notConnected: true };
   try {
-    const rows = await readView(config, query);
-    const projects = rows.flatMap((row) => {
-      const parsed = extractoProjectSchema.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
-    });
-    const leftOut = rows.length - projects.length;
-    if (leftOut > 0) console.warn(`Extracto projects left out: ${leftOut}`);
-    return { status: "read", sourceName: permission.name, projects };
+    const rows = await readView(config, withCodes(query, codes));
+    const { homes: projects, invalidCodes } = parseRows<ExtractoProject>(
+      "projects",
+      rows,
+      extractoProjectSchema,
+    );
+    return {
+      status: "read",
+      sourceName: permission.name,
+      projects,
+      ...(invalidCodes.length > 0 && { invalidCodes }),
+    };
   } catch (error) {
     console.error(`Extracto projects unavailable: ${loggableKind(error)}`);
     return { status: "unavailable" };

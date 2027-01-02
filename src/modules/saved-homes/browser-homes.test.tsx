@@ -16,7 +16,7 @@ import {
 import { SavedList } from "./saved-list";
 import type {
   BrowserHome,
-  HomeFacts,
+  SavedSummary,
   SavedHomeView,
   UndoRemoveInput,
 } from "./schema";
@@ -27,10 +27,10 @@ vi.mock("next/navigation", () => ({
 
 const key = "encaja:saved-homes:v1";
 const districts = [{ slug: "lince", name: "Lince" }];
-const facts: HomeFacts = {
-  homeKind: "private_room",
+const facts: SavedSummary = {
+  kind: "room",
   district: "Lince",
-  rent: { amount: 1200, currency: "PEN" },
+  price: { amount: 1200, currency: "PEN" },
 };
 
 function kept(id: string, overrides: Partial<BrowserHome> = {}): BrowserHome {
@@ -91,7 +91,7 @@ describe("saving while signed out", () => {
   function showButton(id = "extracto/H1", canSignIn = true) {
     render(
       <BrowserSavedHomesProvider districts={districts} canSignIn={canSignIn}>
-        <SaveButton id={id} title="Habitación en Lince" facts={facts} />
+        <SaveButton id={id} title="Habitación en Lince" home={facts} />
         <SaveOutcomeNote id={id} />
       </BrowserSavedHomesProvider>,
     );
@@ -294,7 +294,7 @@ describe("moving to the account after signing in", () => {
         remove={vi.fn()}
         move={move}
       >
-        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
+        <SaveButton id="extracto/H1" title="Depa en Lince" home={facts} />
       </SavedHomesProvider>
     );
     const { rerender, unmount } = render(page);

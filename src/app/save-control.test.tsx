@@ -14,7 +14,7 @@ function CardStub() {
     <SaveButton
       id="extracto/H1"
       title="Habitación en Lince"
-      facts={{ homeKind: "private_room", district: "Lince", rent: null }}
+      home={{ kind: "room", district: "Lince", price: null }}
     />
   );
 }

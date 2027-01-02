@@ -60,12 +60,9 @@ export async function removeHomeAction(input: {
   return result;
 }
 
-export async function undoRemoveAction(input: {
-  id: string;
-  kind: "home" | "room";
-  district: string | null;
-  savedAt: string;
-}): Promise<UndoRemoveResult> {
+export async function undoRemoveAction(
+  input: UndoRemoveInput,
+): Promise<UndoRemoveResult> {
   const user = await requireUser();
   const parsed = undoRemoveInputSchema.parse(input);
   const result = await undoRemoveHome(user.id, parsed);

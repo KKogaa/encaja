@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
 import { saleHeading } from "@/modules/listings/home-title";
 import {
@@ -5,6 +6,8 @@ import {
   SourceLinks,
 } from "@/modules/listings/listing-facts";
 import { MortgageEstimate } from "@/modules/mortgage/mortgage-estimate";
+import { SaveButton, SaveOutcomeNote } from "@/modules/saved-homes/save-button";
+import { saleSummary } from "@/modules/saved-homes/schema";
 import {
   AdvertFacts,
   Amount,
@@ -135,16 +138,38 @@ function detailsLabel(questions: number): string {
     : `Ver detalles y ${questions} preguntas al vendedor`;
 }
 
-function SaleDetails({ match }: { match: SaleMatch }) {
+type Foot = { action?: ReactNode; after?: ReactNode };
+
+function SaleDetails({
+  match,
+  title,
+  foot,
+}: {
+  match: SaleMatch;
+  title: string;
+  foot?: Foot;
+}) {
   const { listing, totalPrice, explanation } = match;
   const { source } = listing;
   const { tradeoffs, reasons } = explanation;
   const questions = sellerQuestions(match);
   const size = saleSizeRows(listing.facts);
   const others = saleOtherRows(match);
+  const isShared = listing.sharedBy !== undefined;
+  const save = isShared && (
+    <SaveButton
+      id={listing.id}
+      title={title}
+      home={saleSummary(listing.facts)}
+    />
+  );
   return (
     <HomeDetails
       label={labelWithAdverts(detailsLabel(questions.length), source.adverts)}
+      action={foot ? foot.action : save || undefined}
+      after={
+        foot ? foot.after : isShared && <SaveOutcomeNote id={listing.id} />
+      }
     >
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
         <Claims
@@ -180,9 +205,11 @@ function SaleDetails({ match }: { match: SaleMatch }) {
 export function SaleMatchItem({
   match,
   number,
+  foot,
 }: {
   match: SaleMatch;
-  number: number;
+  number?: number;
+  foot?: Foot;
 }) {
   const { listing, unconfirmed } = match;
   const seenOn =
@@ -216,7 +243,7 @@ export function SaleMatchItem({
       price={<SalePriceBlock match={match} />}
     >
       <CardSummary match={match} />
-      <SaleDetails match={match} />
+      <SaleDetails match={match} title={heading.title} foot={foot} />
     </HomeCard>
   );
 }

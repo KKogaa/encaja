@@ -40,7 +40,7 @@ export function isSaleHomeId(id: string): boolean {
   return id.startsWith(saleHomeId(""));
 }
 
-function saleHome(
+export function saleHome(
   { code, facts, url, lastSeenAt, coordinates }: ExtractoSale,
   sourceName: string,
 ): SaleHome {

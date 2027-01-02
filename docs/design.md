@@ -269,11 +269,13 @@ How everything looks is in the [design system](design-system.md).
   actions, badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   Older history and receipts open on request.
 
-### Saved homes: built (rent and rooms), `/guardados`
+### Saved homes: built (rent, rooms, sale and projects), `/guardados`
 
 - **Matters most:** returning to shared homes the person saved from `/opciones`, the chat, `/alertas` or the photo
-  viewer, with today's facts, photos, repeated adverts and link. Free, needs no saved needs and uses no credits. Up to
-  50 homes, gone ones included.
+  viewer, with today's facts, photos, repeated adverts and link. A project's price is its "desde". Free, needs no saved
+  needs and uses no credits. Up to 50 homes, gone ones included.
+- **Without needs:** no reasons and no "Por confirmar". Amounts are in the advert's currency. A home for sale keeps its
+  questions about documents and its mortgage estimate.
 - **Signed out:** the homes stay in this browser, and the card and the list say so. After signing in, the first page
   with saved homes moves them to the account. What doesn't fit stays in the browser, with a notice over the list; so
   does everything when the move fails, with "Reintentar".

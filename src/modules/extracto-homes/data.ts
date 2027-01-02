@@ -1,7 +1,7 @@
 import "server-only";
 import { LibsqlError } from "@libsql/client";
 import { extractoConfig, positionRules } from "./config";
-import { loggableKind, readView } from "./read-view";
+import { loggableKind, parseRows, readView, withCodes } from "./read-view";
 import {
   extractoHomeSchema,
   extractoRoomSchema,
@@ -37,14 +37,6 @@ const position = optionalColumns([
 
 // Remembered so that a search doesn't fail a read each time before extracto has them.
 const positionMissingUntil = new Map<string, number>();
-
-function withCodes(sql: string, codes?: string[]) {
-  if (!codes) return sql;
-  return {
-    sql: `${sql} WHERE code IN (SELECT value FROM json_each(?))`,
-    args: [JSON.stringify(codes)],
-  };
-}
 
 async function readColumns(
   config: Connection,
@@ -110,20 +102,7 @@ async function readFrom(
   if (!config) return { status: "not-connected" };
   try {
     const rows = await readColumns(config, view, columns, codes);
-    const homes: ExtractoHome[] = [];
-    const invalidCodes: string[] = [];
-    for (const row of rows) {
-      const parsed = schema.safeParse(row);
-      if (parsed.success) {
-        homes.push(parsed.data);
-        continue;
-      }
-      const rawCode = typeof row.code === "string" ? row.code.trim() : "";
-      if (rawCode) invalidCodes.push(rawCode);
-    }
-    const leftOut = rows.length - homes.length;
-    if (leftOut > 0) console.warn(`Extracto ${view} left out: ${leftOut}`);
-    return { status: "read", homes, invalidCodes };
+    return { status: "read", ...parseRows<ExtractoHome>(view, rows, schema) };
   } catch (error) {
     console.error(`Extracto ${view} unavailable: ${loggableKind(error)}`);
     return { status: "unavailable" };
@@ -133,7 +112,7 @@ async function readFrom(
 export type ExtractoSales =
   | { status: "not-connected" }
   | { status: "unavailable" }
-  | { status: "read"; homes: ExtractoSale[] };
+  | { status: "read"; homes: ExtractoSale[]; invalidCodes?: string[] };
 
 export function readExtractoHomes(codes?: string[]): Promise<ExtractoHomes> {
   return readFrom("homes", codes);
@@ -143,16 +122,24 @@ export function readExtractoRooms(codes?: string[]): Promise<ExtractoHomes> {
   return readFrom("rooms", codes);
 }
 
-export async function readExtractoSales(): Promise<ExtractoSales> {
+export async function readExtractoSales(
+  codes?: string[],
+): Promise<ExtractoSales> {
+  if (codes && codes.length === 0) return { status: "read", homes: [] };
   const config = extractoConfig();
   if (!config) return { status: "not-connected" };
   try {
-    const rows = await readColumns(config, "sales", saleColumns);
-    const parsed = rows.map((row) => extractoSaleSchema.safeParse(row));
-    const homes = parsed.flatMap((row) => (row.success ? [row.data] : []));
-    const leftOut = rows.length - homes.length;
-    if (leftOut > 0) console.warn(`Extracto sales left out: ${leftOut}`);
-    return { status: "read", homes };
+    const rows = await readColumns(config, "sales", saleColumns, codes);
+    const { homes, invalidCodes } = parseRows<ExtractoSale>(
+      "sales",
+      rows,
+      extractoSaleSchema,
+    );
+    return {
+      status: "read",
+      homes,
+      ...(invalidCodes.length > 0 && { invalidCodes }),
+    };
   } catch (error) {
     console.error(`Extracto sales unavailable: ${loggableKind(error)}`);
     return { status: "unavailable" };

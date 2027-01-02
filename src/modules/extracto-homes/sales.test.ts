@@ -354,6 +354,7 @@ describe("getActiveExtractoSales", () => {
     expect(await getActiveExtractoSales({ use: "free" })).toEqual({
       homes: [],
       salesUnavailable: false,
+      notConnected: true,
       source: {
         name: sourceRecord.name,
         allows: { photos: false, paidUse: false, assistant: false },

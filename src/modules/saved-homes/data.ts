@@ -6,15 +6,15 @@ import {
   currentIds,
   isExtractoId,
 } from "@/modules/shared-listings/current-ids";
-import { getSharedHomesByIds } from "@/modules/shared-listings/data";
 import { getDb } from "@/server/db";
 import { inWriteTransaction } from "@/server/write-transaction";
 import { savedHomesConfig } from "./config";
 import { groupByCurrentId, readLiveSavedHomes } from "./live-homes";
+import { readPublished } from "./published";
 import {
-  kindOfFacts,
   normalizeKind,
   slugForDistrict,
+  summaryOf,
   type MoveHomesResult,
   type RemoveHomeResult,
   type SavedHomeKind,
@@ -69,29 +69,23 @@ async function readCandidates(
   codesUnavailable: boolean,
   districts: District[],
 ): Promise<(id: string) => SaveCandidate> {
-  const read = await getSharedHomesByIds({ use: "free", ids });
-  const factsById = new Map(
-    read.listings.map(({ sourceId, code, facts }) => [
-      `${sourceId}/${code}`,
-      facts,
-    ]),
-  );
-  const failed = new Set([...read.unavailableIds, ...read.invalidIds]);
+  const { live, notLoaded } = await readPublished(ids, districts);
   return (id) => {
-    const facts = factsById.get(id);
-    if (facts) {
+    const found = live.get(id);
+    if (found) {
+      const { kind, district, price } = summaryOf(found);
       return {
         status: "live",
         fields: {
-          kind: kindOfFacts(facts),
-          district: slugForDistrict(facts.district, districts),
-          priceAmount: facts.rent?.amount ?? null,
-          priceCurrency: facts.rent?.currency ?? null,
+          kind,
+          district: slugForDistrict(district, districts),
+          priceAmount: price?.amount ?? null,
+          priceCurrency: price?.currency ?? null,
         },
       };
     }
     const isNotLoaded =
-      failed.has(id) || (codesUnavailable && isExtractoId(id));
+      notLoaded.has(id) || (codesUnavailable && isExtractoId(id));
     return { status: isNotLoaded ? "not_loaded" : "gone" };
   };
 }

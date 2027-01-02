@@ -4,17 +4,17 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import { SaveButton, SaveOutcomeNote } from "./save-button";
 import { SavedHomesProvider } from "./saved-homes-provider";
 import { SavedList } from "./saved-list";
-import type { HomeFacts, SavedHomeView } from "./schema";
+import type { SavedSummary, SavedHomeView } from "./schema";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
 
-const facts: HomeFacts = {
-  homeKind: "whole_home",
+const facts: SavedSummary = {
+  kind: "home",
   district: "Lince",
-  rent: { amount: 2500, currency: "PEN" },
+  price: { amount: 2500, currency: "PEN" },
 };
 const noMove = async () => ({ handledIds: [] });
 
@@ -67,9 +67,9 @@ beforeEach(() => {
 });
 
 describe("SaveButton", () => {
-  it("renders nothing outside the provider or for pasted adverts, sales and projects", () => {
+  it("renders nothing outside the provider or for pasted adverts", () => {
     const { container } = render(
-      <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />,
+      <SaveButton id="extracto/H1" title="Depa en Lince" home={facts} />,
     );
     expect(container.innerHTML).toBe("");
 
@@ -80,17 +80,7 @@ describe("SaveButton", () => {
         save={vi.fn()}
         remove={vi.fn()}
       >
-        <SaveButton id="listing_1" title="Depa en Lince" facts={facts} />
-        <SaveButton
-          id="extracto-sales/S1"
-          title="Depa en Lince"
-          facts={facts}
-        />
-        <SaveButton
-          id="extracto-projects/P1"
-          title="Depa en Lince"
-          facts={facts}
-        />
+        <SaveButton id="listing_1" title="Depa en Lince" home={facts} />
       </SavedHomesProvider>,
     );
     expect(pasted.innerHTML).toBe("");
@@ -106,7 +96,7 @@ describe("SaveButton", () => {
         save={save}
         remove={remove}
       >
-        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
+        <SaveButton id="extracto/H1" title="Depa en Lince" home={facts} />
         <SaveOutcomeNote id="extracto/H1" />
       </SavedHomesProvider>,
     );
@@ -143,7 +133,7 @@ describe("SaveButton", () => {
           save={save}
           remove={vi.fn()}
         >
-          <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
+          <SaveButton id="extracto/H1" title="Depa en Lince" home={facts} />
           <SaveOutcomeNote id="extracto/H1" />
         </SavedHomesProvider>,
       );
@@ -165,7 +155,7 @@ describe("SaveButton", () => {
         save={save}
         remove={vi.fn()}
       >
-        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
+        <SaveButton id="extracto/H1" title="Depa en Lince" home={facts} />
         <SaveOutcomeNote id="extracto/H1" />
       </SavedHomesProvider>,
     );
@@ -202,7 +192,7 @@ describe("SaveButton", () => {
         save={save}
         remove={remove}
       >
-        <SaveButton id="extracto/H1" title="Depa en Lince" facts={facts} />
+        <SaveButton id="extracto/H1" title="Depa en Lince" home={facts} />
         <SaveOutcomeNote id="extracto/H1" />
       </SavedHomesProvider>,
     );

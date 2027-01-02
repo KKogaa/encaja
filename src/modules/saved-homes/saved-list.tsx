@@ -15,7 +15,7 @@ import {
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
-import { rentalHeading } from "@/modules/listings/home-title";
+import { rentalHeading, saleHeading } from "@/modules/listings/home-title";
 import {
   labelWithAdverts,
   SourceLinks,
@@ -35,6 +35,18 @@ import {
   SharedBy,
 } from "@/modules/shortlist/home-card";
 import { seenDay } from "@/modules/shortlist/match-item";
+import { ProjectCard } from "@/modules/shortlist/project-card";
+import {
+  questionsFor,
+  type ProjectHome,
+} from "@/modules/shortlist/project-matches";
+import {
+  computePricePerM2,
+  isSaleUnconfirmed,
+  saleTotalPrice,
+} from "@/modules/shortlist/rank-sales";
+import { SaleMatchItem } from "@/modules/shortlist/sale-match-item";
+import type { SaleHome, SaleMatch } from "@/modules/shortlist/sale-schema";
 import { rentalMapPlace } from "@/modules/shortlist/map-place";
 import { PhotoGrid } from "@/modules/shortlist/photo-gallery";
 import { galleryOf } from "@/modules/shortlist/photo-viewer";
@@ -43,6 +55,7 @@ import { savedHomesConfig } from "./config";
 import { removeFromBrowser } from "./storage";
 import type {
   RemoveHomeResult,
+  SavedHomeKind,
   SavedHomeView,
   UndoRemoveInput,
   UndoRemoveResult,
@@ -57,10 +70,17 @@ type ItemState =
       error?: "undo" | "full";
     };
 
+const goneKinds: Record<SavedHomeKind, string> = {
+  home: "Depa entero",
+  room: "Habitación",
+  sale: "Aviso en venta",
+  project: "Proyecto",
+};
+
 function goneTitle(
   view: Extract<SavedHomeView, { status: "gone" | "not_loaded" }>,
 ): string {
-  const kindLabel = view.kind === "room" ? "Habitación" : "Depa entero";
+  const kindLabel = goneKinds[view.kind];
   return view.districtName
     ? `${kindLabel} en ${view.districtName}`
     : `${kindLabel}, distrito no indicado`;
@@ -68,6 +88,13 @@ function goneTitle(
 
 function titleOf(view: SavedHomeView): string {
   if (view.status !== "live") return goneTitle(view);
+  if (view.kind === "sale") return saleHeading(view.home.facts).title;
+  if (view.kind === "project") {
+    const { district } = view.home.facts;
+    return district
+      ? `Proyecto en ${district}`
+      : "Proyecto, distrito no indicado";
+  }
   return rentalHeading(view.home.facts, view.home.address).title;
 }
 
@@ -142,6 +169,70 @@ function savedFactRows(facts: Facts): { asked: FactRow[]; others: FactRow[] } {
   return { asked, others: featureRows(facts, features) };
 }
 
+function RemoveButton({
+  title,
+  onRemove,
+}: {
+  title: string;
+  onRemove: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      kind="quiet"
+      size="small"
+      compact
+      icon="close"
+      aria-label={`Quitar ${title}`}
+      onClick={onRemove}
+    >
+      Quitar
+    </Button>
+  );
+}
+
+function removeError(error?: "remove") {
+  return (
+    error === "remove" && (
+      <ErrorNotice>
+        <p className="text-sm">No se pudo quitar. Intenta de nuevo.</p>
+      </ErrorNotice>
+    )
+  );
+}
+
+function savedSaleMatch(listing: SaleHome): SaleMatch {
+  const { facts } = listing;
+  const currency = facts.salePrice?.currency ?? "PEN";
+  const totalPrice = saleTotalPrice(facts, currency, null);
+  return {
+    listing,
+    totalPrice,
+    pricePerM2: computePricePerM2(totalPrice, facts),
+    unconfirmed: isSaleUnconfirmed(listing.lastSeenAt, new Date()),
+    checks: [],
+    explanation: {
+      unknowns: [],
+      tradeoffs: [],
+      reasons: [],
+      pricePerM2: computePricePerM2(totalPrice, facts),
+      pricePerM2Text: "",
+      maintenanceText: null,
+    },
+  };
+}
+
+function savedProjectMatch(project: ProjectHome) {
+  return {
+    project,
+    priceFrom: null,
+    unconfirmed: isSaleUnconfirmed(project.lastSeenAt, new Date()),
+    fit: "",
+    known: [],
+    questions: questionsFor(undefined, project.facts),
+  };
+}
+
 function LiveSavedCard({
   home,
   onRemove,
@@ -214,26 +305,8 @@ function LiveSavedCard({
           detailsLabel(gallery?.addresses.length ?? 0),
           home.source.adverts,
         )}
-        action={
-          <Button
-            type="button"
-            kind="quiet"
-            size="small"
-            compact
-            icon="close"
-            aria-label={`Quitar ${heading.title}`}
-            onClick={onRemove}
-          >
-            Quitar
-          </Button>
-        }
-        after={
-          error === "remove" && (
-            <ErrorNotice>
-              <p className="text-sm">No se pudo quitar. Intenta de nuevo.</p>
-            </ErrorNotice>
-          )
-        }
+        action={<RemoveButton title={heading.title} onRemove={onRemove} />}
+        after={removeError(error)}
       >
         {gallery && <PhotoGrid gallery={gallery} />}
         <div className="flex flex-col gap-4 border-t border-line pt-3.5">
@@ -336,6 +409,26 @@ function reconcileItems(
   return [...added, ...updated].toSorted((a, b) =>
     b.view.savedAt.localeCompare(a.view.savedAt),
   );
+}
+
+function LiveSavedItem({
+  view,
+  error,
+  onRemove,
+}: {
+  view: Extract<SavedHomeView, { status: "live" }>;
+  error?: "remove";
+  onRemove: () => void;
+}) {
+  const foot = {
+    action: <RemoveButton title={titleOf(view)} onRemove={onRemove} />,
+    after: removeError(error),
+  };
+  if (view.kind === "sale")
+    return <SaleMatchItem match={savedSaleMatch(view.home)} foot={foot} />;
+  if (view.kind === "project")
+    return <ProjectCard match={savedProjectMatch(view.home)} foot={foot} />;
+  return <LiveSavedCard home={view.home} error={error} onRemove={onRemove} />;
 }
 
 export function SavedList({
@@ -492,12 +585,13 @@ export function SavedList({
             );
           }
           if (item.view.status === "live") {
+            const { view } = item;
             return (
-              <LiveSavedCard
-                key={item.view.id}
-                home={item.view.home}
+              <LiveSavedItem
+                key={view.id}
+                view={view}
                 error={item.error}
-                onRemove={() => handleRemove(item.view)}
+                onRemove={() => handleRemove(view)}
               />
             );
           }

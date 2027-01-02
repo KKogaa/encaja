@@ -1,7 +1,13 @@
+import type { ReactNode } from "react";
 import type { TileLaid } from "@/components/tile";
-import type { ProjectStage } from "@/modules/extracto-homes/projects-schema";
+import type {
+  ProjectFacts,
+  ProjectStage,
+} from "@/modules/extracto-homes/projects-schema";
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
 import { SourceLink } from "@/modules/listings/listing-facts";
+import { SaveButton, SaveOutcomeNote } from "@/modules/saved-homes/save-button";
+import { projectSummary } from "@/modules/saved-homes/schema";
 import {
   Amount,
   Claims,
@@ -61,8 +67,8 @@ function bedroomCount(count: number): string {
   return count === 0 ? "Monoambiente" : String(count);
 }
 
-function Ranges({ match }: { match: ProjectMatch }) {
-  const { stage, areaM2, bedrooms } = match.project.facts;
+function ProjectRanges({ facts }: { facts: ProjectFacts }) {
+  const { stage, areaM2, bedrooms } = facts;
   const rows = [
     ["Etapa", stage && stageLooks[stage].label],
     ["Área", areaM2 && `${formatRange(areaM2, formatArea)} m²`],
@@ -99,14 +105,20 @@ function detailsLabel(photos: number, questions: number): string {
     : `Ver detalles, ${inside.join(" y ")}`;
 }
 
+type Foot = { action?: ReactNode; after?: ReactNode };
+
 function Details({
   match,
+  title,
   gallery,
+  foot,
 }: {
   match: ProjectMatch;
+  title: string;
   gallery?: Gallery;
+  foot?: Foot;
 }) {
-  const { url } = match.project;
+  const { id, url, facts } = match.project;
   const questions = match.questions.map((question) => {
     const { label, text } = questionText(question);
     return {
@@ -122,6 +134,14 @@ function Details({
   return (
     <HomeDetails
       label={detailsLabel(gallery?.addresses.length ?? 0, questions.length)}
+      action={
+        foot ? (
+          foot.action
+        ) : (
+          <SaveButton id={id} title={title} home={projectSummary(facts)} />
+        )
+      }
+      after={foot ? foot.after : <SaveOutcomeNote id={id} />}
     >
       {gallery && <PhotoGrid gallery={gallery} />}
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
@@ -141,10 +161,17 @@ function Details({
   );
 }
 
-export function ProjectCard({ match }: { match: ProjectMatch }) {
+export function ProjectCard({
+  match,
+  foot,
+}: {
+  match: ProjectMatch;
+  foot?: Foot;
+}) {
   const { project, unconfirmed, fit } = match;
   const { district, stage } = project.facts;
   const title = district ?? "Distrito no indicado";
+  const Title = foot ? "h2" : "h3";
   const gallery =
     project.photos &&
     galleryOf(project.photos, {
@@ -152,6 +179,7 @@ export function ProjectCard({ match }: { match: ProjectMatch }) {
       district: title,
       home: `proyecto, ${title}`,
       url: project.url,
+      ...(!foot && { save: projectSummary(project.facts) }),
     });
   return (
     <HomeCard
@@ -161,7 +189,9 @@ export function ProjectCard({ match }: { match: ProjectMatch }) {
       heading={
         <>
           <KindLabel className="bg-foreground text-card">Proyecto</KindLabel>
-          <h3 className={homeTitleClass}>{title}</h3>
+          <Title tabIndex={-1} className={homeTitleClass}>
+            {title}
+          </Title>
           <SharedBy
             name={project.sharedBy}
             seenOn={unconfirmed ? seenDay(project.lastSeenAt) : undefined}
@@ -170,9 +200,14 @@ export function ProjectCard({ match }: { match: ProjectMatch }) {
       }
       price={<PriceFrom match={match} />}
     >
-      <Ranges match={match} />
-      <ToConfirm>{fit}</ToConfirm>
-      <Details match={match} gallery={gallery} />
+      <ProjectRanges facts={project.facts} />
+      {fit && <ToConfirm>{fit}</ToConfirm>}
+      <Details
+        match={match}
+        title={`proyecto, ${title}`}
+        gallery={gallery}
+        foot={foot}
+      />
     </HomeCard>
   );
 }

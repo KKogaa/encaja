@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, LibsqlError, type InStatement } from "@libsql/client";
+import type { ZodType } from "zod";
 import type { extractoConfig } from "./config";
 
 type Connection = NonNullable<ReturnType<typeof extractoConfig>>;
@@ -30,6 +31,35 @@ export async function readView(
     clearTimeout(timer);
     client.close();
   }
+}
+
+export function parseRows<Row>(
+  view: string,
+  rows: Record<string, unknown>[],
+  schema: ZodType<Row>,
+): { homes: Row[]; invalidCodes: string[] } {
+  const homes: Row[] = [];
+  const invalidCodes: string[] = [];
+  for (const row of rows) {
+    const parsed = schema.safeParse(row);
+    if (parsed.success) {
+      homes.push(parsed.data);
+      continue;
+    }
+    const code = typeof row.code === "string" ? row.code.trim() : "";
+    if (code) invalidCodes.push(code);
+  }
+  const leftOut = rows.length - homes.length;
+  if (leftOut > 0) console.warn(`Extracto ${view} left out: ${leftOut}`);
+  return { homes, invalidCodes };
+}
+
+export function withCodes(sql: string, codes?: string[]): InStatement {
+  if (!codes) return sql;
+  return {
+    sql: `${sql} WHERE code IN (SELECT value FROM json_each(?))`,
+    args: [JSON.stringify(codes)],
+  };
 }
 
 export function loggableKind(error: unknown): string {

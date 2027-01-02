@@ -4,14 +4,15 @@ import {
   currentIds,
   isExtractoId,
 } from "@/modules/shared-listings/current-ids";
-import { getSharedHomesByIds } from "@/modules/shared-listings/data";
-import { extrasFor } from "@/modules/shortlist/home-photos";
-import { sharedHome } from "@/modules/shortlist/shared-home";
+import { advertsFor } from "@/modules/shortlist/home-adverts";
+import { extrasFor, projectsWithPhotos } from "@/modules/shortlist/home-photos";
+import { readPublished } from "./published";
 import {
   districtNameBySlug,
-  kindOfFacts,
   normalizeKind,
   slugForDistrict,
+  summaryOf,
+  type LiveHome,
   type SavedHomeRow,
   type SavedHomeView,
 } from "./schema";
@@ -43,6 +44,39 @@ export function groupByCurrentId(
   );
 }
 
+async function withExtras(
+  live: Map<string, LiveHome>,
+): Promise<(id: string, item: LiveHome) => LiveHome> {
+  const items = [...live.values()];
+  const rentals = items.flatMap((item) =>
+    item.kind === "home" || item.kind === "room" ? [item.home] : [],
+  );
+  const sales = items.flatMap((item) =>
+    item.kind === "sale" ? [item.home] : [],
+  );
+  const projects = items.flatMap((item) =>
+    item.kind === "project" ? [{ project: item.home }] : [],
+  );
+  const [addExtras, addAdverts, withPhotos] = await Promise.all([
+    extrasFor(rentals),
+    sales.length > 0 ? advertsFor(sales) : undefined,
+    projects.length > 0 ? projectsWithPhotos(projects) : [],
+  ]);
+  const photographed = new Map(
+    withPhotos.map(({ project }) => [project.id, project]),
+  );
+  return (id, item) => {
+    if (item.kind === "sale")
+      return {
+        kind: item.kind,
+        home: addAdverts?.(item.home) ?? item.home,
+      };
+    if (item.kind === "project")
+      return { kind: item.kind, home: photographed.get(id) ?? item.home };
+    return { kind: item.kind, home: addExtras(item.home) };
+  };
+}
+
 export async function readLiveSavedHomes(
   rows: SavedHomeRow[],
 ): Promise<SavedHomeView[]> {
@@ -51,40 +85,29 @@ export async function readLiveSavedHomes(
   const resolve =
     codes.status === "read" ? codes.currentId : (id: string) => id;
   const grouped = groupByCurrentId(rows, resolve);
-  const [read, districts] = await Promise.all([
-    getSharedHomesByIds({
-      use: "free",
-      ids: grouped.map(({ id }) => id),
-    }),
-    listDistricts(),
-  ]);
-  const liveById = new Map(
-    read.listings.map((listing) => [
-      `${listing.sourceId}/${listing.code}`,
-      sharedHome(listing),
-    ]),
+  const districts = await listDistricts();
+  const { live, notLoaded } = await readPublished(
+    grouped.map(({ id }) => id),
+    districts,
   );
-  const addExtras = await extrasFor([...liveById.values()]);
-  const unavailable = new Set(read.unavailableIds);
-  const invalid = new Set(read.invalidIds);
+  const complete = await withExtras(live);
 
   return grouped.map((entry): SavedHomeView => {
     const savedAt = entry.savedAt.toISOString();
-    const live = liveById.get(entry.id);
-    if (live) {
+    const found = live.get(entry.id);
+    if (found) {
+      const { district } = summaryOf(found);
       return {
+        ...complete(entry.id, found),
         status: "live",
         id: entry.id,
         storedIds: entry.storedIds,
         savedAt,
-        kind: kindOfFacts(live.facts),
-        districtSlug: slugForDistrict(live.facts.district, districts),
-        home: addExtras(live),
+        districtSlug: slugForDistrict(district, districts),
       };
     }
     const isNotLoaded =
-      unavailable.has(entry.id) ||
-      invalid.has(entry.id) ||
+      notLoaded.has(entry.id) ||
       (codes.status === "unavailable" && isExtractoId(entry.id));
     return {
       status: isNotLoaded ? "not_loaded" : "gone",

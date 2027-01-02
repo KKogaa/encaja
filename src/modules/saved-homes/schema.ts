@@ -2,17 +2,17 @@ import { z } from "zod";
 import { districtFinder } from "@/modules/districts/find-district";
 import type { District } from "@/modules/districts/schema";
 import { isRoom } from "@/modules/listings/home-kind";
-import type { Facts } from "@/modules/listings/schema";
-import { currencySchema } from "@/modules/needs/schema";
+import type { Facts, Money } from "@/modules/listings/schema";
+import type { ProjectFacts } from "@/modules/extracto-homes/projects-schema";
+import type { SaleFacts } from "@/modules/listings/sale-facts";
+import { currencySchema, type Currency } from "@/modules/needs/schema";
+import type { ProjectHome } from "@/modules/shortlist/project-matches";
+import type { SaleHome } from "@/modules/shortlist/sale-schema";
 import type { SharedHome } from "@/modules/shortlist/schema";
-import {
-  extractoProjectsSourceId,
-  extractoSalesSourceId,
-  sourceIdPattern,
-} from "@/modules/shared-listings/schema";
+import { sourceIdPattern } from "@/modules/shared-listings/schema";
 import { savedHomesConfig } from "./config";
 
-export const savedHomeKindSchema = z.enum(["home", "room"]);
+export const savedHomeKindSchema = z.enum(["home", "room", "sale", "project"]);
 export type SavedHomeKind = z.infer<typeof savedHomeKindSchema>;
 
 export function isValidSavedHomeId(id: string): boolean {
@@ -21,11 +21,6 @@ export function isValidSavedHomeId(id: string): boolean {
   const sourceId = id.slice(0, slash);
   const code = id.slice(slash + 1);
   if (!sourceIdPattern.test(sourceId)) return false;
-  if (
-    sourceId === extractoSalesSourceId ||
-    sourceId === extractoProjectsSourceId
-  )
-    return false;
   return code.length > 0 && !/\s/.test(code) && !code.includes("/");
 }
 
@@ -65,7 +60,16 @@ export const browserHomesSchema = z
 
 export type BrowserHome = z.infer<typeof browserHomesSchema>[number];
 
-export type HomeFacts = Pick<Facts, "homeKind" | "district" | "rent">;
+export type SavedSummary = {
+  kind: SavedHomeKind;
+  district: string | null;
+  price: { amount: Money["amount"]; currency: Currency | null } | null;
+};
+
+export type LiveHome =
+  | { kind: "home" | "room"; home: SharedHome }
+  | { kind: "sale"; home: SaleHome }
+  | { kind: "project"; home: ProjectHome };
 
 export type SaveHomeResult = "saved" | "full" | "gone" | "not_loaded";
 export type RemoveHomeResult = "removed";
@@ -80,15 +84,13 @@ export type SavedHomeRow = {
 };
 
 export type SavedHomeView =
-  | {
+  | (LiveHome & {
       status: "live";
       id: string;
       storedIds: string[];
       savedAt: string;
-      kind: SavedHomeKind;
       districtSlug: string | null;
-      home: SharedHome;
-    }
+    })
   | {
       status: "gone" | "not_loaded";
       id: string;
@@ -99,12 +101,39 @@ export type SavedHomeView =
       districtName: string | null;
     };
 
-export function kindOfFacts(facts: Pick<Facts, "homeKind">): SavedHomeKind {
+export function kindOfFacts(facts: Pick<Facts, "homeKind">): "home" | "room" {
   return isRoom(facts.homeKind) ? "room" : "home";
 }
 
+export function rentalSummary(
+  facts: Pick<Facts, "homeKind" | "district" | "rent">,
+): SavedSummary {
+  const { district, rent } = facts;
+  return { kind: kindOfFacts(facts), district, price: rent };
+}
+
+export function saleSummary({
+  district,
+  salePrice,
+}: Pick<SaleFacts, "district" | "salePrice">): SavedSummary {
+  return { kind: "sale", district, price: salePrice };
+}
+
+export function projectSummary({
+  district,
+  priceFrom,
+}: Pick<ProjectFacts, "district" | "priceFrom">): SavedSummary {
+  return { kind: "project", district, price: priceFrom };
+}
+
+export function summaryOf(live: LiveHome): SavedSummary {
+  if (live.kind === "sale") return saleSummary(live.home.facts);
+  if (live.kind === "project") return projectSummary(live.home.facts);
+  return rentalSummary(live.home.facts);
+}
+
 export function normalizeKind(value: string): SavedHomeKind {
-  return value === "room" ? "room" : "home";
+  return savedHomeKindSchema.catch("home").parse(value);
 }
 
 export function slugForDistrict(
