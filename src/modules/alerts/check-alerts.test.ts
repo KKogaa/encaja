@@ -260,6 +260,16 @@ describe("match alerts for homes that extracto joined", () => {
     expect(await getBalance("renter")).toBe(2);
   });
 
+  it("never send the other home of a pair joined after the list was read", async () => {
+    await checkAlerts();
+    shareExtracto("old", "older");
+    readCodes.mockImplementation(joinedHomes({ older: "old" }));
+
+    expect(await checkAlerts()).toEqual(checked("no_match"));
+    expect(fake.rows("alertDigest")).toHaveLength(1);
+    expect(await getBalance("renter")).toBe(2);
+  });
+
   it("still send another home after a join", async () => {
     await checkAlerts();
     shareExtracto("new", "other");

@@ -26,8 +26,9 @@ Option 2. Stored ids never change. Rentals, rooms and homes for sale follow the 
   their homes are now one, the table has one column. This is the only way to compare a single home.
 - **New comparisons** where two chosen homes are now one are refused, even with other homes in them. The page says why
   and nothing is charged: nobody pays for fewer homes than they chose.
-- **Alerts** treat a home as sent if its stored or its current id was sent. The codes are read once per run, after the
-  homes. Each earlier alert shows a joined home once; two alerts that each had one of its codes both keep it.
+- **Alerts** treat a home as sent if its stored or its current id was sent. The codes of the sent and the listed homes
+  are read once per run, after the homes, so a join between the two reads doesn't send a home again. Each earlier alert
+  shows a joined home once; two alerts that each had one of its codes both keep it.
 - **The assistant's saved results** are gone only if the current id is missing too.
 - **Photos** are looked up by the code in the address, then by the current code. One found by the current code has both
   codes' cache tags, so removing either removes it.
@@ -44,5 +45,7 @@ The codes are read before the credit transaction, never inside it ([ADR 0018](00
 - This version must be live before extracto joins any home.
 - After an undo, the separated home counts as a new one: if it was only known by the joined home's code, it can be sent
   in an alert or compared for a credit.
+- Two alert runs that overlap while a home is joined could still send it twice, because each run reads the codes once.
+  Runs must not overlap.
 - The view must stay small enough to read often: it lists only homes whose code changed.
 - A new table that stores home ids has to translate them when it reads them.

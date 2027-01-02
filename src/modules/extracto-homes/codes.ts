@@ -21,15 +21,21 @@ function isMissingView(error: unknown): boolean {
   );
 }
 
-export async function readCurrentCodes(codes: string[]): Promise<CurrentCodes> {
+export async function readCurrentCodes(
+  codes: string[],
+  timeoutMs?: number,
+): Promise<CurrentCodes> {
   if (!codes.length) return noOldCodes;
   try {
     const config = extractoConfig();
     if (!config) return noOldCodes;
-    const rows = await readView(config, {
-      sql: "SELECT code, current_code FROM encaja_home_codes_v1 WHERE code IN (SELECT value FROM json_each(?))",
-      args: [JSON.stringify(codes)],
-    });
+    const rows = await readView(
+      { ...config, timeoutMs: timeoutMs ?? config.timeoutMs },
+      {
+        sql: "SELECT code, current_code FROM encaja_home_codes_v1 WHERE code IN (SELECT value FROM json_each(?))",
+        args: [JSON.stringify(codes)],
+      },
+    );
     const current = z
       .array(codeRow)
       .parse(rows)

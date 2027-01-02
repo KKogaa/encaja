@@ -283,7 +283,8 @@ alert, rental ones included, when the sales view (`encaja_sales_v1`) can't be re
 extracto can join the adverts of one home, so a home's code can change. `encaja_home_codes_v1` says which code each old one
 has now ([ADR 0041](adr/0041-home-codes-can-change.md)). Without that view, encaja takes it that no code has changed. If it
 exists and can't be read, the log says `Extracto home codes unavailable`, `pnpm alerts` sends nothing and exits with 1, and
-comparisons with extracto's homes are not sold.
+comparisons with extracto's homes are not sold. Run one `pnpm alerts` at a time: two at once, while a home is being joined,
+could send it twice.
 
 #### Photo copies in Cloudflare R2
 

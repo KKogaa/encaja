@@ -3,6 +3,7 @@ import { LibsqlError } from "@libsql/client";
 import sharp, { type Sharp } from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/fotos/[...path]/route";
+import { photoRules } from "./config";
 import { projectSegment } from "./photo-segment";
 import { fakeDb } from "../../../tests/fake-db";
 import { idOf, noisyPicture, picture } from "../../../tests/photos";
@@ -263,6 +264,19 @@ describe("a photo of a home that has another code now", () => {
     expect(response.status).toBe(503);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(site).not.toHaveBeenCalled();
+  });
+
+  it("waits for the codes no longer than for the photos", async () => {
+    vi.useFakeTimers();
+    client.execute.mockImplementation((query: Query) =>
+      asksCodes(query) ? new Promise(() => {}) : Promise.resolve({ rows: [] }),
+    );
+
+    const response = ask();
+    await vi.advanceTimersByTimeAsync(photoRules.viewTimeMs);
+    vi.useRealTimers();
+
+    expect((await response).status).toBe(503);
   });
 
   it("is missing when the home it joined doesn't have it", async () => {

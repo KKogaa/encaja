@@ -98,7 +98,7 @@ type Wanted =
   | { status: "unavailable" };
 
 async function findMovedPhoto(code: string, id: string): Promise<Wanted> {
-  const codes = await readCurrentCodes([code]);
+  const codes = await readCurrentCodes([code], photoRules.viewTimeMs);
   if (codes.status === "unavailable") return { status: "unavailable" };
   const current = codes.current.get(code);
   if (!current) return { status: "missing" };

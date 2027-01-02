@@ -40,9 +40,10 @@ type Market = {
 function matchesFor(
   needs: SearchNeeds,
   seen: Set<string>,
-  { homes, sales, districts, rate }: Market,
+  { homes, sales, districts, rate, currentId }: Market,
 ) {
-  const unsent = ({ id }: { id?: string }) => !seen.has(id ?? "");
+  const unsent = ({ id = "" }: { id?: string }) =>
+    !seen.has(id) && !seen.has(currentId(id));
   if (isPurchase(needs)) {
     const listings = sales.filter(unsent);
     return saleMatches({ needs, listings, districts, rate }).matches;
@@ -118,7 +119,10 @@ export async function checkAlerts(): Promise<AlertRun> {
   ]);
   if (shared.extractoUnavailable || sales.salesUnavailable)
     return { status: "homes_unavailable" };
-  const codes = await currentIds(await sentToAnyone());
+  const listed = [...shared.homes, ...sales.homes].flatMap(
+    ({ id }) => id ?? [],
+  );
+  const codes = await currentIds([...(await sentToAnyone()), ...listed]);
   if (codes.status === "unavailable") return { status: "homes_unavailable" };
   const market = {
     homes: shared.homes,
