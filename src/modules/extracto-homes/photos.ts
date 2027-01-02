@@ -56,15 +56,16 @@ function isMissingCopies(error: unknown): boolean {
   );
 }
 
-function photosOf(codes: string[], columns: string[]) {
+function photosOf(view: string, codes: string[], columns: string[]) {
   const places = codes.map(() => "?").join(", ");
   return {
-    sql: `SELECT ${columns.join(", ")} FROM encaja_home_photos_v1 WHERE code IN (${places}) ORDER BY code, position`,
+    sql: `SELECT ${columns.join(", ")} FROM ${view} WHERE code IN (${places}) ORDER BY code, position`,
     args: codes,
   };
 }
 
-export async function readHomePhotos(
+async function readPhotos(
+  view: "encaja_home_photos_v1" | "encaja_project_photos_v1",
   codes: string[],
   hosts: string[],
 ): Promise<HomePhotos> {
@@ -74,9 +75,11 @@ export async function readHomePhotos(
     if (!config) return { status: "off" };
     const rows = await readView(
       { ...config, timeoutMs: photoRules.viewTimeMs },
-      photosOf(codes, viewColumns),
+      photosOf(view, codes, viewColumns),
       (error) =>
-        isMissingCopies(error) ? photosOf(codes, columnsBeforeCopies) : null,
+        isMissingCopies(error)
+          ? photosOf(view, codes, columnsBeforeCopies)
+          : null,
     );
     const photos = rows.flatMap((row) => toPhotos(row, hosts));
     const leftOut = rows.length - photos.length;
@@ -86,4 +89,12 @@ export async function readHomePhotos(
     console.error(`Extracto photos unavailable: ${loggableKind(error)}`);
     return { status: "unavailable" };
   }
+}
+
+export function readHomePhotos(codes: string[], hosts: string[]) {
+  return readPhotos("encaja_home_photos_v1", codes, hosts);
+}
+
+export function readProjectPhotos(codes: string[], hosts: string[]) {
+  return readPhotos("encaja_project_photos_v1", codes, hosts);
 }

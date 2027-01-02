@@ -30,7 +30,7 @@ import {
   withMissingAddress,
 } from "./match-rows";
 import { PhotoGrid } from "./photo-gallery";
-import type { Gallery } from "./photo-viewer";
+import { galleryOf, type Gallery } from "./photo-viewer";
 import type { Match, MonthlyCost } from "./schema";
 
 const unconfirmedAfterMs =
@@ -293,14 +293,14 @@ export function MatchItem({
     askedKind === undefined && listing.facts.homeKind === null;
   const photos = listing.sharedBy === undefined ? undefined : listing.photos;
   const home = number === undefined ? "aviso" : `aviso ${number}`;
-  const gallery = photos && {
-    id: listing.id ?? "",
-    district,
-    home: `${home}, ${district}`,
-    addresses: [photos.first, ...(photos.rest ?? [])],
-    site: photos.site,
-    url: listing.source.url,
-  };
+  const gallery =
+    photos &&
+    galleryOf(photos, {
+      id: listing.id ?? "",
+      district,
+      home: `${home}, ${district}`,
+      url: listing.source.url,
+    });
   return (
     <HomeCard
       id={listing.id ?? ""}

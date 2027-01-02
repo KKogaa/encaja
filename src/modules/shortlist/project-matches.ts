@@ -14,6 +14,7 @@ import type { Currency, PurchaseNeeds } from "@/modules/needs/schema";
 import { matchConfig } from "./match-config";
 import { convertMoney } from "./monthly-cost";
 import { formatArea, isSaleUnconfirmed } from "./rank-sales";
+import type { HomePhotos } from "./schema";
 
 export type ProjectHome = {
   id: string;
@@ -21,6 +22,7 @@ export type ProjectHome = {
   url: string | null;
   sharedBy: string;
   lastSeenAt: Date;
+  photos?: HomePhotos;
 };
 
 export type ProjectQuestion = {

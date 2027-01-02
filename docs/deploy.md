@@ -257,7 +257,9 @@ site's owner allows it. extracto must have its `encaja_homes_v1` and `encaja_roo
 3. Redeploy.
 
 New building projects ([ADR 0038](adr/0038-reading-extracto-projects.md)) need their own permission record,
-`extracto-projects`, which ships off, and extracto's `encaja_projects_v1` view. They use the same connection.
+`extracto-projects`, which ships off, and extracto's `encaja_projects_v1` view. They use the same connection. Their
+photos also need `pnpm sources photos extracto-projects on`, their sites in `EXTRACTO_PHOTO_HOSTS` and extracto's
+`encaja_project_photos_v1` view ([ADR 0040](adr/0040-project-photos.md)).
 
 Optional: `EXTRACTO_TIMEOUT_MS` (5000) limits how long one read waits.
 

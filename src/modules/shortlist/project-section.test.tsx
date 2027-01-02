@@ -50,6 +50,28 @@ describe("Proyectos nuevos", () => {
     expect(text).not.toContain("al mes");
   });
 
+  it("shows a project's photos as a home's, and counts them", () => {
+    const address = `/fotos/p_aW52ZW50ZWQ/${"a".repeat(16)}`;
+    const [match] = list.matches;
+    const photos = { first: address, total: 1 };
+
+    render(
+      <Projects
+        selection={{
+          status: "read",
+          ...list,
+          matches: [{ ...match!, project: { ...match!.project, photos } }],
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Ver la foto del proyecto, Lince" }),
+    );
+    expect(screen.getByRole("img").getAttribute("src")).toContain(address);
+    expect(screen.getByText(/^Ver detalles, foto y \d+ preguntas?/));
+  });
+
   it("says when the projects can't be loaded", async () => {
     render(
       <ProjectsHere

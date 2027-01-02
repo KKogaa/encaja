@@ -3,6 +3,7 @@ import { LibsqlError } from "@libsql/client";
 import sharp, { type Sharp } from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/fotos/[...path]/route";
+import { projectSegment } from "./photo-segment";
 import { fakeDb } from "../../../tests/fake-db";
 import { idOf, noisyPicture, picture } from "../../../tests/photos";
 
@@ -591,5 +592,42 @@ describe("a photo with our own copy", () => {
 
     expect(askedAddresses()).toEqual([url]);
     expect(log.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("a project's photo", () => {
+  const code = "projects.invalid:7";
+  const segment = projectSegment(code)!;
+  const path = `${segment}/${idOf(url)}/320`;
+
+  beforeEach(() => hasPhoto({ code }));
+
+  it("comes from the projects view, tagged so it can be purged", async () => {
+    permit({ id: "extracto-projects" });
+
+    const response = await ask(path);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Vercel-Cache-Tag")).toBe(
+      `foto-${segment},fotos`,
+    );
+    expect(client.execute).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        sql: expect.stringContaining("FROM encaja_project_photos_v1 "),
+        args: [code],
+      }),
+    );
+  });
+
+  it("isn't allowed by the homes' permission", async () => {
+    await expectNotFound(await ask(path), 3_600);
+    expect(client.execute).not.toHaveBeenCalled();
+  });
+
+  it("doesn't allow a home's photo", async () => {
+    permit({ id: "extracto-projects" });
+
+    await expectNotFound(await ask(), 3_600);
+    expect(client.execute).not.toHaveBeenCalled();
   });
 });

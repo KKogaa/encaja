@@ -13,6 +13,8 @@ import {
   SharedBy,
   ToConfirm,
 } from "./home-card";
+import { PhotoGrid } from "./photo-gallery";
+import { galleryOf, type Gallery } from "./photo-viewer";
 import { seenDay } from "./match-item";
 import {
   formatRange,
@@ -85,14 +87,25 @@ function Ranges({ match }: { match: ProjectMatch }) {
   );
 }
 
-function detailsLabel(questions: number): string {
-  if (questions === 0) return "Ver detalles";
-  return questions === 1
-    ? "Ver detalles y 1 pregunta a la inmobiliaria"
-    : `Ver detalles y ${questions} preguntas a la inmobiliaria`;
+function detailsLabel(photos: number, questions: number): string {
+  const inside = [
+    photos > 0 && (photos === 1 ? "foto" : `${photos} fotos`),
+    questions > 0 &&
+      `${questions} ${questions === 1 ? "pregunta" : "preguntas"} a la inmobiliaria`,
+  ].filter((part) => part !== false);
+  if (inside.length === 0) return "Ver detalles";
+  return inside.length === 1
+    ? `Ver detalles y ${inside[0]}`
+    : `Ver detalles, ${inside.join(" y ")}`;
 }
 
-function Details({ match }: { match: ProjectMatch }) {
+function Details({
+  match,
+  gallery,
+}: {
+  match: ProjectMatch;
+  gallery?: Gallery;
+}) {
   const { url } = match.project;
   const questions = match.questions.map((question) => {
     const { label, text } = questionText(question);
@@ -107,7 +120,10 @@ function Details({ match }: { match: ProjectMatch }) {
   });
   const known = match.known.map((text) => ({ key: text, text }));
   return (
-    <HomeDetails label={detailsLabel(questions.length)}>
+    <HomeDetails
+      label={detailsLabel(gallery?.addresses.length ?? 0, questions.length)}
+    >
+      {gallery && <PhotoGrid gallery={gallery} />}
       <div className="flex flex-col gap-4 border-t border-line pt-3.5">
         <Claims
           kind="unknown"
@@ -128,16 +144,24 @@ function Details({ match }: { match: ProjectMatch }) {
 export function ProjectCard({ match }: { match: ProjectMatch }) {
   const { project, unconfirmed, fit } = match;
   const { district, stage } = project.facts;
+  const title = district ?? "Distrito no indicado";
+  const gallery =
+    project.photos &&
+    galleryOf(project.photos, {
+      id: project.id,
+      district: title,
+      home: `proyecto, ${title}`,
+      url: project.url,
+    });
   return (
     <HomeCard
       id={project.id}
+      gallery={gallery}
       laid={stage ? stageLooks[stage].laid : "all"}
       heading={
         <>
           <KindLabel className="bg-foreground text-card">Proyecto</KindLabel>
-          <h3 className={homeTitleClass}>
-            {district ?? "Distrito no indicado"}
-          </h3>
+          <h3 className={homeTitleClass}>{title}</h3>
           <SharedBy
             name={project.sharedBy}
             seenOn={unconfirmed ? seenDay(project.lastSeenAt) : undefined}
@@ -148,7 +172,7 @@ export function ProjectCard({ match }: { match: ProjectMatch }) {
     >
       <Ranges match={match} />
       <ToConfirm>{fit}</ToConfirm>
-      <Details match={match} />
+      <Details match={match} gallery={gallery} />
     </HomeCard>
   );
 }

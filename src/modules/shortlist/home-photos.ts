@@ -1,8 +1,14 @@
 import "server-only";
 import { photoCredits } from "@/modules/extracto-homes/config";
+import { projectSegment } from "@/modules/extracto-homes/photo-segment";
 import type { HomePhoto } from "@/modules/extracto-homes/photos";
-import { getExtractoPhotos } from "@/modules/shared-listings/data";
+import {
+  getExtractoPhotos,
+  getExtractoProjectPhotos,
+} from "@/modules/shared-listings/data";
+import { extractoProjectsSourceId } from "@/modules/shared-listings/schema";
 import { matchConfig } from "./match-config";
+import type { ProjectMatch } from "./project-matches";
 import {
   homePhotosSchema,
   type HomePhotos,
@@ -19,9 +25,10 @@ const addNothing: AddPhotos = (home) => home;
 function shownPhotos(
   photos: HomePhoto[],
   credits: Map<string, string>,
+  segment: string | undefined,
 ): HomePhotos | undefined {
   const addresses = [
-    ...new Set(photos.map(({ code, id }) => `/fotos/${code}/${id}`)),
+    ...new Set(photos.map(({ id }) => `/fotos/${segment}/${id}`)),
   ].slice(0, matchConfig.photosPerHome);
   const [first, ...rest] = addresses;
   const sites = new Set(
@@ -47,12 +54,31 @@ export async function photosFor(homes: RankedListing[]): Promise<AddPhotos> {
   if (read.status !== "read") return addNothing;
   const byCode = Map.groupBy(read.photos, ({ code }) => code);
   return (home) => {
-    const photos = shownPhotos(
-      byCode.get(extractoCode(home.id) ?? "") ?? [],
-      credits,
-    );
+    const code = extractoCode(home.id) ?? "";
+    const photos = shownPhotos(byCode.get(code) ?? [], credits, code);
     return photos ? { ...home, photos } : home;
   };
+}
+
+export async function projectsWithPhotos(
+  matches: ProjectMatch[],
+): Promise<ProjectMatch[]> {
+  if (matches.length === 0) return matches;
+  const prefix = `${extractoProjectsSourceId}/`;
+  const codeOf = ({ project }: ProjectMatch) => project.id.slice(prefix.length);
+  const credits = photoCredits();
+  const read = await getExtractoProjectPhotos(matches.map(codeOf));
+  if (read.status !== "read") return matches;
+  const byCode = Map.groupBy(read.photos, ({ code }) => code);
+  return matches.map((match) => {
+    const code = codeOf(match);
+    const photos = shownPhotos(
+      byCode.get(code) ?? [],
+      credits,
+      projectSegment(code),
+    );
+    return photos ? { ...match, project: { ...match.project, photos } } : match;
+  });
 }
 
 export async function matchesWithPhotos<Group extends { matches: Match[] }>(
