@@ -415,7 +415,7 @@ name for screen readers: send, the phone menu, the ✕ of a chip and "Mi cuenta"
 | Magnifier, list, pencil, bell | Buscar, Opciones, Necesidades, Alertas in the menu        |
 | Plus, two columns, plug       | Tus avisos and anything that adds; Comparar; Conectar IA  |
 | Pencil, circular arrow        | "Cambiar", "Corregir"; "Empezar de nuevo", "Elegir otros" |
-| Chevron down                  | Opens something in place. It turns up when open           |
+| Chevron down                  | Opens something in place, "Ver 15 más". Up when open      |
 | Arrow right, arrow up         | The main button that goes to another page; send           |
 | Arrow out of a box            | A link that leaves encaja                                 |
 | Bin, copy, tick               | Deleting; copying the address; the chosen "Sí" or "No"    |
@@ -527,6 +527,13 @@ columns, 16 apart, and cards in a row have the same height; an open one takes bo
    them: "Ver detalles y 12 fotos", or "Ver detalles y foto" when there is one. Open, it reads "Ocultar
    detalles", at the end of the details.
 
+- **Map link, not built (#231):** "Abrir en Google Maps" right under the address, before "Compartido por": a small
+  quiet button with the arrow out of a box, 46 tall, pulled 12 to the left and 6 up and down so the lines stay close.
+  It stays while the card is open. "(lugar aproximado)" follows in 14, regular, and wraps whole to a second line.
+  Screen readers also hear ", aviso 2. Sale de encaja, en otra pestaña".
+- **No address, not built (#231):** "Dirección: _no indicado_" takes the address's place, in 15, with "no indicado"
+  in `muted` italic. On a sale without a map link it hides while open, because the
+  seller question says it.
 - The price is the biggest thing on the card. "(incompleto)" is always next to it or under it, in 14. A cost
   "sin calcular" is Figtree italic 21 in `muted`.
 - **Prices the cost leaves out:** the original price of a converted one ("Alquiler US$ 620") or a missing one
@@ -543,6 +550,21 @@ line and the "Por confirmar" label are hidden, because the details say it.
 
 On `/opciones` the sentence that says where the adverts come from goes in the title band, under "Tus opciones en
 venta". The exchange rate, in `muted` 14, and "Cambiar lo que necesito" close the list.
+
+### More homes, not built (#230)
+
+Under the fifth home, 12 below the grid (16 on desktop):
+
+1. "Ver 15 más", a secondary button with a chevron down: full width on a phone; on desktop, its text with a
+   minimum of 240. The number is how many are left.
+2. On a paid list, "No usa créditos." below it, in `muted` 14.
+
+- **Pressed:** the other homes join the same grid, the button and its hint go away, and focus moves to the first
+  new home. The page doesn't scroll by itself.
+- **Busy:** "Cargando…" with the turning diamond. **Failure:** "No pudimos cargar más avisos." in an error notice
+  above the button, which reads "Reintentar" without an icon.
+- In the chat, the new cards are closed, with their main reason, and the answer line still counts the first five:
+  "Estos 5 avisos encajan mejor."
 
 ### What an adjustment changed
 
@@ -588,6 +610,9 @@ On desktop 2 and 3 are the left column and 4 the right one, 1.2 to 1, 32 apart.
 - The name of each row goes above its values, in `muted` 14, so columns get the full width on a phone.
 - The "Dirección" row follows the districts. A stated address is regular weight, hyphenated, and cut at four
   lines on a phone.
+- **Map link, not built (#231):** under each address or "no indicado", the card's link in a smaller size: 14 with
+  an icon of 16 on a phone, 16 on desktop (14 with 4 or 5 homes). With 4 or 5 homes on a phone it reads "Google Maps", 12, without an icon;
+  screen readers hear all of it. Approximate is "(aprox.)" on a phone and "(lugar aproximado)" on desktop.
 - "No cumple" is written in `danger` bold under the value. Never colour alone.
 - "(incompleto)" goes under the amount in 14, regular. A cost "sin calcular" looks like "no indicado".
 - **4 or 5 homes on a phone:** row names and values 13, "No cumple" 12, 4 at the sides of each cell. The

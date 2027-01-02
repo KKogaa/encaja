@@ -123,6 +123,15 @@ How everything looks is in the [design system](design-system.md).
   what a new list costs. Signed out, it is free and shows no cost.
 - **Built (#90):** each home's title says its kind before the district, in place of the district alone. A
   kind the listing doesn't state reads "Tipo por confirmar".
+- **Not built (#230), more homes:** the first five show as today. When more fit, "Ver N más" under them shows all
+  the rest at once, up to 20 in total, as the same cards in the same order, for rentals, rooms and sales, here
+  and in the chat. Five or fewer fit: no button. Homes that break a must-have never fill the list.
+  - On a paid list, "No usa créditos." goes under the button: it takes no credit and no included change.
+  - The AI orders the reasons of the first five only; the others keep the code's order. No photo is asked for
+    until its home shows, and one that fails leaves the tile.
+  - If they can't load, a notice says so, with "Reintentar". The first five stay.
+  - After an adjustment, a home that left because of the limit "quedó fuera de las primeras 20".
+  - Alerts, connected assistants, comparing and new projects keep their own limits of five.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
 ### Homes for sale: built (#177), on `/opciones` and `/` for a search to buy (#178)
@@ -170,8 +179,15 @@ How everything looks is in the [design system](design-system.md).
 - **Missing:** the details say "Dirección: no indicado" (for a sale, among the seller questions). An address that
   says only the district, or one longer than 200 characters, counts as missing. The home stays where it was.
 - **Compare:** a "Dirección" row after the districts, cut at four lines on a phone.
-- **Leave out:** the address in alert emails and in connected assistants, maps, distances and ordering by street.
-  The renter's own adverts and new projects show none of this.
+- **Not built (#231), the map:** "Abrir en Google Maps" under the address, without opening the details, in the
+  shortlist, the chat, the alerts and the comparison. It opens another tab. Nothing is sent to Google before that.
+  - It searches for the advert's coordinates or, without them, its address. Neither is ever made from the other,
+    and coordinates are never shown.
+  - With coordinates and no address, the card says "Dirección: no indicado" and keeps the link. With neither, or
+    only the district, it says the same without a link. That line moves from the details to the closed card.
+  - When the advert's coordinates are approximate, the link adds "(lugar aproximado)".
+- **Leave out:** the address in alert emails and in connected assistants, an embedded map or a picture of one,
+  distances and ordering by street. The renter's own adverts and new projects show none of this.
 
 ### Why a home fits: built, inside `/opciones` and `/`
 
@@ -179,7 +195,8 @@ How everything looks is in the [design system](design-system.md).
   link, and, for the renter's own listings, one question: would you visit it? It opens under the home in the shortlist, in place of its main
   reason and its "por confirmar" line.
 - **In the chat** it is open from the start: why the home is in its place, what to confirm, up to three reasons and what
-  you give up. "Ver detalles" opens the rest.
+  you give up. "Ver detalles" opens the rest. **Not built (#230):** homes after the fifth show only their main
+  reason until opened.
 - **All its photos** open with the details, right under the link that counts them, and any of them opens full screen.
   The photo in the tile opens full screen too.
 - **The visit question:** yes or no, an optional short reason, one button to save. A failed save keeps what
