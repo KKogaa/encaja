@@ -617,8 +617,8 @@ For a shared home published in two or more adverts. A home with one advert keeps
 
 ### Saved homes, approved on 2027-01-02, not built yet
 
-"Guardar" keeps a home and `/guardados` lists them. Until each part is built, "Top bar", "Phone menu", "Icons" and
-"Comparison" hold as written; then these lines replace theirs.
+"Guardar" keeps a home and `/guardados` lists them. Until each part is built, "Top bar", "Phone menu", "Icons",
+"Home card", the photo "Viewer" and "Comparison" hold as written; then these lines replace theirs where they differ.
 
 **Getting there.** The bar has no room for one more, so "Conectar IA" leaves it. It stays in the phone menu, `/cuenta`
 and the footer.
@@ -639,8 +639,8 @@ encaja shows: shortlist, chat and alerts. It stays there while the card is open.
 
 - "Guardar", then "Guardado", with `aria-pressed`. Another press undoes it. Its name for screen readers adds the home's
   title.
-- So both fit on a phone, the details button ends at the count: "Ver detalles y 3 preguntas", without "al vendedor" or
-  "a la inmobiliaria".
+- To leave room on a phone, the details button ends at the count: "Ver detalles y 3 preguntas", without "al vendedor"
+  or "a la inmobiliaria". A longer label wraps to two lines inside its button; "Guardar" stays on one.
 - It changes at once, without a busy state, and goes back if saving fails.
 - What happened goes under the foot of the card, because the details open above it. In the viewer, under its top bar.
 
@@ -653,7 +653,7 @@ encaja shows: shortlist, chat and alerts. It stays there while the card is open.
 | The browser can't keep it | Error notice: "Tu navegador no deja guardar avisos. Ingresa para guardarlos en tu cuenta."     |
 
 **List, `/guardados`.** "Tus guardados" in the title band and the home cards in their grid, newest first, without
-numbers. "Comparar guardados" is the primary button of the band, only with two or more that can be compared.
+numbers. "Comparar guardados" is the primary button of the band, only with two or more to rent, or two or more for sale.
 
 - It works without needs, so a card has no reasons, no "Por confirmar" and no questions that come from them. Amounts are
   in the advert's currency.
@@ -675,8 +675,9 @@ numbers. "Comparar guardados" is the primary button of the band, only with two o
   avisos que te gusten." and "Ver mis opciones".
 
 **Picker in `/comparar`.** In the same card, three groups with their heading, each only if it has homes: "Guardados en
-alquiler", "Guardados en venta", "Otras opciones". Ticking a rental turns off the ones for sale, and the other way
-round, with one sentence that says why. Projects and gone homes aren't offered.
+alquiler", "Guardados en venta", "Otras opciones". Ticking a rental turns off every row for sale, in any group, and the
+other way round, with one sentence that says why. Projects and gone homes aren't offered. An advert the person pasted
+says "Agregado por ti", because "Guardado" now means saved with "Guardar".
 
 ### Comparison
 
