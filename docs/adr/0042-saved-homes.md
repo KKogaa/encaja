@@ -45,6 +45,16 @@ Other rules:
   kind, a valid district slug and a non-future `savedAt`, dropping the price.
 - Deleting an account empties `saved_homes`. Saves check `isAccountDeleted` inside `inWriteTransaction()`.
 
+Signed out, the browser keeps the same fields, also at most 50 homes, under `encaja:saved-homes:v1`:
+
+- **Reading:** a public action takes the ids with their kind, district and date, never the price, and answers as above.
+- **Moving:** after signing in, the first page with saved homes sends the copy. The server reads each home again and
+  keeps the browser's kind, district and date only as it does for "Deshacer". Homes already saved are skipped, and the
+  newest go first until the account has 50.
+- **Repeating is safe:** the answer names the ids now in the account, and only those leave the browser. A lost answer is
+  sent again on the next page.
+- A copy that can't be read or written is reported and never overwritten.
+
 ## Consequences
 
 - A withdrawn or unpublished home never exposes its old price, address, photo, link, or listing text.
@@ -52,6 +62,7 @@ Other rules:
   for both ("Ya no está publicado en encaja").
 - A short outage that returns an empty view would briefly show homes as gone, but nothing is deleted automatically, so
   the next successful read restores them.
+- Rolling back the browser copy leaves it unread, not lost.
 - The price columns stay unused in the UI until price-change display is added, and cannot be backfilled later.
 - Rolling back before the PR that added `saved_homes` stops account deletions from clearing it; after rolling forward
   again, delete any `saved_homes` rows whose owner's `accountMark` appears in `deleted_accounts`.

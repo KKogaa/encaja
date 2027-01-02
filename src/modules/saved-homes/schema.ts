@@ -3,6 +3,7 @@ import { districtFinder } from "@/modules/districts/find-district";
 import type { District } from "@/modules/districts/schema";
 import { isRoom } from "@/modules/listings/home-kind";
 import type { Facts } from "@/modules/listings/schema";
+import { currencySchema } from "@/modules/needs/schema";
 import type { SharedHome } from "@/modules/shortlist/schema";
 import {
   extractoProjectsSourceId,
@@ -48,9 +49,28 @@ export const undoRemoveInputSchema = z.object({
 
 export type UndoRemoveInput = z.infer<typeof undoRemoveInputSchema>;
 
+export const browserHomesInputSchema = z
+  .array(undoRemoveInputSchema)
+  .max(savedHomesConfig.maxSaved);
+
+export const browserHomesSchema = z
+  .array(
+    undoRemoveInputSchema.extend({
+      price: z
+        .object({ amount: z.number(), currency: currencySchema.nullable() })
+        .nullable(),
+    }),
+  )
+  .max(savedHomesConfig.maxSaved);
+
+export type BrowserHome = z.infer<typeof browserHomesSchema>[number];
+
+export type HomeFacts = Pick<Facts, "homeKind" | "district" | "rent">;
+
 export type SaveHomeResult = "saved" | "full" | "gone" | "not_loaded";
 export type RemoveHomeResult = "removed";
 export type UndoRemoveResult = "saved" | "full";
+export type MoveHomesResult = { handledIds: string[] };
 
 export type SavedHomeRow = {
   homeId: string;
@@ -63,6 +83,7 @@ export type SavedHomeView =
   | {
       status: "live";
       id: string;
+      storedIds: string[];
       savedAt: string;
       kind: SavedHomeKind;
       districtSlug: string | null;
@@ -71,13 +92,14 @@ export type SavedHomeView =
   | {
       status: "gone" | "not_loaded";
       id: string;
+      storedIds: string[];
       savedAt: string;
       kind: SavedHomeKind;
       districtSlug: string | null;
       districtName: string | null;
     };
 
-export function kindOfFacts(facts: Facts): SavedHomeKind {
+export function kindOfFacts(facts: Pick<Facts, "homeKind">): SavedHomeKind {
   return isRoom(facts.homeKind) ? "room" : "home";
 }
 

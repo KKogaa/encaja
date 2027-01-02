@@ -10,6 +10,9 @@ import { alertsConfig } from "@/modules/alerts/config";
 import { getOwnAlerts } from "@/modules/alerts/data";
 import { OwnAlertsView } from "@/modules/alerts/own-alerts";
 import { getOwnNeeds } from "@/modules/needs/data";
+import { listDistricts } from "@/modules/districts/data";
+import { getSavedHomeIds } from "@/modules/saved-homes/data";
+import { WithSavedHomes } from "@/modules/saved-homes/with-saved-homes";
 import { lowestPrice } from "@/modules/purchases/config";
 import { optionalUser } from "@/server/auth";
 import { SignedOut } from "@/server/auth/signed-out";
@@ -24,13 +27,18 @@ export default async function AlertsPage() {
   return (
     <Page title={<PageTitle>Tus alertas</PageTitle>}>
       {user ? (
-        <OwnAlertsView
-          needs={await getOwnNeeds(user.id)}
-          alerts={await getOwnAlerts(user.id)}
-          priceFrom={lowestPrice()}
-          save={setAlertLimitAction}
-          turnOff={turnOffAlertsAction}
-        />
+        <WithSavedHomes
+          accountIds={await getSavedHomeIds(user.id)}
+          districts={await listDistricts()}
+        >
+          <OwnAlertsView
+            needs={await getOwnNeeds(user.id)}
+            alerts={await getOwnAlerts(user.id)}
+            priceFrom={lowestPrice()}
+            save={setAlertLimitAction}
+            turnOff={turnOffAlertsAction}
+          />
+        </WithSavedHomes>
       ) : (
         <SignedOut invitation="Ingresa para recibir alertas." />
       )}

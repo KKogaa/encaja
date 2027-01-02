@@ -10,6 +10,7 @@ import {
   forgetStoredSaleListings,
 } from "@/modules/listings/storage";
 import { forgetStoredNeeds } from "@/modules/needs/storage";
+import { forgetBrowserHomes } from "@/modules/saved-homes/storage";
 
 type Step = "idle" | "confirming" | "deleting" | "deleted";
 
@@ -29,6 +30,7 @@ export function DeleteAccount({
       forgetStoredNeeds();
       forgetStoredListings();
       forgetStoredSaleListings();
+      forgetBrowserHomes();
       setStep("deleted");
     } catch (error) {
       console.warn("Account cannot be deleted", error);

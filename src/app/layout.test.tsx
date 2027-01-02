@@ -75,15 +75,15 @@ describe("RootLayout", () => {
     ]);
   });
 
-  it("shows the assistant and the way in while signed out", () => {
+  it("shows the saved homes and the way in while signed out", () => {
     app.state = "signed-out";
-    expect(bar()).toEqual(["encaja", "Conectar IA", "Ingresar"]);
+    expect(bar()).toEqual(["encaja", "Guardados", "Ingresar"]);
   });
 
   it("shows no account button while accounts are off", () => {
     app.hasAccounts = false;
     app.hasAssistant = false;
-    expect(bar()).toEqual(["encaja"]);
+    expect(bar()).toEqual(["encaja", "Guardados"]);
   });
 
   it("leaves out alerts and the assistant while they are off", () => {

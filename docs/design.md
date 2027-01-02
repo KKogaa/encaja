@@ -14,10 +14,10 @@ How everything looks is in the [design system](design-system.md).
 
 ## Getting around
 
-- **On every page,** signed in: search, options, needs and alerts are one tap away in the top bar, with
-  "Conectar IA", "Mi cuenta" and "Salir". On a phone the bar has "Mi cuenta" and a menu with the rest, plus own
-  listings and comparing.
-- **Signed out:** "Conectar IA" and "Ingresar". The start page leads to the rest.
+- **On every page,** signed in: search, options, saved homes, needs and alerts are one tap away in the top bar, with
+  "Mi cuenta" and "Salir". On a phone the bar has "Mi cuenta" and a menu with the rest, plus own listings, comparing
+  and "Conectar IA".
+- **Signed out:** "Guardados" and "Ingresar". The start page leads to the rest, and the footer to "Conectar IA".
 - "Salir" is always written, never an icon alone, and never next to the button people use most on a phone.
 - **Footer:** what it costs, connecting an assistant, the terms and complaints book once there is a seller, and
   the source code, on every page.
@@ -269,18 +269,23 @@ How everything looks is in the [design system](design-system.md).
   actions, badges or savings marks on packs, payment logos or security seals nobody verified, card numbers.
   Older history and receipts open on request.
 
-### Saved homes: built (rent and rooms, signed in), `/guardados`
+### Saved homes: built (rent and rooms), `/guardados`
 
-- **Matters most:** returning to shared homes the person saved from `/opciones` (and its photo viewer), with today's
-  facts, photos, repeated adverts and link. Free, needs no saved needs and uses no credits. Up to 50 homes, gone ones
-  included.
+- **Matters most:** returning to shared homes the person saved from `/opciones`, the chat, `/alertas` or the photo
+  viewer, with today's facts, photos, repeated adverts and link. Free, needs no saved needs and uses no credits. Up to
+  50 homes, gone ones included.
+- **Signed out:** the homes stay in this browser, and the card and the list say so. After signing in, the first page
+  with saved homes moves them to the account. What doesn't fit stays in the browser, with a notice over the list; so
+  does everything when the move fails, with "Reintentar".
+- **A browser that can't keep them:** the card says so and nothing is saved. A copy that can't be read is never
+  overwritten.
 - **No longer published:** stays in the list as "Ya no está publicado en encaja" with only its kind, its district and
   the day it was saved — never the old price, address, photo, link or details — until removed.
 - **Could not load:** if a source or home-code read fails, or a row fails validation, its homes show "No se pudo
   cargar" with a notice above the list and "Reintentar", never as gone.
 - **Removing:** "Quitar" replaces the card with "Quitaste <title>." and "Deshacer".
-- **Getting there:** "Guardados" after "Opciones" in the signed-in top bar (in place of "Conectar IA", which stays in
-  the phone menu, `/cuenta` and the footer) and in the phone menu.
+- **Getting there:** "Guardados" after "Opciones" in the signed-in top bar and in the phone menu. Signed out, it is the
+  outlined button beside "Ingresar".
 
 ### Alerts: built, `/alertas`, only when they are turned on
 
@@ -312,8 +317,7 @@ How everything looks is in the [design system](design-system.md).
 - **Public:** signed out, it says the limit a new connection starts with and that an account is needed. Signed
   in, it shows the person's daily limit and a link to change it.
 - **On a phone:** one line says to set up ChatGPT from a computer.
-- **Getting there:** "Conectar IA", an outlined button in the top bar. On a phone it is in the bar signed out
-  and in the menu signed in. It is also in the footer.
+- **Getting there:** "Conectar IA" in the phone menu once signed in, on `/cuenta` and in the footer.
 - **Leave out:** other assistants, a key to copy, what was asked from the assistant.
 - **Built (#90):** the assistant ranks rooms too, names each room's kind, lists room facts (missing as
   "no indicado"), never presents a room as a whole home, and presents tenant conditions as the advertiser's.
