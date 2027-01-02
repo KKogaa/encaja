@@ -134,6 +134,23 @@ describe("buildPlaces", () => {
     });
   });
 
+  it("keeps a station apart from the zone it is named after", () => {
+    const at = inDistrict("Lince", 0.02, 0.02);
+    const { places } = build([
+      feature({ place: "quarter", name: "Ejemplo" }, "Point", at),
+      feature({ railway: "station", name: "Ejemplo" }, "Point", at),
+      feature(
+        { public_transport: "station", name: "Estación Ejemplo" },
+        "Point",
+        at,
+      ),
+    ]);
+    expect(places.map(({ id, kind }) => [id, kind])).toEqual([
+      ["ejemplo-lince", "zone"],
+      ["estacion-ejemplo-lince", "station"],
+    ]);
+  });
+
   it("leaves out what isn't a named place of Lima or Callao", () => {
     const park = (name: string, size: number) =>
       feature({ leisure: "park", name }, "Polygon", [

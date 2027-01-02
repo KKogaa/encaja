@@ -24,6 +24,13 @@ export const slugOf = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
+function slugOfPlace({ name, kind }: NamedShape): string {
+  const slug = slugOf(name);
+  const isBare =
+    kind === "station" && !slug.startsWith(buildConfig.stationSlug);
+  return isBare ? buildConfig.stationSlug + slug : slug;
+}
+
 const findDistrict = districtFinder(
   buildConfig.districts.map((name) => ({ slug: slugOf(name), name })),
 );
@@ -143,7 +150,7 @@ function toPlaces(part: NamedShape, districts: Box[]): Place[] {
   if (inside.length === 0) return [];
   return [
     {
-      id: `${slugOf(part.name)}-${inside[0]}`,
+      id: `${slugOfPlace(part)}-${inside[0]}`,
       name: part.name,
       kind: part.kind,
       aliases: part.aliases,
@@ -206,9 +213,7 @@ export function buildPlaces(
     .filter(({ name }) => !extra.skipped.includes(name))
     .filter(({ shape }) => districts.some((box) => isNearBox(box, shape, 0)));
 
-  const sameName = Map.groupBy([...ownZones, ...named], ({ name }) =>
-    slugOf(name),
-  );
+  const sameName = Map.groupBy([...ownZones, ...named], slugOfPlace);
   const located = [...sameName.values()]
     .flatMap((parts) => parts.reduce(joinNear, []))
     .flatMap((parts) => toPlaces(mergeParts(parts), districts));

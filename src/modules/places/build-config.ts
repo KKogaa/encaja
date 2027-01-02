@@ -37,6 +37,7 @@ export const buildConfig = {
   aliasTags: ["alt_name", "short_name", "official_name", "loc_name"],
   aliasShare: 0.5,
   shortStreetTypes: { Avenida: "Av.", Jirón: "Jr." },
+  stationSlug: "estacion-",
   notableTag: "wikidata",
   decimals: 5,
   simplifyMeters: 5,

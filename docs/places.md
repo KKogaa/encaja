@@ -54,8 +54,8 @@ By hand, not in CI. It needs Docker. Keep the map outside the repo; the steps us
    git diff --stat
    ```
 
-The script prints how many places of each kind there are and the size. The map of 2027-01-01 gives 4,609 places and
-2.92 MB: 2,293 streets, 1,478 zones, 502 landmarks, 199 stations and 137 campuses. Above 3 MB, raise `simplifyMeters` in
+The script prints how many places of each kind there are and the size. The map of 2027-01-01 gives 4,612 places and
+2.92 MB: 2,293 streets, 1,480 zones, 502 landmarks, 200 stations and 137 campuses. Above 3 MB, raise `simplifyMeters` in
 `build-config.ts` or move the data to a table (ADR 0043).
 What counts as a place, and the distances used to build, are in `src/modules/places/build-config.ts`. A new tag there
 also goes in the `osmium tags-filter` command.
@@ -96,4 +96,7 @@ Edit `places-extra.json` and rebuild. Aliases go by place id. The outline of a z
 - **Centro financiero**, San Isidro. The map has only a point, "Centro financiero de San Isidro", which would measure
   from its middle and not from its edge. It is in `skipped`, and the search doesn't find the place. Once the human confirms
   an outline, add it to `zones`; the point stays in `skipped`.
+- **Places without an outline.** The map has only a point for 1,155 zones, 138 stations, 83 landmarks and 12 campuses.
+  Their distance is to that point, never to an edge, and it isn't zero inside. `shape.type` is `point` for them.
+- **The airport** (`aeroway=aerodrome`) isn't read, so "aeropuerto" isn't found.
 - **Clinics** (`amenity=clinic`) aren't read, so "clínica Ricardo Palma" isn't found.

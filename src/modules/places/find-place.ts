@@ -69,11 +69,13 @@ function isTypoOf(key: string, said: string): boolean {
   );
 }
 
+const isEqual = (key: string, said: string) => key === said;
+
 const isNamed =
-  (wanted: Name[], isSame = (key: string, said: string) => key === said) =>
+  (wanted: Name[], isSame: typeof isEqual) =>
   ({ place, names }: NamedPlace) =>
     wanted
-      .filter(({ key, kind }) => key && (!kind || kind === place.kind))
+      .filter(({ kind }) => !kind || kind === place.kind)
       .some((said) => names.some(({ key }) => isSame(key, said.key)));
 
 function prefer(
@@ -99,6 +101,11 @@ export function placeFinder({ places, retired }: PlacesFile) {
   }));
   const byId = new Map(places.map((place) => [place.id, place]));
 
+  const tooGeneral = [
+    ...new Set(places.flatMap(({ districts }) => districts)),
+    ...placesConfig.generalWords,
+  ].map((words) => nameOf(words).key);
+
   return {
     findPlace(
       said: string,
@@ -109,25 +116,37 @@ export function placeFinder({ places, retired }: PlacesFile) {
       const within = named.filter(
         ({ place }) => !districtSlug || districtSlug in place.reach,
       );
-      const isSameName = ({ key, type }: Name) =>
-        key === asked.key && type === asked.type;
-      const matching = (isMatch: (named: NamedPlace) => boolean) =>
-        toMatch(
-          [
-            ({ place }: NamedPlace) =>
-              !!districtSlug && place.districts.includes(districtSlug),
-            ({ names }: NamedPlace) => names.some(isSameName),
-            ({ names }: NamedPlace) => !!asked.type && isSameName(names[0]!),
-          ].reduce(prefer, within.filter(isMatch)),
-        );
+      const isInDistrict = ({ place }: NamedPlace) =>
+        !!districtSlug && place.districts.includes(districtSlug);
 
-      const spoken = matching(isNamed([asked]));
-      if (spoken.status === "found") return spoken;
-      const suggested = matching(
-        isNamed([asked, ...officialNames.map(nameOf)]),
-      );
+      const matching = (names: Name[], isSame = isEqual) => {
+        const wanted = names.filter(
+          ({ key, kind }) =>
+            key && (kind || !tooGeneral.some((word) => isSame(word, key))),
+        );
+        const isSameType = ({ names }: NamedPlace) =>
+          names.some(({ key, type }) =>
+            wanted.some(
+              (one) =>
+                key === one.key && (one.kind !== "street" || type === one.type),
+            ),
+          );
+        return toMatch(
+          [isInDistrict, isSameType].reduce(
+            prefer,
+            within.filter(isNamed(wanted, isSame)),
+          ),
+        );
+      };
+
+      const spoken = matching([asked]);
+      const isSettled =
+        spoken.status === "found" &&
+        (!districtSlug || spoken.place.districts.includes(districtSlug));
+      if (isSettled) return spoken;
+      const suggested = matching([asked, ...officialNames.map(nameOf)]);
       if (suggested.status !== "not_found") return suggested;
-      const similar = matching(isNamed([asked], isTypoOf));
+      const similar = matching([asked], isTypoOf);
       return similar.status === "found" ? similar : { status: "not_found" };
     },
 

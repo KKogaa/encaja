@@ -23,17 +23,19 @@ another company a phrase that may be someone's workplace or address.
 Option 1. A service is considered only if too many usual phrases aren't found.
 
 - **A file, not a table.** `places-lima.json` ships and rolls back with the code. Shapes lose the points that bend them by
-  less than 5 m, which takes the file from 5.1 MB to 2.9 MB. Above 3 MB it moves to a table.
+  less than 5 m, which takes the file from 5.1 MB to 2.9 MB. Above 3 MB, simplify the shapes more or move it to a table.
 - **Built by hand** with `pnpm places` ([guide](../places.md)). No new dependency, and CI never downloads a map.
 - **Coverage:** main roads, zones, stations, universities, hospitals, malls and large parks of Lima and Callao. Small
   streets come later. `places-extra.json` has the aliases and zones that OpenStreetMap lacks.
 - **The AI returns only words:** what the person said, possible official names and a district they said. Code finds the
   place and measures. This keeps the rule of ADR 0005: the AI never gives a position.
-- **Finding a place:** first the exact name or alias of what was said; then the suggested names; then a small typo, only when
-  one place fits. Accents, capitals and articles don't matter. A stated type ("av.", "estación") looks only among streets or
-  stations. A stated district settles namesakes and leaves out places more than 5 km from it. If several still fit, all are
-  returned so that encaja can ask.
-- **Distance** is a straight line to the nearest point of a street, or to the edge of an area, and zero inside it.
+- **Finding a place:** first the exact name or alias of what was said, if it is in the stated district or none was
+  stated; then the suggested names too; then a small typo, only when one place fits. Accents, capitals and articles don't
+  matter. A stated type ("av.", "estación") looks only among streets or stations. District names and common words
+  ("aeropuerto", "parque") count only with a type. A stated district settles namesakes and leaves out places more than 5 km
+  from it. If several still fit, all are returned so that encaja can ask.
+- **Distance** is a straight line to the nearest point of a street, or to the edge of an area, and zero inside it. The
+  map has only a point for 1,155 of the 1,480 zones and 12 of the 137 campuses: their distance is to that point.
 - **Ids are kept.** Saved searches will store them, so the script refuses to drop or reuse one: a removed id is retired with
   its replacement.
 
@@ -45,5 +47,5 @@ Option 1. A service is considered only if too many usual phrases aren't found.
   the homes. This isn't legal advice.
 - The same name twice in one district is one place with several parts: near any of them is near.
 - New streets and names appear only after a rebuild.
-- Of 61 usual phrases with a plausible official name suggested, 49 find one place, 8 fit several and 4 find none. In a
-  second set of 21, 19 find one and 2 fit several. We wrote the phrases and the suggestions, so real use may differ.
+- Of 61 usual phrases with a plausible official name suggested, 45 find one place, 12 fit several and 4 find none. In a
+  second set of 21, 15 find one and 6 fit several. We wrote the phrases and the suggestions, so real use may differ.

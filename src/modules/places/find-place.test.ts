@@ -63,6 +63,23 @@ const onceArequipa = place(
   ["Av. Arequipa"],
 );
 
+const calleTacna = place("calle-tacna-comas", "Calle Tacna", ["comas"]);
+const avTacna = place("av-jorge-tacna-lince", "Av. Jorge Tacna", ["lince"]);
+const angamos = {
+  ...place("estacion-angamos-surquillo", "Estación Angamos", ["surquillo"]),
+  kind: "station" as const,
+};
+const otherAngamos = {
+  ...place("estacion-angamos-san-borja", "Angamos", ["san-borja"]),
+  kind: "station" as const,
+};
+const calleMiraflores = place("calle-miraflores-comas", "Calle Miraflores", [
+  "comas",
+]);
+const aeropuerto = place("el-aeropuerto-surquillo", "El Aeropuerto", [
+  "surquillo",
+]);
+
 const { findPlace, placeById } = placeFinder({
   places: [
     navarrete,
@@ -77,6 +94,12 @@ const { findPlace, placeById } = placeFinder({
     arequipa,
     otherArequipa,
     onceArequipa,
+    calleTacna,
+    avTacna,
+    angamos,
+    otherAngamos,
+    calleMiraflores,
+    aeropuerto,
   ],
   retired: { "av-navarrete-lince": navarrete.id, "av-gone-lima": null },
 });
@@ -137,9 +160,44 @@ describe("findPlace", () => {
   });
 
   it("offers the suggested names too when what was said fits several places", () => {
-    expect(findPlace("grau", ["Av. José Prado"])).toEqual({
+    const all = {
       status: "ambiguous",
       places: [grauBarranco, grauLima, prado],
+    };
+    expect(findPlace("grau", ["Av. José Prado"])).toEqual(all);
+    expect(findPlace("av. grau", ["Av. José Prado"])).toEqual(all);
+  });
+
+  it("prefers a suggested place in the stated district to a namesake outside", () => {
+    expect(findPlace("av. tacna", ["Av. Jorge Tacna"], "lince")).toEqual({
+      status: "found",
+      place: avTacna,
+    });
+  });
+
+  it("offers every station of a name, written with its type or not", () => {
+    expect(findPlace("estación angamos", [])).toEqual({
+      status: "ambiguous",
+      places: [angamos, otherAngamos],
+    });
+    expect(findPlace("estación angamos", [], "san-borja")).toEqual({
+      status: "found",
+      place: otherAngamos,
+    });
+  });
+
+  it.each(["miraflores", "mirafores", "el aeropuerto", "Lince"])(
+    "doesn't take %s, a district or a common word, for a place",
+    (said) => {
+      expect(findPlace(said, [])).toEqual(notFound);
+      expect(findPlace("mi trabajo", [said])).toEqual(notFound);
+    },
+  );
+
+  it("finds a street named like a district when its type is said", () => {
+    expect(findPlace("calle miraflores", [])).toEqual({
+      status: "found",
+      place: calleMiraflores,
     });
   });
 
@@ -168,12 +226,15 @@ describe("findPlace", () => {
     });
   });
 
-  it("settles namesakes with the type of street, and the name before an alias", () => {
+  it("leaves out namesakes of another type of street", () => {
     expect(findPlace("av. arequipa", [])).toEqual({
-      status: "found",
-      place: arequipa,
+      status: "ambiguous",
+      places: [arequipa, onceArequipa],
     });
-    expect(findPlace("arequipa", []).status).toBe("ambiguous");
+    expect(findPlace("arequipa", [])).toEqual({
+      status: "ambiguous",
+      places: [arequipa, otherArequipa, onceArequipa],
+    });
   });
 
   it("accepts a typo only when one place wins", () => {

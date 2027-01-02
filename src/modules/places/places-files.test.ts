@@ -30,6 +30,28 @@ describe("the committed places", () => {
     expect(distanceTo(found.place.shape, [-12.0914, -77.027])).toBeLessThan(30);
   });
 
+  it.each([
+    "aeropuerto",
+    "miraflores",
+    "callao",
+    "la victoria",
+    "el mar",
+    "la universidad",
+  ])("don't take %s for a small place somewhere else", (said) => {
+    expect(findPlace(said, [])).toEqual({ status: "not_found" });
+  });
+
+  it("settle av. Grau with the district", () => {
+    expect(findPlace("av. grau", []).status).toBe("ambiguous");
+    expect(findPlace("av. grau", [], "barranco")).toMatchObject({
+      status: "found",
+      place: {
+        name: "Av. Almirante Miguel Grau",
+        districts: ["barranco", "miraflores"],
+      },
+    });
+  });
+
   it("don't have a financial centre until its outline is confirmed", () => {
     expect(findPlace("centro financiero", [], "san-isidro")).toEqual({
       status: "not_found",
