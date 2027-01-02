@@ -133,6 +133,26 @@ describe("the saved list with a sale and a project", () => {
     expect(remove).toHaveBeenCalledWith({ id: project.id });
   });
 
+  it("shows how a sale price and a from price changed", () => {
+    const changed = homes.map((view) => ({
+      ...view,
+      priceWhenSaved:
+        view.kind === "sale"
+          ? ({ amount: 385000, currency: "USD" } as const)
+          : ({ amount: 450000, currency: "PEN" } as const),
+    }));
+    render(
+      <SavedList initialHomes={changed} remove={vi.fn()} undo={vi.fn()} />,
+    );
+
+    screen.getByText(
+      "El precio subió US$ 5,000 desde que lo guardaste: de US$ 385,000 a US$ 390,000",
+    );
+    screen.getByText(
+      "El precio «desde» bajó S/ 20,000 desde que lo guardaste: de S/ 450,000 a S/ 430,000",
+    );
+  });
+
   it.each([
     ["sale", "Aviso en venta en Lince"],
     ["project", "Proyecto en Lince"],

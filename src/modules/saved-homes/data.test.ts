@@ -333,6 +333,98 @@ describe("joined home codes (ADR 0041)", () => {
   });
 });
 
+describe("price changes since saving", () => {
+  function keep(
+    homeId: string,
+    priceAmount: number | null,
+    priceCurrency: string | null = "PEN",
+    savedAt = "2026-12-05T10:00:00Z",
+  ) {
+    fake.insert("savedHome", {
+      ownerId: "owner-1",
+      homeId,
+      kind: "home",
+      district: "lince",
+      priceAmount,
+      priceCurrency,
+      savedAt: new Date(savedAt),
+    });
+  }
+
+  async function earlierPrices() {
+    const list = await getSavedHomes("owner-1");
+    return list.map((item) =>
+      item.status === "live" ? item.priceWhenSaved : item.status,
+    );
+  }
+
+  it.each([
+    ["dropped", 2700, "PEN", { amount: 2700, currency: "PEN" }],
+    ["rose", 2300, "PEN", { amount: 2300, currency: "PEN" }],
+    ["stayed the same", 2500, "PEN", undefined],
+    ["was in another currency", 700, "USD", undefined],
+    ["had no currency", 2300, null, undefined],
+    ["was not stated", null, null, undefined],
+  ])(
+    "compares the rent alone when it %s",
+    async (_, amount, currency, earlier) => {
+      keep("extracto/H1", amount, currency);
+      availableListings = [makeListing("extracto", "H1")];
+
+      expect(await earlierPrices()).toEqual([earlier]);
+    },
+  );
+
+  it("says nothing when today's rent is not stated", async () => {
+    keep("extracto/H1", 2300);
+    availableListings = [
+      makeListing("extracto", "H1", { facts: { ...nothingStated } }),
+    ];
+
+    expect(await earlierPrices()).toEqual([undefined]);
+  });
+
+  it("says nothing for a home saved under a code that was joined into another", async () => {
+    keep("extracto/OLD", 2300);
+    availableListings = [makeListing("extracto", "H1")];
+    mocks.readCodes.mockImplementation(joinedHomes({ OLD: "H1" }));
+
+    expect(await earlierPrices()).toEqual([undefined]);
+  });
+
+  it.each([
+    ["the current code was saved first", "2026-12-01T10:00:00Z", 2300],
+    ["the old code was saved first", "2026-12-09T10:00:00Z", undefined],
+  ])("compares two joined homes when %s", async (_, savedAt, amount) => {
+    keep("extracto/OLD", 2000);
+    keep("extracto/H1", 2300, "PEN", savedAt);
+    availableListings = [makeListing("extracto", "H1")];
+    mocks.readCodes.mockImplementation(joinedHomes({ OLD: "H1" }));
+
+    expect(await earlierPrices()).toEqual([
+      amount && { amount, currency: "PEN" },
+    ]);
+  });
+
+  it("compares the price kept in the browser", async () => {
+    availableListings = [makeListing("extracto", "H1")];
+
+    const [item] = await readSavedHomesAction([
+      {
+        id: "extracto/H1",
+        kind: "home",
+        district: "lince",
+        price: { amount: 2700, currency: "PEN" },
+        savedAt: "2026-12-10T10:00:00.000Z",
+      },
+    ]);
+
+    expect(item).toMatchObject({
+      priceWhenSaved: { amount: 2700, currency: "PEN" },
+    });
+  });
+});
+
 describe("ownership, validation and undo", () => {
   it("never reads or removes another owner's saved homes", async () => {
     fake.insert("savedHome", {
@@ -523,13 +615,14 @@ describe("moving the browser copy to the account", () => {
     mocks.user.mockRejectedValue(new Error("Authentication required"));
     mocks.readCodes.mockImplementation(joinedHomes({ OLD: "H1" }));
     availableListings = [makeListing("extracto", "H1")];
+    const stored = { ...browserHome, price: null };
 
     expect(
       await readSavedHomesAction([
-        browserHome,
-        { ...browserHome, id: "extracto/OLD" },
+        stored,
+        { ...stored, id: "extracto/OLD" },
         {
-          ...browserHome,
+          ...stored,
           id: "extracto/GONE",
           savedAt: "2026-12-01T10:00:00.000Z",
         },
@@ -545,12 +638,12 @@ describe("moving the browser copy to the account", () => {
     expect(fake.rows("savedHome")).toEqual([]);
 
     const tooMany = Array.from({ length: 51 }, (_, index) => ({
-      ...browserHome,
+      ...stored,
       id: `extracto/K${index}`,
     }));
     await expect(readSavedHomesAction(tooMany)).rejects.toThrow();
     await expect(
-      readSavedHomesAction([{ ...browserHome, id: "pasted-123" }]),
+      readSavedHomesAction([{ ...stored, id: "pasted-123" }]),
     ).rejects.toThrow();
   });
 });
@@ -612,6 +705,26 @@ describe("homes for sale and projects", () => {
     mocks.adverts.mockReset().mockResolvedValue((home: unknown) => home);
     mocks.photos.mockReset().mockImplementation(async (matches) => matches);
     publish();
+  });
+
+  it("compares a sale price and a project's from price", async () => {
+    keep("extracto-sales/S1", "sale");
+    keep("extracto-projects/P1", "project");
+    fake.rows("savedHome")[0]!.priceCurrency = "USD";
+
+    const list = await getSavedHomes("owner-1");
+
+    expect(
+      Object.fromEntries(
+        list.map((item) => [
+          item.id,
+          item.status === "live" && item.priceWhenSaved,
+        ]),
+      ),
+    ).toEqual({
+      "extracto-sales/S1": { amount: 999, currency: "USD" },
+      "extracto-projects/P1": { amount: 999, currency: "PEN" },
+    });
   });
 
   it("saves the sale price and a project's from price, and reads only those codes", async () => {

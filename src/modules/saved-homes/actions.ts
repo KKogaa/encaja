@@ -6,8 +6,10 @@ import { moveSavedHomes, removeHome, saveHome, undoRemoveHome } from "./data";
 import { readLiveSavedHomes } from "./live-homes";
 import {
   browserHomesInputSchema,
+  browserHomesSchema,
   saveHomeInputSchema,
   undoRemoveInputSchema,
+  type BrowserHome,
   type MoveHomesResult,
   type RemoveHomeResult,
   type SavedHomeView,
@@ -17,15 +19,17 @@ import {
 } from "./schema";
 
 export async function readSavedHomesAction(
-  input: UndoRemoveInput[],
+  input: BrowserHome[],
 ): Promise<SavedHomeView[]> {
-  const homes = browserHomesInputSchema.parse(input);
+  const homes = browserHomesSchema.parse(input);
   return readLiveSavedHomes(
-    homes.map(({ id, kind, district, savedAt }) => ({
+    homes.map(({ id, kind, district, price, savedAt }) => ({
       homeId: id,
       kind,
       district,
       savedAt: new Date(savedAt),
+      priceAmount: price?.amount,
+      priceCurrency: price?.currency,
     })),
   );
 }

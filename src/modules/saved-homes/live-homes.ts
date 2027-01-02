@@ -10,6 +10,7 @@ import { readPublished } from "./published";
 import {
   districtNameBySlug,
   normalizeKind,
+  priceWhenSaved,
   slugForDistrict,
   summaryOf,
   type LiveHome,
@@ -17,12 +18,10 @@ import {
   type SavedHomeView,
 } from "./schema";
 
-type GroupedRow = {
+type GroupedRow = Omit<SavedHomeRow, "homeId"> & {
   id: string;
   storedIds: string[];
-  kind: string;
-  district: string | null;
-  savedAt: Date;
+  earliestId: string;
 };
 
 export function groupByCurrentId(
@@ -35,8 +34,8 @@ export function groupByCurrentId(
     const current = groups.get(id);
     const storedIds = [...(current?.storedIds ?? []), row.homeId];
     const isEarliest = !current || row.savedAt < current.savedAt;
-    const { kind, district, savedAt } = isEarliest ? row : current;
-    groups.set(id, { id, storedIds, kind, district, savedAt });
+    const earliest = isEarliest ? { ...row, earliestId: row.homeId } : current;
+    groups.set(id, { ...earliest, id, storedIds });
   }
   return [...groups.values()].toSorted(
     (a, b) =>
@@ -96,7 +95,8 @@ export async function readLiveSavedHomes(
     const savedAt = entry.savedAt.toISOString();
     const found = live.get(entry.id);
     if (found) {
-      const { district } = summaryOf(found);
+      const { district, price } = summaryOf(found);
+      const isSameCode = entry.earliestId === entry.id;
       return {
         ...complete(entry.id, found),
         status: "live",
@@ -104,6 +104,7 @@ export async function readLiveSavedHomes(
         storedIds: entry.storedIds,
         savedAt,
         districtSlug: slugForDistrict(district, districts),
+        priceWhenSaved: isSameCode ? priceWhenSaved(entry, price) : undefined,
       };
     }
     const isNotLoaded =

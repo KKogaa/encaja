@@ -105,7 +105,7 @@ function detailsLabel(photos: number, questions: number): string {
     : `Ver detalles, ${inside.join(" y ")}`;
 }
 
-type Foot = { action?: ReactNode; after?: ReactNode };
+type Foot = { note?: ReactNode; action?: ReactNode; after?: ReactNode };
 
 function Details({
   match,
@@ -200,6 +200,7 @@ export function ProjectCard({
       }
       price={<PriceFrom match={match} />}
     >
+      {foot?.note}
       <ProjectRanges facts={project.facts} />
       {fit && <ToConfirm>{fit}</ToConfirm>}
       <Details

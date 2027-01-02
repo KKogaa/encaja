@@ -81,6 +81,8 @@ export type SavedHomeRow = {
   kind: string;
   district: string | null;
   savedAt: Date;
+  priceAmount?: number | null;
+  priceCurrency?: string | null;
 };
 
 export type SavedHomeView =
@@ -90,6 +92,7 @@ export type SavedHomeView =
       storedIds: string[];
       savedAt: string;
       districtSlug: string | null;
+      priceWhenSaved?: Money;
     })
   | {
       status: "gone" | "not_loaded";
@@ -130,6 +133,19 @@ export function summaryOf(live: LiveHome): SavedSummary {
   if (live.kind === "sale") return saleSummary(live.home.facts);
   if (live.kind === "project") return projectSummary(live.home.facts);
   return rentalSummary(live.home.facts);
+}
+
+export function priceWhenSaved(
+  {
+    priceAmount,
+    priceCurrency,
+  }: Pick<SavedHomeRow, "priceAmount" | "priceCurrency">,
+  current: SavedSummary["price"],
+): Money | undefined {
+  if (priceAmount == null || !current?.currency) return undefined;
+  if (priceCurrency !== current.currency) return undefined;
+  if (Math.round(priceAmount) === Math.round(current.amount)) return undefined;
+  return { amount: priceAmount, currency: current.currency };
 }
 
 export function normalizeKind(value: string): SavedHomeKind {

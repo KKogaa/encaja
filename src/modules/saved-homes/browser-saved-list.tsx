@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import type { District } from "@/modules/districts/schema";
 import { LoadingSaved } from "./loading-saved";
-import { withoutPrice } from "./move";
 import { SavedList } from "./saved-list";
 import {
   districtNameBySlug,
@@ -21,7 +20,7 @@ import {
 import { UnreadableNotice } from "./unreadable-notice";
 import { useBrowserHomes } from "./use-browser-homes";
 
-type ReadHomes = (homes: UndoRemoveInput[]) => Promise<SavedHomeView[]>;
+type ReadHomes = (homes: BrowserHome[]) => Promise<SavedHomeView[]>;
 
 function notLoadedView(
   { id, kind, district, savedAt }: BrowserHome,
@@ -47,7 +46,7 @@ async function loadBrowserHomes(
   const homes = stored.status === "saved" ? stored.value : [];
   if (homes.length === 0) return [];
   try {
-    return await read(homes.map(withoutPrice));
+    return await read(homes);
   } catch {
     console.warn("Saved homes could not be loaded");
     return homes.map((home) => notLoadedView(home, districts));
