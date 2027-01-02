@@ -28,6 +28,7 @@ const smallWords = new Set(["de", "del", "la", "las", "los", "el", "y", "e"]);
 
 const blockPrefix =
   /^(?:alt(?:ura)?\.?\s+(?:cdra|cuadra)\.?\s+(\d+)\s+de\s+)(.+)$/i;
+const blockSuffix = /(?:\s*,\s*|\s+)(?:cdra|cuadra)\.?\s*(\d+)\b/i;
 const cutAt =
   /[,;(]|\s+-\s+|\b(?:ref\.?|dpto\.?|depto\.?|int\.?|piso|of\.?)(?=\s|$|\d|[.,;:])/i;
 const numberWord = /(?<=^|\s)(?:nro\.?|n[°º])(?=\s|$|\d)/gi;
@@ -51,8 +52,16 @@ export function tidyStreet(
   if (!address) return null;
   let text = address.replace(/\s+/g, " ").trim();
   const matchedBlock = text.match(blockPrefix);
-  const block = matchedBlock?.[1];
+  let block = matchedBlock?.[1];
   if (matchedBlock?.[2]) text = matchedBlock[2].trim();
+
+  if (!block) {
+    const trailingBlock = text.match(blockSuffix);
+    if (trailingBlock?.[1] && trailingBlock.index !== undefined) {
+      block = trailingBlock[1];
+      text = text.slice(0, trailingBlock.index).trim();
+    }
+  }
 
   const cut = text.match(cutAt);
   if (cut?.index !== undefined) text = text.slice(0, cut.index).trim();
@@ -128,6 +137,27 @@ function kindWithDistrict(kind: string, district: string | null): string {
   return district ? `${kind} en ${district}` : `${kind}, distrito no indicado`;
 }
 
+function formatSizeTitle({
+  kindLabel,
+  bedrooms,
+  areaWithSuffix,
+  sizeParts,
+  unclearKind,
+}: {
+  kindLabel: string;
+  bedrooms: number | null;
+  areaWithSuffix: string | null;
+  sizeParts: string[];
+  unclearKind: boolean;
+}): string {
+  if (bedrooms === 0 && !unclearKind)
+    return areaWithSuffix
+      ? `Monoambiente de ${areaWithSuffix}`
+      : "Monoambiente";
+  if (unclearKind) return [kindLabel, ...sizeParts].join(", ");
+  return `${kindLabel} de ${sizeParts.join(", ")}`;
+}
+
 export function describeHome({
   kindLabel,
   fallbackKind,
@@ -157,16 +187,17 @@ export function describeHome({
 
   const hasSize = bedrooms !== null || areaWithSuffix !== null;
   if (hasSize) {
-    const isStudio = bedrooms === 0 && !unclearKind;
-    const sizeParts = [bedroomsLong(bedrooms), areaWithSuffix].filter(Boolean);
+    const sizeParts = [bedroomsLong(bedrooms), areaWithSuffix].filter(
+      (part): part is string => part !== null,
+    );
     const shortParts = [bedroomsShort(bedrooms), area].filter(Boolean);
-    const title = isStudio
-      ? areaWithSuffix
-        ? `Monoambiente de ${areaWithSuffix}`
-        : "Monoambiente"
-      : unclearKind
-        ? [kindLabel, ...sizeParts].join(", ")
-        : `${kindLabel} de ${sizeParts.join(", ")}`;
+    const title = formatSizeTitle({
+      kindLabel,
+      bedrooms,
+      areaWithSuffix,
+      sizeParts,
+      unclearKind,
+    });
     return {
       title,
       line: place,

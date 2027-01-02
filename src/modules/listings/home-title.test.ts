@@ -49,6 +49,9 @@ describe("tidyStreet", () => {
     ["Alameda Los Cóndores 120", "Surco", "Alameda Los Cóndores 120"],
     ["Calle Las Oficinas 120", "San Isidro", "Calle Las Oficinas 120"],
     ["Av. Arequipa N°1234", "Lince", "Av. Arequipa 1234"],
+    ["Av. Larco cdra. 6", "Miraflores", "Av. Larco, cuadra 6"],
+    ["Av. Larco, cdra. 6", "Miraflores", "Av. Larco, cuadra 6"],
+    ["Av. Larco, cuadra 6, Miraflores", "Miraflores", "Av. Larco, cuadra 6"],
   ])("tidies %s into %s", (address, district, expected) => {
     expect(tidyStreet(address, district)).toBe(expected);
   });

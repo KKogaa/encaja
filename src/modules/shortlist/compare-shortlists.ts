@@ -3,6 +3,10 @@ import type { ExchangeRate } from "@/modules/exchange-rate/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
 import { fitsKind } from "@/modules/listings/home-kind";
 import {
+  rentalHeading,
+  withDistrictAndPrice,
+} from "@/modules/listings/home-title";
+import {
   askedKindLabels,
   byFeature,
   priorityLabels,
@@ -79,10 +83,19 @@ export function changedNeeds(
 }
 
 export function homeName({ listing, cost }: Match): string {
+  const address = listing.sharedBy === undefined ? undefined : listing.address;
+  const heading = rentalHeading(listing.facts, address);
   const district = listing.facts.district ?? "Distrito no indicado";
-  if (cost.status === "unknown") return district;
+  if (cost.status === "unknown")
+    return heading.from === "fallback"
+      ? heading.title
+      : `${heading.title} · ${district}`;
   const { amount, currency } = cost;
-  return `${district} · ${formatMoney({ amount: Math.round(amount), currency })}`;
+  return withDistrictAndPrice(
+    heading,
+    listing.facts.district,
+    formatMoney({ amount: Math.round(amount), currency }),
+  );
 }
 
 export function movement(

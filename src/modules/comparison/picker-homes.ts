@@ -59,7 +59,11 @@ function saleOption({ listing, totalPrice }: SaleMatch): PickerHome {
         : "Precio no indicado";
   return {
     id: listing.id,
-    title: `En venta · ${withDistrictAndPrice(saleHeading(listing.facts), listing.facts.district, price)}`,
+    title: withDistrictAndPrice(
+      saleHeading(listing.facts),
+      listing.facts.district,
+      price,
+    ),
     detail: savedOrSharedBy(listing.sharedBy),
   };
 }
