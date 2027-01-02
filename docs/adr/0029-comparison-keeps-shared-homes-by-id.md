@@ -1,6 +1,6 @@
 # 0029. A comparison keeps shared homes by id
 
-- **Status:** accepted
+- **Status:** accepted; amended by [ADR 0041](0041-home-codes-can-change.md)
 - **Date:** 2026-12-26
 - **Deciders:** the planner and developer agents, unattended (codemaxxing); Andrés confirms or reverts it
 

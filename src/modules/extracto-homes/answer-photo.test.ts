@@ -3,6 +3,7 @@ import { LibsqlError } from "@libsql/client";
 import sharp, { type Sharp } from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/fotos/[...path]/route";
+import { photoRules } from "./config";
 import { projectSegment } from "./photo-segment";
 import { fakeDb } from "../../../tests/fake-db";
 import { idOf, noisyPicture, picture } from "../../../tests/photos";
@@ -44,8 +45,13 @@ function permit(permission: object = {}) {
   });
 }
 
+type Query = { sql: string; args: string[] };
+const asksCodes = ({ sql }: Query) => sql.includes("encaja_home_codes_v1");
+
 function hasPhoto(photo: object = {}) {
-  client.execute.mockResolvedValue({ rows: [{ ...row, ...photo }] });
+  client.execute.mockImplementation(async (query: Query) => ({
+    rows: asksCodes(query) ? [] : [{ ...row, ...photo }],
+  }));
 }
 
 function sends(body: BodyInit | null, type = "image/jpeg", status = 200) {
@@ -224,6 +230,59 @@ describe("an address that isn't ours", () => {
     );
 
     expect(site).not.toHaveBeenCalled();
+  });
+});
+
+describe("a photo of a home that has another code now", () => {
+  function moved(codes: () => object[]) {
+    client.execute.mockImplementation(async (query: Query) => {
+      if (asksCodes(query)) return { rows: codes() };
+      return {
+        rows: query.args.includes("home2") ? [{ ...row, code: "home2" }] : [],
+      };
+    });
+  }
+
+  it("arrives by its old address, and either code removes it from the cache", async () => {
+    moved(() => [{ code: "home1", current_code: "home2" }]);
+
+    const response = await ask();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Vercel-Cache-Tag")).toBe(
+      "foto-home1,foto-home2,fotos",
+    );
+  });
+
+  it("is not called missing while the codes can't be read", async () => {
+    moved(() => {
+      throw new Error("offline");
+    });
+
+    const response = await ask();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(site).not.toHaveBeenCalled();
+  });
+
+  it("waits for the codes no longer than for the photos", async () => {
+    vi.useFakeTimers();
+    client.execute.mockImplementation((query: Query) =>
+      asksCodes(query) ? new Promise(() => {}) : Promise.resolve({ rows: [] }),
+    );
+
+    const response = ask();
+    await vi.advanceTimersByTimeAsync(photoRules.viewTimeMs);
+    vi.useRealTimers();
+
+    expect((await response).status).toBe(503);
+  });
+
+  it("is missing when the home it joined doesn't have it", async () => {
+    moved(() => [{ code: "home1", current_code: "home3" }]);
+
+    await expectNotFound(await ask(), 3_600);
   });
 });
 

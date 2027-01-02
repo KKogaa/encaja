@@ -3,6 +3,10 @@ import { z } from "zod";
 import type { Db } from "@/modules/credits/ledger";
 import { getActiveExtractoSales } from "@/modules/extracto-homes/sales";
 import { getOwnSaleListings } from "@/modules/listings/data";
+import {
+  currentIds,
+  isExtractoId,
+} from "@/modules/shared-listings/current-ids";
 import { isSaleHomeId, saleHomeId } from "@/modules/shortlist/own-sales";
 import { homesFor } from "@/modules/shortlist/own-shortlist";
 import { isExtractoHome } from "@/modules/shortlist/shared-home";
@@ -99,18 +103,31 @@ async function missingHomes(
   );
   const ids = new Set(homes.map(({ id }) => id));
   const missing = homeIds.filter((id) => !ids.has(id));
-  return { missing, extractoUnavailable };
+  return { ids, missing, extractoUnavailable };
 }
 
 type SavedStatus = "available" | "gone" | "not_loaded";
+
+async function movedStatus(
+  missing: string[],
+  ids: Set<string | undefined>,
+): Promise<SavedStatus> {
+  if (!missing.every(isExtractoId)) return "gone";
+  const codes = await currentIds(missing);
+  if (codes.status === "unavailable") return "not_loaded";
+  return missing.every((id) => ids.has(codes.currentId(id)))
+    ? "available"
+    : "gone";
+}
 
 async function savedSalesStatus(homeIds: string[]): Promise<SavedStatus> {
   const { homes, salesUnavailable } = await getActiveExtractoSales({
     use: "assistant",
   });
   const ids = new Set(homes.map(({ code }) => saleHomeId(code)));
-  if (homeIds.every((id) => ids.has(id))) return "available";
-  return salesUnavailable ? "not_loaded" : "gone";
+  const missing = homeIds.filter((id) => !ids.has(id));
+  if (missing.length === 0) return "available";
+  return salesUnavailable ? "not_loaded" : movedStatus(missing, ids);
 }
 
 export async function savedResultStatus(
@@ -122,12 +139,11 @@ export async function savedResultStatus(
   if (homeIds.some((id) => isSaleHomeId(id) || own.has(id)))
     return savedSalesStatus(homeIds.filter((id) => !own.has(id)));
   const wholeHomes = await missingHomes(ownerId, homeIds, false);
-  const { missing, extractoUnavailable } =
+  const { ids, missing, extractoUnavailable } =
     !wholeHomes.extractoUnavailable && wholeHomes.missing.some(isExtractoHome)
       ? await missingHomes(ownerId, homeIds, true)
       : wholeHomes;
   if (missing.length === 0) return "available";
-  return extractoUnavailable && missing.every(isExtractoHome)
-    ? "not_loaded"
-    : "gone";
+  if (extractoUnavailable && missing.every(isExtractoHome)) return "not_loaded";
+  return movedStatus(missing, ids);
 }

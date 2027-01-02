@@ -11,16 +11,20 @@ import {
   type SearchNeeds,
 } from "@/modules/needs/schema";
 import { getActiveSharedListings } from "@/modules/shared-listings/data";
+import {
+  currentIds,
+  isExtractoId,
+} from "@/modules/shared-listings/current-ids";
 import { startOfMonthInLima } from "@/modules/shared-listings/schema";
 import { matchesWithPhotos } from "@/modules/shortlist/home-photos";
-import { activeSaleHomes, isSaleHomeId } from "@/modules/shortlist/own-sales";
+import { activeSaleHomes } from "@/modules/shortlist/own-sales";
 import {
   assessListings,
   ofAskedKind,
   possibleMatches,
 } from "@/modules/shortlist/rank-listings";
 import type { SharedHome } from "@/modules/shortlist/schema";
-import { isExtractoHome, sharedHome } from "@/modules/shortlist/shared-home";
+import { sharedHome } from "@/modules/shortlist/shared-home";
 import { getDb } from "@/server/db";
 import { saleMatches } from "./sale-matches";
 import {
@@ -101,12 +105,20 @@ export async function alertableHomes(): Promise<{
   return { homes: listings.map(sharedHome), extractoUnavailable };
 }
 
-export async function sentHomeIds(ownerId: string): Promise<Set<string>> {
+export async function sentToAnyone(): Promise<string[]> {
+  const rows = await getDb().alertedHome.findMany({
+    distinct: ["homeId"],
+    select: { homeId: true },
+  });
+  return rows.map(({ homeId }) => homeId);
+}
+
+export async function sentHomeIds(ownerId: string): Promise<string[]> {
   const rows = await getDb().alertedHome.findMany({
     where: { ownerId },
     select: { homeId: true },
   });
-  return new Set(rows.map(({ homeId }) => homeId));
+  return rows.map(({ homeId }) => homeId);
 }
 
 export async function findDigestWithAny(
@@ -188,35 +200,46 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
     buys || rows.some(({ needs }) => isPurchase(needs))
       ? await activeSaleHomes("paid")
       : { homes: [], salesUnavailable: false };
+  const codes = await currentIds(
+    saved.flatMap(({ homes }) => homes.map(({ homeId }) => homeId)),
+  );
   const digests = rows.map(({ id, createdAt, homes, needs }): Digest => {
-    const ids = new Set(homes.map(({ homeId }) => homeId));
+    const ids = new Set(
+      homes.map(({ homeId }) =>
+        codes.status === "read" ? codes.currentId(homeId) : homeId,
+      ),
+    );
     const listed = (home: { id?: string }) => ids.has(home.id ?? "");
-    const unread = (unavailable: boolean, from: (id: string) => boolean) =>
-      unavailable ? [...ids].filter(from).length : 0;
+    const unread = (unavailable: boolean, listings: { id?: string }[]) => {
+      if (!unavailable && codes.status === "read") return 0;
+      const loaded = new Set(listings.map((home) => home.id));
+      return [...ids].filter((id) => isExtractoId(id) && !loaded.has(id))
+        .length;
+    };
     if (isPurchase(needs)) {
       const listings = sales.homes.filter(listed);
       const found = saleMatches({ needs, listings, districts, rate });
-      const notLoaded = unread(sales.salesUnavailable, isSaleHomeId);
+      const notLoaded = unread(sales.salesUnavailable, listings);
       return {
         operation: "buy",
         id,
         createdAt,
         ...found,
-        hidden: homes.length - found.matches.length - notLoaded,
+        hidden: ids.size - found.matches.length - notLoaded,
         notLoaded,
       };
     }
     const listings = ofAskedKind(needs, available.homes.filter(listed));
     const assessed = assessListings({ needs, listings, districts, rate });
     const matches = possibleMatches(assessed.homes);
-    const notLoaded = unread(available.extractoUnavailable, isExtractoHome);
+    const notLoaded = unread(available.extractoUnavailable, listings);
     return {
       operation: "rent",
       id,
       createdAt,
       currency: needs.budget.currency,
       matches,
-      hidden: homes.length - matches.length - notLoaded,
+      hidden: ids.size - matches.length - notLoaded,
       notLoaded,
       rate: assessed.rate,
     };
@@ -232,7 +255,11 @@ export async function getOwnAlerts(ownerId: string): Promise<OwnAlerts> {
     pause: limit && (await pauseOf(ownerId, balance)),
     balance,
     spent,
-    salesUnavailable: sales.salesUnavailable,
+    salesUnavailable:
+      sales.salesUnavailable ||
+      digests.some(
+        (digest) => digest.operation === "buy" && digest.notLoaded > 0,
+      ),
     digests: digests.map((digest) => pictured.get(digest.id) ?? digest),
   };
 }

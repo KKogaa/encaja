@@ -84,7 +84,8 @@ pnpm sources photos extracto off
 Turn them on only when every site's owner allows photos. They also need `EXTRACTO_PHOTO_HOSTS`
 ([setup](deploy.md#8-extractos-homes)). After `on`, a photo that was asked for while photos were off can stay missing
 for up to an hour. After `off`, `withdraw` or the end date, no new photo is served, but copies already kept can be seen
-for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not "Invalidate") the tag `fotos`, or `foto-<code>` for one home.
+for up to 13 hours. If it is urgent, open the project's cache settings in Vercel and **Delete** (not "Invalidate") the tag `fotos`, or `foto-<code>` for one home. If adverts
+of that home were joined, delete the tag of each of its codes.
 
 New building projects need their own record, with the id `extracto-projects`; without it none is read. Its paid
 and assistant uses are not used. Their photos have their own switch, which the homes' one doesn't change:

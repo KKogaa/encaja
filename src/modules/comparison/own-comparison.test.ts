@@ -5,16 +5,22 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs, PurchaseNeeds } from "@/modules/needs/schema";
 import { requestFor } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
+import { joinedHomes } from "../../../tests/joined-homes";
+import { comparisonRequest } from "./compare-homes";
 import { getOwnComparison, openOwnComparison } from "./own-comparison";
 
 const fake = fakeDb();
-const { readShared, readPhotos, readSales } = vi.hoisted(() => ({
+const { readCodes, readShared, readPhotos, readSales } = vi.hoisted(() => ({
+  readCodes: vi.fn(),
   readShared: vi.fn(),
   readPhotos: vi.fn(),
   readSales: vi.fn(),
 }));
 vi.mock("@/modules/extracto-homes/sales", () => ({
   getActiveExtractoSales: readSales,
+}));
+vi.mock("@/modules/extracto-homes/codes", () => ({
+  readCurrentCodes: readCodes,
 }));
 vi.mock("@/server/db", () => ({ getDb: () => fake.db }));
 vi.mock("@/server/auth", () => ({ hasVerifiedEmail: async () => true }));
@@ -91,6 +97,7 @@ beforeEach(() => {
   addOwn("renter", "own-2", 2200);
   readShared.mockReset();
   readPhotos.mockReset().mockResolvedValue({ status: "off" });
+  readCodes.mockReset().mockImplementation(joinedHomes());
   share([shared("test-agency", "A"), shared("extracto", "E1")]);
 });
 
@@ -281,6 +288,147 @@ describe("openOwnComparison", () => {
   });
 });
 
+describe("homes that extracto joined", () => {
+  const pair = ["extracto/E1", "extracto/E2"];
+  const open = (ids: string[], pay = true) =>
+    openOwnComparison("renter", { ids, pay });
+  const join = (codes: Record<string, string>) =>
+    readCodes.mockImplementation(joinedHomes(codes));
+  const requests = () => fake.rows("creditResult").map((row) => row.request);
+
+  async function expectNothingSpent() {
+    expect(await getBalance("renter")).toBe(3);
+    expect(fake.rows("creditReservation")).toEqual([]);
+    expect(fake.rows("creditResult")).toEqual([]);
+  }
+
+  beforeEach(() => {
+    share([shared("extracto", "E1"), shared("extracto", "E2")]);
+  });
+
+  it.each([
+    ["old", "extracto/E1"],
+    ["new", "extracto/E2"],
+  ])(
+    "opens a paid comparison again by the %s code without a second charge",
+    async (_, id) => {
+      await open(["own-1", "extracto/E1"]);
+      const paid = requests();
+      join({ E1: "E2" });
+      share([shared("extracto", "E2")]);
+
+      expect(await open(["own-1", id])).toMatchObject({
+        status: "delivered",
+        result: {
+          homes: [
+            { listing: { id: "own-1" } },
+            { listing: { id: "extracto/E2" } },
+          ],
+        },
+      });
+      expect(await getBalance("renter")).toBe(2);
+      expect(requests()).toEqual(paid);
+    },
+  );
+
+  it("still opens a paid comparison by its first code after the join is undone", async () => {
+    await open(["own-1", "extracto/E1"]);
+    join({ E1: "E2" });
+    await open(["own-1", "extracto/E2"]);
+    join({});
+
+    expect(await open(["own-1", "extracto/E1"], false)).toMatchObject({
+      status: "delivered",
+    });
+    expect(await getBalance("renter")).toBe(2);
+  });
+
+  it.each([
+    ["both old ids", pair],
+    ["the one home left", ["extracto/E2"]],
+  ])("opens a paid pair that is now one home, asked as %s", async (_, ids) => {
+    await open(pair);
+    join({ E1: "E2" });
+    share([shared("extracto", "E2")]);
+
+    const opening = await open(ids);
+
+    expect(opening).toMatchObject({ status: "delivered" });
+    expect(
+      "result" in opening && opening.result.homes.map((h) => h.listing.id),
+    ).toEqual(["extracto/E2"]);
+    expect(await getBalance("renter")).toBe(2);
+    expect(requests()).toHaveLength(1);
+  });
+
+  it.each([
+    ["a pair", pair],
+    ["two of three", ["own-1", ...pair]],
+  ])("charges nothing for %s that is now one home", async (_, ids) => {
+    join({ E1: "E2" });
+    share([shared("extracto", "E2")]);
+
+    expect(await open(ids)).toEqual({ status: "same_home" });
+    await expectNothingSpent();
+  });
+
+  it("charges nothing while the codes can't be read", async () => {
+    readCodes.mockResolvedValue({ status: "unavailable" });
+
+    expect(await open(pair)).toEqual({ status: "homes_unavailable" });
+    await expectNothingSpent();
+  });
+
+  it.each(["own-1", "extracto/E1"])(
+    "refuses one home that was never paid for: %s",
+    async (id) => {
+      await expect(open([id])).rejects.toThrow();
+      await expectNothingSpent();
+    },
+  );
+
+  it("names a gone home by the id that was asked for", async () => {
+    join({ E1: "E3" });
+
+    expect(await open(pair)).toEqual({
+      status: "homes_gone",
+      ids: ["extracto/E1"],
+    });
+    await expectNothingSpent();
+  });
+
+  it("compares own listings without reading codes", async () => {
+    expect(await open(["own-1", "own-2"])).toMatchObject({
+      status: "delivered",
+    });
+    expect(readCodes.mock.calls.flat(2)).toEqual([]);
+  });
+
+  it("offers the joined home on the page as already paid", async () => {
+    await open(["own-1", "extracto/E1"]);
+    join({ E1: "E2" });
+    share([shared("extracto", "E2")]);
+
+    const page = await getOwnComparison("renter");
+
+    expect(page.homes.map(({ id }) => id)).toContain("extracto/E2");
+    expect(page.credits.paid).toContain(
+      comparisonRequest(["own-1", "extracto/E2"]),
+    );
+    expect(page.extractoUnavailable).toBe(false);
+  });
+
+  it("says on the page that homes are missing while the codes can't be read", async () => {
+    await open(["own-1", "extracto/E1"]);
+    readCodes.mockResolvedValue({ status: "unavailable" });
+
+    const page = await getOwnComparison("renter");
+
+    expect(page.extractoUnavailable).toBe(true);
+    expect(page.credits.paid).toEqual(requests());
+  });
+});
+
 describe("getOwnComparison", () => {
   it("hides shared homes while options are unpaid, shows them once paid, and keeps previously compared ones", async () => {
     const unpaid = await getOwnComparison("renter");
@@ -378,6 +526,33 @@ describe("comparing with a search to buy", () => {
     });
     expect(await getBalance("buyer")).toBe(2);
     expect(readSales).toHaveBeenCalledWith({ use: "paid" });
+  });
+
+  it("opens paid homes for sale that are now one, without a second charge", async () => {
+    await openOwnComparison("buyer", { ids: saleIds, pay: true });
+    readCodes.mockImplementation(joinedHomes({ S2: "S1" }));
+    sell([sale("S1")]);
+
+    expect(
+      await openOwnComparison("buyer", { ids: saleIds, pay: true }),
+    ).toMatchObject({
+      status: "delivered",
+      result: { operation: "buy", homes: [{ listing: { id: saleIds[0] } }] },
+    });
+    expect(await getBalance("buyer")).toBe(2);
+    const page = await getOwnComparison("buyer");
+    expect(page.credits.paid).toContain(
+      comparisonRequest(["extracto-sales/S1"]),
+    );
+  });
+
+  it("charges nothing for two homes for sale that are now one", async () => {
+    readCodes.mockImplementation(joinedHomes({ S2: "S1" }));
+
+    expect(
+      await openOwnComparison("buyer", { ids: saleIds, pay: true }),
+    ).toEqual({ status: "same_home" });
+    expect(await getBalance("buyer")).toBe(3);
   });
 
   it("refuses a sale mixed with a rental without charging", async () => {

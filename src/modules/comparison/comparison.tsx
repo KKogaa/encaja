@@ -72,6 +72,7 @@ import {
   buyingGroups,
   mixedMessage,
   rentalHomes,
+  sameHomeMessage,
   type PickerGroup,
   type PickerHome,
 } from "./picker-homes";
@@ -92,6 +93,7 @@ export type Account = {
 };
 type Action = {
   label: string;
+  reopens?: boolean;
   note?: ReactNode;
   disabled?: boolean;
   busy?: boolean;
@@ -210,7 +212,7 @@ function Picker({
     groupsFor([]).flatMap(({ homes }) => homes.map(({ id }) => id)),
   );
   const selected = chosen.filter((id) => available.has(id));
-  const { label, note, disabled, busy, offer } = actionFor(selected);
+  const { label, reopens, note, disabled, busy, offer } = actionFor(selected);
 
   function toggle(id: string) {
     setRefused(false);
@@ -223,7 +225,8 @@ function Picker({
 
   function compare(event: FormEvent) {
     event.preventDefault();
-    if (selected.length < min || selected.length > max) return setRefused(true);
+    if (!reopens && (selected.length < min || selected.length > max))
+      return setRefused(true);
     onCompare(selected);
   }
 
@@ -402,7 +405,11 @@ function PaidComparison({
   function actionFor(ids: string[]): Action {
     if (comparing) return { label: "Comparando…", disabled: true, busy: true };
     if (isPaid(ids))
-      return { label: "Comparar", note: "Ya pagaste esta comparación." };
+      return {
+        label: "Comparar",
+        reopens: true,
+        note: "Ya pagaste esta comparación.",
+      };
     if (balance < resultPrice)
       return {
         label: priced("Comparar"),
@@ -435,6 +442,7 @@ function PaidComparison({
       if (opening.status === "homes_unavailable")
         return setProblem(homesNotLoadedUncharged);
       if (opening.status === "mixed") return setProblem(mixedMessage);
+      if (opening.status === "same_home") return setProblem(sameHomeMessage);
       if (opening.status === "homes_gone") {
         const offered = groupsFor([]).flatMap(({ homes }) => homes);
         setProblem(goneMessage(opening.ids, offered));

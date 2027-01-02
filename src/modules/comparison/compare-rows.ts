@@ -253,6 +253,7 @@ function compared<Home extends Assessed<Need>, Need extends string>(
   const shownLast = need === "budget" ? 2 : 3;
   const rank = broken ? 0 : unconfirmed ? 1 : shownLast;
   const identical =
+    cells.length > 1 &&
     new Set(cells.map((cell) => `${cell.value}|${cell.broken}`)).size === 1;
   return {
     row: { label: problem ? `${label} (obligatorio)` : label, cells },

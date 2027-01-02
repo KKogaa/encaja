@@ -5,9 +5,14 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Needs } from "@/modules/needs/schema";
 import { requestFor, rankOwn } from "@/modules/shortlist/own-shortlist";
 import { fakeDb } from "../../../tests/fake-db";
+import { joinedHomes } from "../../../tests/joined-homes";
 import { shortlistAnswer, type Payment } from "./shortlist-answer";
 
 const fake = fakeDb();
+const readCodes = vi.hoisted(() => vi.fn());
+vi.mock("@/modules/extracto-homes/codes", () => ({
+  readCurrentCodes: readCodes,
+}));
 const { readShared, readPhotos, readSales, readRate } = vi.hoisted(() => ({
   readRate: vi.fn(async (): Promise<object | null> => null),
   readSales: vi.fn(),
@@ -66,6 +71,7 @@ beforeEach(() => {
   fake.insert("search", { ownerId: "renter", needs });
   fake.insert("assistantLimit", { ownerId: "renter", dailyCredits: 5 });
   readShared.mockReset();
+  readCodes.mockReset().mockImplementation(joinedHomes());
   share([home("test-agency"), home("extracto")]);
 });
 
@@ -233,6 +239,21 @@ describe("shortlistAnswer", () => {
       expect(answer).toContain(text);
       expect(answer).toContain("No se cobró nada.");
       expect(answer).not.toContain("1. Lince");
+      expect(await getBalance("renter")).toBe(2);
+    },
+  );
+
+  it.each([
+    ["shows", joinedHomes({ A: "B" }), "Resultado guardado el"],
+    ["doesn't call gone", async () => ({ status: "unavailable" }), notLoaded],
+  ])(
+    "%s a saved answer whose home has another code now",
+    async (_, codes, text) => {
+      await ask(pay);
+      share([home("test-agency"), { ...home("extracto"), code: "B" }]);
+      readCodes.mockImplementation(codes);
+
+      expect(await ask(pay)).toContain(text);
       expect(await getBalance("renter")).toBe(2);
     },
   );
@@ -649,6 +670,15 @@ describe("shortlistAnswer with a search to buy", () => {
     expect(answer).toContain("que no permiten asistentes solo se ven en");
     expect(answer).not.toContain("Precio total:");
     expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("shows a saved list whose home has another code now", async () => {
+    await buy(pay);
+    sell([{ ...sale, code: "B" }]);
+    readCodes.mockImplementation(joinedHomes({ A: "B" }));
+
+    expect(await buy(pay)).toContain("Resultado guardado el");
+    expect(await getBalance("renter")).toBe(2);
   });
 
   it("hides a saved list once its homes can't be sent", async () => {

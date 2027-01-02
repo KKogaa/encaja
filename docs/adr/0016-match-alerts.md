@@ -1,6 +1,6 @@
 # 0016. Alerts for new matches
 
-- **Status:** accepted; amended by [ADR 0035](0035-rooms-and-shared-homes.md) and by #180 (below)
+- **Status:** accepted; amended by [ADR 0035](0035-rooms-and-shared-homes.md), [ADR 0041](0041-home-codes-can-change.md) and by #180 (below)
 - **Date:** 2026-12-23
 - **Deciders:** the developer agent, unattended; Andrés confirms or reverts it
 

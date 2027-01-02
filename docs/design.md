@@ -219,6 +219,7 @@ How everything looks is in the [design system](design-system.md).
   when every home is the same.
 - **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
 - **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
+- **Adverts of the same home:** if two chosen adverts turn out to be one home, the page says so, keeps the selection and charges nothing. A comparison already paid opens with one column for it, even if it is the only one.
 - **Built (#150):** one row for furnished, fridge and washing machine, in place of the furnished row.
 - **Built (#90):** each column is named by its kind, with the district below, in place of the district alone. The facts of
   a room (bathroom, bills, minimum stay, who lives there, who it is rented to) have rows only when one of the homes is a room.
