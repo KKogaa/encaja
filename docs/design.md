@@ -228,6 +228,10 @@ How everything looks is in the [design system](design-system.md).
 - **Matters most:** what is different between 2 to 5 homes, picked from own listings and shared homes from the options. In the picker, a shared home says "Compartido por" and the source on a second line. Must-haves that are broken or unconfirmed come
   first, then monthly cost, then other differences. Those must-haves and any "no indicado" always show, even
   when every home is the same.
+- **Saved homes:** they are always offered, under today's code, and come first ("Guardados en alquiler",
+  "Guardados en venta", then "Otras opciones"). `/guardados` leads here with "Comparar guardados" while it holds
+  a home or a sale. A saved home without paid use isn't offered to an account, and saving changes no price. The page
+  says that saved projects aren't compared, and that saved sales need a search to buy.
 - **Photos:** each home with allowed photos shows its first one where its tile is; the others keep their tile, and a photo that fails turns into one.
 - **Paying:** in an account, the button says its cost, with the balance below. The same homes stay paid, and the screen says so. Shared homes come from paid options and previously paid comparisons. A gone shared home or one without paid use can't be compared: it leaves the list and the selection, the page names it and says nothing was charged. If extracto can't be read, one notice says so and nothing is charged.
 - **Adverts of the same home:** if two chosen adverts turn out to be one home, the page says so, keeps the selection and charges nothing. A comparison already paid opens with one column for it, even if it is the only one.

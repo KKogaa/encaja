@@ -857,6 +857,142 @@ function openBuying(listings: Listing[] = []) {
 
 const box = (name: RegExp) => screen.getByRole("checkbox", { name });
 
+describe("Comparison with saved homes", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.scrollTo = vi.fn();
+  });
+
+  const shared = (code: string, amount: number): SharedHome => ({
+    ...home({ rent: { amount, currency: "PEN" } }),
+    id: `extracto/${code}`,
+    sharedBy: "Inmobiliaria de Prueba",
+  });
+
+  function saveInStorage(id: string, kind: string) {
+    const key = "encaja:saved-homes:v1";
+    const stored = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+    stored.push({
+      id,
+      kind,
+      district: "lince",
+      savedAt: "2026-12-12T12:00:00.000Z",
+      price: null,
+    });
+    window.localStorage.setItem(key, JSON.stringify(stored));
+  }
+
+  const headings = () =>
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+
+  it("puts an account's saved homes first and says what can't be compared", () => {
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        account={{
+          needs: { status: "saved", needs },
+          homes: [shared("E1", 2000), shared("E2", 2100)],
+          savedIds: [
+            "extracto/E2",
+            "extracto-sales/S1",
+            "extracto-projects/P1",
+          ],
+          credits: {
+            balance: 3,
+            paid: [],
+            freeRefinements: 0,
+            refinementsPerCredit: 5,
+          },
+          extractoUnavailable: false,
+          compare: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(headings()).toEqual(["Guardados en alquiler", "Otras opciones"]);
+    screen.getByText("Los proyectos guardados no se comparan.");
+    screen.getByText(/en venta se comparan en una búsqueda para comprar/);
+  });
+
+  it("offers this browser's saved rentals while signed out", async () => {
+    saveInStorage("extracto/E9", "home");
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(needs));
+    const readSaved = vi.fn().mockResolvedValue([
+      {
+        status: "live",
+        kind: "home",
+        id: "extracto/E9",
+        home: shared("E9", 2400),
+      },
+    ]);
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        selectShared={vi.fn().mockResolvedValue({
+          homes: [shared("E1", 2000)],
+          extractoUnavailable: false,
+        })}
+        readSaved={readSaved}
+      />,
+    );
+
+    await screen.findByRole("heading", { name: "Guardados en alquiler" });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    compare();
+    expect(screen.getByRole("table").textContent).toContain("2,400");
+    expect(readSaved).toHaveBeenCalledWith(needs, [
+      {
+        id: "extracto/E9",
+        kind: "home",
+        district: "lince",
+        savedAt: "2026-12-12T12:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("offers this browser's saved sales and rentals to a search to buy", async () => {
+    saveInStorage("extracto-sales/S9", "sale");
+    saveInStorage("extracto/E9", "home");
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(buying));
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        selectSales={vi
+          .fn()
+          .mockResolvedValue({ sales: sales(), salesUnavailable: false })}
+        readSaved={vi.fn().mockResolvedValue([
+          {
+            status: "live",
+            kind: "sale",
+            id: "extracto-sales/S9",
+            home: saleHome("S9"),
+          },
+          {
+            status: "live",
+            kind: "home",
+            id: "extracto/E9",
+            home: shared("E9", 2400),
+          },
+        ])}
+      />,
+    );
+
+    await screen.findByRole("heading", { name: "Guardados en venta" });
+    expect(headings()).toEqual([
+      "Guardados en venta",
+      "Guardados en alquiler",
+      "Otras opciones en venta",
+    ]);
+
+    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+
+    expect(screen.getAllByText(/No se comparan con una venta/)).toHaveLength(1);
+  });
+});
+
 describe("Comparison with a search to buy", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -991,7 +1127,7 @@ describe("Comparison with a search to buy", () => {
     );
   });
 
-  it("lists a saved sale advert under En venta as saved by the renter", () => {
+  it("lists a saved sale advert under En venta as added by the renter", () => {
     const { homes } = assessSales({
       needs: buying,
       listings: [{ ...saleHome("S1"), id: "sale-1", sharedBy: undefined }],
@@ -1003,7 +1139,7 @@ describe("Comparison with a search to buy", () => {
 
     expect(group).toMatchObject({
       heading: "En venta",
-      homes: [{ id: "sale-1", detail: "Guardado por ti" }],
+      homes: [{ id: "sale-1", detail: "Agregado por ti" }],
     });
   });
 

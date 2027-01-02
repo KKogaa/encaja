@@ -7,6 +7,10 @@ import {
 import { listingTitle } from "@/modules/listings/saved-listings";
 import type { RankedListing } from "@/modules/shortlist/schema";
 import type { SaleMatch } from "@/modules/shortlist/sale-schema";
+import {
+  extractoProjectsSourceId,
+  extractoSalesSourceId,
+} from "@/modules/shared-listings/schema";
 
 export type PickerHome = {
   id: string;
@@ -30,7 +34,7 @@ function sharedPhoto(home: RankedListing): string | undefined {
 }
 
 function savedOrSharedBy(name: string | undefined): string {
-  return sharedBy(name) ?? "Guardado por ti";
+  return sharedBy(name) ?? "Agregado por ti";
 }
 
 function sharedAddress(home: RankedListing): string | undefined {
@@ -85,35 +89,118 @@ function rentalOption(home: RankedListing): PickerHome {
   };
 }
 
-const headings = { sale: "En venta", rent: "En alquiler" };
+const headings = {
+  sale: {
+    saved: "Guardados en venta",
+    all: "En venta",
+    other: "Otras opciones en venta",
+  },
+  rent: {
+    saved: "Guardados en alquiler",
+    all: "En alquiler",
+    other: "Otras opciones en alquiler",
+  },
+};
+
+function splitSaved<Home extends object>(
+  homes: Home[],
+  idOf: (home: Home) => string | undefined,
+  savedIds: string[],
+): { saved: Home[]; others: Home[] } {
+  const byId = new Map(homes.map((home) => [idOf(home), home]));
+  const saved = savedIds.flatMap((id) => byId.get(id) ?? []);
+  const chosen = new Set(saved);
+  return { saved, others: homes.filter((home) => !chosen.has(home)) };
+}
+
+function withHomes(groups: PickerGroup[]): PickerGroup[] {
+  return groups.filter(({ homes }) => homes.length > 0);
+}
+
+export function rentalGroups(
+  homes: RankedListing[],
+  savedIds: string[],
+): PickerGroup[] {
+  const { saved, others } = splitSaved(homes, ({ id }) => id, savedIds);
+  if (saved.length === 0) return [{ homes: rentalHomes(others) }];
+  return withHomes([
+    { heading: headings.rent.saved, homes: rentalHomes(saved) },
+    { heading: "Otras opciones", homes: rentalHomes(others) },
+  ]);
+}
+
+const blockedMessages = {
+  sale: "No se comparan con una venta. Para elegirlos, quita los que están en venta.",
+  rent: "No se comparan con un alquiler. Para elegirlos, quita los que están en alquiler.",
+};
+
+function blockGroups(
+  groups: PickerGroup[],
+  message: string,
+  blocked: boolean,
+): PickerGroup[] {
+  if (!blocked) return groups;
+  return groups.map((group, position) => ({
+    ...group,
+    blocked: position === 0 ? message : "",
+  }));
+}
 
 export function buyingGroups(
   sales: SaleMatch[],
   rentals: RankedListing[],
   chosen: string[],
+  savedIds: string[] = [],
 ): PickerGroup[] {
-  const saleGroup = sales.map(saleOption);
-  const rentGroup = rentals.map(rentalOption);
-  const holds = (homes: PickerHome[]) =>
-    homes.some(({ id }) => chosen.includes(id));
+  const sale = splitSaved(sales, ({ listing }) => listing.id, savedIds);
+  const rent = splitSaved(rentals, ({ id }) => id, savedIds);
+  const anySaved = sale.saved.length + rent.saved.length > 0;
+  const saleGroups = withHomes([
+    { heading: headings.sale.saved, homes: sale.saved.map(saleOption) },
+    {
+      heading: anySaved ? headings.sale.other : headings.sale.all,
+      homes: sale.others.map(saleOption),
+    },
+  ]);
+  const rentGroups = withHomes([
+    { heading: headings.rent.saved, homes: rent.saved.map(rentalOption) },
+    {
+      heading: anySaved ? headings.rent.other : headings.rent.all,
+      homes: rent.others.map(rentalOption),
+    },
+  ]);
+  const holds = (groups: PickerGroup[]) =>
+    groups.some(({ homes }) => homes.some(({ id }) => chosen.includes(id)));
+  // A "cannot be mixed" note shows once, on the first group it blocks.
+  const saleShown = blockGroups(
+    saleGroups,
+    blockedMessages.rent,
+    holds(rentGroups),
+  );
+  const rentShown = blockGroups(
+    rentGroups,
+    blockedMessages.sale,
+    holds(saleGroups),
+  );
+  const [savedSales, otherSales] = sale.saved.length
+    ? [saleShown.slice(0, 1), saleShown.slice(1)]
+    : [[], saleShown];
+  const [savedRents, otherRents] = rent.saved.length
+    ? [rentShown.slice(0, 1), rentShown.slice(1)]
+    : [[], rentShown];
+  return [...savedSales, ...savedRents, ...otherSales, ...otherRents];
+}
+
+export function savedNotes(savedIds: string[], buys: boolean): string[] {
+  const holds = (sourceId: string) =>
+    savedIds.some((id) => id.startsWith(`${sourceId}/`));
   return [
-    {
-      heading: headings.sale,
-      homes: saleGroup,
-      ...(holds(rentGroup) && {
-        blocked:
-          "No se comparan con un alquiler. Para elegirlos, quita los que están en alquiler.",
-      }),
-    },
-    {
-      heading: headings.rent,
-      homes: rentGroup,
-      ...(holds(saleGroup) && {
-        blocked:
-          "No se comparan con una venta. Para elegirlos, quita los que están en venta.",
-      }),
-    },
-  ].filter(({ homes }) => homes.length > 0);
+    holds(extractoProjectsSourceId) &&
+      "Los proyectos guardados no se comparan.",
+    !buys &&
+      holds(extractoSalesSourceId) &&
+      "Los guardados en venta se comparan en una búsqueda para comprar.",
+  ].filter((note) => note !== false);
 }
 
 export const mixedMessage =

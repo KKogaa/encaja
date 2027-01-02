@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SavedHomesPage from "./page";
 
@@ -76,6 +76,24 @@ describe("/guardados", () => {
     await screen.findByText("Habitación en Lince");
     screen.getByText(/Están solo en este navegador/);
     expect(screen.queryByText(/Ingresa/)).toBeNull();
+  });
+
+  it("offers to compare saved homes, but not projects alone", async () => {
+    setKeys("set");
+    render(await SavedHomesPage());
+    const link = await screen.findByRole("link", {
+      name: "Comparar guardados",
+    });
+    expect(link.getAttribute("href")).toBe("/comparar");
+    cleanup();
+
+    window.localStorage.setItem(
+      "encaja:saved-homes:v1",
+      JSON.stringify([{ ...kept, kind: "project", price: null }]),
+    );
+    render(await SavedHomesPage());
+    await screen.findByText("Habitación en Lince");
+    expect(screen.queryByRole("link", { name: /Comparar/ })).toBeNull();
   });
 
   it("moves this browser's homes to the account once signed in", async () => {
