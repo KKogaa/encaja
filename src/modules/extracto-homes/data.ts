@@ -51,33 +51,53 @@ const views = {
 export type ExtractoHomes =
   | { status: "not-connected" }
   | { status: "unavailable" }
-  | { status: "read"; homes: ExtractoHome[] };
+  | { status: "read"; homes: ExtractoHome[]; invalidCodes?: string[] };
 
-async function readFrom(view: keyof typeof views): Promise<ExtractoHomes> {
+function withCodes(sql: string, codes?: string[]) {
+  if (!codes) return sql;
+  return {
+    sql: `${sql} WHERE code IN (SELECT value FROM json_each(?))`,
+    args: [JSON.stringify(codes)],
+  };
+}
+
+async function readFrom(
+  view: keyof typeof views,
+  codes?: string[],
+): Promise<ExtractoHomes> {
+  if (codes && codes.length === 0)
+    return { status: "read", homes: [], invalidCodes: [] };
   const { query, withoutEquipment, schema } = views[view];
   const config = extractoConfig();
   if (!config) return { status: "not-connected" };
   let missingEquipment = false;
   try {
-    const rows = await readView(config, query, (error) => {
+    const rows = await readView(config, withCodes(query, codes), (error) => {
       if (!isMissingEquipmentColumn(error)) return null;
       missingEquipment = true;
       console.warn(
         `Extracto ${view} missing columns: ${equipmentColumns.join(", ")}`,
       );
-      return withoutEquipment;
+      return withCodes(withoutEquipment, codes);
     });
-    const parsed = rows.map((row) =>
-      schema.safeParse(
+    const homes: ExtractoHome[] = [];
+    const invalidCodes: string[] = [];
+    for (const row of rows) {
+      const parsed = schema.safeParse(
         missingEquipment
           ? { ...row, fridge: null, washing_machine: null }
           : row,
-      ),
-    );
-    const homes = parsed.flatMap((row) => (row.success ? [row.data] : []));
+      );
+      if (parsed.success) {
+        homes.push(parsed.data);
+        continue;
+      }
+      const rawCode = typeof row.code === "string" ? row.code.trim() : "";
+      if (rawCode) invalidCodes.push(rawCode);
+    }
     const leftOut = rows.length - homes.length;
     if (leftOut > 0) console.warn(`Extracto ${view} left out: ${leftOut}`);
-    return { status: "read", homes };
+    return { status: "read", homes, invalidCodes };
   } catch (error) {
     console.error(`Extracto ${view} unavailable: ${loggableKind(error)}`);
     return { status: "unavailable" };
@@ -91,12 +111,12 @@ export type ExtractoSales =
 
 const salesQuery = selectFrom("encaja_sales_v1", saleColumns);
 
-export function readExtractoHomes(): Promise<ExtractoHomes> {
-  return readFrom("homes");
+export function readExtractoHomes(codes?: string[]): Promise<ExtractoHomes> {
+  return readFrom("homes", codes);
 }
 
-export function readExtractoRooms(): Promise<ExtractoHomes> {
-  return readFrom("rooms");
+export function readExtractoRooms(codes?: string[]): Promise<ExtractoHomes> {
+  return readFrom("rooms", codes);
 }
 
 export async function readExtractoSales(): Promise<ExtractoSales> {

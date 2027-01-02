@@ -5,6 +5,7 @@ import { fakeDb } from "../../../tests/fake-db";
 import { nothingStated } from "@/modules/listings/correct-facts";
 import {
   getActiveSharedListings,
+  getSharedHomesByIds,
   recordSource,
   saveSharedListings,
 } from "./data";
@@ -291,6 +292,96 @@ describe("getActiveSharedListings with rooms", () => {
     await read(true);
 
     expect(extractoRooms).not.toHaveBeenCalled();
+  });
+});
+
+describe("getSharedHomesByIds", () => {
+  it("reads only requested partner sources and extracto codes with free use", async () => {
+    permit(source.id, { allowPaidUse: false });
+    permit("unused-source");
+    permit("extracto", { name: "Extracto de Prueba" });
+    await saveSharedListings(source.id, [
+      { code: "A", facts: nothingStated, url: null },
+      { code: "B", facts: nothingStated, url: null },
+    ]);
+    await saveSharedListings("unused-source", [
+      { code: "U", facts: nothingStated, url: null },
+    ]);
+
+    const result = await getSharedHomesByIds({
+      use: "free",
+      ids: [`${source.id}/A`, "extracto/X-1", "extracto/R-1"],
+    });
+
+    expect(
+      result.listings.map(({ sourceId, code }) => `${sourceId}/${code}`),
+    ).toEqual([`${source.id}/A`, "extracto/X-1", "extracto/R-1"]);
+    expect(result.invalidIds).toEqual([]);
+    expect(result.unavailableIds).toEqual([]);
+    expect(extracto).toHaveBeenCalledWith(["X-1", "R-1"]);
+    expect(extractoRooms).toHaveBeenCalledWith(["X-1", "R-1"]);
+  });
+
+  it("treats missing or withdrawn extracto permission as gone, not unavailable", async () => {
+    const result = await getSharedHomesByIds({
+      use: "free",
+      ids: ["extracto/X-1"],
+    });
+
+    expect(result).toEqual({
+      listings: [],
+      invalidIds: [],
+      unavailableIds: [],
+    });
+    expect(extracto).not.toHaveBeenCalled();
+  });
+
+  it.each(["unavailable", "not-connected"] as const)(
+    "marks missing extracto codes as unavailable when extracto is %s",
+    async (status) => {
+      permit("extracto");
+      extractoRooms.mockResolvedValue({ status });
+
+      const result = await getSharedHomesByIds({
+        use: "free",
+        ids: ["extracto/X-1", "extracto/R-1"],
+      });
+
+      expect(result.listings.map(({ code }) => code)).toEqual(["X-1"]);
+      expect(result.unavailableIds).toEqual(["extracto/R-1"]);
+      expect(result.invalidIds).toEqual([]);
+    },
+  );
+
+  it("reports invalid rows from extracto and partner sources", async () => {
+    permit(source.id);
+    permit("extracto");
+    fake.insert("sharedListing", {
+      sourceId: source.id,
+      code: "BAD",
+      facts: { rent: "not-an-object" },
+      sourceUrl: null,
+      importedAt: new Date(),
+    });
+    extracto.mockResolvedValue({
+      status: "read",
+      homes: [],
+      invalidCodes: ["EX-BAD"],
+    });
+    extractoRooms.mockResolvedValue({
+      status: "read",
+      homes: [],
+      invalidCodes: [],
+    });
+
+    const result = await getSharedHomesByIds({
+      use: "free",
+      ids: [`${source.id}/BAD`, "extracto/EX-BAD"],
+    });
+
+    expect(result.listings).toEqual([]);
+    expect(result.unavailableIds).toEqual([]);
+    expect(result.invalidIds).toEqual([`${source.id}/BAD`, "extracto/EX-BAD"]);
   });
 });
 
