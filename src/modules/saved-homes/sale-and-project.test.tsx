@@ -128,7 +128,7 @@ describe("the saved list with a sale and a project", () => {
     expect(screen.queryByRole("button", { name: /^Guard/ })).toBeNull();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Quitar proyecto, Lince" }),
+      screen.getByRole("button", { name: "Quitar Proyecto en Lince" }),
     );
     expect(remove).toHaveBeenCalledWith({ id: project.id });
   });

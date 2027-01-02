@@ -12,7 +12,6 @@ import { saleHome } from "@/modules/shortlist/own-sales";
 import { sharedHome } from "@/modules/shortlist/shared-home";
 import { kindOfFacts, type LiveHome } from "./schema";
 
-/** An id in neither is no longer published, or its permission ended. */
 export type Published = {
   live: Map<string, LiveHome>;
   notLoaded: Set<string>;

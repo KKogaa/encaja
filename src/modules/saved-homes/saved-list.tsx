@@ -89,8 +89,12 @@ function goneTitle(
 function titleOf(view: SavedHomeView): string {
   if (view.status !== "live") return goneTitle(view);
   if (view.kind === "sale") return saleHeading(view.home.facts).title;
-  if (view.kind === "project")
-    return `proyecto, ${view.home.facts.district ?? "Distrito no indicado"}`;
+  if (view.kind === "project") {
+    const { district } = view.home.facts;
+    return district
+      ? `Proyecto en ${district}`
+      : "Proyecto, distrito no indicado";
+  }
   return rentalHeading(view.home.facts, view.home.address).title;
 }
 
@@ -407,6 +411,26 @@ function reconcileItems(
   );
 }
 
+function LiveSavedItem({
+  view,
+  error,
+  onRemove,
+}: {
+  view: Extract<SavedHomeView, { status: "live" }>;
+  error?: "remove";
+  onRemove: () => void;
+}) {
+  const foot = {
+    action: <RemoveButton title={titleOf(view)} onRemove={onRemove} />,
+    after: removeError(error),
+  };
+  if (view.kind === "sale")
+    return <SaleMatchItem match={savedSaleMatch(view.home)} foot={foot} />;
+  if (view.kind === "project")
+    return <ProjectCard match={savedProjectMatch(view.home)} foot={foot} />;
+  return <LiveSavedCard home={view.home} error={error} onRemove={onRemove} />;
+}
+
 export function SavedList({
   initialHomes,
   remove,
@@ -562,35 +586,10 @@ export function SavedList({
           }
           if (item.view.status === "live") {
             const { view } = item;
-            const foot = {
-              action: (
-                <RemoveButton
-                  title={titleOf(view)}
-                  onRemove={() => handleRemove(view)}
-                />
-              ),
-              after: removeError(item.error),
-            };
-            if (view.kind === "sale")
-              return (
-                <SaleMatchItem
-                  key={view.id}
-                  match={savedSaleMatch(view.home)}
-                  foot={foot}
-                />
-              );
-            if (view.kind === "project")
-              return (
-                <ProjectCard
-                  key={view.id}
-                  match={savedProjectMatch(view.home)}
-                  foot={foot}
-                />
-              );
             return (
-              <LiveSavedCard
+              <LiveSavedItem
                 key={view.id}
-                home={view.home}
+                view={view}
                 error={item.error}
                 onRemove={() => handleRemove(view)}
               />
