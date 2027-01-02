@@ -249,6 +249,31 @@ describe("Chat on / (signed out)", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("links a shared home to its coordinates on Google Maps", async () => {
+    const coordinates = {
+      latitude: -12.000001,
+      longitude: -77.000002,
+      approximate: false,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        sseResponse(
+          selectionEvents({
+            homes: [{ ...sharedHome("A", 1900), coordinates }],
+          }),
+        ),
+      ),
+    );
+    renderChat();
+    sendFirst();
+
+    const link = await screen.findByRole("link", { name: /Google Maps/ });
+    expect(new URL(link.getAttribute("href")!).searchParams.get("query")).toBe(
+      "-12.000001,-77.000002",
+    );
+  });
+
   it("counts five homes for sale and offers the rest", async () => {
     const buying: PurchaseNeeds = {
       operation: "buy",

@@ -219,33 +219,74 @@ describe("more homes than five", () => {
 });
 
 describe("a shared home's address", () => {
-  const shared = (address?: string): SharedHome => ({
+  const address = "Av. Inventada 123";
+  const linkName =
+    "Abrir en Google Maps, aviso 1. Sale de encaja, en otra pestaña";
+  const coordinates = {
+    latitude: -12.000001,
+    longitude: -77.000002,
+    approximate: false,
+  };
+  const shared = (stated: Partial<SharedHome> = {}): SharedHome => ({
     id: "source/1",
     facts: home("shared", complete).facts,
     source: { url: null },
     sharedBy: "Fuente inventada",
-    ...(address && { address }),
+    ...stated,
   });
+  const queryOf = (link: HTMLElement) =>
+    new URL(link.getAttribute("href")!).searchParams.get("query");
+  const mapLinks = () => screen.queryAllByRole("link", { name: /Google Maps/ });
 
-  it("is under the title and says what it is", () => {
-    show([shared("Av. Inventada 123")], never);
+  it("is under the title with a link that leaves encaja", () => {
+    show([shared({ address })], never);
 
     const [card] = cards();
-    expect(card!.textContent).toContain("Dirección: Av. Inventada 123");
+    expect(card!.textContent).toContain(`Dirección: ${address}`);
     expect(card!.textContent!.match(/Av\. Inventada 123/g)).toHaveLength(1);
+    const link = screen.getByRole("link", { name: linkName });
+    expect(queryOf(link)).toBe(`${address}, Lince`);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer nofollow");
+    expect(
+      document.querySelector(
+        'iframe, script, [src*="google"], [srcset*="google"]',
+      ),
+    ).toBeNull();
   });
 
-  it("reads as not stated in the details when the advert has none", () => {
-    show([shared()], never);
+  it("opens the coordinates of a home with no address", () => {
+    show([shared({ coordinates })], never);
 
-    const [card] = cards();
-    expect(card!.textContent).toMatch(/dirección\s*no indicado/i);
+    expect(cards()[0]!.textContent).toContain("Dirección: no indicado");
+    const link = screen.getByRole("link", { name: linkName });
+    expect(queryOf(link)).toBe("-12.000001,-77.000002");
+  });
+
+  it("says when the place is approximate", () => {
+    show(
+      [shared({ coordinates: { ...coordinates, approximate: true } })],
+      never,
+    );
+
+    expect(mapLinks()[0]!.textContent).toContain("(lugar aproximado)");
+  });
+
+  it("says no indicado once, with no link, and keeps the home's place", () => {
+    show([shared(), shared({ id: "source/2", address })], never);
+
+    const [first, second] = cards();
+    expect(first!.textContent).toContain("Dirección: no indicado");
+    expect(first!.textContent!.match(/dirección/gi)).toHaveLength(1);
+    expect(within(first!).queryByRole("link", { name: /Maps/ })).toBeNull();
+    expect(second!.textContent).toContain(address);
   });
 
   it("has no line on the renter's own listing", () => {
     show([best], never);
 
     expect(cards()[0]!.textContent).not.toMatch(/dirección/i);
+    expect(mapLinks()).toEqual([]);
   });
 });
 

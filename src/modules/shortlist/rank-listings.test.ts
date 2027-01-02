@@ -576,3 +576,35 @@ describe("nothing fits", () => {
     expect(run([]).result).toEqual({ status: "no_listings" });
   });
 });
+
+describe("coordinates", () => {
+  it("change no order, cost, check or explanation", () => {
+    const shared = (id: string, rent: number): SharedHome => ({
+      id,
+      facts: home({ rent: soles(rent) }).facts,
+      source: { url: null },
+      sharedBy: "Extracto",
+    });
+    const coordinates = {
+      latitude: -12.000001,
+      longitude: -77.000002,
+      approximate: false,
+    };
+    const homes = [shared("a", 2100), shared("b", 2000)];
+    const located = [{ ...homes[0]!, coordinates }, homes[1]!];
+    const ranked = (listings: SharedHome[]) =>
+      rankListings({ needs, listings, districts, rate }).result;
+
+    const plain = ranked(homes);
+    if (plain.status !== "ranked") throw new Error(plain.status);
+
+    expect(ranked(located)).toEqual({
+      ...plain,
+      matches: plain.matches.map((match) =>
+        "id" in match.listing && match.listing.id === "a"
+          ? { ...match, listing: { ...match.listing, coordinates } }
+          : match,
+      ),
+    });
+  });
+});

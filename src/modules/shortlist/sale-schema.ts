@@ -7,7 +7,7 @@ import {
   prioritySchema,
   purchaseNeedsSchema,
 } from "@/modules/needs/schema";
-import { maxListed } from "./schema";
+import { coordinatesSchema, maxListed } from "./schema";
 
 export const saleNeedKeySchema = purchaseNeedsSchema
   .omit({ operation: true })
@@ -68,6 +68,7 @@ export const saleHomeSchema = z.object({
   source: z.object({ url: sourceUrlSchema.nullable() }),
   sharedBy: z.string().optional(),
   lastSeenAt: z.coerce.date().optional(),
+  coordinates: coordinatesSchema.optional(),
 });
 
 export const saleMatchSchema = z.object({

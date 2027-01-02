@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
+import { ComparedMapLink } from "@/modules/shortlist/map-link";
 import { TileRows } from "@/components/tile";
 
 import { useState } from "react";
@@ -104,7 +105,8 @@ function partStyle({ missing, broken }: Cell): string {
 }
 
 function Value({
-  cell: { value, note, missing, broken, parts },
+  cell: { value, note, missing, broken, parts, map },
+  number,
   cost,
   sale,
   address,
@@ -112,6 +114,7 @@ function Value({
   many,
 }: {
   cell: Cell;
+  number: number;
   address: boolean;
   cost: boolean;
   sale: boolean;
@@ -146,6 +149,11 @@ function Value({
           }
         >
           {value}
+        </span>
+      )}
+      {map && (
+        <span className="block">
+          <ComparedMapLink map={map} number={number} many={many} />
         </span>
       )}
       {note && (
@@ -187,6 +195,7 @@ function Rows({
           <Value
             key={position}
             cell={cell}
+            number={position + 1}
             cost={
               label.startsWith(costLabel) || label.startsWith(totalPriceLabel)
             }
