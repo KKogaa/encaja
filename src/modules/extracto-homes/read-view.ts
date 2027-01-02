@@ -17,14 +17,14 @@ export async function readView(
     });
     timer = setTimeout(() => reject(tooSlow), timeoutMs);
   });
-  const run = (statement: InStatement) =>
-    Promise.race([client.execute(statement), deadline]);
-  try {
-    const { rows } = await run(query).catch((error) => {
+  const run = (statement: InStatement): ReturnType<typeof client.execute> =>
+    Promise.race([client.execute(statement), deadline]).catch((error) => {
       const next = fallback?.(error);
       if (!next) throw error;
       return run(next);
     });
+  try {
+    const { rows } = await run(query);
     return rows;
   } finally {
     clearTimeout(timer);

@@ -23,6 +23,11 @@ export function extractoConfig() {
   throw new Error(`${missing} is not set`);
 }
 
+export const positionRules = {
+  recheckColumnsMs: 10 * 60_000,
+  peru: { south: -18.4, north: -0.01, west: -81.4, east: -68.6 },
+};
+
 const hostName =
   /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 

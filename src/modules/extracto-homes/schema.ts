@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { Coordinates } from "@/modules/shortlist/schema";
+import { positionRules } from "./config";
 import { listingLink } from "@/modules/listings/links";
 import {
   propertyTypeSchema,
@@ -16,6 +18,30 @@ const flag = z.union([z.literal(0), z.literal(1)]).nullable();
 
 function yesOrNo(value: 0 | 1 | null): boolean | null {
   return value === null ? null : value === 1;
+}
+
+// Read leniently: a bad pair is dropped, never the home.
+const positionColumns = {
+  latitude: z.unknown(),
+  longitude: z.unknown(),
+  location_approximate: z.unknown(),
+};
+
+const { south, north, west, east } = positionRules.peru;
+const pointInPeru = z.object({
+  latitude: z.number().min(south).max(north),
+  longitude: z.number().min(west).max(east),
+});
+
+function advertPosition(row: {
+  latitude?: unknown;
+  longitude?: unknown;
+  location_approximate?: unknown;
+}): Coordinates | undefined {
+  const point = pointInPeru.safeParse(row);
+  if (!point.success) return undefined;
+  const mark = row.location_approximate ?? 0;
+  return { ...point.data, approximate: mark !== 0 };
 }
 
 const viewRow = z.object({
@@ -37,6 +63,7 @@ const viewRow = z.object({
   washing_machine: flag,
   last_seen_at: z.iso.datetime(),
   address: z.string().nullable(),
+  ...positionColumns,
 });
 
 const roomFacts = factsSchema.shape;
@@ -72,6 +99,7 @@ const saleRow = z.object({
   furnished: flag,
   last_seen_at: z.iso.datetime(),
   address: z.string().nullable(),
+  ...positionColumns,
 });
 
 function words(text: string): string {
@@ -177,6 +205,7 @@ export type ExtractoHome = {
   url: string | null;
   lastSeenAt: Date;
   address?: string;
+  coordinates?: Coordinates;
 };
 
 function toHome(
@@ -190,12 +219,14 @@ function toHome(
     return z.NEVER;
   }
   const address = advertAddress(row);
+  const coordinates = advertPosition(row);
   return {
     code: row.code,
     facts: facts.data,
     url: row.url === null ? null : listingLink(row.url),
     lastSeenAt: new Date(row.last_seen_at),
     ...(address && { address }),
+    ...(coordinates && { coordinates }),
   };
 }
 
@@ -216,6 +247,7 @@ export type ExtractoSale = {
   facts: SaleFacts;
   url: string | null;
   lastSeenAt: Date;
+  coordinates?: Coordinates;
 };
 
 export const extractoSaleSchema = saleRow.transform(
@@ -240,11 +272,13 @@ export const extractoSaleSchema = saleRow.transform(
       context.addIssue({ code: "custom", message: "Unacceptable sale facts" });
       return z.NEVER;
     }
+    const coordinates = advertPosition(row);
     return {
       code: row.code,
       facts: facts.data,
       url: row.url === null ? null : listingLink(row.url),
       lastSeenAt: new Date(row.last_seen_at),
+      ...(coordinates && { coordinates }),
     };
   },
 );

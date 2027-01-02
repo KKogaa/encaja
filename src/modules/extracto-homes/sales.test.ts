@@ -44,6 +44,9 @@ const saleRow = {
   furnished: 0,
   last_seen_at: "2026-12-24T10:30:00.000Z",
   address: "Av. Inventada 123",
+  latitude: null,
+  longitude: null,
+  location_approximate: null,
 };
 
 const emptySaleRow = {
@@ -356,5 +359,30 @@ describe("getActiveExtractoSales", () => {
         allows: { photos: false, paidUse: false, assistant: false },
       },
     });
+  });
+});
+
+describe("the position of a home for sale", () => {
+  const pair = { latitude: -12.1, longitude: -77.03 };
+
+  it("reads the pair and the approximate mark", async () => {
+    answers({ ...saleRow, ...pair, location_approximate: 1 });
+
+    const [home] = await readSales();
+
+    expect(home?.coordinates).toEqual({ ...pair, approximate: true });
+  });
+
+  it("reads the sales of a view that lacks the columns", async () => {
+    vi.stubEnv("EXTRACTO_DATABASE_URL", "libsql://old-sales.example");
+    client.execute.mockRejectedValueOnce(
+      new LibsqlError("no such column: latitude", "SQLITE_ERROR"),
+    );
+    answers(saleRow);
+
+    const [home] = await readSales();
+
+    expect(home).not.toHaveProperty("coordinates");
+    expect(client.execute).toHaveBeenCalledTimes(2);
   });
 });

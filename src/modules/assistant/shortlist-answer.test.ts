@@ -76,6 +76,22 @@ beforeEach(() => {
 });
 
 describe("shortlistAnswer", () => {
+  it("never answers or saves the position of a home", async () => {
+    const coordinates = {
+      latitude: -12.123456,
+      longitude: -77.654321,
+      approximate: false,
+    };
+    share([{ ...home("extracto"), coordinates }]);
+
+    const answer = await ask(pay);
+
+    expect(answer).toContain("Inmobiliaria de Prueba");
+    expect(JSON.stringify([answer, fake.rows("assistantResult")])).not.toMatch(
+      /12\.123|77\.654/,
+    );
+  });
+
   it("charges for homes that allow assistants and saves the answer", async () => {
     const answer = await ask(pay);
 

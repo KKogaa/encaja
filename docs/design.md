@@ -183,13 +183,14 @@ How everything looks is in the [design system](design-system.md).
 - **Compare:** a "Dirección" row after the districts, cut at four lines on a phone.
 - **Map link (#231):** "Abrir en Google Maps" under the address, without opening the details, in the
   shortlist, the chat, the alerts and the comparison. It opens another tab. Nothing is sent to Google before that.
-  - It searches for the advert's coordinates or, without them, its address. Neither is ever made from the other,
-    and coordinates are never shown. Coordinates appear once encaja reads them from extracto, which it doesn't yet.
+  - It searches for the advert's coordinates. When the site marks them as approximate it searches the address
+    instead, and uses them only if there is no address. Neither is ever made from the other, and coordinates are
+    never shown.
   - An address search adds the advert's district unless one of the address's comma or line parts already is that
     name, ignoring case and accents.
   - With coordinates and no address, the card says "Dirección: no indicado" and keeps the link. With neither, or
     only the district, it says the same without a link.
-  - When the advert's coordinates are approximate, the link adds "(lugar aproximado)".
+  - A link to approximate coordinates adds "(lugar aproximado)".
 - **Leave out:** the address in alert emails and in connected assistants, an embedded map or a picture of one,
   distances and ordering by street. The renter's own adverts and new projects show none of this.
 

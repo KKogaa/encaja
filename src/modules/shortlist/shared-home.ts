@@ -12,6 +12,7 @@ export function sharedHome({
   source,
   lastSeenAt,
   address,
+  coordinates,
 }: SharedListing): SharedHome {
   return {
     id: `${sourceId}/${code}`,
@@ -20,6 +21,7 @@ export function sharedHome({
     sharedBy: source.name,
     ...(lastSeenAt && { lastSeenAt }),
     ...(address && { address }),
+    ...(coordinates && { coordinates }),
   };
 }
 

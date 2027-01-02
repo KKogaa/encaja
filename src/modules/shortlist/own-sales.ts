@@ -41,7 +41,7 @@ export function isSaleHomeId(id: string): boolean {
 }
 
 function saleHome(
-  { code, facts, url, lastSeenAt }: ExtractoSale,
+  { code, facts, url, lastSeenAt, coordinates }: ExtractoSale,
   sourceName: string,
 ): SaleHome {
   return {
@@ -50,6 +50,7 @@ function saleHome(
     source: { url },
     sharedBy: sourceName,
     lastSeenAt,
+    ...(coordinates && { coordinates }),
   };
 }
 
