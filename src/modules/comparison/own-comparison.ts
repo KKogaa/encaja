@@ -18,6 +18,8 @@ import {
   currentIds,
   isExtractoId,
 } from "@/modules/shared-listings/current-ids";
+import { extractoProjectsSourceId } from "@/modules/shared-listings/schema";
+import { listOwnerHomeIds } from "@/modules/saved-homes/data";
 import { advertsFor } from "@/modules/shortlist/home-adverts";
 import { withDistances } from "@/modules/shortlist/home-distances";
 import { extrasFor } from "@/modules/shortlist/home-photos";
@@ -61,6 +63,7 @@ export type OwnComparison = {
   credits: Credits;
   extractoUnavailable: boolean;
   sales?: OwnSales;
+  savedIds: string[];
 };
 
 const requestSchema = z.strictObject({
@@ -112,7 +115,7 @@ async function compareWithExtras(
 function pickerHomes(
   search: Parameters<typeof sharedInOptions>[0],
   paidOptions: boolean,
-  comparedIds: string[],
+  extraIds: string[],
 ): RankedListing[] {
   const { listings: homes } = search;
   const own = homes.filter((home) => home.sharedBy === undefined);
@@ -123,25 +126,46 @@ function pickerHomes(
   );
   const options = paidOptions ? sharedInOptions(search) : [];
   const chosen = new Map(options.map((home) => [home.id, home]));
-  const previouslyCompared = comparedIds.flatMap((id) => {
+  const savedOrCompared = extraIds.flatMap((id) => {
     const home = shared.get(id);
     return home && !chosen.has(id) ? [[id, home] as const] : [];
   });
   return [
     ...own.toReversed(),
-    ...new Map([...chosen, ...previouslyCompared]).values(),
+    ...new Map([...chosen, ...savedOrCompared]).values(),
   ];
+}
+
+function isRentalId(id: string): boolean {
+  return (
+    isSharedHome(id) &&
+    !isSaleHomeId(id) &&
+    !id.startsWith(`${extractoProjectsSourceId}/`)
+  );
+}
+
+async function sharedRentals(ownerId: string, ids: string[]) {
+  const wanted = new Set(ids.filter(isRentalId));
+  if (wanted.size === 0) return { homes: [], extractoUnavailable: false };
+  const { homes, extractoUnavailable } = await homesFor(ownerId, "paid", true);
+  return {
+    homes: homes.filter(
+      (home) => home.sharedBy !== undefined && wanted.has(home.id ?? ""),
+    ),
+    extractoUnavailable,
+  };
 }
 
 async function buyingHomes(
   ownerId: string,
   needs: PurchaseNeeds,
   paidOptions: boolean,
-  comparedIds: string[],
+  extraIds: string[],
 ) {
-  const [own, ownSales] = await Promise.all([
+  const [own, ownSales, rentals] = await Promise.all([
     getOwnListings(ownerId),
     getOwnSaleListings(ownerId),
+    sharedRentals(ownerId, extraIds),
   ]);
   const { search, salesUnavailable } = await saleSearch(
     needs,
@@ -155,16 +179,19 @@ async function buyingHomes(
   const saved = homes
     .filter(({ listing }) => listing.sharedBy === undefined)
     .toReversed();
-  const compared = homes.filter(({ listing }) =>
-    comparedIds.includes(listing.id),
+  const savedOrCompared = homes.filter(({ listing }) =>
+    extraIds.includes(listing.id),
   );
   const offered = new Map(
-    [...saved, ...options, ...compared].map((home) => [home.listing.id, home]),
+    [...saved, ...options, ...savedOrCompared].map((home) => [
+      home.listing.id,
+      home,
+    ]),
   );
   return {
-    homes: own.toReversed(),
+    homes: [...own.toReversed(), ...rentals.homes],
     sales: { rate, homes: [...offered.values()] },
-    extractoUnavailable: salesUnavailable,
+    extractoUnavailable: salesUnavailable || rentals.extractoUnavailable,
   };
 }
 
@@ -172,16 +199,22 @@ function homesIn(ids: string[], currentId: (id: string) => string): string[] {
   return [...new Set(ids.map(currentId))];
 }
 
-async function withCurrentIds(credits: Credits) {
+async function withCurrentIds(credits: Credits, savedIds: string[]) {
   const stored = credits.paid.map(idsIn);
-  const codes = await currentIds(stored.flat());
+  const codes = await currentIds([...stored.flat(), ...savedIds]);
   if (codes.status === "unavailable")
-    return { credits, comparedIds: stored.flat(), codesUnavailable: true };
+    return {
+      credits,
+      comparedIds: stored.flat(),
+      savedIds,
+      codesUnavailable: true,
+    };
   const current = stored.map((ids) => homesIn(ids, codes.currentId));
   const paid = new Set([...credits.paid, ...current.map(comparisonRequest)]);
   return {
     credits: { ...credits, paid: [...paid] },
     comparedIds: current.flat(),
+    savedIds: homesIn(savedIds, codes.currentId),
     codesUnavailable: false,
   };
 }
@@ -189,31 +222,36 @@ async function withCurrentIds(credits: Credits) {
 export async function getOwnComparison(
   ownerId: string,
 ): Promise<OwnComparison> {
-  const [needs, storedCredits, shortlistCredits] = await Promise.all([
-    getOwnNeeds(ownerId),
-    getCredits(ownerId, "comparison"),
-    getCredits(ownerId, "shortlist"),
-  ]);
+  const [needs, storedCredits, shortlistCredits, storedSaves] =
+    await Promise.all([
+      getOwnNeeds(ownerId),
+      getCredits(ownerId, "comparison"),
+      getCredits(ownerId, "shortlist"),
+      listOwnerHomeIds(ownerId),
+    ]);
   if (needs.status !== "saved")
     return {
       needs,
       homes: [],
       credits: storedCredits,
       extractoUnavailable: false,
+      savedIds: [],
     };
-  const { credits, comparedIds, codesUnavailable } =
-    await withCurrentIds(storedCredits);
+  const { credits, comparedIds, savedIds, codesUnavailable } =
+    await withCurrentIds(storedCredits, storedSaves);
+  const extraIds = [...savedIds, ...comparedIds];
   const paidOptions = shortlistCredits.paid.includes(requestFor(needs.needs));
   if (isPurchase(needs.needs)) {
     const found = await buyingHomes(
       ownerId,
       needs.needs,
       paidOptions,
-      comparedIds,
+      extraIds,
     );
     return {
       needs,
       credits,
+      savedIds,
       ...found,
       extractoUnavailable: found.extractoUnavailable || codesUnavailable,
     };
@@ -231,8 +269,9 @@ export async function getOwnComparison(
   });
   return {
     needs,
-    homes: pickerHomes(search, paidOptions, comparedIds),
+    homes: pickerHomes(search, paidOptions, extraIds),
     credits,
+    savedIds,
     extractoUnavailable: extractoUnavailable || codesUnavailable,
   };
 }

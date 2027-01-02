@@ -12,6 +12,10 @@ import {
   BrowserOnlyNote,
   BrowserSavedList,
 } from "@/modules/saved-homes/browser-saved-list";
+import {
+  CompareBrowserSaved,
+  CompareSavedLink,
+} from "@/modules/saved-homes/compare-saved";
 import { getSavedHomes } from "@/modules/saved-homes/data";
 import { MoveFromBrowser } from "@/modules/saved-homes/move-from-browser";
 import { SavedList } from "@/modules/saved-homes/saved-list";
@@ -30,6 +34,7 @@ async function SignedOutPage() {
           <BrowserOnlyNote canSignIn={canSignIn} />
         </>
       }
+      action={<CompareBrowserSaved />}
     >
       <BrowserSavedList
         read={readSavedHomesAction}
@@ -46,8 +51,14 @@ export default async function SavedHomesPage() {
   if (!user) return SignedOutPage();
 
   const homes = await getSavedHomes(user.id);
+  const comparable = homes.some(
+    (home) => home.status === "live" && home.kind !== "project",
+  );
   return (
-    <Page title={<PageTitle>Tus guardados</PageTitle>}>
+    <Page
+      title={<PageTitle>Tus guardados</PageTitle>}
+      action={comparable && <CompareSavedLink />}
+    >
       <MoveFromBrowser
         move={moveSavedHomesAction}
         isAccountEmpty={homes.length === 0}

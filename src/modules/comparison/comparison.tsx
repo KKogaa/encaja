@@ -57,6 +57,7 @@ import {
   type SharedHome,
 } from "@/modules/shortlist/schema";
 import type { SalesSelection } from "@/modules/shortlist/own-sales";
+import { assessSales } from "@/modules/shortlist/rank-sales";
 import {
   compareHomes,
   comparisonRequest,
@@ -67,12 +68,18 @@ import {
 } from "./compare-homes";
 import { compareLimits } from "./compare-rows";
 import { ComparisonTable } from "./comparison-table";
+import {
+  savedInBrowser,
+  type ReadSavedToCompare,
+  type SavedToCompare,
+} from "./saved-to-compare";
 import type { Opening, OwnSales } from "./own-comparison";
 import {
   buyingGroups,
   mixedMessage,
-  rentalHomes,
+  rentalGroups,
   sameHomeMessage,
+  savedNotes,
   type PickerGroup,
   type PickerHome,
 } from "./picker-homes";
@@ -89,6 +96,7 @@ export type Account = {
   credits: Credits;
   extractoUnavailable: boolean;
   sales?: OwnSales;
+  savedIds?: string[];
   compare: (input: { ids: string[]; pay: boolean }) => Promise<Opening>;
 };
 type Action = {
@@ -157,7 +165,10 @@ function Group({
       )}
       <ul className="divide-y divide-line">
         {homes.map(({ id, title, detail, photo }) => (
-          <li key={id} className={blocked && "text-muted"}>
+          <li
+            key={id}
+            className={blocked === undefined ? undefined : "text-muted"}
+          >
             <CheckRow
               checked={selected.includes(id)}
               disabled={blocked !== undefined && !selected.includes(id)}
@@ -293,6 +304,7 @@ function Compared({
   empty = noRentals,
   groupsFor,
   homesMissing,
+  savedIds,
   shown,
   actionFor,
   problem,
@@ -300,6 +312,7 @@ function Compared({
   onBack,
 }: {
   empty?: ReactNode;
+  savedIds: string[];
   groupsFor: GroupsFor;
   homesMissing: boolean;
   shown: ComparedHomes | undefined;
@@ -309,7 +322,16 @@ function Compared({
   onBack: () => void;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
-  const missing = homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>;
+  const buys = useContext(BuysContext);
+  const notes = savedNotes(savedIds, buys);
+  const missing = (homesMissing || notes.length > 0) && (
+    <div className="space-y-2">
+      {homesMissing && <ErrorNotice>{homesNotLoaded}</ErrorNotice>}
+      {notes.map((note) => (
+        <Hint key={note}>{note}</Hint>
+      ))}
+    </div>
+  );
 
   if (shown)
     return (
@@ -354,17 +376,20 @@ function Compared({
 function FreeComparison({
   homes,
   homesMissing,
+  savedIds = [],
   ...search
 }: Setup & {
   needs: Needs;
   homes: RankedListing[];
   homesMissing: boolean;
+  savedIds?: string[];
 }) {
   const [ids, setIds] = useState<string[]>();
   return (
     <Compared
-      groupsFor={() => [{ homes: rentalHomes(homes) }]}
+      groupsFor={() => rentalGroups(homes, savedIds)}
       homesMissing={homesMissing}
+      savedIds={savedIds}
       shown={ids && compareHomes({ ...search, listings: homes }, ids)}
       actionFor={() => ({ label: "Comparar" })}
       onCompare={(chosen) => {
@@ -381,6 +406,7 @@ function PaidComparison({
   sales,
   credits: { balance, priceFrom, paid },
   extractoUnavailable,
+  savedIds = [],
   compare,
 }: Omit<Account, "needs">) {
   const [shown, setShown] = useState<ComparedHomes>();
@@ -395,8 +421,8 @@ function PaidComparison({
   );
   const groupsFor: GroupsFor = (chosen) =>
     saleHomes
-      ? buyingGroups(saleHomes, rentals, chosen)
-      : [{ homes: rentalHomes(rentals) }];
+      ? buyingGroups(saleHomes, rentals, chosen, savedIds)
+      : rentalGroups(rentals, savedIds);
 
   function isPaid(ids: string[]) {
     return paid.includes(comparisonRequest(ids));
@@ -467,6 +493,7 @@ function PaidComparison({
       empty={sales && noBuyingHomes}
       groupsFor={groupsFor}
       homesMissing={extractoUnavailable}
+      savedIds={savedIds}
       shown={shown}
       actionFor={actionFor}
       problem={problem}
@@ -480,35 +507,41 @@ function FreeWithShared({
   needs,
   own,
   selectShared,
+  readSaved,
   districts,
   rate,
 }: Setup & {
   needs: Needs;
   own: SavedListing[];
   selectShared: SelectShared;
+  readSaved?: ReadSavedToCompare;
 }) {
   const [ask] = useState(() => selectShared);
+  const [askSaved] = useState(() => readSaved);
   const [initial] = useState(needs);
   const [loaded, setLoaded] = useState<{
     homes: SharedHome[];
     missing: boolean;
+    saved: SavedToCompare;
   }>();
 
   useEffect(() => {
     let active = true;
-    ask(initial).then(
-      ({ homes, extractoUnavailable }) => {
-        if (active) setLoaded({ homes, missing: extractoUnavailable });
-      },
-      (cause) => {
-        console.warn("Shared homes cannot be loaded", cause);
-        if (active) setLoaded({ homes: [], missing: true });
+    const shared = ask(initial).catch((cause) => {
+      console.warn("Shared homes cannot be loaded", cause);
+      return { homes: [], extractoUnavailable: true };
+    });
+    void Promise.all([shared, savedInBrowser(initial, askSaved)]).then(
+      ([{ homes, extractoUnavailable }, saved]) => {
+        if (!active) return;
+        const missing = extractoUnavailable || saved.missing;
+        setLoaded({ homes, missing, saved });
       },
     );
     return () => {
       active = false;
     };
-  }, [ask, initial]);
+  }, [ask, askSaved, initial]);
 
   if (!loaded) return <LoadingScreen />;
   const shared = sharedInOptions({
@@ -517,10 +550,13 @@ function FreeWithShared({
     districts,
     rate,
   });
+  const offered = new Set(shared.map(({ id }) => id));
+  const saved = loaded.saved.rentals.filter(({ id }) => !offered.has(id));
   return (
     <FreeComparison
       needs={needs}
-      homes={[...own.toReversed(), ...shared]}
+      homes={[...own.toReversed(), ...shared, ...saved]}
+      savedIds={loaded.saved.ids}
       homesMissing={loaded.missing}
       districts={districts}
       rate={rate}
@@ -532,28 +568,38 @@ function FreeBuying({
   needs,
   own,
   selectSales,
+  readSaved,
   districts,
   rate,
 }: Setup & {
   needs: PurchaseNeeds;
   own: SavedListing[];
   selectSales?: SelectSales;
+  readSaved?: ReadSavedToCompare;
 }) {
   const [ask] = useState(() => selectSales);
+  const [askSaved] = useState(() => readSaved);
   const [initial] = useState(needs);
   const [loaded, setLoaded] = useState<{
     sales: OwnSales;
     missing: boolean;
+    saved: SavedToCompare;
   }>();
   const [ids, setIds] = useState<string[]>();
 
   useEffect(() => {
     let active = true;
     const none: OwnSales = { rate: "not_needed", homes: [] };
-    const asked = ask ? ask(initial) : Promise.resolve(undefined);
-    asked.then(
-      (selection) => {
+    const asked = (ask ? ask(initial) : Promise.resolve(undefined)).catch(
+      (cause) => {
+        console.warn("Homes for sale cannot be loaded", cause);
+        return "failed" as const;
+      },
+    );
+    void Promise.all([asked, savedInBrowser(initial, askSaved)]).then(
+      ([answer, saved]) => {
         if (!active) return;
+        const selection = answer === "failed" ? undefined : answer;
         const result = selection?.sales.result;
         setLoaded({
           sales:
@@ -563,22 +609,34 @@ function FreeBuying({
                   homes: result.matches.slice(0, maxMatches),
                 }
               : none,
-          missing: selection?.salesUnavailable ?? false,
+          missing:
+            answer === "failed" ||
+            saved.missing ||
+            (selection?.salesUnavailable ?? false),
+          saved,
         });
-      },
-      (cause) => {
-        console.warn("Homes for sale cannot be loaded", cause);
-        if (active) setLoaded({ sales: none, missing: true });
       },
     );
     return () => {
       active = false;
     };
-  }, [ask, initial]);
+  }, [ask, askSaved, initial]);
 
   if (!loaded) return <LoadingScreen />;
-  const { sales, missing } = loaded;
-  const rentals = own.toReversed();
+  const { missing, saved } = loaded;
+  const ranked = new Set(loaded.sales.homes.map(({ listing }) => listing.id));
+  const savedSales = assessSales({
+    needs,
+    listings: saved.sales.filter(({ id }) => !ranked.has(id)),
+    districts,
+    rate,
+  });
+  const sales: OwnSales = {
+    rate:
+      savedSales.rate === "not_needed" ? loaded.sales.rate : savedSales.rate,
+    homes: [...loaded.sales.homes, ...savedSales.homes],
+  };
+  const rentals = [...own.toReversed(), ...saved.rentals];
   const forSale = new Set(sales.homes.map(({ listing }) => listing.id));
 
   function shown(chosen: string[]): ComparedHomes {
@@ -591,8 +649,11 @@ function FreeBuying({
   return (
     <Compared
       empty={noBuyingHomes}
-      groupsFor={(chosen) => buyingGroups(sales.homes, rentals, chosen)}
+      groupsFor={(chosen) =>
+        buyingGroups(sales.homes, rentals, chosen, saved.ids)
+      }
       homesMissing={missing}
+      savedIds={saved.ids}
       shown={ids && shown(ids)}
       actionFor={() => ({ label: "Comparar" })}
       onCompare={(chosen) => {
@@ -609,12 +670,14 @@ function FromStored({
   listings,
   selectShared,
   selectSales,
+  readSaved,
   ...setup
 }: Setup & {
   needs: StoredNeeds;
   listings: Stored<SavedListing[]>;
   selectShared?: SelectShared;
   selectSales?: SelectSales;
+  readSaved?: ReadSavedToCompare;
 }) {
   if (needs.status !== "saved") return <Missing status={needs.status} />;
   const search = needs.needs;
@@ -632,6 +695,7 @@ function FromStored({
         needs={search}
         own={own}
         selectSales={selectSales}
+        readSaved={readSaved}
       />
     );
   if (!selectShared)
@@ -649,6 +713,7 @@ function FromStored({
       needs={search}
       own={own}
       selectShared={selectShared}
+      readSaved={readSaved}
     />
   );
 }
@@ -693,7 +758,11 @@ function LoadingScreen() {
 }
 
 function FromBrowser(
-  setup: Setup & { selectShared?: SelectShared; selectSales?: SelectSales },
+  setup: Setup & {
+    selectShared?: SelectShared;
+    selectSales?: SelectSales;
+    readSaved?: ReadSavedToCompare;
+  },
 ) {
   const needs = useSyncExternalStore(
     subscribeToNothing,
@@ -724,11 +793,13 @@ export function Comparison({
   account,
   selectShared,
   selectSales,
+  readSaved,
   ...setup
 }: Setup & {
   account?: Account;
   selectShared?: SelectShared;
   selectSales?: SelectSales;
+  readSaved?: ReadSavedToCompare;
 }) {
   const inBrowser = useStoredText();
   const search =
@@ -744,6 +815,7 @@ export function Comparison({
           {...setup}
           selectShared={selectShared}
           selectSales={selectSales}
+          readSaved={readSaved}
         />
       )}
     </BuysContext>

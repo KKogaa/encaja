@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { compareAction } from "@/modules/comparison/actions";
+import {
+  compareAction,
+  readSavedToCompareAction,
+} from "@/modules/comparison/actions";
 import { Comparison } from "@/modules/comparison/comparison";
 import { getOwnComparison } from "@/modules/comparison/own-comparison";
 import { listDistricts } from "@/modules/districts/data";
@@ -31,6 +34,7 @@ export default async function ComparePage() {
       account={account}
       selectShared={account ? undefined : selectSharedAction}
       selectSales={account ? undefined : selectSalesAction}
+      readSaved={account ? undefined : readSavedToCompareAction}
       districts={districts}
       rate={rate}
     />

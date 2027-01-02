@@ -36,10 +36,11 @@ type SaveCandidate =
 
 type NewHome = { homeId: string; fields: SavedFields; savedAt?: Date };
 
-async function listOwnerHomeIds(ownerId: string): Promise<string[]> {
+export async function listOwnerHomeIds(ownerId: string): Promise<string[]> {
   const rows = await getDb().savedHome.findMany({
     where: { ownerId },
     select: { homeId: true },
+    orderBy: { savedAt: "desc" },
   });
   return rows.map(({ homeId }) => homeId);
 }

@@ -745,3 +745,91 @@ describe("comparing with a search to buy", () => {
     expect(page.homes.map(({ id }) => id)).toHaveLength(2);
   });
 });
+
+describe("saved homes in the picker", () => {
+  function save(homeId: string, day = 1) {
+    fake.insert("savedHome", {
+      ownerId: "renter",
+      homeId,
+      kind: "home",
+      savedAt: new Date(Date.UTC(2026, 11, day)),
+    });
+  }
+  const ids = (homes: { id?: string }[]) => homes.map(({ id }) => id);
+
+  it("offers saved shared homes under their current code, newest first", async () => {
+    readCodes.mockImplementation(joinedHomes({ OLD: "E1" }));
+    save("extracto/OLD", 1);
+    save("test-agency/A", 2);
+    fake.insert("savedHome", { ownerId: "other", homeId: "extracto/X" });
+
+    const opened = await getOwnComparison("renter");
+
+    expect(opened.savedIds).toEqual(["test-agency/A", "extracto/E1"]);
+    expect(ids(opened.homes)).toEqual([
+      "own-2",
+      "own-1",
+      "test-agency/A",
+      "extracto/E1",
+    ]);
+    expect(await getBalance("renter")).toBe(3);
+  });
+
+  it("doesn't offer a saved home that paid use can't read", async () => {
+    share([shared("test-agency", "A")]);
+    save("extracto/E1");
+    save("test-agency/A", 2);
+
+    const { homes } = await getOwnComparison("renter");
+
+    expect(ids(homes)).toEqual(["own-2", "own-1", "test-agency/A"]);
+    expect(readShared).toHaveBeenCalledWith({ use: "paid", rooms: true });
+  });
+
+  it("offers saved rentals and sales to a search to buy, without projects", async () => {
+    fake.reset();
+    const buying: PurchaseNeeds = {
+      operation: "buy",
+      budget: { maxTotal: 150000, currency: "USD", priority: "must" },
+      districts: { slugs: ["lince"], priority: "must" },
+    };
+    fake.insert("search", { ownerId: "renter", needs: buying });
+    readSales.mockReset().mockResolvedValue({
+      homes: [
+        {
+          code: "S1",
+          facts: {
+            propertyType: "apartment",
+            salePrice: { amount: 100000, currency: "USD" },
+            maintenance: null,
+            areaM2: 70,
+            builtAreaM2: null,
+            ageYears: null,
+            saleCondition: "resale",
+            bedrooms: 2,
+            district: "Lince",
+            balcony: null,
+            parking: null,
+            petsAllowed: null,
+            furnished: null,
+            address: null,
+          },
+          url: null,
+          lastSeenAt: null,
+        },
+      ],
+      salesUnavailable: false,
+      source: { name: "Inmobiliaria de Prueba" },
+    });
+    save("extracto-sales/S1", 1);
+    save("test-agency/A", 2);
+    save("extracto-projects/P1", 3);
+
+    const opened = await getOwnComparison("renter");
+
+    expect(ids(opened.homes)).toEqual(["test-agency/A"]);
+    expect(opened.sales?.homes.map(({ listing }) => listing.id)).toEqual([
+      "extracto-sales/S1",
+    ]);
+  });
+});
