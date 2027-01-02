@@ -16,7 +16,12 @@ import type { SharedUse } from "@/modules/shared-listings/schema";
 import { findAlternatives } from "./alternatives";
 import { shortlistWithPhotos } from "./home-photos";
 import { rankListings } from "./rank-listings";
-import type { RankedListing, ShortlistResult } from "./schema";
+import {
+  maxListed,
+  maxMatches,
+  type RankedListing,
+  type ShortlistResult,
+} from "./schema";
 import { sharedHome } from "./shared-home";
 import { openSalesFor, rankSalesFor, type SalesOpening } from "./own-sales";
 import { requestFor } from "./request-for";
@@ -57,6 +62,7 @@ export async function rankOwn(
   ownerId: string,
   needs: Needs,
   use: OwnUse = "paid",
+  limit = maxMatches,
 ): Promise<{ shortlist: ShortlistResult; extractoUnavailable: boolean }> {
   const [{ homes, extractoUnavailable }, districts, rate] = await Promise.all([
     homesFor(ownerId, use, needs.homeKind !== undefined),
@@ -65,7 +71,7 @@ export async function rankOwn(
   ]);
   const search = { needs, listings: homes, districts, rate };
   const shortlist = {
-    ...rankListings(search),
+    ...rankListings(search, undefined, limit),
     alternatives: findAlternatives(search),
   };
   return { shortlist, extractoUnavailable };
@@ -87,6 +93,7 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
       needs.needs,
       "paid",
       await getOwnSaleListings(ownerId),
+      maxListed,
     );
     return {
       ...page,
@@ -100,6 +107,8 @@ export async function getOwnShortlist(ownerId: string): Promise<OwnShortlist> {
   const { shortlist, extractoUnavailable } = await rankOwn(
     ownerId,
     needs.needs,
+    "paid",
+    maxListed,
   );
   const free = isFree(shortlist.result.status);
   return {
@@ -116,7 +125,12 @@ export async function openShortlistFor(
   onlyIfPaid = false,
   signal?: AbortSignal,
 ): Promise<Opening> {
-  const { shortlist, extractoUnavailable } = await rankOwn(ownerId, needs);
+  const { shortlist, extractoUnavailable } = await rankOwn(
+    ownerId,
+    needs,
+    "paid",
+    maxListed,
+  );
   if (extractoUnavailable) return { status: "homes_unavailable" };
   if (shortlist.result.status !== "ranked")
     return { status: "no_match", shortlist };

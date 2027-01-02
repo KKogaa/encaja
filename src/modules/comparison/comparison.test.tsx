@@ -818,6 +818,30 @@ describe("Comparison with a search to buy", () => {
     window.scrollTo = vi.fn();
   });
 
+  it("offers five homes to compare when more fit", async () => {
+    const listings = Array.from({ length: 8 }, (_, n) => saleHome(`S${n}`));
+    const selectSales = vi.fn().mockResolvedValue({
+      sales: rankSales({
+        needs: buying,
+        listings,
+        districts,
+        rate,
+        limit: 20,
+      }),
+      salesUnavailable: false,
+    });
+    window.localStorage.setItem("encaja:needs:v1", JSON.stringify(buying));
+    render(
+      <Comparison
+        districts={districts}
+        rate={rate}
+        selectSales={selectSales}
+      />,
+    );
+
+    expect(await screen.findAllByRole("checkbox")).toHaveLength(5);
+  });
+
   it("shows each shared home's address, or that it isn't stated", async () => {
     const selectSales = vi.fn().mockResolvedValue({
       sales: sales([

@@ -6,10 +6,16 @@ import type { Visit, Visits } from "@/modules/visits/schema";
 import { VisitQuestion } from "@/modules/visits/visit-question";
 import { movement } from "./compare-shortlists";
 import { byImportance } from "./explain-match";
-import { homeGrid } from "./home-card";
+import { HomeList } from "./home-list";
 import { MatchItem } from "./match-item";
 import { rankReasons } from "./rank-reason";
-import type { Explanation, Importance, Match, RankedListing } from "./schema";
+import {
+  maxMatches,
+  type Explanation,
+  type Importance,
+  type Match,
+  type RankedListing,
+} from "./schema";
 
 export type Explain = (explanations: Explanation[]) => Promise<Importance[]>;
 
@@ -66,6 +72,7 @@ export function Matches({
   answers,
   openReasons = false,
   askedKind,
+  paid,
 }: {
   matches: Match[];
   previous?: Match[] | undefined;
@@ -74,31 +81,37 @@ export function Matches({
   answers?: Answers;
   openReasons?: boolean;
   askedKind?: Needs["homeKind"];
+  paid?: boolean;
 }) {
-  const importance = useImportance(matches, explain);
+  const importance = useImportance(matches.slice(0, maxMatches), explain);
   const places = openReasons && matches.length > 1 ? rankReasons(matches) : [];
   return (
-    <ol className={homeGrid}>
-      {matches.map((match, position) => (
-        <MatchItem
-          key={match.listing.id}
-          number={position + 1}
-          question={<Question listing={match.listing} answers={answers} />}
-          match={{
-            ...match,
-            explanation: byImportance(
-              match.explanation,
-              importance?.find(({ rank }) => rank === position + 1),
-            ),
-          }}
-          currency={currency}
-          explaining={importance === undefined}
-          moved={previous && movement(previous, match, position)}
-          openReasons={openReasons}
-          place={places[position]}
-          askedKind={askedKind}
-        />
-      ))}
-    </ol>
+    <HomeList
+      paid={paid}
+      ids={matches.map(({ listing }) => listing.id ?? "")}
+      cards={matches.map((match, position) => {
+        const first = position < maxMatches;
+        return (
+          <MatchItem
+            key={match.listing.id}
+            number={position + 1}
+            question={<Question listing={match.listing} answers={answers} />}
+            match={{
+              ...match,
+              explanation: byImportance(
+                match.explanation,
+                importance?.find(({ rank }) => rank === position + 1),
+              ),
+            }}
+            currency={currency}
+            explaining={first && importance === undefined}
+            moved={previous && movement(previous, match, position)}
+            openReasons={openReasons && first}
+            place={places[position]}
+            askedKind={askedKind}
+          />
+        );
+      })}
+    />
   );
 }

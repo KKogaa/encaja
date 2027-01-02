@@ -64,6 +64,7 @@ function shortlistOf(wanted: Needs, rents: number[]) {
       rate: null,
     },
     nothingLeftOut,
+    20,
   );
 }
 
@@ -202,6 +203,34 @@ describe("Chat on / with an account", () => {
     router.refresh.mockReset();
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
+  });
+
+  it("offers the rest of a paid list and says it takes no credit", async () => {
+    const rents = Array.from({ length: 7 }, (_, n) => 1500 + n);
+    fetchMock.mockResolvedValue(
+      answerWith(
+        {
+          status: "shortlist",
+          needs,
+          shortlist: shortlistOf(needs, rents),
+          charge: "credit",
+        },
+        newcomer,
+      ),
+    );
+    open();
+    describeNeeds();
+
+    expect(
+      await screen.findByText(
+        "Estos 5 avisos encajan mejor. Usaste 1 crédito.",
+      ),
+    ).toBeDefined();
+    expect(screen.getByText("No usa créditos.")).toBeDefined();
+    click("Ver 2 más");
+
+    expect(screen.queryByRole("button", { name: "Ver 2 más" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([

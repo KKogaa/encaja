@@ -13,7 +13,7 @@ import { rankSalesFor, type SalesSelection } from "./own-sales";
 import { openOwnShortlist, type Opening } from "./own-shortlist";
 import type { SharedSelection } from "./rank-listings";
 import { readRequest } from "./read-request";
-import type { Importance } from "./schema";
+import { maxListed, type Importance } from "./schema";
 import { selectShared } from "./select-shared";
 
 export async function readAdjustmentAction(
@@ -61,6 +61,7 @@ export async function selectSalesAction(
       ...listing,
       id: `browser-${position}`,
     })),
+    maxListed,
   );
 }
 

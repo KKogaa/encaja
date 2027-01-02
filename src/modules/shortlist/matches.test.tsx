@@ -83,6 +83,141 @@ function openTexts(card: HTMLElement) {
 
 const never: Explain = () => new Promise(() => {});
 
+describe("more homes than five", () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, n) =>
+      home(`home-${n}`, {
+        ...complete,
+        rent: { amount: 1000 + n, currency: "PEN" },
+      }),
+    );
+
+  function list(listings: RankedListing[]) {
+    const { result } = rankListings(
+      {
+        needs,
+        listings,
+        districts: [{ slug: "lince", name: "Lince" }],
+        rate: null,
+      },
+      undefined,
+      20,
+    );
+    if (result.status !== "ranked") throw new Error(result.status);
+    return result.matches;
+  }
+
+  function view(
+    count: number,
+    explain: Explain = never,
+    paid = false,
+    openReasons = true,
+  ) {
+    return (
+      <Matches
+        matches={list(many(count))}
+        currency="PEN"
+        explain={explain}
+        openReasons={openReasons}
+        paid={paid}
+      />
+    );
+  }
+
+  const rentsShown = () =>
+    cards().map(
+      (card) => card.textContent!.match(/S\/ 1,0\d\d/)?.[0] ?? "none",
+    );
+  const rents = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, n) => `S/ 1,${String(n).padStart(3, "0")}`,
+    );
+  const more = (rest: number) =>
+    screen.getByRole("button", { name: `Ver ${rest} más` });
+
+  it("shows five, then the rest in order when asked", () => {
+    render(view(20));
+    expect(rentsShown()).toEqual(rents(5));
+
+    fireEvent.click(more(15));
+
+    expect(rentsShown()).toEqual(rents(20));
+    expect(screen.queryByRole("button", { name: /^Ver \d+ más$/ })).toBeNull();
+    expect(document.activeElement).toBe(
+      within(cards()[5]!).getByRole("heading", { level: 2 }),
+    );
+  });
+
+  it("offers nothing when five or fewer fit, and one more for six", () => {
+    const { unmount } = render(view(5));
+    expect(screen.queryByRole("button", { name: /^Ver \d+ más$/ })).toBeNull();
+    unmount();
+
+    render(view(6));
+    expect(more(1)).toBeDefined();
+  });
+
+  it("says that a paid list takes no credit for more", () => {
+    const { unmount } = render(view(6));
+    expect(screen.queryByText("No usa créditos.")).toBeNull();
+    unmount();
+
+    render(view(6, never, true));
+    expect(screen.getByText("No usa créditos.")).toBeDefined();
+  });
+
+  it("asks the AI about the first five only, before and after", () => {
+    const explain = vi.fn<Explain>(never);
+    render(view(20, explain, false, false));
+
+    fireEvent.click(more(15));
+
+    expect(explain).toHaveBeenCalledTimes(1);
+    expect(explain.mock.calls[0]![0]).toHaveLength(5);
+    const busy = cards().map(
+      (card) => card.querySelector("[aria-busy=true]") !== null,
+    );
+    expect(busy).toEqual([...Array(5).fill(true), ...Array(15).fill(false)]);
+    expect(cards()[5]!.textContent).not.toContain("…");
+  });
+
+  it("keeps the rest open on a refresh and closes it for other homes", () => {
+    const { rerender } = render(view(20));
+    fireEvent.click(more(15));
+
+    rerender(view(20));
+    expect(cards()).toHaveLength(20);
+
+    rerender(view(8));
+    expect(cards()).toHaveLength(5);
+    expect(more(3)).toBeDefined();
+  });
+
+  it("asks for no photo of a home it does not show", () => {
+    const listings: SharedHome[] = Array.from({ length: 6 }, (_, n) => ({
+      id: `source/${n}`,
+      facts: {
+        ...best.facts,
+        rent: { amount: 1000 + n, currency: "PEN" },
+      },
+      source: { url: null },
+      sharedBy: "Inmobiliaria de Prueba",
+      photos: {
+        first: `/fotos/home${n}/0123456789abcdef`,
+        total: 1,
+        rest: [],
+      },
+    }));
+    render(<Matches matches={list(listings)} currency="PEN" explain={never} />);
+    const asked = () => document.body.innerHTML.includes("home5");
+
+    expect(asked()).toBe(false);
+    fireEvent.click(more(1));
+    expect(asked()).toBe(true);
+  });
+});
+
 describe("a shared home's address", () => {
   const shared = (address?: string): SharedHome => ({
     id: "source/1",

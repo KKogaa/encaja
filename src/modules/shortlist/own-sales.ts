@@ -14,6 +14,7 @@ import {
 import { rankSales } from "./rank-sales";
 import { requestFor } from "./request-for";
 import type { SaleHome, SaleShortlistResult } from "./sale-schema";
+import { maxListed, maxMatches } from "./schema";
 
 export type SalesSelection = {
   sales: SaleShortlistResult;
@@ -92,9 +93,10 @@ export async function rankSalesFor(
   needs: PurchaseNeeds,
   use: SharedUse,
   own: SavedSaleListing[] = [],
+  limit = maxMatches,
 ): Promise<SalesSelection> {
   const { search, salesUnavailable } = await saleSearch(needs, use, own);
-  return { sales: rankSales(search), salesUnavailable };
+  return { sales: rankSales({ ...search, limit }), salesUnavailable };
 }
 
 export async function openSalesFor(
@@ -108,6 +110,7 @@ export async function openSalesFor(
     needs,
     "paid",
     await getOwnSaleListings(ownerId),
+    maxListed,
   );
   if (salesUnavailable) return { status: "homes_unavailable" };
   if (sales.result.status !== "ranked") return { status: "no_match", sales };

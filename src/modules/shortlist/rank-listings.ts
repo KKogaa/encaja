@@ -8,6 +8,7 @@ import { explainMatch } from "./explain-match";
 import { matchConfig } from "./match-config";
 import { monthlyCost, needsRate, toCents } from "./monthly-cost";
 import {
+  maxListed,
   maxMatches,
   needKeySchema,
   type Check,
@@ -119,8 +120,12 @@ function excludedBy(options: Match[], need: NeedKey): number {
   return options.filter((option) => breaks(option, need)).length;
 }
 
-function rank(options: Match[], leftOut: LeftOut): ShortlistResult["result"] {
-  const matches = possibleMatches(options).slice(0, maxMatches);
+function rank(
+  options: Match[],
+  leftOut: LeftOut,
+  limit: number,
+): ShortlistResult["result"] {
+  const matches = possibleMatches(options).slice(0, limit);
   if (matches.length > 0) return { status: "ranked", matches };
 
   const [blocker] = needKeySchema.options
@@ -203,13 +208,14 @@ export function assessListings({ needs, listings, districts, rate }: Search): {
 export function rankListings(
   search: Search,
   leftOut: LeftOut = nothingLeftOut,
+  limit = maxMatches,
 ): ShortlistResult {
   const listings = ofAskedKind(search.needs, search.listings);
   const { rate, homes } = assessListings({ ...search, listings });
   const converts = leftOut.converts && rate === "not_needed";
   return {
     rate: converts ? (search.rate ?? "unavailable") : rate,
-    result: rank(homes, leftOut),
+    result: rank(homes, leftOut, limit),
   };
 }
 
@@ -227,7 +233,7 @@ export function selectSharedHomes({
   });
   const best = new Set(
     possibleMatches(homes)
-      .slice(0, maxMatches)
+      .slice(0, maxListed)
       .map(({ listing }) => listing.id),
   );
   const others = homes.filter(({ listing }) => !best.has(listing.id));

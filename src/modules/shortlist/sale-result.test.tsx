@@ -1,4 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { SaleFacts } from "@/modules/listings/sale-facts";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
@@ -55,6 +61,55 @@ function show(
 function card() {
   return screen.getByRole("heading", { level: 2 }).closest("li")!;
 }
+
+describe("more homes for sale than five", () => {
+  it("shows five, then the rest in order when asked", () => {
+    const listings = Array.from({ length: 8 }, (_, n) => ({
+      id: `invented/${n}`,
+      facts: {
+        ...complete,
+        salePrice: { amount: 140000 + n, currency: "USD" as const },
+      },
+      source: { url: null },
+      sharedBy: "Fuente inventada",
+      lastSeenAt: now,
+    }));
+    render(
+      <SaleResult
+        {...rankSales({
+          needs,
+          listings,
+          districts: [{ slug: "lince", name: "Lince" }],
+          rate: null,
+          now,
+          limit: 20,
+        })}
+        paid
+      />,
+    );
+    const prices = () =>
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map(
+          (heading) =>
+            heading.closest("li")!.textContent!.match(/US\$ 140,00\d/)?.[0],
+        );
+    const expected = (count: number) =>
+      Array.from({ length: count }, (_, n) => `US$ 140,00${n}`);
+
+    expect(prices()).toEqual(expected(5));
+    expect(screen.getByText("No usa créditos.")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver 3 más" }));
+
+    expect(prices()).toEqual(expected(8));
+    expect(screen.queryByRole("button", { name: /^Ver \d+ más$/ })).toBeNull();
+    expect(screen.queryByText("No usa créditos.")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getAllByRole("heading", { level: 2 })[5],
+    );
+  });
+});
 
 describe("homes for sale", () => {
   it("shows the total price, never a monthly cost or a rent", () => {

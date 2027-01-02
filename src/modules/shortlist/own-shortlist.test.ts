@@ -164,6 +164,18 @@ describe("requestFor", () => {
   });
 });
 
+describe("a paid list with many homes", () => {
+  it("holds up to 20 and charges no more to read it again", async () => {
+    share(Array.from({ length: 25 }, (_, n) => home(`source-${n}`, 1000 + n)));
+
+    await openOwnShortlist("renter", true);
+    const { shortlist } = await getOwnShortlist("renter");
+
+    expect(shortlist?.result).toHaveProperty("matches.length", 20);
+    expect(await getBalance("renter")).toBe(2);
+  });
+});
+
 describe("openShortlistFor", () => {
   it("charges for the needs it gets, not for the stored ones", async () => {
     const asked = { ...needs, budget: { ...needs.budget, maxMonthly: 2500 } };

@@ -72,6 +72,61 @@ describe("changedNeeds", () => {
 });
 
 describe("compareShortlists", () => {
+  const many = (rents: number[]) => {
+    const { result } = rankListings(
+      {
+        needs,
+        listings: rents.map((amount) => ({
+          id: `test-agency/${amount}`,
+          facts: {
+            ...nothingStated,
+            rent: { amount, currency: "PEN" as const },
+            maintenance: "included" as const,
+            district: "Lince",
+          },
+          source: { url: null },
+          sharedBy: "Inmobiliaria de Prueba",
+        })),
+        districts,
+        rate: null,
+      },
+      undefined,
+      20,
+    );
+    return result.status === "ranked" ? result.matches : [];
+  };
+  const left = (previousMatches: ReturnType<typeof many>, kept: number[]) =>
+    compareShortlists({
+      before: needs,
+      after: { ...needs, balcony: { priority: "nice" } },
+      previousMatches,
+      matches: many(kept),
+      districts,
+      rate: null,
+      hasShortlist: true,
+    }).dropped;
+
+  it("says a home is out of the first 20, not out of the first five", () => {
+    expect(left(many([900]), [800])).toEqual([
+      "Lince · S/ 900: quedó fuera de las primeras 20",
+    ]);
+  });
+
+  it("does not report a home that only moved down the list", () => {
+    const rents = Array.from({ length: 12 }, (_, n) => 900 + n);
+
+    expect(left(many([910]), rents)).toEqual([]);
+  });
+
+  it("names five of the homes that left and counts the rest", () => {
+    const rents = Array.from({ length: 8 }, (_, n) => 900 + n);
+
+    const dropped = left(many(rents), [800]);
+
+    expect(dropped).toHaveLength(6);
+    expect(dropped.at(-1)).toBe("y 3 más");
+  });
+
   it.each([
     ["a whole home left out of a room search", needs, rooms, "whole_home"],
     ["a room left out of a whole-home search", rooms, needs, "private_room"],

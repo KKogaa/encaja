@@ -107,6 +107,24 @@ describe("Shortlist", () => {
     expect(screen.queryByText(/BCRP/)).toBeNull();
   });
 
+  it("shows five homes and the rest on request, up to 20", () => {
+    const listings = Array.from({ length: 22 }, (_, n) =>
+      home({
+        homeKind: "private_room",
+        rent: { amount: 700 + n, currency: "PEN" },
+      }),
+    );
+    keep({ needs: { ...needs, homeKind: "room" }, listings });
+    open();
+
+    expect(homes()).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "Ver 15 más" }));
+
+    expect(homes()).toHaveLength(20);
+    expect(facts().at(-1)).toBe("Costo al mes: S/ 719");
+    expect(screen.queryByText("No usa créditos.")).toBeNull();
+  });
+
   it("numbers the homes in ranking order", () => {
     const cheaper = { amount: 1800, currency: "PEN" } as const;
     keep({ needs, listings: [home(), home({ rent: cheaper })] });

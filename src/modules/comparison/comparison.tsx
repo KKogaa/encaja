@@ -51,7 +51,11 @@ import { HomePhoto } from "@/modules/shortlist/home-photo";
 import { NeedsMissing, NextStep } from "@/modules/shortlist/needs-gate";
 import type { SharedSelection } from "@/modules/shortlist/rank-listings";
 import { RateNote } from "@/modules/shortlist/rate-note";
-import type { RankedListing, SharedHome } from "@/modules/shortlist/schema";
+import {
+  maxMatches,
+  type RankedListing,
+  type SharedHome,
+} from "@/modules/shortlist/schema";
 import type { SalesSelection } from "@/modules/shortlist/own-sales";
 import {
   compareHomes,
@@ -546,7 +550,10 @@ function FreeBuying({
         setLoaded({
           sales:
             selection && result?.status === "ranked"
-              ? { rate: selection.sales.rate, homes: result.matches }
+              ? {
+                  rate: selection.sales.rate,
+                  homes: result.matches.slice(0, maxMatches),
+                }
               : none,
           missing: selection?.salesUnavailable ?? false,
         });

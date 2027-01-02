@@ -211,6 +211,43 @@ describe("Chat on / (signed out)", () => {
     vi.useRealTimers();
   });
 
+  it("shows five rooms of a longer list and the rest on request, with no new request", async () => {
+    const rooms = Array.from({ length: 22 }, (_, n) => {
+      const shared = sharedHome(`R${n}`, 1000 + n);
+      return {
+        ...shared,
+        facts: { ...shared.facts, homeKind: "private_room" as const },
+      };
+    });
+    const fetchMock = vi.fn(async () =>
+      sseResponse(
+        selectionEvents({
+          needs: { ...needs, homeKind: "room" },
+          homes: rooms,
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const cards = () =>
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .filter((heading) => heading.closest("li"));
+
+    renderChat();
+    sendFirst();
+
+    expect(
+      await screen.findByText("Estos 5 avisos encajan mejor."),
+    ).toBeDefined();
+    expect(cards()).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "Ver 15 más" }));
+
+    expect(cards()).toHaveLength(20);
+    expect(screen.queryByText("No usa créditos.")).toBeNull();
+    expect(screen.getByText("Estos 5 avisos encajan mejor.")).toBeDefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("shows ranked homes with own listings merged and never sent, saves needs, and stays open", async () => {
     window.localStorage.setItem(
       "encaja:listings:v1",

@@ -551,7 +551,7 @@ line and the "Por confirmar" label are hidden, because the details say it.
 On `/opciones` the sentence that says where the adverts come from goes in the title band, under "Tus opciones en
 venta". The exchange rate, in `muted` 14, and "Cambiar lo que necesito" close the list.
 
-### More homes, not built (#230)
+### More homes, built (#230)
 
 Under the fifth home, 12 below the grid (16 on desktop):
 
@@ -561,8 +561,7 @@ Under the fifth home, 12 below the grid (16 on desktop):
 
 - **Pressed:** the other homes join the same grid, the button and its hint go away, and focus moves to the first
   new home. The page doesn't scroll by itself.
-- **Busy:** "Cargando…" with the turning diamond. **Failure:** "No pudimos cargar más avisos." in an error notice
-  above the button, which reads "Reintentar" without an icon.
+- The homes come with the list, so the button has no busy or failed state.
 - In the chat, the new cards are closed, with their main reason, and the answer line still counts the first five:
   "Estos 5 avisos encajan mejor."
 

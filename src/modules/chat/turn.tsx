@@ -431,7 +431,7 @@ function Selected({
     return (
       <>
         {selection.saveFailed && <SaveFailed flat={flat} />}
-        <SaleResult {...selection.sales} />
+        <SaleResult {...selection.sales} paid={homes.paid} />
       </>
     );
   return <HomesAnswer selection={selection} {...homes} />;
@@ -764,6 +764,7 @@ export function Turn({
             explain={explain}
             answers={answers}
             onSuggest={onSuggest}
+            paid={account !== undefined}
             heading={headingInHomes}
             headingId={headingInHomes ? answerLineId : undefined}
           />
@@ -777,6 +778,7 @@ export function Turn({
           explain={explain}
           answers={answers}
           onSuggest={onSuggest}
+          paid={account !== undefined}
         />
       )}
     </>

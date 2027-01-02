@@ -7,7 +7,7 @@ import {
   prioritySchema,
   purchaseNeedsSchema,
 } from "@/modules/needs/schema";
-import { maxMatches } from "./schema";
+import { maxListed } from "./schema";
 
 export const saleNeedKeySchema = purchaseNeedsSchema
   .omit({ operation: true })
@@ -89,7 +89,7 @@ export const saleShortlistSchema = z.object({
     z.object({ status: z.literal("no_listings") }),
     z.object({
       status: z.literal("ranked"),
-      matches: z.array(saleMatchSchema).min(1).max(maxMatches),
+      matches: z.array(saleMatchSchema).min(1).max(maxListed),
     }),
     z.object({
       status: z.literal("nothing_fits"),

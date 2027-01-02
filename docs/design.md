@@ -103,7 +103,7 @@ How everything looks is in the [design system](design-system.md).
 ### Shortlist: built, `/opciones`
 
 - **Matters most:** which home to visit first. The start page shows the same list after a message; comparing,
-  own listings and alerts stay here. Up to 5 homes in order, each with its first photo if we may show it, its
+  own listings and alerts stay here. The first 5 homes in order, and the rest on request up to 20, each with its first photo if we may show it, its
   monthly cost, district, main reason and anything "por confirmar". A home without a photo shows its tile and
   doesn't say that something is missing; a photo never changes the order or the price. Shared
   listings are ranked with the renter's own and say "Compartido por" and the source, with "Visto por última vez
@@ -123,14 +123,15 @@ How everything looks is in the [design system](design-system.md).
   what a new list costs. Signed out, it is free and shows no cost.
 - **Built (#90):** each home's title says its kind before the district, in place of the district alone. A
   kind the listing doesn't state reads "Tipo por confirmar".
-- **Not built (#230), more homes:** the first five show as today. When more fit, "Ver N más" under them shows all
+- **Built (#230), more homes:** the first five show as today. When more fit, "Ver N más" under them shows all
   the rest at once, up to 20 in total, as the same cards in the same order, for rentals, rooms and sales, here
   and in the chat. Five or fewer fit: no button. Homes that break a must-have never fill the list.
   - On a paid list, "No usa créditos." goes under the button: it takes no credit and no included change.
   - The AI orders the reasons of the first five only; the others keep the code's order. No photo is asked for
     until its home shows, and one that fails leaves the tile.
-  - If they can't load, a notice says so, with "Reintentar". The first five stay.
-  - After an adjustment, a home that left because of the limit "quedó fuera de las primeras 20".
+  - They come with the list, so asking for more doesn't load or fail.
+  - After an adjustment, a home that left because of the limit "quedó fuera de las primeras 20". At most five
+    homes that left are named, followed by "y N más".
   - Alerts, connected assistants, comparing and new projects keep their own limits of five.
 - **Leave out:** scores and percentages, every fact of each home, filters, the full list of needs.
 
@@ -195,7 +196,7 @@ How everything looks is in the [design system](design-system.md).
   link, and, for the renter's own listings, one question: would you visit it? It opens under the home in the shortlist, in place of its main
   reason and its "por confirmar" line.
 - **In the chat** it is open from the start: why the home is in its place, what to confirm, up to three reasons and what
-  you give up. "Ver detalles" opens the rest. **Not built (#230):** homes after the fifth show only their main
+  you give up. "Ver detalles" opens the rest. **Built (#230):** homes after the fifth show only their main
   reason until opened.
 - **All its photos** open with the details, right under the link that counts them, and any of them opens full screen.
   The photo in the tile opens full screen too.
