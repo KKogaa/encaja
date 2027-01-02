@@ -193,6 +193,16 @@ How everything looks is in the [design system](design-system.md).
 - **Leave out:** the address in alert emails and in connected assistants, an embedded map or a picture of one,
   distances and ordering by street. The renter's own adverts and new projects show none of this.
 
+### Each home's title: approved on 2027-01-02, not built yet
+
+- **Matters most:** telling homes of the same district apart at a glance. The street leads: "Depa en Calle Los Tilos
+  245", with "San Isidro · 2 dormitorios · 78 m²" below. Without a usable street, the size; without either, today's title.
+- **The same title** in the shortlist, the chat, the alerts, the photo viewer and the saved adverts. The comparison uses
+  a short form. The rule and its wording are in "Home titles" of docs/design-system.md.
+- **The advert's own address** stays word for word in the open card and in the comparison. The title shows a tidied copy.
+- **Leave out:** the street in connected assistants and alert emails, as with the address; facts the advert doesn't
+  state; titles written by an AI; any change to the list of adverts of one home.
+
 ### Why a home fits: built, inside `/opciones` and `/`
 
 - **Matters most:** whether to visit. In order: what to confirm, what you give up, why it fits, the source

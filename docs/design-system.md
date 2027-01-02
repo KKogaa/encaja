@@ -251,7 +251,8 @@ photo whole, "Foto 3 de 12" between two outlined arrow buttons, and the grid bel
 was opened. An arrow at an end turns `line` and `muted`. With one photo there are no arrows and no grid. A photo that
 fails says "No pudimos cargar esta foto." with "Reintentar", and its square stays flat. With reduced motion nothing
 slides. A named site shows under the position, with the link to the advert. Each photo's text for screen readers
-says its number and its home: "Foto 3 de 12 del aviso 1, Lince".
+says its number and its home: "Foto 3 de 12 del aviso 1, Lince". "Home titles" replaces the district in the viewer and
+in these texts once it is built.
 
 **Logo.** One petal tile in colourway 1, 28 wide, next to "encaja" in Gabarito 24, white on `band`.
 
@@ -551,6 +552,105 @@ line and the "Por confirmar" label are hidden, because the details say it.
 On `/opciones` the sentence that says where the adverts come from goes in the title band, under "Tus opciones en
 venta". The exchange rate, in `muted` 14, and "Cambiar lo que necesito" close the list.
 
+### Home titles, approved on 2027-01-02, not built yet
+
+A list of one district says "Depa entero en San Isidro" on every card. The street tells homes apart, so it leads the
+title. Until this is built, the title and address lines above, and the ones in "Comparison" and "Rooms", hold; then it
+replaces them.
+
+**Title.** The first column, left to right, that the advert's stated facts can fill:
+
+| Home            | With a usable street                         | Without it: size                                          | Neither                            |
+| --------------- | -------------------------------------------- | --------------------------------------------------------- | ---------------------------------- |
+| Whole home      | "Depa en Calle Los Tilos 245"                | "Depa de 2 dormitorios, 85 m²"                            | "Depa entero en San Isidro"        |
+| Room            | "Habitación privada en Jr. Las Retamas 310"  | "Habitación privada de 14 m²"; never its bedrooms         | "Habitación privada en San Isidro" |
+| For sale        | "Depa en Calle Los Fresnos 520", "Casa en …" | "Casa de 4 dormitorios, 180 m² construidos", or "totales" | "Casa en San Isidro"               |
+| Kind not stated | "Tipo por confirmar en Calle Los Tilos 245"  | "Tipo por confirmar, 2 dormitorios, 78 m²"                | "Tipo por confirmar en San Isidro" |
+
+- A shared room says "Habitación compartida". Only one size stated: "Depa de 1 dormitorio" or "Depa de 60 m²". With 0
+  bedrooms: "Monoambiente de 32 m²", or "Monoambiente". In the last column, without a district: "Depa entero, distrito
+  no indicado".
+- It depends only on the home, never on the others in the list, so a home keeps its title on every screen. Two homes can
+  still share one.
+- Code builds it from stated facts: no AI, nothing guessed, no praise, none of the advertiser's wording.
+- Same size and weight as today. It may take two lines. A number never parts from its "m²" or "dorm.".
+
+**Line below.** In 15, snug, weight 500: the district, the bedrooms and the area, without what the title says and
+without what isn't stated.
+
+- Street title: "San Isidro · 2 dormitorios · 78 m²"; a room without area, "San Isidro".
+- Size title: "San Isidro". No district: "Distrito no indicado". The last column has no line.
+- On a sale it takes the place of the area and bedrooms line, and stays while the card is open.
+
+**Address on the card.**
+
+- **Street title:** the closed card doesn't repeat the address. Open, "Dirección del aviso: CA. LOS TILOS 245" goes under
+  the line, in 15, whole and as the advert wrote it.
+- **Any other title:** the address, or "Dirección: _no indicado_", stays as in "Home card".
+- **The renter's own adverts:** the title may use the street, but the card adds no address line. An own sale keeps its
+  "Dirección" row in the facts.
+- The map link keeps its place and its rules, closed and open.
+
+**Street in the title.** Code tidies a copy of the address; the advert's text never changes.
+
+- The text is cut first: at the first comma, semicolon, parenthesis, " - " or "ref", and at the flat, floor or office
+  ("dpto", "int", "piso", "of"), matched as whole words. Then "Alt. cdra. 6 de" before the street, or "cdra. 6" after
+  it, becomes ", cuadra 6" at the end. "Nro" and "N°" go.
+- Street types read "Av.", "Jr.", "Calle", "Pasaje" and "Malecón".
+- Words all in capitals or all in lower case get one capital; "de", "del", "la", "las", "los", "el", "y" and "e" stay
+  small unless they come first after the street type. Words with digits go in capitals: "1XX". Roman numerals stay in
+  capitals: "Jr. Los Tilos II".
+- It adds no accents and no missing numbers.
+- **Not usable:** it only names the district; it starts with words like "cerca", "frente", "espalda", "al", "altura"
+  (without a block), "entre", "esquina", "zona" or "ref"; it has fewer than 3 letters in a row, more than 48
+  characters, or 6 or more digits in a row.
+
+| Advert                            | Title                          |
+| --------------------------------- | ------------------------------ |
+| "CA. LOS TILOS 245"               | "Calle Los Tilos 245"          |
+| "ALT CDRA 6 DE AV LAS CASUARINAS" | "Av. Las Casuarinas, cuadra 6" |
+| "av. el sauce Este 1XX"           | "Av. El Sauce Este 1XX"        |
+| "Av. Los Olmos 1050 dpto 502"     | "Av. Los Olmos 1050"           |
+| "JR LAS RETAMAS 310, SAN ISIDRO"  | "Jr. Las Retamas 310"          |
+| "cerca al parque", "SAN ISIDRO"   | not usable                     |
+
+**Short form,** for the comparison's columns, in today's sizes: the column name, and below it in `muted` the kind and
+district. The "Dirección" row stays.
+
+| Stated  | Column name           | Below                |
+| ------- | --------------------- | -------------------- |
+| Street  | "Calle Los Tilos 245" | "Depa en San Isidro" |
+| Size    | "2 dorm., 85 m²"      | "Depa en San Isidro" |
+| Neither | "Depa entero"         | "San Isidro"         |
+
+**Everywhere else.** Only the cards and the comparison were mocked; these follow the rule in words.
+
+- **Chat and alerts:** the same card, so the same title and line.
+- **Photo viewer:** "Aviso 1, Depa en Calle Los Tilos 245" in place of the district, cut at one line so "Cerrar" keeps
+  its place. Each photo's text for screen readers names the home the same way.
+- **Saved adverts and the comparison's picker:** the title, the district if the title doesn't say it, and the price:
+  "Depa de 2 dormitorios, 85 m² · San Isidro · S/ 2,500". A saved sale keeps "En venta" first; in the picker its group's
+  heading already says it.
+- **The card that confirms a sale advert before saving it:** the same title, with the district below if the title doesn't
+  say it, because that card shows it nowhere else.
+- **Homes that left the list after an adjustment:** the title, the district if the title doesn't say it, and the cost,
+  before the reason.
+- **New projects:** no change. Their card and their photo viewer keep the district.
+- **Connected assistants:** never the street, because they get no address (docs/design.md). They use the title as if no
+  street were stated, then the line: "1. Depa de 2 dormitorios, 78 m². San Isidro".
+
+**States.** The title comes with the home, so it adds none: loading, empty, error and success stay as they are.
+
+**Missing facts the tables don't show.**
+
+- 0 bedrooms reads "monoambiente" wherever the bedrooms go: "San Isidro · monoambiente · 32 m²", "Tipo por confirmar,
+  monoambiente, 32 m²", and "Monoambiente, 32 m²" in the short form.
+- Without a district, the line under a street title starts with "Distrito no indicado", and the short form says "Depa,
+  distrito no indicado" below.
+- A sale uses the total area, or the built one if only that is stated, and says which in the title and in the line.
+
+**Additions:** none. The line uses the card's 15 text, and no token or component is new.
+
 ### More homes, built (#230)
 
 Under the fifth home, 12 below the grid (16 on desktop):
@@ -619,7 +719,7 @@ For a shared home published in two or more adverts. A home with one advert keeps
 
 - One `card` table over the edge of the title band. On top, a strip with the photo or tile of each home, edge to
   edge and without gaps: 64 tall on a phone, 110 on desktop. The tile stays under the photo and shows if it
-  fails. The kind of home and its district go under each one.
+  fails. The kind of home and its district go under each one, until "Home titles" is built.
 - "Elegir otros" is a white quiet button in the title band.
 - The name of each row goes above its values, in `muted` 14, so columns get the full width on a phone.
 - The "Dirección" row follows the districts. A stated address is regular weight, hyphenated, and cut at four
@@ -734,7 +834,7 @@ compartida" and "Tipo por confirmar". It is never "cuarto", because "2 cuartos" 
 - **Understood:** a sentence above the needs, with the kind in bold: "Buscas **un depa entero**.", "Buscas **una
   habitación**." or "Buscas **un depa entero o una habitación**."
 - **Title of a home:** the kind and the district, in place of the district alone: "Habitación privada en San Isidro".
-  The size stays the same and it may take two lines.
+  The size stays the same and it may take two lines. "Home titles" replaces this once it is built.
 - **Kind not stated:** the title says "Tipo por confirmar en Miraflores". When a whole home is wanted, the `wait` notice
   says "Por confirmar: si es un depa entero" and, open, "Depa entero (obligatorio): no indicado". In a search for either,
   the shared "no indicado" row has "Depa entero o habitación" instead. It doesn't change the order (ADR 0035). Homes from
