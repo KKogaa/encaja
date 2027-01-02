@@ -329,8 +329,8 @@ describe("Comparison", () => {
 
       const headers = await screen.findAllByRole("columnheader");
       expect(headers.map((cell) => cell.textContent)).toEqual([
-        "Tipo por confirmarAte",
-        "Tipo por confirmarLince",
+        "2\u00a0dorm., 60\u00a0m²Tipo por confirmar en Ate",
+        "2\u00a0dorm., 60\u00a0m²Tipo por confirmar en Lince",
       ]);
       expect(request).toHaveBeenCalledExactlyOnceWith({
         ids: ["b", "a"],
@@ -469,7 +469,7 @@ describe("Comparison", () => {
       );
 
       expect((await screen.findByRole("alert")).textContent).toBe(
-        "Ya no se puede comparar: Jesús María · S/ 2,100. No se cobró nada.",
+        "Ya no se puede comparar: Tipo por confirmar, 2\u00a0dormitorios, 60\u00a0m² · Jesús María · S/ 2,100. No se cobró nada.",
       );
       expect(screen.getAllByRole("checkbox")).toHaveLength(1);
     });
@@ -494,7 +494,7 @@ describe("Comparison", () => {
       );
 
       expect((await screen.findByRole("alert")).textContent).toBe(
-        "Ya no se pueden comparar: Jesús María · S/ 2,100, Lince · S/ 1,900. No se cobró nada.",
+        "Ya no se pueden comparar: Tipo por confirmar, 2\u00a0dormitorios, 60\u00a0m² · Jesús María · S/ 2,100, Tipo por confirmar, 2\u00a0dormitorios, 60\u00a0m² · Lince · S/ 1,900. No se cobró nada.",
       );
       expect(screen.getByText("Aún no tienes avisos.")).toBeTruthy();
     });
@@ -780,7 +780,7 @@ describe("Comparison", () => {
 
     const headers = await screen.findAllByRole("columnheader");
     expect(headers.map((h) => h.textContent)).toEqual([
-      "Depa enteroJesús María",
+      "1\u00a0dorm.Depa en Jesús María",
       "Habitación privadaSan Isidro",
     ]);
     expect(rows()).toContainEqual([
@@ -976,16 +976,16 @@ describe("Comparison with a search to buy", () => {
     openBuying([home(), home({ district: "Ate" })]);
     fireEvent.click(await screen.findByRole("checkbox", { name: /142,000/ }));
 
-    expect(box(/al mes · Lince/)).toHaveProperty("disabled", true);
+    expect(box(/Lince · S\/ 2,000 al mes/)).toHaveProperty("disabled", true);
     expect(screen.getByRole("status").textContent).toBe(
       "No se comparan con una venta. Para elegirlos, quita los que están en venta.",
     );
 
     fireEvent.click(box(/142,000/));
-    fireEvent.click(box(/al mes · Lince/));
+    fireEvent.click(box(/Lince · S\/ 2,000 al mes/));
 
     expect(box(/142,000/)).toHaveProperty("disabled", true);
-    expect(box(/al mes · Ate/)).toHaveProperty("disabled", false);
+    expect(box(/Ate · S\/ 2,000 al mes/)).toHaveProperty("disabled", false);
     expect(screen.getByRole("status").textContent).toBe(
       "No se comparan con un alquiler. Para elegirlos, quita los que están en alquiler.",
     );
@@ -1010,9 +1010,9 @@ describe("Comparison with a search to buy", () => {
   it("compares saved rentals without judging their rent", async () => {
     openBuying([home(), home({ district: "Ate" })]);
     fireEvent.click(
-      await screen.findByRole("checkbox", { name: /al mes · Lince/ }),
+      await screen.findByRole("checkbox", { name: /Lince · S\/ 2,000 al mes/ }),
     );
-    fireEvent.click(box(/al mes · Ate/));
+    fireEvent.click(box(/Ate · S\/ 2,000 al mes/));
     fireEvent.click(screen.getByRole("button", { name: "Comparar" }));
 
     expect(rows()).toContainEqual([

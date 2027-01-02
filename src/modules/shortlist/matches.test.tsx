@@ -242,8 +242,8 @@ describe("a shared home's address", () => {
     show([shared({ address })], never);
 
     const [card] = cards();
-    expect(card!.textContent).toContain(`Dirección: ${address}`);
-    expect(card!.textContent!.match(/Av\. Inventada 123/g)).toHaveLength(1);
+    expect(card!.textContent).toContain("Depa en Av. Inventada 123");
+    expect(card!.textContent).toContain(`Dirección del aviso: ${address}`);
     const link = screen.getByRole("link", { name: linkName });
     expect(queryOf(link)).toBe(`${address}, Lince`);
     expect(link.getAttribute("target")).toBe("_blank");
@@ -427,7 +427,9 @@ describe("the photo in the tile", () => {
   it("says which home it is, loads near the screen and only from encaja", () => {
     show([shared(12)], never);
 
-    const photo = screen.getByRole("img", { name: "Foto del aviso 1, Lince" });
+    const photo = screen.getByRole("img", {
+      name: "Foto del aviso 1, Depa de 2\u00a0dormitorios",
+    });
     const addresses = photo
       .getAttribute("srcset")!
       .split(", ")
@@ -560,8 +562,8 @@ describe("room labels and facts", () => {
       expect.arrayContaining([
         "Habitación privada en San Isidro",
         "Habitación compartida en Lince",
-        "Tipo por confirmar en Miraflores",
-        "Depa entero en Jesús María",
+        "Tipo por confirmar, 2\u00a0dormitorios",
+        "Depa de 2\u00a0dormitorios",
       ]),
     );
     expect(screen.getByText("solo mujeres").tagName).toBe("STRONG");

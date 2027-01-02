@@ -1,12 +1,11 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
+import { assistantHomeTitle, saleHeading } from "@/modules/listings/home-title";
 import { seenDay } from "@/modules/shortlist/match-item";
 import { mostExcluding, rateText } from "@/modules/shortlist/result-text";
 import {
   pricePerM2Value,
   saleMaintenanceValue,
   saleOtherRows,
-  saleSummary,
-  saleTitle,
   sellerQuestions,
 } from "@/modules/shortlist/sale-rows";
 import type {
@@ -40,9 +39,9 @@ function saleHomeText(match: SaleMatch, position: number): string {
     ({ label, text, must }) =>
       `${label}${must ? " (obligatorio)" : ""}: ${notStated}. ${text}`,
   );
+  const heading = saleHeading(listing.facts, { includeStreet: false });
   return [
-    `${position + 1}. En venta: ${saleTitle(listing.facts)}`,
-    saleSummary(listing.facts),
+    `${position + 1}. En venta: ${assistantHomeTitle(heading)}`,
     ...(listing.sharedBy ? [`Compartido por ${listing.sharedBy}`] : []),
     ...(match.unconfirmed && listing.lastSeenAt
       ? [`Visto por última vez el ${seenDay(listing.lastSeenAt)}`]

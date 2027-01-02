@@ -1,4 +1,9 @@
 import { formatMoney } from "@/modules/listings/fact-rows";
+import {
+  rentalHeading,
+  saleHeading,
+  withDistrictAndPrice,
+} from "@/modules/listings/home-title";
 import { listingTitle } from "@/modules/listings/saved-listings";
 import type { RankedListing } from "@/modules/shortlist/schema";
 import type { SaleMatch } from "@/modules/shortlist/sale-schema";
@@ -28,17 +33,17 @@ function savedOrSharedBy(name: string | undefined): string {
   return sharedBy(name) ?? "Guardado por ti";
 }
 
+function sharedAddress(home: RankedListing): string | undefined {
+  return home.sharedBy === undefined ? undefined : home.address;
+}
+
 export function rentalHomes(homes: RankedListing[]): PickerHome[] {
   return homes.map((home) => ({
     id: home.id ?? "",
-    title: listingTitle(home.facts),
+    title: listingTitle(home.facts, sharedAddress(home)),
     detail: sharedBy(home.sharedBy),
     photo: sharedPhoto(home),
   }));
-}
-
-function district(name: string | null): string {
-  return name ?? "Distrito no indicado";
 }
 
 function saleOption({ listing, totalPrice }: SaleMatch): PickerHome {
@@ -54,7 +59,7 @@ function saleOption({ listing, totalPrice }: SaleMatch): PickerHome {
         : "Precio no indicado";
   return {
     id: listing.id,
-    title: `${price} · ${district(listing.facts.district)}`,
+    title: `En venta · ${withDistrictAndPrice(saleHeading(listing.facts), listing.facts.district, price)}`,
     detail: savedOrSharedBy(listing.sharedBy),
   };
 }
@@ -66,7 +71,11 @@ function rentalOption(home: RankedListing): PickerHome {
     : "Alquiler no indicado";
   return {
     id: id ?? "",
-    title: `${rent} · ${district(facts.district)}`,
+    title: withDistrictAndPrice(
+      rentalHeading(facts, sharedAddress(home)),
+      facts.district,
+      rent,
+    ),
     detail: savedOrSharedBy(name),
     photo: sharedPhoto(home),
   };

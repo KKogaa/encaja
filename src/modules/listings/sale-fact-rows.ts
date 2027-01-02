@@ -8,6 +8,7 @@ import {
   saleMaintenanceValue,
 } from "@/modules/shortlist/sale-rows";
 import { formatMoney, notStated, type FactRow } from "./fact-rows";
+import { saleHeading, withDistrictAndPrice } from "./home-title";
 import type { SaleFacts } from "./sale-facts";
 import { saleFeatures } from "./sale-form-values";
 import type { SaleListing } from "./sale-listing";
@@ -17,11 +18,10 @@ export function salePriceText({ salePrice }: SaleFacts): string {
 }
 
 export function saleListingTitle(facts: SaleFacts): string {
-  const place = facts.district ?? "Distrito no indicado";
   const price = facts.salePrice
     ? formatMoney(facts.salePrice)
     : "precio no indicado";
-  return ["En venta", place, price].join(" · ");
+  return `En venta · ${withDistrictAndPrice(saleHeading(facts), facts.district, price)}`;
 }
 
 function row(label: string, value: string | null): FactRow {

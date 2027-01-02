@@ -79,7 +79,7 @@ describe("shortlistAnswer", () => {
   it("charges for homes that allow assistants and saves the answer", async () => {
     const answer = await ask(pay);
 
-    expect(answer).toContain("2. Lince");
+    expect(answer).toContain("2. Tipo por confirmar en Lince");
     expect(answer).toMatch(
       /^Se cobró 1 crédito, que paga 10 listas\. Te quedan 9 listas\. Te quedan 2 créditos\./,
     );
@@ -98,16 +98,16 @@ describe("shortlistAnswer", () => {
 
     const answer = await ask(pay);
 
-    expect(answer).toContain("5. Lince");
-    expect(answer).not.toContain("6. Lince");
+    expect(answer).toContain("5. Tipo por confirmar en Lince");
+    expect(answer).not.toContain("6. Tipo por confirmar en Lince");
   });
 
   it.each([
-    ["private_room", "1. Lince\nHabitación privada\n"],
-    ["shared_room", "1. Lince\nHabitación compartida\n"],
-    ["shared_unclear", "1. Lince\nTipo por confirmar\n"],
-    [null, "1. Lince\nTipo por confirmar\n"],
-    ["whole_home", "1. Lince\nCompartido por"],
+    ["private_room", "1. Habitación privada en Lince\n"],
+    ["shared_room", "1. Habitación compartida en Lince\n"],
+    ["shared_unclear", "1. Tipo por confirmar en Lince\n"],
+    [null, "1. Tipo por confirmar en Lince\n"],
+    ["whole_home", "1. Depa entero en Lince\nCompartido por"],
   ])("says what is rented when it is %s", async (homeKind, text) => {
     fake.rows("search")[0]!.needs = { ...needs, homeKind: "either" };
     const shared = home("extracto");
@@ -218,10 +218,10 @@ describe("shortlistAnswer", () => {
 
     expect(
       answer.startsWith(
-        `${notLoaded}\n\nGratis: ya pagaste esta lista.\n\n1. Lince`,
+        `${notLoaded}\n\nGratis: ya pagaste esta lista.\n\n1. Tipo por confirmar en Lince`,
       ),
     ).toBe(true);
-    expect(answer).not.toContain("2. Lince");
+    expect(answer).not.toContain("2. Tipo por confirmar en Lince");
   });
 
   it.each([
@@ -238,7 +238,7 @@ describe("shortlistAnswer", () => {
 
       expect(answer).toContain(text);
       expect(answer).toContain("No se cobró nada.");
-      expect(answer).not.toContain("1. Lince");
+      expect(answer).not.toContain("1. Tipo por confirmar en Lince");
       expect(await getBalance("renter")).toBe(2);
     },
   );
@@ -289,7 +289,7 @@ describe("shortlistAnswer", () => {
     const answer = await ask(room);
 
     expect(answer).toContain("Resultado guardado el");
-    expect(answer).toContain("2. Lince");
+    expect(answer).toContain("2. Tipo por confirmar en Lince");
     expect(readings()).toEqual([false, true]);
   });
 
@@ -424,7 +424,7 @@ describe("shortlistAnswer", () => {
     await payOnSite();
 
     expect(await ask()).toMatch(
-      /^Gratis: ya pagaste esta lista\.\n\n1\. Lince/,
+      /^Gratis: ya pagaste esta lista\.\n\n1\. Tipo por confirmar en Lince/,
     );
     expect(await ask(pay)).toMatch(/^Gratis: ya pagaste esta lista\./);
     expect(await getBalance("renter")).toBe(2);
@@ -503,8 +503,8 @@ describe("shortlistAnswer", () => {
     expect(shortlist.result.status).toBe("ranked");
     if (shortlist.result.status === "ranked") {
       expect(shortlist.result.matches).toHaveLength(2);
-      expect(answer).toContain("1. Lince");
-      expect(answer).toContain("2. Lince");
+      expect(answer).toContain("1. Tipo por confirmar en Lince");
+      expect(answer).toContain("2. Tipo por confirmar en Lince");
       expect(answer).toMatch(/Por confirmar|no indicado/i);
       const [firstPrice, secondPrice] = shortlist.result.matches.map((match) =>
         match.listing.facts.rent?.amount.toLocaleString("es-PE", {
@@ -598,7 +598,9 @@ describe("shortlistAnswer with a search to buy", () => {
   it("sends homes for sale by total price, never as rent", async () => {
     const answer = await buy(pay);
 
-    expect(answer).toContain("En venta: Depa en Lince");
+    expect(answer).toContain(
+      "En venta: Depa de 2\u00a0dormitorios, 65\u00a0m² totales. Lince",
+    );
     expect(answer).toMatch(/Precio total: US\$\s120.000/);
     expect(answer).toContain("no un alquiler mensual");
     expect(answer).not.toMatch(/Alquiler:|Costo mensual/);

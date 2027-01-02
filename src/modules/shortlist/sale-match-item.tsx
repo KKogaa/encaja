@@ -1,4 +1,5 @@
 import { formatMoney, notStated } from "@/modules/listings/fact-rows";
+import { saleHeading } from "@/modules/listings/home-title";
 import {
   labelWithAdverts,
   SourceLinks,
@@ -11,6 +12,7 @@ import {
   hiddenWhenOpen,
   HomeCard,
   HomeDetails,
+  homeLineClass,
   homeTitleClass,
   KindLabel,
   notCalculatedClass,
@@ -27,8 +29,6 @@ import {
   saleMaintenanceValue,
   saleOtherRows,
   saleSizeRows,
-  saleSummary,
-  saleTitle,
   sellerQuestions,
   type SellerQuestion,
 } from "./sale-rows";
@@ -187,6 +187,7 @@ export function SaleMatchItem({
   const { listing, unconfirmed } = match;
   const seenOn =
     unconfirmed && listing.lastSeenAt ? seenDay(listing.lastSeenAt) : undefined;
+  const heading = saleHeading(listing.facts);
   return (
     <HomeCard
       id={listing.id}
@@ -195,17 +196,18 @@ export function SaleMatchItem({
         <>
           <KindLabel className="bg-primary text-on-primary">En venta</KindLabel>
           <h2 tabIndex={-1} className={homeTitleClass}>
-            {saleTitle(listing.facts)}
+            {heading.title}
           </h2>
+          {heading.line && <p className={homeLineClass}>{heading.line}</p>}
           {listing.sharedBy !== undefined && (
             <PlaceLine
               address={listing.facts.address}
               map={saleMapPlace(listing)}
               number={number}
               sale
+              fromStreet={heading.from === "street"}
             />
           )}
-          <p className={hiddenWhenOpen}>{saleSummary(listing.facts)}</p>
           {listing.sharedBy !== undefined && (
             <SharedBy name={listing.sharedBy} seenOn={seenOn} />
           )}

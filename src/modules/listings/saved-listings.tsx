@@ -8,7 +8,7 @@ import {
   formatMoney,
   providedNote,
 } from "./fact-rows";
-import { homeTitle, isRoom } from "./home-kind";
+import { rentalHeading, withDistrictAndPrice } from "./home-title";
 import { ListingFacts } from "./listing-facts";
 import {
   saleFactRows,
@@ -18,11 +18,13 @@ import {
 import type { SaleListing } from "./sale-listing";
 import type { Facts, Listing } from "./schema";
 
-export function listingTitle({ district, rent, homeKind }: Facts): string {
-  const place = isRoom(homeKind)
-    ? homeTitle(homeKind, district)
-    : (district ?? "Distrito no indicado");
-  return [place, rent ? formatMoney(rent) : "alquiler no indicado"].join(" · ");
+export function listingTitle(facts: Facts, address?: string | null): string {
+  const rent = facts.rent ? formatMoney(facts.rent) : "alquiler no indicado";
+  return withDistrictAndPrice(
+    rentalHeading(facts, address),
+    facts.district,
+    rent,
+  );
 }
 
 function SavedSale({

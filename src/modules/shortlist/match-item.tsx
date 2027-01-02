@@ -2,7 +2,8 @@ import {
   tenantConditionText,
   type FactRow,
 } from "@/modules/listings/fact-rows";
-import { homeTitle, isRoom } from "@/modules/listings/home-kind";
+import { isRoom } from "@/modules/listings/home-kind";
+import { rentalHeading } from "@/modules/listings/home-title";
 import {
   labelWithAdverts,
   SourceLinks,
@@ -16,6 +17,7 @@ import {
   hiddenWhenOpen,
   HomeCard,
   HomeDetails,
+  homeLineClass,
   homeTitleClass,
   notCalculatedClass,
   PlaceLine,
@@ -283,18 +285,22 @@ export function MatchItem({
 }) {
   const { listing, cost, explanation } = match;
   const [, ...prices] = matchRows(match, currency);
-  const district = listing.facts.district ?? "Distrito no indicado";
-  const title = homeTitle(listing.facts.homeKind, listing.facts.district);
+  const address = listing.sharedBy === undefined ? undefined : listing.address;
+  const heading = rentalHeading(listing.facts, address);
   const unclearKind =
     askedKind === undefined && listing.facts.homeKind === null;
   const photos = listing.sharedBy === undefined ? undefined : listing.photos;
   const home = number === undefined ? "aviso" : `aviso ${number}`;
+  const viewerTitle =
+    number === undefined
+      ? `Aviso, ${heading.title}`
+      : `Aviso ${number}, ${heading.title}`;
   const gallery =
     photos &&
     galleryOf(photos, {
       id: listing.id ?? "",
-      district,
-      home: `${home}, ${district}`,
+      district: viewerTitle,
+      home: `${home}, ${heading.title}`,
       ...listing.source,
     });
   return (
@@ -306,13 +312,15 @@ export function MatchItem({
       heading={
         <>
           <h2 tabIndex={-1} className={homeTitleClass}>
-            {title}
+            {heading.title}
           </h2>
+          {heading.line && <p className={homeLineClass}>{heading.line}</p>}
           {listing.sharedBy !== undefined && (
             <PlaceLine
               address={listing.address}
               map={rentalMapPlace(listing)}
               number={number}
+              fromStreet={heading.from === "street"}
             />
           )}
           {listing.sharedBy !== undefined && (

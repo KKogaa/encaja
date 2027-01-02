@@ -12,7 +12,11 @@ import {
   type FactRow,
 } from "@/modules/listings/fact-rows";
 import { isRoom } from "@/modules/listings/home-kind";
-import type { Facts, SharedSource } from "@/modules/listings/schema";
+import {
+  assistantHomeTitle,
+  rentalHeading,
+} from "@/modules/listings/home-title";
+import type { SharedSource } from "@/modules/listings/schema";
 import type { Currency, Needs, Operation } from "@/modules/needs/schema";
 import {
   homesNotLoaded,
@@ -48,20 +52,6 @@ export function rowLines(rows: FactRow[]): string[] {
   return rows.map(({ label, value }) => `${label}: ${value}`);
 }
 
-function kindLines(kind: Facts["homeKind"]): string[] {
-  switch (kind) {
-    case "whole_home":
-      return [];
-    case "private_room":
-      return ["Habitación privada"];
-    case "shared_room":
-      return ["Habitación compartida"];
-    case "shared_unclear":
-    case null:
-      return ["Tipo por confirmar"];
-  }
-}
-
 function homeText(
   match: Match,
   position: number,
@@ -69,12 +59,12 @@ function homeText(
   askedKind?: Needs["homeKind"],
 ): string {
   const { listing, explanation } = match;
+  const heading = rentalHeading(listing.facts);
   const condition = isRoom(listing.facts.homeKind)
     ? tenantConditionText(listing.facts.tenantPreference)
     : undefined;
   return [
-    `${position + 1}. ${listing.facts.district ?? "Distrito no indicado"}`,
-    ...kindLines(listing.facts.homeKind),
+    `${position + 1}. ${assistantHomeTitle(heading)}`,
     ...(listing.sharedBy ? [`Compartido por ${listing.sharedBy}`] : []),
     ...claimLines("Por confirmar", explanation.unknowns),
     ...rowLines(matchRows(match, currency)),

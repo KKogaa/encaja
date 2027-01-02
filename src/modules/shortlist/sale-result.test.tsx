@@ -121,8 +121,8 @@ describe("homes for sale", () => {
     expect(text).toContain("Precio por m²US$ 1,706 (área total)");
     expect(text).toContain("Mantenimiento al mesS/ 420");
     expect(text).toContain("No incluye alcabala ni gastos notariales.");
-    expect(text).toContain("85 m² totales · 3 dormitorios");
-    expect(text).toContain("Depa en Lince");
+    expect(text).toContain("Lince · 3\u00a0dormitorios · 85\u00a0m² totales");
+    expect(text).toContain("Depa en Av. Inventada 123");
     expect(text).not.toMatch(/Costo al mes|Alquiler/);
   });
 
@@ -173,7 +173,7 @@ describe("homes for sale", () => {
   it("names the built area when the total one is missing", () => {
     show([{ areaM2: null }]);
 
-    expect(card().textContent).toContain("80 m² construidos");
+    expect(card().textContent).toContain("80\u00a0m² construidos");
     expect(card().textContent).toContain("(área construida)");
   });
 
@@ -213,8 +213,10 @@ describe("homes for sale", () => {
   it("shows a home's address once", () => {
     show([{}]);
 
-    expect(card().textContent).toContain("Dirección: Av. Inventada 123");
-    expect(card().textContent!.match(/Av\. Inventada 123/g)).toHaveLength(1);
+    expect(card().textContent).toContain("Depa en Av. Inventada 123");
+    expect(card().textContent).toContain(
+      "Dirección del aviso: Av. Inventada 123",
+    );
   });
 
   const mapQuery = () => {

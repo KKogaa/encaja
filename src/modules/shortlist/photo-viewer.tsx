@@ -259,7 +259,9 @@ function PhotoViewer({
     >
       <div className="flex h-full flex-col">
         <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line bg-card px-5 md:px-8">
-          <p className="font-display text-lg font-bold">{district}</p>
+          <p className="min-w-0 truncate font-display text-lg font-bold">
+            {district}
+          </p>
           <Button
             type="button"
             kind="quiet"

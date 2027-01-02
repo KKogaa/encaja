@@ -14,13 +14,6 @@ export function homeKindLabel(kind: HomeKind): string {
   return kind ? homeKindLabels[kind] : "Tipo por confirmar";
 }
 
-export function homeTitle(kind: HomeKind, district: string | null): string {
-  const label = homeKindLabel(kind);
-  return district
-    ? `${label} en ${district}`
-    : `${label}, distrito no indicado`;
-}
-
 export function isRoom(kind: HomeKind): boolean {
   return kind !== null && kind !== "whole_home";
 }
