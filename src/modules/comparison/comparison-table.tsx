@@ -151,7 +151,11 @@ function Value({
           {value}
         </span>
       )}
-      {map && <ComparedMapLink map={map} number={number} many={many} />}
+      {map && (
+        <span className="block">
+          <ComparedMapLink map={map} number={number} many={many} />
+        </span>
+      )}
       {note && (
         <span className={`block font-normal text-muted ${size.aside}`}>
           {note}
