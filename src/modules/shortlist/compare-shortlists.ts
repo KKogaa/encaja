@@ -10,7 +10,13 @@ import {
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
 import { rankListings } from "./rank-listings";
-import { maxMatches, needKeySchema, type Match, type NeedKey } from "./schema";
+import {
+  maxListed,
+  maxMatches,
+  needKeySchema,
+  type Match,
+  type NeedKey,
+} from "./schema";
 
 export type ChangedNeed = { label: string; before: string; after: string };
 export type ShortlistComparison = {
@@ -100,7 +106,18 @@ function whyDropped(
   const { result } = rankListings({ ...setup, listings: [match.listing] });
   return result.status === "nothing_fits"
     ? `${homeName(match)}: no cumple ${needLabels[result.need]}`
-    : `${homeName(match)}: quedó fuera de las primeras ${maxMatches}`;
+    : `${homeName(match)}: quedó fuera de las primeras ${maxListed}`;
+}
+
+function droppedLines(
+  homes: Match[],
+  setup: Parameters<typeof whyDropped>[1],
+): string[] {
+  const named = homes
+    .slice(0, maxMatches)
+    .map((home) => whyDropped(home, setup));
+  const rest = homes.length - named.length;
+  return rest > 0 ? [...named, `y ${rest} más`] : named;
 }
 
 export function compareShortlists({
@@ -123,11 +140,10 @@ export function compareShortlists({
   const changed = changedNeeds(before, after, districts);
   const previous =
     hasShortlist && changed.length > 0 ? previousMatches : undefined;
-  const dropped = (previous ?? [])
-    .filter(
-      (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
-    )
-    .map((home) => whyDropped(home, { needs: after, districts, rate }));
+  const left = (previous ?? []).filter(
+    (home) => !matches.some(({ listing }) => listing.id === home.listing.id),
+  );
+  const dropped = droppedLines(left, { needs: after, districts, rate });
   const sameOrder =
     previous !== undefined &&
     previous.length > 0 &&

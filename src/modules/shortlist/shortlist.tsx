@@ -59,7 +59,7 @@ import {
   type SharedSelection,
 } from "./rank-listings";
 import { mostExcluding } from "./result-text";
-import type { Match, ShortlistResult } from "./schema";
+import { maxListed, type Match, type ShortlistResult } from "./schema";
 
 const subscribeToNothing = () => () => {};
 
@@ -132,6 +132,7 @@ function Result({
           explain={explain}
           answers={answers}
           askedKind={askedKind}
+          paid={charges}
         />
       );
   }
@@ -380,6 +381,7 @@ function RankedHere({
               rate,
             },
             selection.leftOut,
+            maxListed,
           )
         );
       }}

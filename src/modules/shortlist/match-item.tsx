@@ -309,7 +309,9 @@ export function MatchItem({
       className={number === undefined ? "py-1.5" : ""}
       heading={
         <>
-          <h2 className={homeTitleClass}>{title}</h2>
+          <h2 tabIndex={-1} className={homeTitleClass}>
+            {title}
+          </h2>
           {listing.sharedBy !== undefined && (
             <AddressLine address={listing.address} />
           )}

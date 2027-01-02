@@ -1,6 +1,6 @@
 import { Card } from "@/components/card";
 import { WaitNotice } from "@/components/notice";
-import { homeGrid } from "./home-card";
+import { HomeList } from "./home-list";
 import { RateNote } from "./rate-note";
 import { mostExcluding } from "./result-text";
 import { SaleMatchItem } from "./sale-match-item";
@@ -16,7 +16,13 @@ export function saleSources(
   return `${shown} esta lista no incluye toda la oferta del mercado.`;
 }
 
-function Homes({ result }: { result: SaleShortlistResult["result"] }) {
+function Homes({
+  result,
+  paid,
+}: {
+  result: SaleShortlistResult["result"];
+  paid?: boolean;
+}) {
   switch (result.status) {
     case "no_listings":
       return (
@@ -33,15 +39,17 @@ function Homes({ result }: { result: SaleShortlistResult["result"] }) {
       );
     case "ranked":
       return (
-        <ol className={homeGrid}>
-          {result.matches.map((match, position) => (
+        <HomeList
+          paid={paid}
+          ids={result.matches.map(({ listing }) => listing.id)}
+          cards={result.matches.map((match, position) => (
             <SaleMatchItem
               key={match.listing.id}
               number={position + 1}
               match={match}
             />
           ))}
-        </ol>
+        />
       );
   }
 }
@@ -50,13 +58,14 @@ export function SaleResult({
   rate,
   result,
   sourcesInBand = false,
-}: SaleShortlistResult & { sourcesInBand?: boolean }) {
+  paid,
+}: SaleShortlistResult & { sourcesInBand?: boolean; paid?: boolean }) {
   const sources = sourcesInBand ? undefined : saleSources(result);
   return (
     <div className="space-y-3.5">
       {rate === "unavailable" && <RateNote rate={rate} />}
       {sources && <p>{sources}</p>}
-      <Homes result={result} />
+      <Homes result={result} paid={paid} />
       {rate !== "unavailable" && <RateNote rate={rate} />}
     </div>
   );

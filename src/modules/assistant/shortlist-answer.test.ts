@@ -87,6 +87,15 @@ describe("shortlistAnswer", () => {
     expect(readPhotos).not.toHaveBeenCalled();
   });
 
+  it("still answers with five homes when more fit", async () => {
+    share(Array.from({ length: 8 }, (_, n) => home(`source-${n}`, 1000 + n)));
+
+    const answer = await ask(pay);
+
+    expect(answer).toContain("5. Lince");
+    expect(answer).not.toContain("6. Lince");
+  });
+
   it.each([
     ["private_room", "1. Lince\nHabitación privada\n"],
     ["shared_room", "1. Lince\nHabitación compartida\n"],

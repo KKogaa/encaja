@@ -33,9 +33,12 @@ describe("selectSalesAction", () => {
   it("ranks the sales the browser sends", async () => {
     await selectSalesAction(needs, [sale]);
 
-    expect(rank).toHaveBeenCalledExactlyOnceWith(needs, "free", [
-      { ...sale, id: "browser-0" },
-    ]);
+    expect(rank).toHaveBeenCalledExactlyOnceWith(
+      needs,
+      "free",
+      [{ ...sale, id: "browser-0" }],
+      20,
+    );
   });
 
   it.each([

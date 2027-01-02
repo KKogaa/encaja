@@ -43,7 +43,12 @@ import { matchConfig } from "@/modules/shortlist/match-config";
 import { rankListings } from "@/modules/shortlist/rank-listings";
 import { fewMatchesText, noMatchText } from "@/modules/shortlist/result-text";
 import type { SaleShortlistResult } from "@/modules/shortlist/sale-schema";
-import type { Match, ShortlistResult } from "@/modules/shortlist/schema";
+import {
+  maxListed,
+  maxMatches,
+  type Match,
+  type ShortlistResult,
+} from "@/modules/shortlist/schema";
 import { chatTimers } from "./client-config";
 import {
   chatContract,
@@ -205,7 +210,7 @@ function saleLine({ sales, charged }: SaleSelection): string {
   const { result } = sales;
   if (result.status === "no_listings") return "Aún no tenemos avisos en venta.";
   if (result.status === "nothing_fits") return "Ningún aviso en venta encaja.";
-  const count = result.matches.length;
+  const count = Math.min(result.matches.length, maxMatches);
   return paidLine(
     count === 1
       ? "Solo este aviso en venta encaja."
@@ -232,7 +237,7 @@ export function selectionLine(
     ? fewMatchesText(result.matches.length, needs, districts)
     : result.matches.length === 1
       ? "Solo este aviso encaja."
-      : `Estos ${result.matches.length} avisos encajan mejor.`;
+      : `Estos ${Math.min(result.matches.length, maxMatches)} avisos encajan mejor.`;
   return paidLine(line, charged);
 }
 
@@ -289,6 +294,7 @@ function rankSelection(
         rate: result.rate,
       },
       result.leftOut,
+      maxListed,
     ),
     ...(result.alternatives && { alternatives: result.alternatives }),
   };

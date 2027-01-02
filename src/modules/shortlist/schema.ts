@@ -12,6 +12,7 @@ import {
 } from "@/modules/needs/schema";
 
 export const maxMatches = 5;
+export const maxListed = 20;
 
 export const needKeySchema = needsSchema
   .omit({ homeKind: true, operation: true })
@@ -115,7 +116,7 @@ export const shortlistSchema = z.object({
     z.object({ status: z.literal("no_listings") }),
     z.object({
       status: z.literal("ranked"),
-      matches: z.array(matchSchema).min(1).max(maxMatches),
+      matches: z.array(matchSchema).min(1).max(maxListed),
     }),
     z.object({
       status: z.literal("nothing_fits"),

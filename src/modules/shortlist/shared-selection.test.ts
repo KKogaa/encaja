@@ -3,6 +3,7 @@ import { nothingStated } from "@/modules/listings/correct-facts";
 import type { Facts } from "@/modules/listings/schema";
 import type { Needs } from "@/modules/needs/schema";
 import { rankListings, selectSharedHomes } from "./rank-listings";
+import { maxListed } from "./schema";
 import { shortlistSchema, type SharedHome } from "./schema";
 
 const districts = [
@@ -56,10 +57,20 @@ describe("selectSharedHomes", () => {
         listings: shared,
       });
 
-      expect(homes.length).toBeLessThanOrEqual(5);
+      expect(homes.length).toBeLessThanOrEqual(maxListed);
       expect(
-        rankListings({ ...search, listings: [...own, ...homes] }, leftOut),
-      ).toEqual(rankListings({ ...search, listings: [...own, ...shared] }));
+        rankListings(
+          { ...search, listings: [...own, ...homes] },
+          leftOut,
+          maxListed,
+        ),
+      ).toEqual(
+        rankListings(
+          { ...search, listings: [...own, ...shared] },
+          undefined,
+          maxListed,
+        ),
+      );
     },
   );
 

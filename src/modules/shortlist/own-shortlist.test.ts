@@ -164,6 +164,18 @@ describe("requestFor", () => {
   });
 });
 
+describe("a paid list with many homes", () => {
+  it("holds up to 20 and charges no more to read it again", async () => {
+    share(Array.from({ length: 25 }, (_, n) => home(`source-${n}`, 1000 + n)));
+
+    await openOwnShortlist("renter", true);
+    const { shortlist } = await getOwnShortlist("renter");
+
+    expect(shortlist?.result).toHaveProperty("matches.length", 20);
+    expect(await getBalance("renter")).toBe(2);
+  });
+});
+
 describe("openShortlistFor", () => {
   it("charges for the needs it gets, not for the stored ones", async () => {
     const asked = { ...needs, budget: { ...needs.budget, maxMonthly: 2500 } };
@@ -293,6 +305,20 @@ describe("a search to buy", () => {
     const shown = JSON.stringify(opened);
     expect(shown).toContain('"id":"mine"');
     expect(shown).not.toContain("theirs");
+  });
+
+  it("holds up to 20 homes for sale", async () => {
+    readSales.mockResolvedValue({
+      homes: Array.from({ length: 25 }, (_, n) => ({ ...sale, code: `S${n}` })),
+      salesUnavailable: false,
+      source: { name: "Fuente inventada" },
+    });
+
+    const opened = await openOwnShortlist("renter", true);
+    const page = await getOwnShortlist("renter");
+
+    expect(opened).toHaveProperty("sales.result.matches.length", 20);
+    expect(page).toHaveProperty("sales.result.matches.length", 20);
   });
 
   it("charges nothing when the homes for sale can't be read", async () => {

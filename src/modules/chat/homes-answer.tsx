@@ -159,12 +159,14 @@ export function HomesAnswer({
   onSuggest,
   heading,
   headingId,
+  paid,
 }: {
   selection: RentalSelection;
   districts: District[];
   onSuggest?: (text: string) => void;
   heading?: string;
   headingId?: string;
+  paid?: boolean;
 } & Pick<ComponentProps<typeof Matches>, "previous" | "explain" | "answers">) {
   const [orderOpen, setOrderOpen] = useState(false);
   const orderId = useId();
@@ -255,6 +257,7 @@ export function HomesAnswer({
         explain={explain}
         answers={answers}
         openReasons
+        paid={paid}
       />
       {isFew && (
         <AlternativesCard

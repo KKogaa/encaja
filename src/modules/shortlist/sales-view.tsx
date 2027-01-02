@@ -153,7 +153,7 @@ export function AccountSales({
       {!sales && !unavailable && (
         <Offer credits={credits} open={open} onHomesMissing={setUncharged} />
       )}
-      {sales && <SaleResult {...sales} sourcesInBand />}
+      {sales && <SaleResult {...sales} sourcesInBand paid />}
       {selectProjects && (
         <ProjectsHere
           needs={needs}

@@ -28,6 +28,7 @@ import {
   readPurchaseChange,
 } from "@/modules/shortlist/read-change";
 import { rankSalesFor } from "@/modules/shortlist/own-sales";
+import { maxListed } from "@/modules/shortlist/schema";
 import { selectShared } from "@/modules/shortlist/select-shared";
 import { chatLimits } from "./config";
 import { protocolVersion, type ChatRequest, type ChatState } from "./contract";
@@ -108,7 +109,12 @@ async function selectionResult(needs: Needs): Promise<ChatState["result"]> {
 }
 
 async function salesResult(needs: PurchaseNeeds): Promise<ChatState["result"]> {
-  const { sales, salesUnavailable } = await rankSalesFor(needs, "free");
+  const { sales, salesUnavailable } = await rankSalesFor(
+    needs,
+    "free",
+    [],
+    maxListed,
+  );
   if (salesUnavailable) return { status: "homes_unavailable", needs };
   return { status: "sales", needs, sales };
 }

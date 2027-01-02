@@ -133,6 +133,25 @@ describe("filtering", () => {
     expect(matches(Array.from({ length: 7 }, () => home()))).toHaveLength(5);
   });
 
+  it("returns up to the limit asked for, the first five unchanged", () => {
+    const listings = [
+      ...Array.from({ length: 25 }, (_, n) =>
+        home({ rent: soles(2900 - n * 10) }),
+      ),
+      home({ rent: soles(3500) }),
+    ];
+    const search = { needs, listings, districts, rate };
+    const longer = rankListings(search, undefined, 20);
+    expect(shortlistSchema.parse(longer)).toEqual(longer);
+    if (longer.result.status !== "ranked") throw new Error("Not ranked");
+
+    const listed = longer.result.matches.map(
+      ({ listing }) => listing.facts.rent?.amount,
+    );
+    expect(listed).toEqual(Array.from({ length: 20 }, (_, n) => 2660 + n * 10));
+    expect(listed.slice(0, 5)).toEqual(rents(listings));
+  });
+
   it.each([
     ["budget", { rent: soles(3001) }, {}],
     ["district", { district: "Surquillo" }, {}],

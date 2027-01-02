@@ -87,6 +87,37 @@ function allExplanationStrings(explanation: SaleExplanation): string[] {
   ];
 }
 
+describe("a longer list of sales", () => {
+  it("returns up to the limit asked for, the first five unchanged", () => {
+    const listings = [
+      ...Array.from({ length: 25 }, (_, n) =>
+        sale(`home-${n}`, {
+          salePrice: { amount: 140000 - n * 100, currency: "USD" },
+        }),
+      ),
+      sale("over", { salePrice: { amount: 900000, currency: "USD" } }),
+    ];
+    const ids = ({ result }: ReturnType<typeof run>) =>
+      result.status === "ranked"
+        ? result.matches.map(({ listing }) => listing.id)
+        : [];
+    const longer = rankSales({
+      needs: baseNeeds,
+      listings,
+      districts,
+      rate,
+      now,
+      limit: 20,
+    });
+
+    expect(saleShortlistSchema.parse(longer)).toEqual(longer);
+    expect(ids(longer)).toEqual(
+      Array.from({ length: 20 }, (_, n) => `home-${24 - n}`),
+    );
+    expect(ids(longer).slice(0, 5)).toEqual(ids(run(listings)));
+  });
+});
+
 describe("sale total price and budget check", () => {
   it("checks same-currency sale price against maxTotal without adding maintenance", () => {
     const shortlist = run([sale("a")], {}, null);

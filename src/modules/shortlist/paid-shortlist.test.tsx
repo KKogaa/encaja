@@ -36,12 +36,16 @@ function home(amount: number): SavedListing {
 }
 
 function ranked(...amounts: number[]) {
-  return rankListings({
-    needs,
-    listings: amounts.map(home),
-    districts,
-    rate: null,
-  });
+  return rankListings(
+    {
+      needs,
+      listings: amounts.map(home),
+      districts,
+      rate: null,
+    },
+    undefined,
+    20,
+  );
 }
 
 function page(
@@ -96,6 +100,16 @@ describe("Shortlist paid with credits", () => {
     );
 
     expect(open).toHaveBeenCalledExactlyOnceWith({ pay: true });
+  });
+
+  it("shows the rest of a paid list without opening or paying again", () => {
+    render(page({}, ranked(1000, 1100, 1200, 1300, 1400, 1500)));
+
+    expect(screen.getByText("No usa créditos.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver 1 más" }));
+
+    expect(open).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("opens a free refinement without agreeing to pay", () => {

@@ -192,7 +192,9 @@ export function SaleMatchItem({
       heading={
         <>
           <KindLabel className="bg-primary text-on-primary">En venta</KindLabel>
-          <h2 className={homeTitleClass}>{saleTitle(listing.facts)}</h2>
+          <h2 tabIndex={-1} className={homeTitleClass}>
+            {saleTitle(listing.facts)}
+          </h2>
           {listing.sharedBy !== undefined && (
             <AddressLine address={listing.facts.address} />
           )}
