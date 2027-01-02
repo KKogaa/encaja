@@ -2,6 +2,7 @@ import { Button, ButtonLink } from "@/components/button";
 import { Card } from "@/components/card";
 import { Hint } from "@/components/field";
 import type { District } from "@/modules/districts/schema";
+import { nearNeedText } from "@/modules/shortlist/nearness";
 import {
   currencyLabels,
   equipment,
@@ -76,6 +77,9 @@ export function rows(draft: DraftNeeds, districts: District[]): Row[] {
     ...budgetRows(draft),
     ...(names && needs.districts
       ? [{ label: names.join(" o "), priority: needs.districts.priority }]
+      : []),
+    ...(needs.near
+      ? [{ label: nearNeedText(needs.near), priority: needs.near.priority }]
       : []),
     ...(bedrooms
       ? [

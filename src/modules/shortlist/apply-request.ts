@@ -18,7 +18,7 @@ import type {
 type AnyChange = NeedChange | PurchaseNeedChange;
 type Step<T> = { needs: T; note?: string };
 type Minimum = "areaM2" | "bedrooms";
-type SharedNeeds = Pick<Needs, "districts" | "areaM2" | "bedrooms"> &
+type SharedNeeds = Pick<Needs, "districts" | "near" | "areaM2" | "bedrooms"> &
   Partial<Record<Feature, { priority: Priority }>>;
 
 const directions = { lower: -1, higher: 1 };
@@ -179,12 +179,16 @@ function changeDistricts<T extends SharedNeeds>(
     (name) => findDistrict(name)?.slug ?? [],
   );
   const uncovered = change.districts.filter((name) => !findDistrict(name));
-  const slugs = districtSlugs[change.action](needs.districts.slugs, named);
-  if (slugs.length === 0)
+  const current = needs.districts;
+  const slugs = districtSlugs[change.action](current?.slugs ?? [], named);
+  if (slugs.length === 0 && !needs.near)
     return { needs, note: "Necesitas al menos un distrito." };
-  const priority = change.priority ?? needs.districts.priority;
+  const priority = change.priority ?? current?.priority ?? "must";
   return {
-    needs: { ...needs, districts: { slugs, priority } },
+    needs: {
+      ...needs,
+      districts: slugs.length > 0 ? { slugs, priority } : undefined,
+    },
     note:
       uncovered.length > 0
         ? `Aún no cubrimos ${uncovered.join(", ")}.`

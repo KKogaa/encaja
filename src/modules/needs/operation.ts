@@ -38,7 +38,7 @@ export function toPurchaseDraft({
   draft: Partial<PurchaseNeeds> & { operation: "buy" };
   ignored: string[];
 } {
-  const { budget, districts, bedrooms, areaM2 } = draft;
+  const { budget, districts, near, bedrooms, areaM2 } = draft;
   const { balcony, parking, petsAllowed, homeKind } = draft;
   const dropped = [
     ...(homeKind ? ["una habitación"] : []),
@@ -55,6 +55,7 @@ export function toPurchaseDraft({
         },
       }),
       ...(districts && { districts }),
+      ...(near && { near }),
       ...(bedrooms && { bedrooms }),
       ...(areaM2 && { areaM2 }),
       ...(balcony && { balcony }),

@@ -38,4 +38,17 @@ describe("toPurchaseDraft", () => {
     });
     expect(ignored).toEqual(["una habitación", "amoblado"]);
   });
+
+  it("keeps the place", () => {
+    const near = {
+      place: "parque-inventado",
+      name: "Parque Inventado",
+      maxMeters: 1_000,
+      priority: "must" as const,
+    };
+
+    expect(
+      toPurchaseDraft({ draft: { budget, near }, ignored: [] }).draft.near,
+    ).toEqual(near);
+  });
 });

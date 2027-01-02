@@ -3,6 +3,7 @@ import type { District } from "@/modules/districts/schema";
 import { formatMoney } from "@/modules/listings/fact-rows";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
+import { maxDistanceText, ofPlace } from "./nearness";
 import type { Alternatives, ShortlistResult } from "./schema";
 
 export function rateText(rate: ShortlistResult["rate"]): string | undefined {
@@ -17,21 +18,47 @@ export function rateText(rate: ShortlistResult["rate"]): string | undefined {
   return `US$ 1 = ${price} (BCRP, ${date})`;
 }
 
-export function noMatchText(
-  { budget, districts, homeKind }: Needs,
-  { districts: elsewhere }: Pick<Alternatives, "districts">,
+function namesOf(slugs: string[], covered: District[]): string {
+  return formatDistricts(covered.filter(({ slug }) => slugs.includes(slug)));
+}
+
+function whereText({ districts, near }: Needs, covered: District[]): string {
+  const names =
+    districts?.priority === "must" ? namesOf(districts.slugs, covered) : "";
+  return [
+    names && `en ${names}`,
+    near?.priority === "must" && `cerca ${ofPlace(near)}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function outOfReachText(
+  { districts, near }: Needs,
   covered: District[],
 ): string {
-  const named = (slugs: string[]) =>
-    formatDistricts(covered.filter(({ slug }) => slugs.includes(slug)));
-  const asked = districts.priority === "must" ? named(districts.slugs) : "";
+  if (!districts || !near) return "";
+  return `Todo lo que hay en ${namesOf(districts.slugs, covered)} queda a más de ${maxDistanceText(near)} ${ofPlace(near)}. Prueba sin elegir distrito.`;
+}
+
+export function noMatchText(
+  needs: Needs,
+  {
+    districts: elsewhere,
+    outOfReach,
+  }: Pick<Alternatives, "districts" | "outOfReach">,
+  covered: District[],
+): string {
+  const { budget, homeKind } = needs;
+  if (outOfReach) return outOfReachText(needs, covered);
+  const asked = whereText(needs, covered);
   if (homeKind === "room")
     return asked
-      ? `No encontramos habitaciones en ${asked}.`
+      ? `No encontramos habitaciones ${asked}.`
       : "No encontramos habitaciones con lo que pediste.";
   if (homeKind === "either")
     return asked
-      ? `No encontramos depas enteros ni habitaciones en ${asked}.`
+      ? `No encontramos depas enteros ni habitaciones ${asked}.`
       : "No encontramos depas enteros ni habitaciones con lo que pediste.";
   const price = formatMoney({
     amount: budget.maxMonthly,
@@ -39,12 +66,15 @@ export function noMatchText(
   });
   const line = [
     "Ningún aviso encaja",
-    asked && `en ${asked}`,
+    asked,
     budget.priority === "must" && `hasta ${price}`,
   ]
     .filter(Boolean)
     .join(" ");
-  const others = named(elsewhere.map(({ slug }) => slug));
+  const others = namesOf(
+    elsewhere.map(({ slug }) => slug),
+    covered,
+  );
   return others
     ? `${line}. En ${others} sí hay avisos que encajan.`
     : `${line}.`;
@@ -57,18 +87,13 @@ function countNoun(homeKind: Needs["homeKind"], count: number): string {
 
 export function fewMatchesText(
   count: number,
-  { districts, homeKind }: Needs,
+  needs: Needs,
   covered: District[],
 ): string {
-  const asked =
-    districts.priority === "must"
-      ? formatDistricts(
-          covered.filter(({ slug }) => districts.slugs.includes(slug)),
-        )
-      : "";
-  const noun = countNoun(homeKind, count);
+  const asked = whereText(needs, covered);
+  const noun = countNoun(needs.homeKind, count);
   return asked
-    ? `Solo encontramos ${count} ${noun} en ${asked}.`
+    ? `Solo encontramos ${count} ${noun} ${asked}.`
     : `Solo encontramos ${count} ${noun}.`;
 }
 

@@ -13,6 +13,7 @@ import {
 } from "@/modules/needs/labels";
 import type { Needs, Priority } from "@/modules/needs/schema";
 import { needLabels } from "./labels";
+import { nearNeedText } from "./nearness";
 import { rankListings } from "./rank-listings";
 import {
   maxListed,
@@ -41,17 +42,22 @@ function values(
   needs: Needs,
   districts: District[],
 ): Record<NeedKey, string | undefined> {
-  const { budget, bedrooms, areaM2 } = needs;
+  const { budget, near, bedrooms, areaM2 } = needs;
   const names = new Map(districts.map(({ slug, name }) => [slug, name]));
   return {
     budget: prioritized(
       formatMoney({ amount: budget.maxMonthly, currency: budget.currency }),
       budget.priority,
     ),
-    districts: prioritized(
-      needs.districts.slugs.map((slug) => names.get(slug) ?? slug).join(" o "),
-      needs.districts.priority,
-    ),
+    districts:
+      needs.districts &&
+      prioritized(
+        needs.districts.slugs
+          .map((slug) => names.get(slug) ?? slug)
+          .join(" o "),
+        needs.districts.priority,
+      ),
+    near: near && prioritized(nearNeedText(near), near.priority),
     bedrooms:
       bedrooms && prioritized(`${bedrooms.min} o más`, bedrooms.priority),
     areaM2: areaM2 && prioritized(`${areaM2.min} m²`, areaM2.priority),

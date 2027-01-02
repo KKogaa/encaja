@@ -142,7 +142,10 @@ function Editor({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = readNeedsForm(new FormData(event.currentTarget));
+    const result = readNeedsForm(
+      new FormData(event.currentTarget),
+      entries?.near,
+    );
     setFailure(undefined);
     setErrors(result.ok ? {} : result.errors);
     if (!result.ok) return;

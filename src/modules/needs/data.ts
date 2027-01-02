@@ -10,9 +10,21 @@ function parseNeeds(value: unknown): StoredNeeds {
     : { status: "unreadable" };
 }
 
+async function withPlaceName(stored: StoredNeeds): Promise<StoredNeeds> {
+  if (stored.status !== "saved" || !stored.needs.near) return stored;
+  const { near } = stored.needs;
+  const { placeById } = await import("@/modules/places/data");
+  const place = placeById(near.place);
+  if (!place) return { status: "unreadable" };
+  return {
+    status: "saved",
+    needs: { ...stored.needs, near: { ...near, name: place.name } },
+  };
+}
+
 export async function getOwnNeeds(ownerId: string): Promise<StoredNeeds> {
   const search = await getDb().search.findUnique({ where: { ownerId } });
-  return search ? parseNeeds(search.needs) : { status: "empty" };
+  return search ? withPlaceName(parseNeeds(search.needs)) : { status: "empty" };
 }
 
 /** Someone else's search is indistinguishable from a missing one. */

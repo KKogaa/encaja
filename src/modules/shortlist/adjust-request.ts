@@ -4,12 +4,13 @@ import {
   currencySchema,
   operationSchema,
   prioritySchema,
-  purchaseNeedsSchema,
+  purchaseNeedFieldsSchema,
 } from "@/modules/needs/schema";
 import { needKeySchema } from "./schema";
 
-export const purchaseNeedKeySchema = purchaseNeedsSchema
-  .omit({ operation: true, furnished: true })
+export const adjustableNeedKeySchema = needKeySchema.exclude(["near"]);
+export const purchaseNeedKeySchema = purchaseNeedFieldsSchema
+  .omit({ operation: true, near: true, furnished: true })
   .keyof();
 
 function changeSchema<T extends z.ZodType>(need: T) {
@@ -25,7 +26,7 @@ function changeSchema<T extends z.ZodType>(need: T) {
 
 export const adjustRequestSchema = z.object({
   homeKind: askedKindSchema.nullable(),
-  changes: z.array(changeSchema(needKeySchema)),
+  changes: z.array(changeSchema(adjustableNeedKeySchema)),
   near: z.array(z.string()),
   other: z.array(z.string()),
 });

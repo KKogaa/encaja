@@ -309,10 +309,13 @@ function samePurchaseNeeds(a: PurchaseNeeds, b: PurchaseNeeds): boolean {
     a.budget.maxTotal === b.budget.maxTotal &&
     a.budget.currency === b.budget.currency &&
     a.budget.priority === b.budget.priority &&
-    a.districts.priority === b.districts.priority &&
-    a.districts.slugs.length === b.districts.slugs.length &&
-    a.districts.slugs.every(
-      (slug, index) => slug === b.districts.slugs[index],
+    a.near?.place === b.near?.place &&
+    a.near?.maxMeters === b.near?.maxMeters &&
+    a.near?.priority === b.near?.priority &&
+    a.districts?.priority === b.districts?.priority &&
+    a.districts?.slugs.length === b.districts?.slugs.length &&
+    (a.districts?.slugs ?? []).every(
+      (slug, index) => slug === b.districts?.slugs[index],
     ) &&
     a.bedrooms?.min === b.bedrooms?.min &&
     a.bedrooms?.priority === b.bedrooms?.priority &&

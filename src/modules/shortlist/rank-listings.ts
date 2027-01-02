@@ -7,6 +7,7 @@ import { checkNeeds } from "./check-needs";
 import { explainMatch } from "./explain-match";
 import { matchConfig } from "./match-config";
 import { monthlyCost, needsRate, toCents } from "./monthly-cost";
+import { countNear, distanceBand, distanceFromAskedPlace } from "./nearness";
 import {
   maxListed,
   maxMatches,
@@ -14,6 +15,7 @@ import {
   type Check,
   type Match,
   type MonthlyCost,
+  type NearCounts,
   type NeedKey,
   type SharedHome,
   type ShortlistResult,
@@ -36,6 +38,7 @@ function count(
 }
 
 export type RankFacts = {
+  nearUnknown: number;
   mustUnknown: number;
   niceMet: number;
   niceBroken: number;
@@ -51,6 +54,11 @@ export function checksForOrder({ checks, assumedCost }: Match): Check[] {
 export function rankFacts(match: Match): RankFacts {
   const checks = checksForOrder(match);
   return {
+    nearUnknown: count(
+      checks.filter(({ need }) => need === "near"),
+      "must",
+      "unknown",
+    ),
     mustUnknown: count(checks, "must", "unknown"),
     niceMet: count(checks, "nice", "met") + (match.wishesCountedAsMet ?? 0),
     niceBroken: count(checks, "nice", "broken"),
@@ -63,8 +71,15 @@ function costKeys({ cost, assumedCost }: Match): [number, number] {
 }
 
 function sortKeys(match: Match): number[] {
-  const { mustUnknown, niceMet, niceBroken } = rankFacts(match);
-  return [mustUnknown, -niceMet, niceBroken, ...costKeys(match)];
+  const { nearUnknown, mustUnknown, niceMet, niceBroken } = rankFacts(match);
+  return [
+    nearUnknown,
+    mustUnknown,
+    -niceMet,
+    niceBroken,
+    match.distanceBand ?? 0,
+    ...costKeys(match),
+  ];
 }
 
 function compareMatches(a: Match, b: Match): number {
@@ -78,9 +93,10 @@ function compareMatches(a: Match, b: Match): number {
 
 function isUnplaced({ listing }: Match, { need, outcome }: Check): boolean {
   return (
-    need === "districts" &&
+    (need === "districts" || need === "near") &&
     outcome === "unknown" &&
-    listing.sharedBy !== undefined
+    listing.sharedBy !== undefined &&
+    listing.facts.district === null
   );
 }
 
@@ -106,6 +122,7 @@ export type LeftOut = {
   total: number;
   excluded: Partial<Record<NeedKey, number>>;
   converts: boolean;
+  near?: NearCounts;
 };
 
 export type SharedSelection = { homes: SharedHome[]; leftOut: LeftOut };
@@ -122,10 +139,11 @@ function excludedBy(options: Match[], need: NeedKey): number {
 
 function rank(
   options: Match[],
+  possible: Match[],
   leftOut: LeftOut,
   limit: number,
 ): ShortlistResult["result"] {
-  const matches = possibleMatches(options).slice(0, limit);
+  const matches = possible.slice(0, limit);
   if (matches.length > 0) return { status: "ranked", matches };
 
   const [blocker] = needKeySchema.options
@@ -143,11 +161,12 @@ function rank(
     : { status: "no_listings" };
 }
 
-type Search = {
+export type Search = {
   needs: Needs;
   listings: Match["listing"][];
   districts: District[];
   rate: ExchangeRate | null;
+  outOfReach?: true;
 };
 
 function assumedCost(
@@ -187,8 +206,9 @@ export function assessListings({ needs, listings, districts, rate }: Search): {
   const homes = listings.map((listing) => {
     const { facts } = listing;
     const cost = monthlyCost(facts, currency, rate);
-    const checks = checkNeeds(needs, facts, cost, findDistrict);
-    const explanation = explainMatch({ needs, facts, cost, checks });
+    const distance = distanceFromAskedPlace(needs, listing);
+    const checks = checkNeeds(needs, facts, cost, findDistrict, distance);
+    const explanation = explainMatch({ needs, facts, cost, checks, distance });
     return {
       listing,
       cost,
@@ -196,12 +216,23 @@ export function assessListings({ needs, listings, districts, rate }: Search): {
       explanation,
       ...assumedCost(cost, facts, maxMonthly),
       ...wishesCountedAsMet(needs, facts),
+      ...distanceBand(needs, distance),
     };
   });
   const converts = listings.some(({ facts }) => needsRate(facts, currency));
   return {
     rate: converts ? (rate ?? "unavailable") : "not_needed",
     homes,
+  };
+}
+
+function addedCounts(
+  { confirmed, unconfirmed }: NearCounts,
+  more: NearCounts = { confirmed: 0, unconfirmed: 0 },
+): NearCounts {
+  return {
+    confirmed: confirmed + more.confirmed,
+    unconfirmed: unconfirmed + more.unconfirmed,
   };
 }
 
@@ -213,9 +244,12 @@ export function rankListings(
   const listings = ofAskedKind(search.needs, search.listings);
   const { rate, homes } = assessListings({ ...search, listings });
   const converts = leftOut.converts && rate === "not_needed";
+  const possible = possibleMatches(homes);
+  const near = countNear(search.needs, possible);
   return {
     rate: converts ? (search.rate ?? "unavailable") : rate,
-    result: rank(homes, leftOut, limit),
+    result: rank(homes, possible, leftOut, limit),
+    ...(near && { near: addedCounts(near, leftOut.near) }),
   };
 }
 
@@ -231,20 +265,23 @@ export function selectSharedHomes({
     ...search,
     listings: ofAskedKind(search.needs, listings),
   });
+  const possible = possibleMatches(homes);
   const best = new Set(
-    possibleMatches(homes)
-      .slice(0, maxListed)
-      .map(({ listing }) => listing.id),
+    possible.slice(0, maxListed).map(({ listing }) => listing.id),
   );
+  const near = countNear(search.needs, possible.slice(maxListed));
   const others = homes.filter(({ listing }) => !best.has(listing.id));
   return {
     homes: listings.filter(({ id }) => best.has(id)),
     leftOut: {
       total: others.length,
       excluded: Object.fromEntries(
-        needKeySchema.options.map((need) => [need, excludedBy(others, need)]),
+        needKeySchema.options
+          .filter((need) => need !== "near" || search.needs.near)
+          .map((need) => [need, excludedBy(others, need)]),
       ),
       converts: rate !== "not_needed",
+      ...(near && { near }),
     },
   };
 }

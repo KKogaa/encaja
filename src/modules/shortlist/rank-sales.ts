@@ -165,7 +165,12 @@ function checkSaleNeeds(
   const area = chooseArea(facts);
   const outcomes: Record<SaleNeedKey, Outcome> = {
     budget: withinBudget(totalPrice, needs.budget.maxTotal),
-    districts: inDistricts(facts.district, needs.districts.slugs, findDistrict),
+    districts: inDistricts(
+      facts.district,
+      needs.districts?.slugs ?? [],
+      findDistrict,
+    ),
+    near: "unknown",
     bedrooms: atLeast(facts.bedrooms, needs.bedrooms?.min),
     areaM2: atLeast(area?.areaM2 ?? null, needs.areaM2?.min),
     balcony: ifStated(facts.balcony),
@@ -207,7 +212,7 @@ function districtText(
   facts: SaleFacts,
   met: boolean,
 ): string | null {
-  if (facts.district === null) return null;
+  if (facts.district === null || !needs.districts) return null;
   if (needs.districts.slugs.length === 1)
     return met ? "Está en el distrito que pediste" : "Está en otro distrito";
   return met
@@ -246,6 +251,8 @@ function factText(
       return budgetText(needs, totalPrice);
     case "districts":
       return districtText(needs, facts, check.outcome === "met");
+    case "near":
+      return null;
     case "bedrooms":
       return bedroomsText(needs, facts);
     case "areaM2":
@@ -255,9 +262,15 @@ function factText(
   }
 }
 
+const unmeasured = "todavía no la calculamos en casas en venta";
+
+function missingText(need: SaleNeedKey, facts: SaleFacts): string {
+  if (need === "budget") return missingFromSalePrice(facts.salePrice);
+  return need === "near" ? unmeasured : notStated;
+}
+
 function unknownText(check: SaleCheck, facts: SaleFacts): string {
-  const missing =
-    check.need === "budget" ? missingFromSalePrice(facts.salePrice) : notStated;
+  const missing = missingText(check.need, facts);
   const label = needLabels[check.need];
   return check.priority === "must"
     ? `${label} (obligatorio): ${missing}`

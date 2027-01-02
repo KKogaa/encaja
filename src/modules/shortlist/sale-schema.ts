@@ -5,11 +5,11 @@ import { sharedSourceSchema } from "@/modules/listings/schema";
 import {
   currencySchema,
   prioritySchema,
-  purchaseNeedsSchema,
+  purchaseNeedFieldsSchema,
 } from "@/modules/needs/schema";
 import { coordinatesSchema, maxListed } from "./schema";
 
-export const saleNeedKeySchema = purchaseNeedsSchema
+export const saleNeedKeySchema = purchaseNeedFieldsSchema
   .omit({ operation: true })
   .keyof();
 

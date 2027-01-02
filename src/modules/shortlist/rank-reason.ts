@@ -12,24 +12,43 @@ const orderLead = [
   "Después, los que cumplen más de lo deseable.",
   "Entre iguales, el más barato.",
 ];
+const nearestFirst = [
+  `Entre iguales, por distancia, de ${matchConfig.distanceBandMeters} en ${matchConfig.distanceBandMeters} m, y luego el más barato.`,
+  "Las distancias son en línea recta: caminando es más.",
+];
+const confirmedNearFirst = [
+  "Primero, los que sabemos que quedan cerca.",
+  "Luego, los que tienen menos de lo obligatorio por confirmar.",
+];
 
-export const orderExplanation = [
-  ...orderLead,
-  `Si falta el mantenimiento pero el alquiler deja libre al menos el ${allowancePercent} % de tu máximo, lo ordenamos como si el mantenimiento costara eso.`,
-].join(" ");
+function leadFor(near: Needs["near"]): string[] {
+  const [fewestToConfirm = "", mostWishes = ""] = orderLead;
+  if (!near) return orderLead;
+  const start =
+    near.priority === "must" ? confirmedNearFirst : [fewestToConfirm];
+  return [...start, mostWishes, ...nearestFirst];
+}
 
-export function orderExplanationFor(homeKind?: Needs["homeKind"]): string {
+const maintenanceRule = `Si falta el mantenimiento pero el alquiler deja libre al menos el ${allowancePercent} % de tu máximo, lo ordenamos como si el mantenimiento costara eso.`;
+
+export const orderExplanation = [...orderLead, maintenanceRule].join(" ");
+
+export function orderExplanationFor(
+  homeKind?: Needs["homeKind"],
+  near?: Needs["near"],
+): string {
+  const lead = leadFor(near);
   if (homeKind === "room")
     return [
-      ...orderLead,
+      ...lead,
       "Si falta el mantenimiento, lo ordenamos usando solo el alquiler.",
     ].join(" ");
   if (homeKind === "either")
     return [
-      ...orderLead,
+      ...lead,
       `Si falta el mantenimiento, en depas enteros que dejan libre al menos el ${allowancePercent} % de tu máximo lo ordenamos con ese margen; en habitaciones usamos solo el alquiler.`,
     ].join(" ");
-  return orderExplanation;
+  return [...lead, maintenanceRule].join(" ");
 }
 
 type Ranked = { match: Match; place: number; facts: RankFacts };
@@ -48,6 +67,7 @@ const notStatedPhrases: Record<NeedKey, Phrase> = {
   budget: ({ listing }) =>
     `cuánto cuesta al mes (${missingFromCost(listing.facts)})`,
   districts: () => "en qué distrito está",
+  near: () => "si queda cerca del lugar que pediste",
   bedrooms: () => "cuántos dormitorios tiene",
   areaM2: () => "cuántos m² tiene",
   balcony: () => "si tiene balcón",
@@ -60,6 +80,7 @@ const notStatedPhrases: Record<NeedKey, Phrase> = {
 const notMetPhrases: Record<NeedKey, Phrase> = {
   budget: overBudget,
   districts: () => "está fuera de los distritos que pediste",
+  near: () => "queda más lejos de lo que pediste",
   bedrooms: () => "tiene menos dormitorios de los que pediste",
   areaM2: () => "tiene menos área de la que pediste",
   balcony: () => "no tiene balcón",
@@ -90,6 +111,8 @@ function capitalised(text: string): string {
 
 function comparable(a: Ranked, b: Ranked): boolean {
   return (
+    a.facts.nearUnknown === b.facts.nearUnknown &&
+    a.match.distanceBand === b.match.distanceBand &&
     a.facts.mustUnknown === b.facts.mustUnknown &&
     a.facts.niceMet === b.facts.niceMet &&
     a.facts.niceBroken === b.facts.niceBroken &&
@@ -123,7 +146,20 @@ function meetsAll({ checks, wishesCountedAsMet }: Match): boolean {
   );
 }
 
-function firstMeetingAll({ match }: Ranked, others: Ranked[]): string {
+function firstMeetingAll(
+  ranked: Ranked,
+  others: Ranked[],
+  homes: Ranked[],
+): string {
+  const { match, place } = ranked;
+  const elsewhere = homes.filter(
+    (home) =>
+      meetsAll(home.match) && home.match.distanceBand !== match.distanceBand,
+  );
+  const [nearest] = elsewhere;
+  if (nearest && nearest.place < place)
+    return `Cumple todo lo que pediste, pero queda más lejos que el ${nearest.place}.º.`;
+  if (nearest) return "Cumple todo lo que pediste y es de los más cercanos.";
   if (others.length === 0)
     return "Es el único de la lista que cumple todo lo que pediste.";
   const cheapest = others.every((other) => extraCost(other.match, match) !== 0);
@@ -140,7 +176,8 @@ function waitingText(
   const goesLast =
     isLast &&
     before !== undefined &&
-    before.facts.mustUnknown < facts.mustUnknown;
+    (before.facts.mustUnknown < facts.mustUnknown ||
+      before.facts.nearUnknown < facts.nearUnknown);
   const checks = goesLast ? checksForOrder(match) : match.checks;
   const confirm = `falta confirmar ${listed({ ...match, checks }, "must", "unknown")}.`;
   const wishes = listed(match, "nice", "unknown");
@@ -185,7 +222,7 @@ function reasonFor(ranked: Ranked, homes: Ranked[]): string {
   }
   if (!meetsAll(ranked.match)) return wishesText(ranked.match) + cost;
   return first === ranked
-    ? firstMeetingAll(ranked, others)
+    ? firstMeetingAll(ranked, others, homes)
     : `Cumple todo lo que pediste.${cost}`;
 }
 

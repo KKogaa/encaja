@@ -18,6 +18,13 @@ vi.mock("@/modules/exchange-rate/data", () => ({
 vi.mock("@/modules/shared-listings/data", () => ({
   getActiveSharedListings: listings,
 }));
+vi.mock("@/modules/places/data", () => ({
+  placeById: () => ({
+    name: "Parque Inventado",
+    reach: { lince: 0 },
+    shape: { type: "point", points: [[[-12.1, -77.03]]] },
+  }),
+}));
 const readCodes = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/extracto-homes/codes", () => ({
   readCurrentCodes: readCodes,
@@ -227,6 +234,33 @@ describe("match alerts", () => {
 
     expect(await checkAlerts()).toEqual(checked("no_match"));
     expect(await getBalance("home-seeker")).toBe(3);
+  });
+});
+
+describe("match alerts near a place", () => {
+  const near = {
+    place: "parque-inventado",
+    name: "Parque Inventado",
+    maxMeters: 1_000,
+    priority: "must",
+  };
+  const at = (latitude: number) => ({
+    ...home("a"),
+    coordinates: { latitude, longitude: -77.03, approximate: false },
+  });
+
+  it.each([
+    ["sends a home confirmed near", at(-12.101), "sent"],
+    ["is silent for a farther home", at(-12.2), "no_match"],
+    ["is silent for a home without a position", home("a"), "no_match"],
+  ])("%s", async (_case, listing, outcome) => {
+    fake.rows("search")[0]!.needs = { budget: needs.budget, near };
+    listings.mockResolvedValue({
+      listings: [listing],
+      extractoUnavailable: false,
+    });
+
+    expect(await checkAlerts()).toEqual(checked(outcome));
   });
 });
 

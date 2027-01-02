@@ -1,9 +1,20 @@
 import { createHash } from "node:crypto";
-import type { SearchNeeds } from "@/modules/needs/schema";
+import type { Near, SearchNeeds } from "@/modules/needs/schema";
 
-export function requestFor({ districts, ...needs }: SearchNeeds): string {
-  const slugs = districts.slugs.toSorted();
+function keyOfNear({ place, maxMeters, priority }: Near) {
+  return { place, maxMeters, priority };
+}
+
+export function requestFor({ districts, near, ...needs }: SearchNeeds): string {
   return createHash("sha256")
-    .update(JSON.stringify({ ...needs, districts: { ...districts, slugs } }))
+    .update(
+      JSON.stringify({
+        ...needs,
+        ...(near && { near: keyOfNear(near) }),
+        ...(districts && {
+          districts: { ...districts, slugs: districts.slugs.toSorted() },
+        }),
+      }),
+    )
     .digest("hex");
 }

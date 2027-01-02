@@ -78,12 +78,15 @@ export async function saleSearch(
     listDistricts(),
     latestExchangeRate(),
   ]);
-  const chosen = new Set(needs.districts.slugs);
+  const chosen = new Set(needs.districts?.slugs);
   const slugs = districts
     .map(({ slug }) => slug)
     .filter((slug) => chosen.has(slug));
   const search = {
-    needs: { ...needs, districts: { ...needs.districts, slugs } },
+    needs: {
+      ...needs,
+      ...(needs.districts && { districts: { ...needs.districts, slugs } }),
+    },
     listings: [...own.map(ownSaleHome), ...homes],
     districts,
     rate,
