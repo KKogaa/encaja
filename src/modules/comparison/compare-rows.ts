@@ -19,6 +19,7 @@ import {
 } from "@/modules/needs/labels";
 import type { Needs } from "@/modules/needs/schema";
 import { needLabels } from "@/modules/shortlist/labels";
+import { mapPlace, type MapPlace } from "@/modules/shortlist/map-place";
 import { costRow } from "@/modules/shortlist/match-rows";
 import type { Check, Match, NeedKey } from "@/modules/shortlist/schema";
 
@@ -30,12 +31,13 @@ export type Cell = {
   missing: boolean;
   broken: boolean;
   parts?: Cell[];
+  map?: MapPlace;
 };
 export type CompareRow = { label: string; cells: Cell[] };
 export type Comparison = { rows: CompareRow[]; same: CompareRow[] };
 
 export type Fact = Pick<FactRow, "value" | "missing"> &
-  Pick<Cell, "parts" | "note">;
+  Pick<Cell, "parts" | "note" | "map">;
 
 type Assessed<Need extends string> = {
   checks: { need: Need; outcome: Check["outcome"] }[];
@@ -75,8 +77,21 @@ function detail({ listing }: Match, label: string): Fact {
 
 export const addressLabel = "Dirección";
 
-export function addressFact(address: string | null | undefined): Fact {
-  return address ? { value: address, missing: false } : verdicts.unknown;
+export function addressFact(
+  address: string | null | undefined,
+  map: MapPlace | undefined,
+): Fact {
+  const fact = address ? { value: address, missing: false } : verdicts.unknown;
+  return { ...fact, map };
+}
+
+function sharedAddressFact({ listing }: Match): Fact {
+  if (listing.sharedBy === undefined) return verdicts.unknown;
+  const { address, coordinates, facts } = listing;
+  return addressFact(
+    address,
+    mapPlace({ address, district: facts.district, coordinates }),
+  );
 }
 
 const notApplicable: Fact = {
@@ -175,10 +190,7 @@ function subjects(needs: Needs, homes: Match[]): Subject<Match, NeedKey>[] {
       ? [
           {
             label: addressLabel,
-            fact: ({ listing }: Match) =>
-              addressFact(
-                listing.sharedBy === undefined ? undefined : listing.address,
-              ),
+            fact: sharedAddressFact,
             alwaysShown: true,
           },
         ]

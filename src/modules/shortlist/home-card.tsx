@@ -2,10 +2,16 @@ import { buttonClass } from "@/components/button";
 import { Hint } from "@/components/field";
 import { Icon } from "@/components/icon";
 import { TileRows, type TileLaid } from "@/components/tile";
-import { formatMoney, type FactRow } from "@/modules/listings/fact-rows";
+import {
+  formatMoney,
+  notStated,
+  type FactRow,
+} from "@/modules/listings/fact-rows";
 import { ListingFacts } from "@/modules/listings/listing-facts";
 import type { Money } from "@/modules/listings/schema";
 import type { ReactNode } from "react";
+import { MapLink } from "./map-link";
+import type { MapPlace } from "./map-place";
 import { TilePhoto } from "./photo-gallery";
 import type { Gallery } from "./photo-viewer";
 import type { Claim } from "./schema";
@@ -58,13 +64,40 @@ export function Claims({
   );
 }
 
-export function AddressLine({ address }: { address?: string | null }) {
-  if (!address) return null;
+export function PlaceLine({
+  address,
+  map,
+  number,
+  sale = false,
+}: {
+  address?: string | null;
+  map?: MapPlace;
+  number?: number;
+  sale?: boolean;
+}) {
+  const repeatedInQuestions = sale && !address && !map;
   return (
-    <p className="line-clamp-2 text-[0.9375rem] leading-snug wrap-break-word group-has-[details[data-why][open]]:line-clamp-none">
-      <span className="sr-only">Dirección: </span>
-      {address}
-    </p>
+    <>
+      <p
+        className={`line-clamp-2 text-[0.9375rem] leading-snug wrap-break-word group-has-[details[data-why][open]]:line-clamp-none ${repeatedInQuestions ? hiddenWhenOpen : ""}`}
+      >
+        {address ? (
+          <>
+            <span className="sr-only">Dirección: </span>
+            {address}
+          </>
+        ) : (
+          <>
+            Dirección: <span className="text-muted italic">{notStated}</span>
+          </>
+        )}
+      </p>
+      {map && (
+        <div className="-my-1.5">
+          <MapLink map={map} number={number} />
+        </div>
+      )}
+    </>
   );
 }
 

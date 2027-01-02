@@ -179,6 +179,17 @@ describe("OwnAlertsView", () => {
     expect(earlier?.open).toBe(false);
   });
 
+  it("links a sent home's address to Google Maps", () => {
+    const sent = digest("new", 1);
+    Object.assign(sent.matches[0]!.listing, { address: "Av. Inventada 123" });
+    show({ alerts: { ...on, digests: [sent] } });
+
+    const link = screen.getByRole("link", { name: /Google Maps/ });
+    expect(new URL(link.getAttribute("href")!).searchParams.get("query")).toBe(
+      "Av. Inventada 123, Miraflores",
+    );
+  });
+
   it("says that a sent home is no longer available", () => {
     show({ alerts: { ...on, digests: [digest("gone", 0, { hidden: 1 })] } });
 

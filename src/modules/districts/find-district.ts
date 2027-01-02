@@ -12,7 +12,7 @@ const aliases: Record<string, string[]> = {
   "santiago-de-surco": ["surco"],
 };
 
-function comparable(name: string): string {
+export function comparable(name: string): string {
   return name
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

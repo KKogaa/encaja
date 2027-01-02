@@ -3,6 +3,7 @@ import type { SaleFacts } from "@/modules/listings/sale-facts";
 import { featureLabels } from "@/modules/needs/labels";
 import type { PurchaseNeeds } from "@/modules/needs/schema";
 import { needLabels } from "@/modules/shortlist/labels";
+import { mapPlace } from "@/modules/shortlist/map-place";
 import { formatArea, formatPerM2Amount } from "@/modules/shortlist/rank-sales";
 import {
   pricePerM2Value,
@@ -72,6 +73,19 @@ function yesNo(value: boolean | null): Fact {
   return stated(value === null ? null : value ? "Sí" : "No");
 }
 
+function sharedAddressFact({ listing }: SaleMatch): Fact {
+  const { facts, coordinates, sharedBy } = listing;
+  const map =
+    sharedBy === undefined
+      ? undefined
+      : mapPlace({
+          address: facts.address,
+          district: facts.district,
+          coordinates,
+        });
+  return addressFact(facts.address, map);
+}
+
 function addressSubjects(
   homes: SaleMatch[],
 ): Subject<SaleMatch, SaleNeedKey>[] {
@@ -79,7 +93,7 @@ function addressSubjects(
   return [
     {
       label: addressLabel,
-      fact: ({ listing }) => addressFact(listing.facts.address),
+      fact: sharedAddressFact,
       alwaysShown: true,
     },
   ];
